@@ -111,3 +111,32 @@ export function matchFace(
         similarityPercent,
     };
 }
+
+export function captureLiveVideoFrame(video: HTMLVideoElement): HTMLCanvasElement | null {
+    if (video.readyState < 2 || !video.videoWidth || !video.videoHeight) return null;
+    const frame = document.createElement('canvas');
+    frame.width = video.videoWidth;
+    frame.height = video.videoHeight;
+    const context = frame.getContext('2d');
+    if (!context) return null;
+    context.drawImage(video, 0, 0, frame.width, frame.height);
+    return frame;
+}
+
+/** Keep identity and eye geometry from the same single-face video observation. */
+export async function extractLiveFaceObservation(input: HTMLCanvasElement) {
+    const faceapi = await getFaceApi();
+    if (!faceapi) return null;
+    await loadFaceRecognitionModels();
+    const faces = await faceapi
+        .detectAllFaces(input, new faceapi.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.5 }))
+        .withFaceLandmarks(true)
+        .withFaceDescriptors();
+    if (faces.length !== 1) return null;
+    const face = faces[0];
+    return {
+        descriptor: Array.from(face.descriptor),
+        leftEye: face.landmarks.getLeftEye().map(({ x, y }) => ({ x, y })),
+        rightEye: face.landmarks.getRightEye().map(({ x, y }) => ({ x, y })),
+    };
+}

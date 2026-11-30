@@ -7,10 +7,10 @@ use App\Models\Subscription;
 use App\Models\SubscriptionInvoice;
 use App\Models\SubscriptionPlan;
 use App\Models\User;
-use App\Services\PakasirPaymentGateway;
-use App\Services\SumopodPaymentGateway;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 class SubscriptionService
@@ -45,7 +45,7 @@ class SubscriptionService
     {
         return Subscription::query()
             ->where('user_id', $user->accountOwnerId())
-            ->latest()
+            ->latest('id')
             ->first();
     }
 
@@ -55,7 +55,7 @@ class SubscriptionService
 
         $subscription = Subscription::query()
             ->where('user_id', $ownerId)
-            ->latest()
+            ->latest('id')
             ->first();
 
         if ($subscription && $subscription->isActive()) {
@@ -146,29 +146,49 @@ class SubscriptionService
 
     public function activateSubscription(SubscriptionInvoice $invoice, ?CarbonInterface $paidAt = null): Subscription
     {
-        $ownerId = $invoice->user_id;
-        $today = Carbon::today();
-        $periodEnd = $today->copy()->addMonth();
+        return DB::transaction(function () use ($invoice, $paidAt): Subscription {
+            $invoice = SubscriptionInvoice::query()->lockForUpdate()->findOrFail($invoice->id);
 
-        $subscription = Subscription::query()->updateOrCreate(
-            ['user_id' => $ownerId],
-            [
+            if ($invoice->status === 'paid' && $invoice->subscription_id) {
+                return $invoice->subscription()->firstOrFail();
+            }
+
+            $paidAt = $paidAt ?? now();
+            $paymentDate = Carbon::instance($paidAt)->setTimezone(config('app.timezone'))->startOfDay();
+            $subscription = Subscription::query()
+                ->where('user_id', $invoice->user_id)
+                ->latest('id')
+                ->lockForUpdate()
+                ->first();
+
+            $isOnTimeRenewal = $subscription
+                && $subscription->plan_slug === $invoice->plan_slug
+                && in_array($subscription->status, ['active', 'expired'], true)
+                && $subscription->current_period_end?->greaterThanOrEqualTo($paymentDate);
+
+            $periodStart = $isOnTimeRenewal ? $subscription->current_period_start : $paymentDate;
+            $periodEnd = ($isOnTimeRenewal ? $subscription->current_period_end : $paymentDate)
+                ->copy()->addMonthNoOverflow();
+
+            $subscription ??= new Subscription(['user_id' => $invoice->user_id]);
+            $subscription->fill([
                 'plan_slug' => $invoice->plan_slug,
                 'status' => 'active',
                 'employee_count' => $invoice->employee_count,
-                'current_period_start' => $today->toDateString(),
+                'current_period_start' => $periodStart->toDateString(),
                 'current_period_end' => $periodEnd->toDateString(),
                 'trial_ends_at' => null,
-            ]
-        );
+            ]);
+            $subscription->save();
 
-        $invoice->update([
-            'subscription_id' => $subscription->id,
-            'status' => 'paid',
-            'paid_at' => $paidAt ?? now(),
-        ]);
+            $invoice->update([
+                'subscription_id' => $subscription->id,
+                'status' => 'paid',
+                'paid_at' => $paidAt,
+            ]);
 
-        return $subscription;
+            return $subscription;
+        });
     }
 
     public function checkAndExpireSubscriptions(): void
@@ -208,98 +228,128 @@ class SubscriptionService
     }
 
     /**
-     * Auto-generate proforma invoices with QRIS for subscriptions expiring in $days days (default H-7).
+     * Generate payable renewal invoices from H-7 through the expiry date (inclusive).
      *
      * @return array{generated: int, skipped: int, failed: int}
      */
-    public function generateProformaInvoicesForExpiringSubscriptions(int $days = 7): array
+    public function generateProformaInvoicesForExpiringSubscriptions(int $days = 7, ?User $owner = null): array
     {
         $targetDate = Carbon::today()->addDays($days)->toDateString();
 
         $subscriptions = Subscription::query()
             ->with('user')
+            ->whereIn('id', Subscription::query()->selectRaw('MAX(id)')->groupBy('user_id'))
             ->whereIn('status', ['active', 'trial'])
-            ->whereDate('current_period_end', $targetDate)
+            ->whereDate('current_period_end', '>=', Carbon::today()->toDateString())
+            ->whereDate('current_period_end', '<=', $targetDate)
+            ->when($owner, fn ($query) => $query->where('user_id', $owner->accountOwnerId()))
             ->orderBy('id')
             ->get();
 
         $stats = ['generated' => 0, 'skipped' => 0, 'failed' => 0];
 
         foreach ($subscriptions as $subscription) {
-            $user = $subscription->user;
-            if (! $user) {
+            $lock = Cache::lock('subscription:renewal:'.$subscription->user_id, max(
+                (int) config('services.pakasir.timeout', 15),
+                (int) config('services.sumopod.timeout', 15),
+            ) + 60);
+
+            if (! $lock->get()) {
                 $stats['skipped']++;
-                continue;
-            }
 
-            $ownerId = $user->accountOwnerId();
-            $employeeCount = $this->getEmployeeCount($user);
-
-            // Cannot bill if 0 employees
-            if ($employeeCount < 1) {
-                $stats['skipped']++;
-                continue;
-            }
-
-            // Target plan slug: if trial/free, default to core; otherwise maintain current plan
-            $targetPlanSlug = $subscription->plan_slug === 'free' ? 'core' : $subscription->plan_slug;
-
-            // Check if there is already a valid pending invoice for this user and plan
-            $existingInvoice = SubscriptionInvoice::query()
-                ->where('user_id', $ownerId)
-                ->where('plan_slug', $targetPlanSlug)
-                ->where('status', 'pending')
-                ->where(function ($query) {
-                    $query->whereNull('payment_expires_at')
-                        ->orWhere('payment_expires_at', '>', now());
-                })
-                ->latest('created_at')
-                ->first();
-
-            if ($existingInvoice) {
-                $stats['skipped']++;
                 continue;
             }
 
             try {
-                $invoice = $this->createInvoice($user, $targetPlanSlug, $employeeCount, 'qris');
+                $subscription->refresh();
+                if (! $subscription->isActive()
+                    || $subscription->current_period_end->toDateString() > $targetDate
+                    || Subscription::query()->where('user_id', $subscription->user_id)->where('id', '>', $subscription->id)->exists()) {
+                    $stats['skipped']++;
 
-                // Set due date to the expiration date of the subscription
-                $invoice->update([
-                    'due_date' => $subscription->current_period_end?->toDateString() ?? Carbon::today()->addDays($days)->toDateString(),
-                ]);
-
-                // Auto-create QRIS transaction via Sumopod or Pakasir if configured
-                if ($this->sumopod && $this->sumopod->isConfigured()) {
-                    try {
-                        $response = $this->sumopod->createPayment($invoice);
-                        $this->sumopod->applyPaymentResponse($invoice, $response);
-                    } catch (\Throwable $se) {
-                        Log::warning('subscription.proforma_invoice.sumopod_failed', [
-                            'invoice_id' => $invoice->id,
-                            'error' => $se->getMessage(),
-                        ]);
-                    }
-                } elseif ($this->pakasir && $this->pakasir->isConfigured()) {
-                    try {
-                        $response = $this->pakasir->createTransaction($invoice, 'qris');
-                        $this->pakasir->applyTransactionResponse($invoice, $response);
-                    } catch (\Throwable $pe) {
-                        Log::warning('subscription.proforma_invoice.pakasir_failed', [
-                            'invoice_id' => $invoice->id,
-                            'error' => $pe->getMessage(),
-                        ]);
-                    }
+                    continue;
                 }
 
-                $stats['generated']++;
-            } catch (\Throwable $e) {
-                Log::error('subscription.proforma_invoice.failed', [
-                    'subscription_id' => $subscription->id,
-                    'user_id' => $ownerId,
-                    'error' => $e->getMessage(),
-                ]);
-                $stats['failed']++;
+                $user = $subscription->user;
+                if (! $user) {
+                    $stats['skipped']++;
+
+                    continue;
+                }
+
+                $ownerId = $user->accountOwnerId();
+                $employeeCount = $this->getEmployeeCount($user);
+
+                // Cannot bill if 0 employees
+                if ($employeeCount < 1) {
+                    $stats['skipped']++;
+
+                    continue;
+                }
+
+                // Target plan slug: if trial/free, default to core; otherwise maintain current plan
+                $targetPlanSlug = $subscription->plan_slug === 'free' ? 'core' : $subscription->plan_slug;
+
+                // Check if there is already a valid pending invoice for this user and plan
+                $existingInvoice = SubscriptionInvoice::query()
+                    ->where('user_id', $ownerId)
+                    ->where('plan_slug', $targetPlanSlug)
+                    ->where('status', 'pending')
+                    ->where(function ($query) {
+                        $query->whereNull('payment_expires_at')
+                            ->orWhere('payment_expires_at', '>', now());
+                    })
+                    ->latest('created_at')
+                    ->first();
+
+                if ($existingInvoice && (filled($existingInvoice->payment_number) || filled($existingInvoice->payment_proof))) {
+                    $stats['skipped']++;
+
+                    continue;
+                }
+
+                try {
+                    $invoice = $existingInvoice ?? $this->createInvoice($user, $targetPlanSlug, $employeeCount, 'qris');
+
+                    // Set due date to the expiration date of the subscription
+                    $invoice->update([
+                        'due_date' => $subscription->current_period_end?->toDateString() ?? Carbon::today()->addDays($days)->toDateString(),
+                    ]);
+
+                    // Auto-create QRIS transaction via Sumopod or Pakasir if configured
+                    if ($this->sumopod && $this->sumopod->isConfigured()) {
+                        try {
+                            $response = $this->sumopod->createPayment($invoice);
+                            $this->sumopod->applyPaymentResponse($invoice, $response);
+                        } catch (\Throwable $se) {
+                            Log::warning('subscription.proforma_invoice.sumopod_failed', [
+                                'invoice_id' => $invoice->id,
+                                'error' => $se->getMessage(),
+                            ]);
+                        }
+                    } elseif ($this->pakasir && $this->pakasir->isConfigured()) {
+                        try {
+                            $response = $this->pakasir->createTransaction($invoice, 'qris');
+                            $this->pakasir->applyTransactionResponse($invoice, $response);
+                        } catch (\Throwable $pe) {
+                            Log::warning('subscription.proforma_invoice.pakasir_failed', [
+                                'invoice_id' => $invoice->id,
+                                'error' => $pe->getMessage(),
+                            ]);
+                        }
+                    }
+
+                    $stats['generated']++;
+                } catch (\Throwable $e) {
+                    Log::error('subscription.proforma_invoice.failed', [
+                        'subscription_id' => $subscription->id,
+                        'user_id' => $ownerId,
+                        'error' => $e->getMessage(),
+                    ]);
+                    $stats['failed']++;
+                }
+            } finally {
+                $lock->release();
             }
         }
 

@@ -3717,6 +3717,22 @@ export default function PayrollPage() {
                                                     </td>
                                                     <td className="px-3 py-3 text-right">
                                                         <div className="flex justify-end gap-2">
+                                                            {isPayrollReleased && run && (
+                                                                <Button
+                                                                    size="sm"
+                                                                    variant="outline"
+                                                                    className="whitespace-nowrap"
+                                                                    asChild
+                                                                >
+                                                                    <a
+                                                                        href={`/hris/payrolls/${run.id}/items/${item.id}/download-payslip`}
+                                                                        title="Download slip gaji PDF"
+                                                                    >
+                                                                        <Download className="size-4" />
+                                                                        Download Slip
+                                                                    </a>
+                                                                </Button>
+                                                            )}
                                                             <Button
                                                                 type="button"
                                                                 size="sm"

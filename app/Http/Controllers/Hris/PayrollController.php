@@ -13,10 +13,12 @@ use App\Models\SubCompany;
 use App\Services\PayrollAdjustmentService;
 use App\Services\PayrollGenerationService;
 use App\Services\PayrollReadinessService;
+use App\Services\PayslipPdfService;
 use App\Support\WhatsAppPhone;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response as HttpResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
@@ -677,7 +679,7 @@ class PayrollController extends Controller
         $netSalary = max(0, round($baseSalary + $allowancesTotal - $deductionsTotal, 2));
 
         DB::transaction(function () use ($ownerId, $payrollRun, $employee, $setting, $baseSalary, $fixedAllowances, $variableAllowances, $bonuses, $manualDeductions, $allowancesTotal, $deductionsTotal, $netSalary, $validated): void {
-            $item = new PayrollItem();
+            $item = new PayrollItem;
             $item->user_id = $ownerId;
             $item->payroll_run_id = $payrollRun->id;
             $item->employee_id = $employee->id;
@@ -1775,6 +1777,16 @@ class PayrollController extends Controller
         );
 
         return back()->with($queued > 0 ? 'success' : 'error', $message);
+    }
+
+    public function downloadPayslip(PayrollRun $payrollRun, PayrollItem $payrollItem, Request $request, PayslipPdfService $payslipPdfService): HttpResponse
+    {
+        $ownerId = $request->user()->accountOwnerId();
+        abort_unless((int) $payrollRun->user_id === $ownerId && (int) $payrollItem->user_id === $ownerId, 403);
+        abort_unless((int) $payrollItem->payroll_run_id === (int) $payrollRun->id, 404);
+        abort_unless($payrollRun->isReleased() || $payrollRun->is_saved, 422, 'Slip gaji hanya dapat diunduh setelah payroll dirilis.');
+
+        return $payslipPdfService->download($payrollRun, $payrollItem, $ownerId);
     }
 
     public function sendPayslip(PayrollRun $payrollRun, PayrollItem $payrollItem, Request $request): RedirectResponse

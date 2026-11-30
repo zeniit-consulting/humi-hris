@@ -354,24 +354,19 @@ export function isCanvasBlank(canvas: HTMLCanvasElement): boolean {
 }
 
 export function captureValidVideoSnapshot(
-    video: HTMLVideoElement | null,
+    video: HTMLVideoElement | HTMLCanvasElement | null,
     options: { mirror?: boolean; quality?: number } = {},
 ): { base64: string; width: number; height: number } | null {
     if (!video) {
         return null;
     }
 
-    // Video must have valid dimensions and decoded data
-    if (
-        video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA ||
-        video.videoWidth === 0 ||
-        video.videoHeight === 0
-    ) {
-        return null;
-    }
+    const isVideo = 'videoWidth' in video;
+    if (isVideo && video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) return null;
+    const width = isVideo ? video.videoWidth : video.width;
+    const height = isVideo ? video.videoHeight : video.height;
+    if (width === 0 || height === 0) return null;
 
-    const width = video.videoWidth;
-    const height = video.videoHeight;
     const canvas = document.createElement('canvas');
     canvas.width = width;
     canvas.height = height;

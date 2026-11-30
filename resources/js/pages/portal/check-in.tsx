@@ -7,6 +7,8 @@ import {
     XCircle,
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { advanceBlinkChallenge, createBlinkChallenge } from '@/lib/blink-liveness';
+import type { BlinkChallenge } from '@/lib/blink-liveness';
 import { MapboxLocationMap } from '@/components/mapbox-location-map';
 import {
     notifyPortal,
@@ -174,7 +176,9 @@ export function PortalAttendanceLocationPage({
 
     const videoRef = useRef<HTMLVideoElement | null>(null);
     const streamRef = useRef<MediaStream | null>(null);
-    const scanIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+    const scanIntervalRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const cameraSessionRef = useRef(0);
+    const blinkChallengeRef = useRef<BlinkChallenge | null>(null);
     const isSubmittingRef = useRef<boolean>(false);
     const isCapturingRef = useRef<boolean>(false);
 
@@ -350,119 +354,139 @@ export function PortalAttendanceLocationPage({
         handleDetectLocation();
     }, [portal]);
 
-    // ================= FACE RECOGNITION CAMERA & VERIFICATION =================
+    const stopCamera = () => {
+        cameraSessionRef.current++;
+        blinkChallengeRef.current = null;
+        if (scanIntervalRef.current) {
+            clearTimeout(scanIntervalRef.current);
+            scanIntervalRef.current = null;
+        }
+        streamRef.current?.getTracks().forEach((track) => track.stop());
+        streamRef.current = null;
+        setIsCameraActive(false);
+    };
+
     const startCamera = async () => {
+        stopCamera();
+        const session = cameraSessionRef.current;
         try {
             isCapturingRef.current = false;
+            setSimilarityScore(null);
             setFaceDetectionStatus('detecting');
             setFaceStatusMessage('Memulai kamera & memuat model AI...');
             setIsCameraActive(true);
 
             const { loadFaceRecognitionModels } = await import('@/lib/face-recognition');
             await loadFaceRecognitionModels();
+            if (session !== cameraSessionRef.current) return;
 
             const stream = await navigator.mediaDevices.getUserMedia({
-                video: {
-                    facingMode: 'user',
-                    width: { ideal: 640 },
-                    height: { ideal: 480 },
-                },
+                video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } },
                 audio: false,
             });
-
-            streamRef.current = stream;
-            if (videoRef.current) {
-                videoRef.current.srcObject = stream;
-                await videoRef.current.play();
-            }
-
-            setFaceStatusMessage('Posisikan wajah Anda di dalam lingkaran...');
-            startFaceScanning();
-        } catch (err) {
-            setFaceDetectionStatus('error');
-            setFaceStatusMessage(
-                err instanceof Error
-                    ? err.message
-                    : 'Gagal mengakses kamera depan perangkat.',
-            );
-        }
-    };
-
-    const stopCamera = () => {
-        if (scanIntervalRef.current) {
-            clearInterval(scanIntervalRef.current);
-            scanIntervalRef.current = null;
-        }
-        if (streamRef.current) {
-            streamRef.current.getTracks().forEach((track) => track.stop());
-            streamRef.current = null;
-        }
-        setIsCameraActive(false);
-    };
-
-    const startFaceScanning = () => {
-        if (scanIntervalRef.current) clearInterval(scanIntervalRef.current);
-
-        let matchStreak = 0;
-
-        scanIntervalRef.current = setInterval(async () => {
-            if (!videoRef.current || videoRef.current.paused || videoRef.current.ended) {
+            if (session !== cameraSessionRef.current || !videoRef.current) {
+                stream.getTracks().forEach((track) => track.stop());
                 return;
             }
+            streamRef.current = stream;
+            videoRef.current.srcObject = stream;
+            await videoRef.current.play();
+            if (session !== cameraSessionRef.current) return;
 
-            try {
-                const { extractFaceDescriptor, matchFace } = await import('@/lib/face-recognition');
-                const faceResult = await extractFaceDescriptor(videoRef.current);
-
-                if (!faceResult) {
-                    matchStreak = 0;
-                    setFaceDetectionStatus('no_face');
-                    setFaceStatusMessage('Wajah tidak terdeteksi. Harap menghadap ke kamera.');
-                    return;
-                }
-
-                const masterEmbedding = portal?.employee?.face_embedding;
-                if (!masterEmbedding || masterEmbedding.length === 0) {
-                    // If no master embedding is enrolled, capture selfie photo with verified face detection
-                    matchStreak++;
-                    setFaceDetectionStatus('matched');
-                    setFaceStatusMessage('Wajah terdeteksi! Mengambil snapshot...');
-
-                    if (matchStreak >= 2) {
-                        captureSnapshotAndSubmit(null);
-                    }
-                    return;
-                }
-
-                // Match with enrolled master embedding
-                const match = matchFace(masterEmbedding, faceResult.descriptor, 0.52);
-
-                if (match.isMatch) {
-                    matchStreak++;
-                    setFaceDetectionStatus('matched');
-                    setSimilarityScore(match.similarityPercent);
-                    setFaceStatusMessage(
-                        `Wajah Cocok (${match.similarityPercent}%)! Memproses absensi...`,
-                    );
-
-                    if (matchStreak >= 2) {
-                        captureSnapshotAndSubmit(match.similarityPercent / 100);
-                    }
-                } else {
-                    matchStreak = 0;
-                    setFaceDetectionStatus('mismatched');
-                    setFaceStatusMessage('Wajah tidak sesuai dengan master profil.');
-                }
-            } catch {
-                // Ignore transient frame errors
-            }
-        }, 650);
+            const random = crypto.getRandomValues(new Uint32Array(1))[0];
+            blinkChallengeRef.current = createBlinkChallenge(1 + random % 3, performance.now());
+            setFaceStatusMessage('Hadap kamera dan buka kedua mata untuk memulai.');
+            startFaceScanning(session);
+        } catch (err) {
+            if (session !== cameraSessionRef.current) return;
+            stopCamera();
+            setFaceDetectionStatus('error');
+            setFaceStatusMessage(err instanceof Error ? err.message : 'Gagal mengakses kamera depan perangkat.');
+        }
     };
 
-    const captureSnapshotAndSubmit = (score: number | null) => {
-        if (isCapturingRef.current || isSubmittingRef.current) return;
+    const startFaceScanning = (session: number) => {
+        let lastVideoTime = -1;
+        let sessionDescriptor: number[] | null = null;
+        const scan = async () => {
+            if (session !== cameraSessionRef.current || isCapturingRef.current) return;
+            const challenge = blinkChallengeRef.current;
+            if (!challenge) return;
+            if (performance.now() - challenge.startedAt >= 15000 || document.hidden) {
+                stopCamera();
+                setFaceDetectionStatus('error');
+                setFaceStatusMessage('Verifikasi kedip berakhir. Coba lagi dan ikuti instruksi kamera.');
+                return;
+            }
+            try {
+                const video = videoRef.current;
+                if (!video || video.paused || video.ended || video.readyState < 2 || video.currentTime === lastVideoTime) return;
+                lastVideoTime = video.currentTime;
+                const { captureLiveVideoFrame, extractLiveFaceObservation, matchFace } = await import('@/lib/face-recognition');
+                if (session !== cameraSessionRef.current) return;
+                const frame = captureLiveVideoFrame(video);
+                if (!frame) return;
+                const sampledAt = performance.now();
+                const face = await extractLiveFaceObservation(frame);
+                if (session !== cameraSessionRef.current || document.hidden) return;
+                if (performance.now() - sampledAt > 750) {
+                    blinkChallengeRef.current = advanceBlinkChallenge(challenge, null, performance.now());
+                    setFaceStatusMessage('Pemindaian lambat. Hadap kamera dan buka mata untuk mencoba lagi.');
+                    return;
+                }
+                if (!face) {
+                    sessionDescriptor = null;
+                    blinkChallengeRef.current = advanceBlinkChallenge(challenge, null, sampledAt);
+                    setFaceDetectionStatus('no_face');
+                    setFaceStatusMessage('Pastikan hanya satu wajah terlihat. Buka mata untuk memulai ulang.');
+                    return;
+                }
+                const master = portal?.employee?.face_embedding;
+                const reference = master?.length ? master : sessionDescriptor;
+                const match = reference ? matchFace(reference, face.descriptor, 0.52) : null;
+                if (match && !match.isMatch) {
+                    sessionDescriptor = null;
+                    blinkChallengeRef.current = advanceBlinkChallenge(challenge, null, sampledAt);
+                    setFaceDetectionStatus('mismatched');
+                    setFaceStatusMessage('Wajah tidak sesuai. Hadap kamera untuk memulai ulang verifikasi.');
+                    return;
+                }
+                sessionDescriptor ??= face.descriptor;
+                const next = advanceBlinkChallenge(challenge, face, sampledAt);
+                blinkChallengeRef.current = next;
+                setFaceDetectionStatus('detecting');
+                if (next.phase === 'passed') {
+                    setFaceDetectionStatus('matched');
+                    setFaceStatusMessage('Kedipan terverifikasi. Mengambil foto absensi...');
+                    setSimilarityScore(master?.length && match ? match.similarityPercent : null);
+                    captureSnapshotAndSubmit(master?.length && match ? match.similarityPercent / 100 : null, frame);
+                } else if (next.phase === 'challenge') {
+                    setFaceStatusMessage(`Kedipkan kedua mata ${next.target} kali secara perlahan (${next.blinks}/${next.target}).`);
+                } else {
+                    setFaceStatusMessage('Hadap kamera dan buka kedua mata untuk memulai.');
+                }
+            } catch {
+                if (session === cameraSessionRef.current) {
+                    blinkChallengeRef.current = advanceBlinkChallenge(challenge, null, performance.now());
+                    setFaceDetectionStatus('detecting');
+                    setFaceStatusMessage('Wajah belum terbaca. Tetap hadap kamera dengan pencahayaan cukup.');
+                }
+            } finally {
+                // Schedule after inference finishes so slow devices never overlap frame processing.
+                if (session === cameraSessionRef.current && !isCapturingRef.current) {
+                    scanIntervalRef.current = setTimeout(() => void scan(), 100);
+                }
+            }
+        };
+        void scan();
+    };
 
-        const snapshot = captureValidVideoSnapshot(videoRef.current, {
+    const captureSnapshotAndSubmit = (score: number | null, frame: HTMLCanvasElement) => {
+        if (isCapturingRef.current || isSubmittingRef.current) return;
+        const liveness = blinkChallengeRef.current;
+        if (liveness?.phase !== 'passed' || liveness.lastFrameAt === null || performance.now() - liveness.lastFrameAt > 1000) return;
+
+        const snapshot = captureValidVideoSnapshot(frame, {
             mirror: true,
             quality: 0.85,
         });
@@ -476,7 +500,7 @@ export function PortalAttendanceLocationPage({
 
         isCapturingRef.current = true;
         if (scanIntervalRef.current) {
-            clearInterval(scanIntervalRef.current);
+            clearTimeout(scanIntervalRef.current);
             scanIntervalRef.current = null;
         }
 
@@ -484,7 +508,7 @@ export function PortalAttendanceLocationPage({
         stopCamera();
 
         // Submit attendance with face photo payload
-        void executeAttendanceSubmit(snapshot.base64, score);
+        void executeAttendanceSubmit(snapshot.base64, score, liveness);
     };
 
     const handleActionClick = () => {
@@ -513,7 +537,12 @@ export function PortalAttendanceLocationPage({
     const executeAttendanceSubmit = async (
         photoBase64: string | null,
         faceScore: number | null,
+        liveness: BlinkChallenge | null = null,
     ) => {
+        if (portal?.attendance_policy.require_face_recognition && (
+            !photoBase64 || liveness?.phase !== 'passed' || liveness.lastFrameAt === null ||
+            performance.now() - liveness.lastFrameAt > 1000
+        )) return;
         if (!portal?.employee || !coordinates) {
             return;
         }
@@ -768,7 +797,7 @@ export function PortalAttendanceLocationPage({
                                 <div className="flex items-center gap-2">
                                     <ScanFace className="size-5 text-indigo-600" />
                                     <h3 className="font-bold text-slate-900 text-base">
-                                        Verifikasi Wajah
+                                        Verifikasi Wajah & Kedip
                                     </h3>
                                 </div>
                                 <button
@@ -816,6 +845,8 @@ export function PortalAttendanceLocationPage({
                             {/* Status and instructions */}
                             <div className="mt-2 min-h-12 flex flex-col items-center justify-center">
                                 <p
+                                    role="status"
+                                    aria-live="polite"
                                     className={`text-sm font-semibold transition-colors ${
                                         faceDetectionStatus === 'matched'
                                             ? 'text-emerald-600'

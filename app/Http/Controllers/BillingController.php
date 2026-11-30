@@ -36,6 +36,8 @@ class BillingController extends Controller
 
         $owner = $user->parent_user_id ? $user->parentUser : $user;
 
+        $this->subscriptionService->generateProformaInvoicesForExpiringSubscriptions(7, $owner);
+
         $subscription = $this->subscriptionService->getLatestSubscription($owner);
         $employeeCount = $this->subscriptionService->getEmployeeCount($owner);
         $currentPlan = $subscription?->plan();

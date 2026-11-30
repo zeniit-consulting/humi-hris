@@ -4196,9 +4196,6 @@ export default function EmployeesIndex() {
 
                             {employeeFormStep === 1 && (
                                 <div className="space-y-3">
-                                    <h3 className="text-sm font-semibold sm:col-span-2">
-                                        Identitas & kontak
-                                    </h3>
                                     <div className="grid items-start gap-2 md:grid-cols-[180px_1fr]">
                                         <Label htmlFor="employee_code">
                                             ID Karyawan
@@ -4436,9 +4433,6 @@ export default function EmployeesIndex() {
                                         </div>
                                     </div>
 
-                                    <h3 className="border-t pt-3 text-sm font-semibold sm:col-span-2">
-                                        Data pribadi
-                                    </h3>
                                     <div className="grid items-start gap-2 md:grid-cols-[180px_1fr]">
                                         <Label htmlFor="last_education">
                                             Pendidikan Terakhir
@@ -4733,9 +4727,6 @@ export default function EmployeesIndex() {
                                         </Select>
                                     </div>
 
-                                    <h3 className="border-t pt-3 text-sm font-semibold sm:col-span-2">
-                                        Alamat
-                                    </h3>
                                     <div className="grid items-start gap-2 md:grid-cols-[180px_1fr]">
                                         <Label htmlFor="address">
                                             Alamat KTP
@@ -4794,9 +4785,6 @@ export default function EmployeesIndex() {
                                         </div>
                                     </div>
 
-                                    <h3 className="border-t pt-3 text-sm font-semibold sm:col-span-2">
-                                        Kontak darurat
-                                    </h3>
                                     <div className="grid items-start gap-2 md:grid-cols-[180px_1fr]">
                                         <Label htmlFor="emergency_contact_name">
                                             Kontak Darurat
