@@ -97,6 +97,7 @@ Route::prefix('mobile/v1')->name('mobile.v1.')->group(function (): void {
         Route::get('portal/attendance-policy', [AttendanceController::class, 'attendancePolicy'])->name('portal.attendance-policy');
         Route::post('portal/attendance-location/check', [AttendanceController::class, 'checkLocation'])->name('portal.attendance-location.check');
         Route::get('portal/is-holiday', [ScheduleController::class, 'checkHoliday'])->name('portal.is-holiday');
+        Route::post('attendances/liveness-challenge', [AttendanceController::class, 'issueLivenessChallenge'])->name('attendances.liveness-challenge');
         Route::post('attendances', [AttendanceController::class, 'store'])->name('attendances.store');
         Route::put('attendances/{employeeAttendance}', [AttendanceController::class, 'update'])->name('attendances.update');
         Route::delete('attendances/{employeeAttendance}', [AttendanceController::class, 'destroy'])->name('attendances.destroy');

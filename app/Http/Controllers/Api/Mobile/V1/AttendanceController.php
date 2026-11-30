@@ -22,6 +22,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 class AttendanceController extends Controller
@@ -114,6 +115,29 @@ class AttendanceController extends Controller
             $this->attendancePolicyPayload($user, $employee),
             'Kebijakan lokasi absensi berhasil diambil.',
         );
+    }
+
+    public function issueLivenessChallenge(Request $request): JsonResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+        $employee = $this->resolveRequiredSelfServiceEmployee($user);
+
+        $token = Str::random(40);
+        $targetBlinks = random_int(1, 3);
+        $ttlSeconds = 90;
+
+        Cache::put($this->livenessCacheKey($user->id, $token), [
+            'employee_id' => $employee->id,
+            'target_blinks' => $targetBlinks,
+            'issued_at' => now()->timestamp,
+        ], $ttlSeconds);
+
+        return $this->success([
+            'token' => $token,
+            'target_blinks' => $targetBlinks,
+            'expires_in_seconds' => $ttlSeconds,
+        ], 'Challenge liveness berhasil dibuat.');
     }
 
     public function checkLocation(Request $request): JsonResponse
@@ -227,6 +251,11 @@ class AttendanceController extends Controller
                 return $this->error('Absensi untuk tanggal ini sudah ada.', 422);
             }
 
+            $photoResult = null;
+            if ($errorResponse = $this->validateFaceAndLivenessPolicy($user, $employee, $validated, 'check_in_photo', $photoResult)) {
+                return $errorResponse;
+            }
+
             $validated['shift_id'] ??= $this->resolveAttendanceShiftId(
                 $validated['employee_id'],
                 $validated['attendance_date'],
@@ -237,7 +266,7 @@ class AttendanceController extends Controller
 
             $checkInPhotoUrl = null;
             if (! empty($validated['check_in_photo'])) {
-                $photoResult = AttendancePhoto::validate($validated['check_in_photo']);
+                $photoResult ??= AttendancePhoto::validate($validated['check_in_photo']);
                 if (! $photoResult['valid']) {
                     return $this->error($photoResult['error'] ?? 'Foto presensi tidak valid atau blank.', 422);
                 }
@@ -323,8 +352,15 @@ class AttendanceController extends Controller
             return $this->error('Clock out hanya bisa dilakukan maksimal 3 hari dari tanggal absensi.');
         }
 
+        $photoResult = null;
+        if (($validated['check_out_at'] ?? null) !== null) {
+            if ($errorResponse = $this->validateFaceAndLivenessPolicy($user, $employee, $validated, 'check_out_photo', $photoResult)) {
+                return $errorResponse;
+            }
+        }
+
         if (! empty($validated['check_out_photo'])) {
-            $photoResult = AttendancePhoto::validate($validated['check_out_photo']);
+            $photoResult ??= AttendancePhoto::validate($validated['check_out_photo']);
             if (! $photoResult['valid']) {
                 return $this->error($photoResult['error'] ?? 'Foto presensi pulang tidak valid atau blank.', 422);
             }
@@ -335,7 +371,14 @@ class AttendanceController extends Controller
                 $photoResult['ext'] ?? 'jpg'
             );
         }
-        unset($validated['check_out_photo'], $validated['check_in_photo']);
+        unset(
+            $validated['check_out_photo'],
+            $validated['check_in_photo'],
+            $validated['face_descriptor'],
+            $validated['liveness_token'],
+            $validated['liveness_blinks'],
+            $validated['liveness_duration_ms'],
+        );
 
         $validated = array_merge($validated, $statusService->resolveStatusAttributes($validated, $user->accountOwnerId(), $timezone));
         $validated['timezone'] = $employeeAttendance->timezone ?: $timezone;
@@ -773,5 +816,101 @@ class AttendanceController extends Controller
             * sin($longitudeDelta / 2) ** 2;
 
         return 2 * $earthRadius * asin(min(1, sqrt($a)));
+    }
+
+    private function requiresFaceRecognition(User $user): bool
+    {
+        return (bool) CompanySetting::query()
+            ->where('user_id', $user->accountOwnerId())
+            ->value('require_face_recognition');
+    }
+
+    private function livenessCacheKey(int $userId, string $token): string
+    {
+        return "att_liveness:{$userId}:{$token}";
+    }
+
+    /**
+     * @param  array<string, mixed>  $validated
+     * @param  array<string, mixed>|null  $photoResult
+     */
+    private function validateFaceAndLivenessPolicy(
+        User $user,
+        Employee $employee,
+        array &$validated,
+        string $photoField,
+        ?array &$photoResult = null,
+    ): ?JsonResponse {
+        if (! $this->isSelfServiceUser($user) || ! $this->requiresFaceRecognition($user)) {
+            return null;
+        }
+
+        if (empty($validated[$photoField])) {
+            return $this->error('Foto wajah wajib diambil untuk absensi.', 422);
+        }
+
+        $photoResult = AttendancePhoto::validate((string) $validated[$photoField]);
+        if (! $photoResult['valid']) {
+            return $this->error($photoResult['error'] ?? 'Foto presensi tidak valid atau blank.', 422);
+        }
+
+        $token = isset($validated['liveness_token']) ? trim((string) $validated['liveness_token']) : '';
+        if ($token === '') {
+            return $this->error('Verifikasi kedipan (liveness) wajib diselesaikan sebelum absensi.', 422);
+        }
+
+        $challenge = Cache::pull($this->livenessCacheKey($user->id, $token));
+        if (! is_array($challenge) || (int) ($challenge['employee_id'] ?? 0) !== (int) $employee->id) {
+            return $this->error('Sesi verifikasi kedipan tidak valid atau sudah kedaluwarsa. Silakan ulangi pemindaian wajah.', 422);
+        }
+
+        $targetBlinks = (int) ($challenge['target_blinks'] ?? 1);
+        $blinks = (int) ($validated['liveness_blinks'] ?? 0);
+        $durationMs = (int) ($validated['liveness_duration_ms'] ?? 0);
+
+        if ($blinks < $targetBlinks || $durationMs < ($targetBlinks * 60) || $durationMs > 90000) {
+            return $this->error('Hasil verifikasi kedipan tidak memenuhi syarat. Silakan ulangi pemindaian wajah.', 422);
+        }
+
+        if (! empty($employee->face_embedding) && is_array($employee->face_embedding)) {
+            $master = array_map('floatval', $employee->face_embedding);
+
+            if (! empty($validated['face_descriptor']) && is_array($validated['face_descriptor'])) {
+                $live = array_map('floatval', $validated['face_descriptor']);
+                $distance = $this->euclideanDistance($master, $live);
+                if ($distance === null || $distance > 0.52) {
+                    return $this->error('Wajah tidak sesuai dengan data wajah terdaftar.', 422);
+                }
+
+                $validated['face_similarity_score'] = max(0, min(100, (int) round((1 - $distance) * 100))) / 100;
+            } else {
+                $score = $validated['face_similarity_score'] ?? null;
+                if ($score === null || (float) $score < 0.48) {
+                    return $this->error('Wajah tidak sesuai dengan data wajah terdaftar.', 422);
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * @param  list<float>  $a
+     * @param  list<float>  $b
+     */
+    private function euclideanDistance(array $a, array $b): ?float
+    {
+        $count = count($a);
+        if ($count === 0 || $count !== count($b)) {
+            return null;
+        }
+
+        $sum = 0.0;
+        for ($i = 0; $i < $count; $i++) {
+            $diff = $a[$i] - $b[$i];
+            $sum += $diff * $diff;
+        }
+
+        return sqrt($sum);
     }
 }

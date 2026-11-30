@@ -179,6 +179,7 @@ export function PortalAttendanceLocationPage({
     const scanIntervalRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const cameraSessionRef = useRef(0);
     const blinkChallengeRef = useRef<BlinkChallenge | null>(null);
+    const livenessTokenRef = useRef<string | null>(null);
     const isSubmittingRef = useRef<boolean>(false);
     const isCapturingRef = useRef<boolean>(false);
 
@@ -357,6 +358,7 @@ export function PortalAttendanceLocationPage({
     const stopCamera = () => {
         cameraSessionRef.current++;
         blinkChallengeRef.current = null;
+        livenessTokenRef.current = null;
         if (scanIntervalRef.current) {
             clearTimeout(scanIntervalRef.current);
             scanIntervalRef.current = null;
@@ -377,7 +379,13 @@ export function PortalAttendanceLocationPage({
             setIsCameraActive(true);
 
             const { loadFaceRecognitionModels } = await import('@/lib/face-recognition');
-            await loadFaceRecognitionModels();
+            const [, challengeResponse] = await Promise.all([
+                loadFaceRecognitionModels(),
+                requestApi<{ token: string; target_blinks: number }>(
+                    '/portal/api/attendances/liveness-challenge',
+                    'POST',
+                ),
+            ]);
             if (session !== cameraSessionRef.current) return;
 
             const stream = await navigator.mediaDevices.getUserMedia({
@@ -393,8 +401,11 @@ export function PortalAttendanceLocationPage({
             await videoRef.current.play();
             if (session !== cameraSessionRef.current) return;
 
-            const random = crypto.getRandomValues(new Uint32Array(1))[0];
-            blinkChallengeRef.current = createBlinkChallenge(1 + random % 3, performance.now());
+            livenessTokenRef.current = challengeResponse.data.token;
+            blinkChallengeRef.current = createBlinkChallenge(
+                challengeResponse.data.target_blinks,
+                performance.now(),
+            );
             setFaceStatusMessage('Hadap kamera dan buka kedua mata untuk memulai.');
             startFaceScanning(session);
         } catch (err) {
@@ -459,7 +470,11 @@ export function PortalAttendanceLocationPage({
                     setFaceDetectionStatus('matched');
                     setFaceStatusMessage('Kedipan terverifikasi. Mengambil foto absensi...');
                     setSimilarityScore(master?.length && match ? match.similarityPercent : null);
-                    captureSnapshotAndSubmit(master?.length && match ? match.similarityPercent / 100 : null, frame);
+                    captureSnapshotAndSubmit(
+                        master?.length && match ? match.similarityPercent / 100 : null,
+                        frame,
+                        face.descriptor,
+                    );
                 } else if (next.phase === 'challenge') {
                     setFaceStatusMessage(`Kedipkan kedua mata ${next.target} kali secara perlahan (${next.blinks}/${next.target}).`);
                 } else {
@@ -481,10 +496,22 @@ export function PortalAttendanceLocationPage({
         void scan();
     };
 
-    const captureSnapshotAndSubmit = (score: number | null, frame: HTMLCanvasElement) => {
+    const captureSnapshotAndSubmit = (
+        score: number | null,
+        frame: HTMLCanvasElement,
+        faceDescriptor: number[] | null = null,
+    ) => {
         if (isCapturingRef.current || isSubmittingRef.current) return;
         const liveness = blinkChallengeRef.current;
-        if (liveness?.phase !== 'passed' || liveness.lastFrameAt === null || performance.now() - liveness.lastFrameAt > 1000) return;
+        const livenessToken = livenessTokenRef.current;
+        if (
+            !livenessToken ||
+            liveness?.phase !== 'passed' ||
+            liveness.lastFrameAt === null ||
+            performance.now() - liveness.lastFrameAt > 1000
+        ) {
+            return;
+        }
 
         const snapshot = captureValidVideoSnapshot(frame, {
             mirror: true,
@@ -508,7 +535,13 @@ export function PortalAttendanceLocationPage({
         stopCamera();
 
         // Submit attendance with face photo payload
-        void executeAttendanceSubmit(snapshot.base64, score, liveness);
+        void executeAttendanceSubmit(
+            snapshot.base64,
+            score,
+            liveness,
+            livenessToken,
+            faceDescriptor,
+        );
     };
 
     const handleActionClick = () => {
@@ -538,9 +571,14 @@ export function PortalAttendanceLocationPage({
         photoBase64: string | null,
         faceScore: number | null,
         liveness: BlinkChallenge | null = null,
+        livenessToken: string | null = null,
+        faceDescriptor: number[] | null = null,
     ) => {
         if (portal?.attendance_policy.require_face_recognition && (
-            !photoBase64 || liveness?.phase !== 'passed' || liveness.lastFrameAt === null ||
+            !photoBase64 ||
+            !livenessToken ||
+            liveness?.phase !== 'passed' ||
+            liveness.lastFrameAt === null ||
             performance.now() - liveness.lastFrameAt > 1000
         )) return;
         if (!portal?.employee || !coordinates) {
@@ -554,6 +592,22 @@ export function PortalAttendanceLocationPage({
         setIsSubmitting(true);
 
         try {
+            const livenessPayload = portal?.attendance_policy.require_face_recognition
+                ? {
+                      liveness_token: livenessToken,
+                      liveness_blinks: liveness?.blinks ?? null,
+                      liveness_duration_ms:
+                          liveness && liveness.lastFrameAt !== null
+                              ? Math.max(
+                                    0,
+                                    Math.round(
+                                        liveness.lastFrameAt - liveness.startedAt,
+                                    ),
+                                )
+                              : null,
+                      face_descriptor: faceDescriptor,
+                  }
+                : {};
 
             if (mode === 'clock-out') {
                 if (!openAttendance) {
@@ -583,6 +637,7 @@ export function PortalAttendanceLocationPage({
                         check_out_longitude: coordinates.longitude,
                         check_out_photo: photoBase64,
                         face_similarity_score: faceScore,
+                        ...livenessPayload,
                         notes: openAttendance.notes,
                     },
                 );
@@ -597,6 +652,7 @@ export function PortalAttendanceLocationPage({
                     check_in_longitude: coordinates.longitude,
                     check_in_photo: photoBase64,
                     face_similarity_score: faceScore,
+                    ...livenessPayload,
                 });
             }
 

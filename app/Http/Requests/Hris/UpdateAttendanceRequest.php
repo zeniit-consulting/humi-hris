@@ -57,6 +57,11 @@ class UpdateAttendanceRequest extends FormRequest
             'check_out_longitude' => ['nullable', 'numeric', 'between:-180,180'],
             'check_out_photo' => ['nullable', 'string'],
             'face_similarity_score' => ['nullable', 'numeric', 'between:0,1'],
+            'face_descriptor' => ['nullable', 'array', 'size:128'],
+            'face_descriptor.*' => ['required', 'numeric'],
+            'liveness_token' => ['nullable', 'string', 'max:128'],
+            'liveness_blinks' => ['nullable', 'integer', 'min:0', 'max:20'],
+            'liveness_duration_ms' => ['nullable', 'integer', 'min:0', 'max:120000'],
             'notes' => ['nullable', 'string', 'max:255'],
         ];
     }
