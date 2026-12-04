@@ -2,9 +2,11 @@
 
 namespace App\Http\Requests\Hris;
 
+use App\Models\EmployeeAllowance;
 use App\Support\FixedAllowanceAmount;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class UpdateEmployeeAllowanceRequest extends FormRequest
 {
@@ -18,13 +20,17 @@ class UpdateEmployeeAllowanceRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
-        if (! $this->has('amount')) {
-            return;
+        $payload = [
+            'calculation_type' => EmployeeAllowance::normalizeCalculationType(
+                $this->input('calculation_type') !== null ? (string) $this->input('calculation_type') : null
+            ),
+        ];
+
+        if ($this->has('amount')) {
+            $payload['amount'] = FixedAllowanceAmount::normalize($this->input('amount'));
         }
 
-        $this->merge([
-            'amount' => FixedAllowanceAmount::normalize($this->input('amount')),
-        ]);
+        $this->merge($payload);
     }
 
     /**
@@ -37,6 +43,7 @@ class UpdateEmployeeAllowanceRequest extends FormRequest
         return [
             'name' => ['required', 'string', 'max:100'],
             'amount' => ['required', 'numeric', 'min:0', 'max:'.FixedAllowanceAmount::MAX],
+            'calculation_type' => ['required', Rule::in(EmployeeAllowance::CALCULATION_TYPES)],
             'is_active' => ['sometimes', 'boolean'],
             'effective_start_date' => ['nullable', 'date'],
             'effective_end_date' => ['nullable', 'date', 'after_or_equal:effective_start_date'],

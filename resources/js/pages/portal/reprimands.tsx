@@ -1,4 +1,4 @@
-import { ScrollText } from 'lucide-react';
+import { Download, ScrollText } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import {
     chips,
@@ -30,6 +30,7 @@ type ReprimandPayload = {
         action_plan: string | null;
         status: string;
         resolution_notes: string | null;
+        letter_download_url: string | null;
     }>;
 };
 
@@ -173,6 +174,18 @@ export default function PortalReprimandsPage({ pageTitle }: Props) {
                                             Penyelesaian:
                                         </span>{' '}
                                         {item.resolution_notes}
+                                    </div>
+                                ) : null}
+
+                                {item.letter_download_url ? (
+                                    <div className="mt-3">
+                                        <a
+                                            href={item.letter_download_url}
+                                            className="inline-flex items-center gap-1.5 rounded-[8px] border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+                                        >
+                                            <Download className="size-3.5" />
+                                            Unduh Surat Peringatan PDF
+                                        </a>
                                     </div>
                                 ) : null}
                             </article>

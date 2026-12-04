@@ -5,8 +5,10 @@ namespace App\Http\Controllers\Hris;
 use App\Http\Controllers\Controller;
 use App\Models\Employee;
 use App\Models\EmployeeReprimand;
+use App\Services\ReprimandLetterService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response as HttpResponse;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
@@ -154,8 +156,32 @@ class EmployeeReprimandController extends Controller
             ->all();
     }
 
+    public function previewLetter(
+        Request $request,
+        EmployeeReprimand $reprimand,
+        ReprimandLetterService $letterService,
+    ): HttpResponse {
+        abort_unless((int) $reprimand->user_id === $request->user()->accountOwnerId(), 404);
+        $document = $letterService->make($reprimand);
+
+        return $document['pdf']->stream($document['filename']);
+    }
+
+    public function downloadLetter(
+        Request $request,
+        EmployeeReprimand $reprimand,
+        ReprimandLetterService $letterService,
+    ): HttpResponse {
+        abort_unless((int) $reprimand->user_id === $request->user()->accountOwnerId(), 404);
+        $document = $letterService->make($reprimand);
+
+        return $document['pdf']->download($document['filename']);
+    }
+
     private function payload(EmployeeReprimand $reprimand): array
     {
+        $supportsPdf = app(ReprimandLetterService::class)->supportsPdf($reprimand);
+
         return [
             'id' => $reprimand->id,
             'employee_id' => $reprimand->employee_id,
@@ -175,6 +201,8 @@ class EmployeeReprimandController extends Controller
             'resolution_notes' => $reprimand->resolution_notes,
             'attachment_url' => $reprimand->attachment_path ? Storage::disk('public')->url($reprimand->attachment_path) : null,
             'attachment_name' => $reprimand->attachment_name,
+            'letter_preview_url' => $supportsPdf ? route('hris.reprimands.letter-preview', $reprimand, absolute: false) : null,
+            'letter_download_url' => $supportsPdf ? route('hris.reprimands.letter-download', $reprimand, absolute: false) : null,
         ];
     }
 

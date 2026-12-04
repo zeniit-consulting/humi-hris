@@ -11,8 +11,10 @@ use App\Models\EmployeeSurvey;
 use App\Models\EmployeeSurveyResponse;
 use App\Models\NotificationAnnouncement;
 use App\Models\User;
+use App\Services\ReprimandLetterService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response as HttpResponse;
 use Illuminate\Validation\Rule;
 
 class PortalResourceController extends Controller
@@ -212,6 +214,7 @@ class PortalResourceController extends Controller
         $user = $request->user();
         $employee = $this->resolveRequiredSelfServiceEmployee($user);
 
+        $letterService = app(ReprimandLetterService::class);
         $items = EmployeeReprimand::query()
             ->where('employee_id', $employee->id)
             ->latest('issued_date')
@@ -228,11 +231,28 @@ class PortalResourceController extends Controller
                 'action_plan' => $reprimand->action_plan,
                 'status' => $reprimand->status,
                 'resolution_notes' => $reprimand->resolution_notes,
+                'letter_download_url' => $letterService->supportsPdf($reprimand)
+                    ? route('portal.api.reprimands.letter-download', $reprimand, absolute: false)
+                    : null,
             ])
             ->values();
 
         return $this->success([
             'items' => $items,
         ]);
+    }
+
+    public function downloadReprimandLetter(
+        Request $request,
+        EmployeeReprimand $reprimand,
+        ReprimandLetterService $letterService,
+    ): HttpResponse {
+        /** @var User $user */
+        $user = $request->user();
+        $employee = $this->resolveRequiredSelfServiceEmployee($user);
+        abort_unless((int) $reprimand->employee_id === (int) $employee->id, 404);
+        $document = $letterService->make($reprimand);
+
+        return $document['pdf']->download($document['filename']);
     }
 }

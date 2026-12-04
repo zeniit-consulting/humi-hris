@@ -177,6 +177,41 @@ const ROUTE_COLORS = [
     '#4f46e5', // indigo
 ];
 
+type CoordinateValue = number | string | null | undefined;
+
+function hasValidCoords(lat: CoordinateValue, lng: CoordinateValue): boolean {
+    if (
+        lat === null ||
+        lat === undefined ||
+        lat === '' ||
+        lng === null ||
+        lng === undefined ||
+        lng === ''
+    ) {
+        return false;
+    }
+
+    const latNum = Number(lat);
+    const lngNum = Number(lng);
+
+    return (
+        Number.isFinite(latNum) &&
+        Number.isFinite(lngNum) &&
+        Math.abs(latNum) <= 90 &&
+        Math.abs(lngNum) <= 180
+    );
+}
+
+function formatCoord(value: CoordinateValue, digits = 4): string {
+    if (value === null || value === undefined || value === '') {
+        return '-';
+    }
+
+    const num = Number(value);
+
+    return Number.isFinite(num) ? num.toFixed(digits) : '-';
+}
+
 export default function ClientVisitsIndex() {
     const {
         visits,
@@ -240,17 +275,19 @@ export default function ClientVisitsIndex() {
     }, [summary.employees, selectedEmployeeFilter]);
 
     const officeMapLocations = useMemo(() => {
-        return office_locations.map((loc) => ({
-            id: loc.id,
-            name: `Kantor: ${loc.name}${loc.is_primary ? ' (Utama)' : ''}`,
-            address: loc.address
-                ? `${loc.address} • Radius Presensi: ${loc.radius_meters}m`
-                : `Radius Presensi: ${loc.radius_meters}m`,
-            latitude: Number(loc.latitude),
-            longitude: Number(loc.longitude),
-            radiusMeters: Number(loc.radius_meters),
-            variant: 'office' as const,
-        }));
+        return office_locations
+            .filter((loc) => hasValidCoords(loc.latitude, loc.longitude))
+            .map((loc) => ({
+                id: loc.id,
+                name: `Kantor: ${loc.name}${loc.is_primary ? ' (Utama)' : ''}`,
+                address: loc.address
+                    ? `${loc.address} • Radius Presensi: ${loc.radius_meters}m`
+                    : `Radius Presensi: ${loc.radius_meters}m`,
+                latitude: Number(loc.latitude),
+                longitude: Number(loc.longitude),
+                radiusMeters: Number(loc.radius_meters),
+                variant: 'office' as const,
+            }));
     }, [office_locations]);
 
     const visitMapLocations = useMemo(() => {
@@ -259,8 +296,10 @@ export default function ClientVisitsIndex() {
                 const locations = [];
 
                 if (
-                    point.clock_in_latitude !== null &&
-                    point.clock_in_longitude !== null
+                    hasValidCoords(
+                        point.clock_in_latitude,
+                        point.clock_in_longitude,
+                    )
                 ) {
                     locations.push({
                         id: `in-${point.id}`,
@@ -273,8 +312,10 @@ export default function ClientVisitsIndex() {
                 }
 
                 if (
-                    point.clock_out_latitude !== null &&
-                    point.clock_out_longitude !== null
+                    hasValidCoords(
+                        point.clock_out_latitude,
+                        point.clock_out_longitude,
+                    )
                 ) {
                     locations.push({
                         id: `out-${point.id}`,
@@ -301,10 +342,14 @@ export default function ClientVisitsIndex() {
             return employee.route_points
                 .filter(
                     (point) =>
-                        point.clock_in_latitude !== null &&
-                        point.clock_in_longitude !== null &&
-                        point.clock_out_latitude !== null &&
-                        point.clock_out_longitude !== null,
+                        hasValidCoords(
+                            point.clock_in_latitude,
+                            point.clock_in_longitude,
+                        ) &&
+                        hasValidCoords(
+                            point.clock_out_latitude,
+                            point.clock_out_longitude,
+                        ),
                 )
                 .map((point) => ({
                     id: `route-${point.id}`,
@@ -361,8 +406,8 @@ export default function ClientVisitsIndex() {
         });
     };
 
-    const focusOnMap = (lat: number | null, lng: number | null) => {
-        if (lat !== null && lng !== null) {
+    const focusOnMap = (lat: CoordinateValue, lng: CoordinateValue) => {
+        if (hasValidCoords(lat, lng)) {
             setAutoCenter({ latitude: Number(lat), longitude: Number(lng) });
             mapSectionRef.current?.scrollIntoView({ behavior: 'smooth' });
         }
@@ -769,12 +814,14 @@ export default function ClientVisitsIndex() {
                                         </tr>
                                     ) : (
                                         visits.data.map((visit) => {
-                                            const hasInCoords =
-                                                visit.clock_in_latitude !== null &&
-                                                visit.clock_in_longitude !== null;
-                                            const hasOutCoords =
-                                                visit.clock_out_latitude !== null &&
-                                                visit.clock_out_longitude !== null;
+                                            const hasInCoords = hasValidCoords(
+                                                visit.clock_in_latitude,
+                                                visit.clock_in_longitude,
+                                            );
+                                            const hasOutCoords = hasValidCoords(
+                                                visit.clock_out_latitude,
+                                                visit.clock_out_longitude,
+                                            );
 
                                             return (
                                                 <tr
@@ -889,7 +936,7 @@ export default function ClientVisitsIndex() {
                                                                     title="Buka titik GPS Clock In di Google Maps"
                                                                 >
                                                                     <MapPin className="size-3 shrink-0 text-emerald-600" />
-                                                                    <span>Titik In ({visit.clock_in_latitude?.toFixed(4)}, {visit.clock_in_longitude?.toFixed(4)})</span>
+                                                                    <span>Titik In ({formatCoord(visit.clock_in_latitude)}, {formatCoord(visit.clock_in_longitude)})</span>
                                                                     <ExternalLink className="size-2.5 opacity-70" />
                                                                 </a>
                                                                 {hasOutCoords && (
@@ -901,7 +948,7 @@ export default function ClientVisitsIndex() {
                                                                         title="Buka titik GPS Clock Out di Google Maps"
                                                                     >
                                                                         <MapPin className="size-3 shrink-0 text-rose-600" />
-                                                                        <span>Titik Out ({visit.clock_out_latitude?.toFixed(4)}, {visit.clock_out_longitude?.toFixed(4)})</span>
+                                                                        <span>Titik Out ({formatCoord(visit.clock_out_latitude)}, {formatCoord(visit.clock_out_longitude)})</span>
                                                                         <ExternalLink className="size-2.5 opacity-70" />
                                                                     </a>
                                                                 )}
@@ -1116,9 +1163,10 @@ export default function ClientVisitsIndex() {
                                                             </p>
                                                         ) : (
                                                             employee.route_points.map((stop, stopIdx) => {
-                                                                const hasCoords =
-                                                                    stop.clock_in_latitude !== null &&
-                                                                    stop.clock_in_longitude !== null;
+                                                                const hasCoords = hasValidCoords(
+                                                                    stop.clock_in_latitude,
+                                                                    stop.clock_in_longitude,
+                                                                );
 
                                                                 return (
                                                                     <div
@@ -1276,7 +1324,7 @@ export default function ClientVisitsIndex() {
                                                 <MapPin className="size-3 text-emerald-600" />
                                                 Clock In GPS
                                             </span>
-                                            {selectedVisit.clock_in_latitude !== null && (
+                                            {hasValidCoords(selectedVisit.clock_in_latitude, selectedVisit.clock_in_longitude) && (
                                                 <a
                                                     href={`https://www.google.com/maps?q=${selectedVisit.clock_in_latitude},${selectedVisit.clock_in_longitude}`}
                                                     target="_blank"
@@ -1288,8 +1336,8 @@ export default function ClientVisitsIndex() {
                                             )}
                                         </div>
                                         <p className="mt-1 font-mono text-muted-foreground text-[11px]">
-                                            {selectedVisit.clock_in_latitude !== null
-                                                ? `${selectedVisit.clock_in_latitude}, ${selectedVisit.clock_in_longitude}`
+                                            {hasValidCoords(selectedVisit.clock_in_latitude, selectedVisit.clock_in_longitude)
+                                                ? `${formatCoord(selectedVisit.clock_in_latitude, 6)}, ${formatCoord(selectedVisit.clock_in_longitude, 6)}`
                                                 : 'Tidak ada data koordinat'}
                                         </p>
                                     </div>
@@ -1301,7 +1349,7 @@ export default function ClientVisitsIndex() {
                                                 <MapPin className="size-3 text-rose-600" />
                                                 Clock Out GPS
                                             </span>
-                                            {selectedVisit.clock_out_latitude !== null && (
+                                            {hasValidCoords(selectedVisit.clock_out_latitude, selectedVisit.clock_out_longitude) && (
                                                 <a
                                                     href={`https://www.google.com/maps?q=${selectedVisit.clock_out_latitude},${selectedVisit.clock_out_longitude}`}
                                                     target="_blank"
@@ -1313,8 +1361,8 @@ export default function ClientVisitsIndex() {
                                             )}
                                         </div>
                                         <p className="mt-1 font-mono text-muted-foreground text-[11px]">
-                                            {selectedVisit.clock_out_latitude !== null
-                                                ? `${selectedVisit.clock_out_latitude}, ${selectedVisit.clock_out_longitude}`
+                                            {hasValidCoords(selectedVisit.clock_out_latitude, selectedVisit.clock_out_longitude)
+                                                ? `${formatCoord(selectedVisit.clock_out_latitude, 6)}, ${formatCoord(selectedVisit.clock_out_longitude, 6)}`
                                                 : 'Belum clock out'}
                                         </p>
                                     </div>
@@ -1344,7 +1392,7 @@ export default function ClientVisitsIndex() {
                             )}
 
                             <div className="flex justify-end gap-2 pt-2">
-                                {selectedVisit.clock_in_latitude !== null && (
+                                {hasValidCoords(selectedVisit.clock_in_latitude, selectedVisit.clock_in_longitude) && (
                                     <Button
                                         type="button"
                                         variant="outline"

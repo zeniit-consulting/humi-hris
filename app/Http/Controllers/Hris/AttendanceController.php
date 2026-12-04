@@ -142,6 +142,9 @@ class AttendanceController extends Controller
                 'late_duration_label' => $this->formatLateDuration($attendance->late_minutes),
                 'late_level' => $attendance->late_level,
                 'late_penalty' => (float) ($attendance->late_penalty ?? 0),
+                'early_leave_minutes' => $attendance->early_leave_minutes,
+                'early_leave_duration_label' => $this->formatLateDuration($attendance->early_leave_minutes),
+                'early_leave_penalty' => (float) ($attendance->early_leave_penalty ?? 0),
                 'is_half_day' => (bool) ($attendance->is_half_day ?? false),
                 'check_in_at' => $attendance->check_in_at?->toIso8601String(),
                 'check_in_latitude' => $attendance->check_in_latitude !== null ? (float) $attendance->check_in_latitude : null,
@@ -526,6 +529,9 @@ class AttendanceController extends Controller
                     'late_duration_label' => $this->formatLateDuration($attendance->late_minutes),
                     'late_level' => $attendance->late_level,
                     'late_penalty' => (float) ($attendance->late_penalty ?? 0),
+                    'early_leave_minutes' => $attendance->early_leave_minutes,
+                    'early_leave_duration_label' => $this->formatLateDuration($attendance->early_leave_minutes),
+                    'early_leave_penalty' => (float) ($attendance->early_leave_penalty ?? 0),
                     'is_half_day' => (bool) ($attendance->is_half_day ?? false),
                     'check_in_at' => $attendance->check_in_at?->toIso8601String(),
                     'check_in_latitude' => $attendance->check_in_latitude !== null ? (float) $attendance->check_in_latitude : null,
@@ -560,6 +566,8 @@ class AttendanceController extends Controller
                     'late_minutes' => null,
                     'late_level' => null,
                     'late_penalty' => 0.0,
+                    'early_leave_minutes' => null,
+                    'early_leave_penalty' => 0.0,
                     'is_half_day' => false,
                     'check_in_at' => null,
                     'check_in_latitude' => null,
@@ -677,6 +685,8 @@ class AttendanceController extends Controller
                 'late_minutes' => $validated['late_minutes'] ?? null,
                 'late_level' => $validated['late_level'] ?? null,
                 'late_penalty' => $validated['late_penalty'] ?? 0,
+                'early_leave_minutes' => $validated['early_leave_minutes'] ?? null,
+                'early_leave_penalty' => $validated['early_leave_penalty'] ?? 0,
                 'is_half_day' => (bool) ($validated['is_half_day'] ?? false),
                 'check_in_at' => $validated['check_in_at'] ?? null,
                 'check_out_at' => $validated['check_out_at'] ?? null,
@@ -698,7 +708,15 @@ class AttendanceController extends Controller
         $timezone = $this->deviceTimezone($request);
         $this->normalizeAttendanceTimestamps($validated, $timezone);
         $validated['timezone'] = $timezone;
-        $validated = array_merge($validated, $statusService->resolveStatusAttributes($validated, $request->user()->accountOwnerId(), $timezone));
+        $statusInput = array_merge([
+            'employee_id' => $employeeAttendance->employee_id,
+            'shift_id' => $employeeAttendance->shift_id,
+            'attendance_date' => $employeeAttendance->attendance_date?->toDateString(),
+            'status' => $employeeAttendance->status,
+            'check_in_at' => $employeeAttendance->check_in_at?->toIso8601String(),
+            'check_out_at' => $employeeAttendance->check_out_at?->toIso8601String(),
+        ], $validated);
+        $validated = array_merge($validated, $statusService->resolveStatusAttributes($statusInput, $request->user()->accountOwnerId(), $timezone));
 
         if ($request->hasFile('check_in_photo')) {
             $file = $request->file('check_in_photo');

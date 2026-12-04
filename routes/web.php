@@ -438,6 +438,7 @@ Route::middleware(['auth', 'account.activated', 'account.not_suspended'])->group
     Route::post('portal/api/surveys/{survey}/responses', [PortalResourceController::class, 'submitSurvey'])->name('portal.api.surveys.responses.store');
     Route::get('portal/api/assets', [PortalResourceController::class, 'assets'])->name('portal.api.assets.index');
     Route::get('portal/api/reprimands', [PortalResourceController::class, 'reprimands'])->name('portal.api.reprimands.index');
+    Route::get('portal/api/reprimands/{reprimand}/letter-download', [PortalResourceController::class, 'downloadReprimandLetter'])->name('portal.api.reprimands.letter-download');
     Route::get('portal/api/approvals', [PortalApprovalController::class, 'index'])->name('portal.api.approvals.index');
     Route::post('portal/api/approvals/{type}/{id}/approve', [PortalApprovalController::class, 'approve'])->name('portal.api.approvals.approve');
     Route::post('portal/api/approvals/{type}/{id}/reject', [PortalApprovalController::class, 'reject'])->name('portal.api.approvals.reject');

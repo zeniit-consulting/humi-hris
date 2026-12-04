@@ -123,7 +123,13 @@ class PayrollAdjustmentService
         if (isset($input['fixed_allowances']) || isset($input['proration_payable_days'])) {
             $factor = ($basis['monthly'] ?? false) && $item->proration_working_days > 0
                 ? $item->proration_payable_days / $item->proration_working_days : 1;
-            $item->allowance_breakdown = collect($fixedBasis)->map(fn ($v) => round($v * $factor, 2))->all();
+            $proratedFixed = collect($fixedBasis)->map(fn ($v) => round($v * $factor, 2))->all();
+            if (! isset($input['fixed_allowances'])) {
+                foreach (($basis['daily_allowances'] ?? []) as $dailyName => $dailyAmount) {
+                    $proratedFixed[$dailyName] = round(($proratedFixed[$dailyName] ?? 0) + (float) $dailyAmount, 2);
+                }
+            }
+            $item->allowance_breakdown = $proratedFixed;
         }
         foreach (['variable_allowances' => 'variable_allowance_breakdown', 'bonuses' => 'bonus_breakdown', 'manual_deductions' => 'manual_deduction_breakdown'] as $key => $field) {
             if (array_key_exists($key, $input)) {

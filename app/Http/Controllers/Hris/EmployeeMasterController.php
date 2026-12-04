@@ -51,7 +51,7 @@ class EmployeeMasterController extends Controller
 
         $positions = Position::query()
             ->with(['division:id,name', 'parentPosition:id,name'])
-            ->withCount('employees')
+            ->withCount(['employees', 'childPositions'])
             ->when($normalizedFilters['position_search'] !== '', function ($query) use ($normalizedFilters): void {
                 $query->where(function ($builder) use ($normalizedFilters): void {
                     $builder
@@ -85,6 +85,7 @@ class EmployeeMasterController extends Controller
                 'is_active' => $position->is_active,
                 'exclude_from_org_chart' => (bool) $position->exclude_from_org_chart,
                 'employees_count' => $position->employees_count,
+                'child_positions_count' => $position->child_positions_count,
                 'division' => $position->division ? [
                     'id' => $position->division->id,
                     'name' => $position->division->name,

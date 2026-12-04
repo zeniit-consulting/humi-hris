@@ -58,7 +58,7 @@ class ApprovalWorkflowService
         if ($request->status !== 'pending') throw ValidationException::withMessages(['approval' => 'Request sudah diproses.']);
         $expectedId = (int) $request->approval_stage === 0 ? $request->first_approver_employee_id : $request->second_approver_employee_id;
         $this->ensureActor($actor, $expectedId ? (int) $expectedId : null);
-        $request->update(['status' => 'rejected', 'approved_by' => $actor->id, 'approved_at' => now(), 'rejection_reason' => $reason, 'rejection_stage' => (int) $request->approval_stage + 1]);
+        $request->update(['status' => 'rejected', 'approved_by' => $actor->id, 'approved_at' => now(), ($request instanceof OvertimeRequest ? 'notes' : 'rejection_reason') => $reason, 'rejection_stage' => (int) $request->approval_stage + 1]);
     }
 
     private function ensureActor(User $actor, ?int $expectedEmployeeId): void

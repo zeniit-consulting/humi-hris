@@ -25,6 +25,7 @@ class CompanySettingController extends Controller
             [
                 'name' => 'Perusahaan',
                 'details' => null,
+                'approval_email_notifications_enabled' => false,
                 'portal_kasbon_enabled' => true,
                 'employee_activation_otp_enabled' => true,
                 'show_sub_company_menu' => true,

@@ -36,6 +36,9 @@ class AppServiceProvider extends ServiceProvider
         $this->configureDefaults();
         $this->configureApiDocumentationAccess();
         User::observe(UserObserver::class);
+        foreach (array_keys(\App\Observers\ApprovalEmailObserver::TYPES) as $requestModel) {
+            $requestModel::observe(\App\Observers\ApprovalEmailObserver::class);
+        }
 
         \Illuminate\Support\Facades\Event::listen(
             \SocialiteProviders\Manager\SocialiteWasCalled::class,

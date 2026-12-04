@@ -133,7 +133,11 @@ class ClientVisitController extends Controller
 
         if ($companySetting && ! empty($companySetting->attendance_locations) && is_array($companySetting->attendance_locations)) {
             foreach ($companySetting->attendance_locations as $idx => $loc) {
-                if (! empty($loc['latitude']) && ! empty($loc['longitude'])) {
+                if (
+                    isset($loc['latitude'], $loc['longitude'])
+                    && is_numeric($loc['latitude'])
+                    && is_numeric($loc['longitude'])
+                ) {
                     $officeLocations->push([
                         'id' => 'office-setting-'.($loc['id'] ?? $idx),
                         'name' => $loc['name'] ?? 'Cabang / Lokasi Kantor',
@@ -212,11 +216,11 @@ class ClientVisitController extends Controller
                 'work_description' => $visit->work_description,
                 'visit_date' => $visit->visit_date?->format('Y-m-d'),
                 'clock_in_at' => $this->localTimestamp($visit->clock_in_at, $timezone),
-                'clock_in_latitude' => $visit->clock_in_latitude,
-                'clock_in_longitude' => $visit->clock_in_longitude,
+                'clock_in_latitude' => $visit->clock_in_latitude !== null ? (float) $visit->clock_in_latitude : null,
+                'clock_in_longitude' => $visit->clock_in_longitude !== null ? (float) $visit->clock_in_longitude : null,
                 'clock_out_at' => $this->localTimestamp($visit->clock_out_at, $timezone),
-                'clock_out_latitude' => $visit->clock_out_latitude,
-                'clock_out_longitude' => $visit->clock_out_longitude,
+                'clock_out_latitude' => $visit->clock_out_latitude !== null ? (float) $visit->clock_out_latitude : null,
+                'clock_out_longitude' => $visit->clock_out_longitude !== null ? (float) $visit->clock_out_longitude : null,
                 'duration_label' => $this->durationLabel($this->durationSeconds($visit)),
                 'status' => $visit->clock_out_at ? 'completed' : 'in_progress',
                 'notes' => $visit->notes,
@@ -240,11 +244,11 @@ class ClientVisitController extends Controller
             'work_description' => $visit->work_description,
             'visit_date' => $visit->visit_date?->format('Y-m-d'),
             'clock_in_at' => $this->localTimestamp($visit->clock_in_at, $timezone),
-            'clock_in_latitude' => $visit->clock_in_latitude,
-            'clock_in_longitude' => $visit->clock_in_longitude,
+            'clock_in_latitude' => $visit->clock_in_latitude !== null ? (float) $visit->clock_in_latitude : null,
+            'clock_in_longitude' => $visit->clock_in_longitude !== null ? (float) $visit->clock_in_longitude : null,
             'clock_out_at' => $this->localTimestamp($visit->clock_out_at, $timezone),
-            'clock_out_latitude' => $visit->clock_out_latitude,
-            'clock_out_longitude' => $visit->clock_out_longitude,
+            'clock_out_latitude' => $visit->clock_out_latitude !== null ? (float) $visit->clock_out_latitude : null,
+            'clock_out_longitude' => $visit->clock_out_longitude !== null ? (float) $visit->clock_out_longitude : null,
             'duration_seconds' => $durationSeconds,
             'duration_label' => $this->durationLabel($durationSeconds),
             'status' => $visit->clock_out_at ? 'completed' : 'in_progress',
@@ -261,6 +265,10 @@ class ClientVisitController extends Controller
 
     private function durationSeconds(EmployeeClientVisit $visit): int
     {
+        if (! $visit->clock_in_at) {
+            return 0;
+        }
+
         $end = $visit->clock_out_at ?? now();
 
         return (int) max(0, $visit->clock_in_at->diffInSeconds($end));

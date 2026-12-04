@@ -205,6 +205,11 @@ class ClientVisitTest extends TestCase
                 ->where('summary.total_duration_seconds', 5400)
                 ->where('summary.employees.0.total_duration_seconds', 5400)
                 ->where('visits.data.0.client_name', 'Client A')
+                ->where('visits.data.0.clock_in_latitude', fn ($value) => is_float($value) || is_int($value))
+                ->where('visits.data.0.clock_in_longitude', fn ($value) => is_float($value) || is_int($value))
+                ->where('visits.data.0.clock_out_latitude', fn ($value) => is_float($value) || is_int($value))
+                ->where('visits.data.0.clock_out_longitude', fn ($value) => is_float($value) || is_int($value))
+                ->where('summary.employees.0.route_points.0.clock_in_latitude', fn ($value) => is_float($value) || is_int($value))
             );
     }
 

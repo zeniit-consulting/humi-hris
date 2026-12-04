@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Hris\StoreDivisionRequest;
 use App\Http\Requests\Hris\UpdateDivisionRequest;
 use App\Models\Division;
+use App\Models\Employee;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Validation\ValidationException;
 
@@ -42,14 +43,25 @@ class DivisionController extends Controller
      */
     public function destroy(Division $division): RedirectResponse
     {
-        if ($division->employees()->exists() || $division->positions()->exists()) {
+        $hasEmployees = Employee::withoutGlobalScopes()
+            ->where('user_id', $division->user_id)
+            ->where('division_id', $division->id)
+            ->exists();
+
+        if ($hasEmployees) {
             throw ValidationException::withMessages([
-                'division_delete' => 'Divisi tidak bisa dihapus karena masih memiliki karyawan atau jabatan aktif.',
+                'division_delete' => 'Divisi tidak bisa dihapus karena masih ada karyawan yang menempati divisi ini.',
+            ]);
+        }
+
+        if ($division->positions()->exists()) {
+            throw ValidationException::withMessages([
+                'division_delete' => 'Divisi tidak bisa dihapus karena masih memiliki jabatan.',
             ]);
         }
 
         $division->delete();
 
-        return back();
+        return back()->with('success', 'Divisi berhasil dihapus.');
     }
 }

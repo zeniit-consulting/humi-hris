@@ -89,6 +89,9 @@ class UpdateEmployeeRequest extends FormRequest
                     }
 
                     $allowance['amount'] = FixedAllowanceAmount::normalize($allowance['amount'] ?? null);
+                    $allowance['calculation_type'] = \App\Models\EmployeeAllowance::normalizeCalculationType(
+                        isset($allowance['calculation_type']) ? (string) $allowance['calculation_type'] : null
+                    );
 
                     return $allowance;
                 })
@@ -248,6 +251,7 @@ class UpdateEmployeeRequest extends FormRequest
             'fixed_allowances' => ['nullable', 'array', 'max:20'],
             'fixed_allowances.*.name' => ['required', 'string', 'max:100'],
             'fixed_allowances.*.amount' => ['required', 'numeric', 'min:0', 'max:'.FixedAllowanceAmount::MAX],
+            'fixed_allowances.*.calculation_type' => ['nullable', Rule::in(\App\Models\EmployeeAllowance::CALCULATION_TYPES)],
             'address' => ['nullable', 'string', 'max:500'],
             'domicile_address' => ['nullable', 'string', 'max:500'],
             'family_card_number' => ['nullable', 'string', 'max:32'],

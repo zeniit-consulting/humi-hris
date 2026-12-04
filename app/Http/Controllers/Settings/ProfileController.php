@@ -31,6 +31,7 @@ class ProfileController extends Controller
             [
                 'name' => 'Perusahaan',
                 'details' => null,
+                'approval_email_notifications_enabled' => false,
                 'portal_kasbon_enabled' => true,
                 'employee_activation_otp_enabled' => true,
                 'show_sub_company_menu' => true,
@@ -65,6 +66,7 @@ class ProfileController extends Controller
             'status' => $request->session()->get('status'),
             'company' => [
                 'name' => $companySetting->name,
+                'approval_email_notifications_enabled' => (bool) ($companySetting->approval_email_notifications_enabled ?? false),
                 'details' => $companySetting->details,
                 'portal_kasbon_enabled' => (bool) ($companySetting->portal_kasbon_enabled ?? true),
                 'employee_activation_otp_enabled' => (bool) ($companySetting->employee_activation_otp_enabled ?? true),

@@ -3,6 +3,8 @@ import {
     CheckCircle2,
     ChevronDown,
     CircleX,
+    Download,
+    Eye,
     FileText,
     Filter,
     Pencil,
@@ -66,6 +68,8 @@ type Reprimand = {
     resolution_notes: string | null;
     attachment_url: string | null;
     attachment_name: string | null;
+    letter_preview_url: string | null;
+    letter_download_url: string | null;
 };
 type FormData = {
     employee_id: string;
@@ -450,7 +454,43 @@ export default function ReprimandPage() {
                                                 </Badge>
                                             </td>
                                             <td className="px-3 py-3">
-                                                <div className="flex gap-2">
+                                                <div className="flex flex-wrap gap-2">
+                                                    {row.letter_preview_url && (
+                                                        <Button
+                                                            asChild
+                                                            size="icon"
+                                                            variant="outline"
+                                                            title="Pratinjau Surat Peringatan PDF"
+                                                        >
+                                                            <a
+                                                                href={
+                                                                    row.letter_preview_url
+                                                                }
+                                                                target="_blank"
+                                                                rel="noreferrer"
+                                                                aria-label="Pratinjau surat peringatan PDF"
+                                                            >
+                                                                <Eye className="size-4" />
+                                                            </a>
+                                                        </Button>
+                                                    )}
+                                                    {row.letter_download_url && (
+                                                        <Button
+                                                            asChild
+                                                            size="icon"
+                                                            variant="outline"
+                                                            title="Unduh Surat Peringatan PDF"
+                                                        >
+                                                            <a
+                                                                href={
+                                                                    row.letter_download_url
+                                                                }
+                                                                aria-label="Unduh surat peringatan PDF"
+                                                            >
+                                                                <Download className="size-4" />
+                                                            </a>
+                                                        </Button>
+                                                    )}
                                                     <Button
                                                         type="button"
                                                         size="icon"
@@ -712,11 +752,14 @@ export default function ReprimandPage() {
                             <section className="space-y-3">
                                 <div>
                                     <h3 className="text-sm font-semibold">
-                                        Dokumen Pendukung
+                                        Dokumen Pendukung (Opsional)
                                     </h3>
                                     <p className="text-xs text-muted-foreground">
-                                        Upload bukti teguran atau dokumen
-                                        terkait.
+                                        Untuk SP 1, SP 2, dan SP 3, surat
+                                        peringatan PDF dibuat otomatis oleh
+                                        sistem. Unggah file hanya jika ingin
+                                        melampirkan bukti tambahan atau scan
+                                        ttd basah.
                                     </p>
                                 </div>
                                 <AttachmentDropzone

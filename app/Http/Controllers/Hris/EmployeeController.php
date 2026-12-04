@@ -114,7 +114,7 @@ class EmployeeController extends Controller
                 'position:id,name',
                 'manager:id,employee_code,first_name,last_name',
                 'bankAccounts:id,employee_id,bank_name,account_number,account_holder_name,branch,currency,is_primary',
-                'allowances:id,employee_id,name,amount,is_active,effective_start_date,effective_end_date,notes',
+                'allowances:id,employee_id,name,amount,calculation_type,is_active,effective_start_date,effective_end_date,notes',
                 'documents:id,employee_id,document_type,document_number,issued_at,expires_at,issuing_authority,file_path,file_disk,file_original_name,file_mime_type,file_size,notes,verified_at,verified_by',
                 'employmentHistories.createdBy:id,name',
             ])
@@ -291,6 +291,7 @@ class EmployeeController extends Controller
                         'id' => $allowance->id,
                         'name' => $allowance->name,
                         'amount' => $allowance->amount,
+                        'calculation_type' => $allowance->calculation_type ?: 'monthly',
                         'is_active' => $allowance->is_active,
                         'effective_start_date' => $allowance->effective_start_date?->format('Y-m-d'),
                         'effective_end_date' => $allowance->effective_end_date?->format('Y-m-d'),
@@ -653,7 +654,7 @@ class EmployeeController extends Controller
                 'position:id,name',
                 'manager:id,employee_code,first_name,last_name',
                 'bankAccounts:id,employee_id,bank_name,account_number,account_holder_name,fixed_allowance_amount,is_primary',
-                'allowances:id,employee_id,name,amount,is_active',
+                'allowances:id,employee_id,name,amount,calculation_type,is_active',
             ])
             ->when(($filters['search'] ?? '') !== '', function ($query) use ($filters): void {
                 $query->where(function ($builder) use ($filters): void {
@@ -1750,7 +1751,7 @@ class EmployeeController extends Controller
     }
 
     /**
-     * @param  array<int, array{name: string, amount: int|float|string}>  $allowances
+     * @param  array<int, array{name: string, amount: int|float|string, calculation_type?: string|null}>  $allowances
      */
     private function syncFixedAllowances(Employee $employee, array $allowances): void
     {
@@ -1761,6 +1762,9 @@ class EmployeeController extends Controller
                 'user_id' => $employee->user_id,
                 'name' => trim($allowance['name']),
                 'amount' => $allowance['amount'],
+                'calculation_type' => \App\Models\EmployeeAllowance::normalizeCalculationType(
+                    isset($allowance['calculation_type']) ? (string) $allowance['calculation_type'] : null
+                ),
                 'is_active' => true,
                 'effective_start_date' => $employee->hire_date?->toDateString(),
                 'effective_end_date' => null,

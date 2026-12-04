@@ -60,6 +60,8 @@ type AttendanceRecord = {
     late_minutes: number | null;
     late_level: string | null;
     late_penalty?: number;
+    early_leave_minutes?: number | null;
+    early_leave_penalty?: number;
     is_half_day?: boolean;
     check_in_at: string | null;
     check_in_latitude?: number | null;
@@ -417,6 +419,20 @@ export default function MonthlyAttendancePage() {
                                                         row.timezone,
                                                     )}
                                                 </div>
+                                                {row.early_leave_minutes !== null &&
+                                                row.early_leave_minutes !== undefined &&
+                                                row.early_leave_minutes > 0 ? (
+                                                    <div className="mt-1 flex flex-col gap-0.5 text-xs text-amber-700 dark:text-amber-400">
+                                                        <span>
+                                                            Pulang awal ({formatLateDuration(row.early_leave_minutes)})
+                                                        </span>
+                                                        {row.early_leave_penalty && row.early_leave_penalty > 0 ? (
+                                                            <span className="text-[11px] font-medium">
+                                                                Denda: Rp {row.early_leave_penalty.toLocaleString('id-ID')}
+                                                            </span>
+                                                        ) : null}
+                                                    </div>
+                                                ) : null}
                                                 <div className="mt-1 flex flex-wrap items-center gap-1.5">
                                                     {row.check_out_photo_url && (
                                                         <button

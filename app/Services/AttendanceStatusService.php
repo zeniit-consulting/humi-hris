@@ -17,7 +17,15 @@ class AttendanceStatusService
     }
 
     /**
-     * @return array{status: string, late_minutes: int|null, late_level: string|null, late_penalty: float, is_half_day: bool}
+     * @return array{
+     *     status: string,
+     *     late_minutes: int|null,
+     *     late_level: string|null,
+     *     late_penalty: float,
+     *     early_leave_minutes: int|null,
+     *     early_leave_penalty: float,
+     *     is_half_day: bool
+     * }
      */
     public function resolveStatusAttributes(array $data, int $ownerId, ?string $timezone = null): array
     {
@@ -28,24 +36,33 @@ class AttendanceStatusService
             'late_minutes' => null,
             'late_level' => null,
             'late_penalty' => 0.0,
+            'early_leave_minutes' => null,
+            'early_leave_penalty' => 0.0,
             'is_half_day' => false,
         ];
 
-        if (! in_array($status, ['present', 'late'], true) || empty($data['check_in_at'])) {
+        if (! in_array($status, ['present', 'late'], true) || (empty($data['check_in_at']) && empty($data['check_out_at']))) {
             return $result;
         }
 
         $shift = $this->resolveShift($data, $ownerId);
 
-        if (! $shift || $shift->is_day_off || (bool) ($shift->is_wfa ?? false) || $shift->start_time === null) {
+        if (! $shift || $shift->is_day_off || (bool) ($shift->is_wfa ?? false)) {
             return $result;
         }
 
         $setting = CompanySetting::query()->where('user_id', $ownerId)->first();
+        $attendanceDate = Carbon::parse($data['attendance_date'])->toDateString();
+
+        $earlyLeave = $this->evaluateEarlyLeave($data, $shift, $setting, $attendanceDate, $timezone);
+        $result['early_leave_minutes'] = $earlyLeave['early_leave_minutes'];
+        $result['early_leave_penalty'] = $earlyLeave['early_leave_penalty'];
+
+        if (empty($data['check_in_at']) || $shift->start_time === null) {
+            return $result;
+        }
 
         $tolerance = (int) ($setting?->late_tolerance_minutes ?? $shift->late_tolerance_minutes ?? 15);
-
-        $attendanceDate = Carbon::parse($data['attendance_date'])->toDateString();
         $shiftStart = Carbon::parse($attendanceDate.' '.$shift->start_time, $timezone);
         $latestAllowed = $shiftStart->copy()->addMinutes($tolerance)->endOfMinute();
         $checkIn = Carbon::parse($data['check_in_at'], config('app.timezone'))->setTimezone($timezone);
@@ -83,6 +100,8 @@ class AttendanceStatusService
             'late_minutes' => $lateMinutes,
             'late_level' => $lateLevel,
             'late_penalty' => round($latePenalty, 2),
+            'early_leave_minutes' => $earlyLeave['early_leave_minutes'],
+            'early_leave_penalty' => $earlyLeave['early_leave_penalty'],
             'is_half_day' => $isHalfDay,
         ];
     }
@@ -129,26 +148,184 @@ class AttendanceStatusService
             return 0.0;
         }
 
-        $type = $setting->late_penalty_type ?? 'tiered';
+        return $this->calculateMinutePenalty(
+            minutes: $lateMinutes,
+            type: $setting->late_penalty_type ?? 'tiered',
+            tiers: (array) ($setting->late_penalty_tiers ?? []),
+            baseMinutes: (int) ($setting->late_base_penalty_minutes ?? 15),
+            baseAmount: (float) ($setting->late_base_penalty_amount ?? 0),
+            incrementAmount: (float) ($setting->late_incremental_penalty_amount ?? 0),
+            unitMinutes: max(1, (int) ($setting->late_incremental_unit_minutes ?? 1)),
+            allowZeroFallback: true,
+        );
+    }
 
+    public function calculateEarlyLeavePenalty(
+        int $earlyLeaveMinutes,
+        ?CompanySetting $setting,
+    ): float {
+        if (! $setting || ! (bool) $setting->early_leave_penalty_enabled || $earlyLeaveMinutes <= 0) {
+            return 0.0;
+        }
+
+        return $this->calculateMinutePenalty(
+            minutes: $earlyLeaveMinutes,
+            type: $setting->early_leave_penalty_type ?? 'tiered',
+            tiers: (array) ($setting->early_leave_penalty_tiers ?? []),
+            baseMinutes: (int) ($setting->early_leave_base_penalty_minutes ?? 30),
+            baseAmount: (float) ($setting->early_leave_base_penalty_amount ?? 0),
+            incrementAmount: (float) ($setting->early_leave_incremental_penalty_amount ?? 0),
+            unitMinutes: max(1, (int) ($setting->early_leave_incremental_unit_minutes ?? 30)),
+            allowZeroFallback: false,
+        );
+    }
+
+    public function calculateEarlyLeavePenaltyForAttendance(
+        EmployeeAttendance $attendance,
+        ?CompanySetting $setting,
+        ?WorkShift $shift = null,
+        bool $syncAttendanceRecord = false,
+    ): float {
+        $ownerId = (int) ($attendance->user_id ?: ($attendance->employee?->user_id ?? 0));
+        $setting ??= CompanySetting::query()->where('user_id', $ownerId)->first();
+
+        if (! $setting) {
+            return (float) ($attendance->early_leave_penalty ?? 0);
+        }
+
+        $shift ??= $this->resolveShift([
+            'shift_id' => $attendance->shift_id,
+            'employee_id' => $attendance->employee_id,
+            'attendance_date' => $attendance->attendance_date?->toDateString(),
+            'check_in_at' => $attendance->check_in_at,
+        ], $ownerId);
+
+        if ($shift && ((bool) $shift->is_wfa || (bool) $shift->is_day_off)) {
+            if ($syncAttendanceRecord && $attendance->exists && ((float) ($attendance->early_leave_penalty ?? 0) > 0 || $attendance->early_leave_minutes !== null)) {
+                $attendance->updateQuietly(['early_leave_minutes' => null, 'early_leave_penalty' => 0.0]);
+            }
+
+            return 0.0;
+        }
+
+        $earlyMinutes = (int) ($attendance->early_leave_minutes ?? 0);
+
+        if (! empty($attendance->check_out_at) && $shift && $shift->end_time !== null) {
+            $timezone = $attendance->timezone ?: ($attendance->employee?->timezone ?: config('app.timezone'));
+            $attendanceDate = Carbon::parse($attendance->attendance_date)->toDateString();
+            $eval = $this->evaluateEarlyLeave([
+                'status' => $attendance->status,
+                'check_out_at' => $attendance->check_out_at,
+            ], $shift, $setting, $attendanceDate, $timezone);
+
+            if ($syncAttendanceRecord && $attendance->exists) {
+                $update = [];
+                if ($attendance->early_leave_minutes !== $eval['early_leave_minutes']) {
+                    $update['early_leave_minutes'] = $eval['early_leave_minutes'];
+                }
+                if ((float) ($attendance->early_leave_penalty ?? 0) !== (float) $eval['early_leave_penalty']) {
+                    $update['early_leave_penalty'] = $eval['early_leave_penalty'];
+                }
+                if (! empty($update)) {
+                    $attendance->updateQuietly($update);
+                }
+            }
+
+            return (float) $eval['early_leave_penalty'];
+        }
+
+        if (! (bool) $setting->early_leave_penalty_enabled || $earlyMinutes <= 0) {
+            if ($syncAttendanceRecord && $attendance->exists && (float) ($attendance->early_leave_penalty ?? 0) > 0) {
+                $attendance->updateQuietly(['early_leave_penalty' => 0.0]);
+            }
+
+            return 0.0;
+        }
+
+        $calculated = round($this->calculateEarlyLeavePenalty($earlyMinutes, $setting), 2);
+        if ($syncAttendanceRecord && $attendance->exists && (float) ($attendance->early_leave_penalty ?? 0) !== $calculated) {
+            $attendance->updateQuietly(['early_leave_penalty' => $calculated]);
+        }
+
+        return $calculated;
+    }
+
+    /**
+     * Evaluate early clock-out minutes and penalty against shift end time and tolerance.
+     *
+     * @return array{early_leave_minutes: int|null, early_leave_penalty: float}
+     */
+    private function evaluateEarlyLeave(
+        array $data,
+        WorkShift $shift,
+        ?CompanySetting $setting,
+        string $attendanceDate,
+        string $timezone,
+    ): array {
+        $status = (string) ($data['status'] ?? 'present');
+        if (! in_array($status, ['present', 'late'], true) || empty($data['check_out_at']) || $shift->end_time === null) {
+            return [
+                'early_leave_minutes' => null,
+                'early_leave_penalty' => 0.0,
+            ];
+        }
+
+        $shiftStart = $shift->start_time !== null
+            ? Carbon::parse($attendanceDate.' '.$shift->start_time, $timezone)
+            : Carbon::parse($attendanceDate.' 00:00:00', $timezone);
+        $shiftEnd = Carbon::parse($attendanceDate.' '.$shift->end_time, $timezone);
+        if ($shift->start_time !== null && $shiftEnd->lte($shiftStart)) {
+            $shiftEnd->addDay();
+        }
+
+        $tolerance = max(0, (int) ($setting?->early_leave_tolerance_minutes ?? 0));
+        $earliestAllowed = $shiftEnd->copy()->subMinutes($tolerance)->startOfMinute();
+        $checkOut = $data['check_out_at'] instanceof \DateTimeInterface
+            ? Carbon::instance($data['check_out_at'])->setTimezone($timezone)
+            : Carbon::parse($data['check_out_at'], config('app.timezone'))->setTimezone($timezone);
+
+        if (! $checkOut->lt($earliestAllowed)) {
+            return [
+                'early_leave_minutes' => null,
+                'early_leave_penalty' => 0.0,
+            ];
+        }
+
+        $earlyMinutes = (int) $checkOut->diffInMinutes($shiftEnd);
+        $penalty = round($this->calculateEarlyLeavePenalty($earlyMinutes, $setting), 2);
+
+        return [
+            'early_leave_minutes' => $earlyMinutes,
+            'early_leave_penalty' => $penalty,
+        ];
+    }
+
+    /**
+     * Calculate penalty using shared tiered or progressive minute rules.
+     *
+     * @param  array<int, array<string, mixed>>  $tiers
+     */
+    private function calculateMinutePenalty(
+        int $minutes,
+        string $type,
+        array $tiers,
+        int $baseMinutes,
+        float $baseAmount,
+        float $incrementAmount,
+        int $unitMinutes,
+        bool $allowZeroFallback = true,
+    ): float {
         if ($type === 'progressive') {
-            $baseMin = (int) ($setting->late_base_penalty_minutes ?? 15);
-            $baseAmount = (float) ($setting->late_base_penalty_amount ?? 0);
-            $incrementAmount = (float) ($setting->late_incremental_penalty_amount ?? 0);
-            $unit = max(1, (int) ($setting->late_incremental_unit_minutes ?? 1));
-
-            if ($lateMinutes <= $baseMin) {
+            if ($minutes <= $baseMinutes) {
                 return $baseAmount > 0 ? $baseAmount : 0.0;
             }
 
-            $extraMinutes = $lateMinutes - $baseMin;
-            $increments = (int) floor($extraMinutes / $unit);
+            $extraMinutes = $minutes - $baseMinutes;
+            $increments = (int) floor($extraMinutes / max(1, $unitMinutes));
 
             return round($baseAmount + ($increments * $incrementAmount), 2);
         }
 
-        // Tiered
-        $tiers = (array) ($setting->late_penalty_tiers ?? []);
         if (empty($tiers)) {
             return 0.0;
         }
@@ -181,7 +358,7 @@ class AttendanceStatusService
                 $highestTierPenalty = $amount;
             }
 
-            if ($lateMinutes >= $from && ($to === null || $lateMinutes <= $to)) {
+            if ($minutes >= $from && ($to === null || $minutes <= $to)) {
                 $matchedPenalty = $amount;
                 $matched = true;
                 break;
@@ -192,13 +369,11 @@ class AttendanceStatusService
             return $matchedPenalty;
         }
 
-        // If lateMinutes exceeds the maximum configured tier minute, cap at highest tier penalty
-        if ($maxTierMinute > 0 && $lateMinutes > $maxTierMinute && $highestTierPenalty > 0) {
+        if ($maxTierMinute > 0 && $minutes > $maxTierMinute && $highestTierPenalty > 0) {
             return $highestTierPenalty;
         }
 
-        // If status was late but lateMinutes <= 0 (e.g. no exact time provided), fallback to first non-zero tier
-        if ($lateMinutes <= 0 && $firstNonZeroPenalty > 0) {
+        if ($allowZeroFallback && $minutes <= 0 && $firstNonZeroPenalty > 0) {
             return $firstNonZeroPenalty;
         }
 
@@ -488,6 +663,25 @@ class AttendanceStatusService
                 }
 
                 $result['on_time']++;
+            }
+
+            $attendance->refresh();
+            if (! empty($attendance->check_out_at) && ! (bool) ($shift->is_wfa ?? false)) {
+                $earlyEval = $this->evaluateEarlyLeave([
+                    'status' => $attendance->status,
+                    'check_out_at' => $attendance->check_out_at,
+                ], $shift, $setting, $attendanceDate, $timezone);
+
+                if (
+                    $attendance->early_leave_minutes !== $earlyEval['early_leave_minutes']
+                    || (float) ($attendance->early_leave_penalty ?? 0) !== (float) $earlyEval['early_leave_penalty']
+                ) {
+                    $attendance->updateQuietly([
+                        'early_leave_minutes' => $earlyEval['early_leave_minutes'],
+                        'early_leave_penalty' => $earlyEval['early_leave_penalty'],
+                    ]);
+                    $result['updated']++;
+                }
             }
         }
 

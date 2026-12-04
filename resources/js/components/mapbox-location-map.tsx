@@ -393,6 +393,12 @@ export function MapboxLocationMap({
         markersRef.current = [];
 
         locations.forEach((location) => {
+            const lat = Number(location.latitude);
+            const lng = Number(location.longitude);
+            if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) {
+                return;
+            }
+
             const popup = new mapboxgl.Popup({ offset: 18 }).setHTML(
                 `<div class="mapbox-location-popup"><strong>${escapeHtml(
                     location.name,
@@ -409,7 +415,7 @@ export function MapboxLocationMap({
                 element: createMarkerElement(location.variant ?? 'office'),
                 anchor: 'bottom',
             })
-                .setLngLat([location.longitude, location.latitude])
+                .setLngLat([lng, lat])
                 .setPopup(popup)
                 .addTo(map);
 
@@ -417,20 +423,24 @@ export function MapboxLocationMap({
         });
 
         if (userLocation) {
-            const popup = new mapboxgl.Popup({ offset: 18 }).setHTML(
-                `<div class="mapbox-location-popup"><strong>Posisi Anda</strong><span>${userLocation.latitude.toFixed(
-                    6,
-                )}, ${userLocation.longitude.toFixed(6)}</span></div>`,
-            );
-            const marker = new mapboxgl.Marker({
-                element: createMarkerElement('user', isUserPulsing),
-                anchor: 'bottom',
-            })
-                .setLngLat([userLocation.longitude, userLocation.latitude])
-                .setPopup(popup)
-                .addTo(map);
+            const userLat = Number(userLocation.latitude);
+            const userLng = Number(userLocation.longitude);
+            if (Number.isFinite(userLat) && Number.isFinite(userLng) && Math.abs(userLat) <= 90 && Math.abs(userLng) <= 180) {
+                const popup = new mapboxgl.Popup({ offset: 18 }).setHTML(
+                    `<div class="mapbox-location-popup"><strong>Posisi Anda</strong><span>${userLat.toFixed(
+                        6,
+                    )}, ${userLng.toFixed(6)}</span></div>`,
+                );
+                const marker = new mapboxgl.Marker({
+                    element: createMarkerElement('user', isUserPulsing),
+                    anchor: 'bottom',
+                })
+                    .setLngLat([userLng, userLat])
+                    .setPopup(popup)
+                    .addTo(map);
 
-            markersRef.current.push(marker);
+                markersRef.current.push(marker);
+            }
         }
 
         if (selectedLocation) {

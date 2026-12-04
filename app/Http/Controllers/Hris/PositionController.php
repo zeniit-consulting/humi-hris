@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Hris;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Hris\StorePositionRequest;
 use App\Http\Requests\Hris\UpdatePositionRequest;
+use App\Models\Employee;
 use App\Models\Position;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Validation\ValidationException;
@@ -52,9 +53,14 @@ class PositionController extends Controller
      */
     public function destroy(Position $position): RedirectResponse
     {
-        if ($position->employees()->exists()) {
+        $hasEmployees = Employee::withoutGlobalScopes()
+            ->where('user_id', $position->user_id)
+            ->where('position_id', $position->id)
+            ->exists();
+
+        if ($hasEmployees) {
             throw ValidationException::withMessages([
-                'position_delete' => 'Jabatan tidak bisa dihapus karena masih dipakai oleh karyawan.',
+                'position_delete' => 'Jabatan tidak bisa dihapus karena masih ada karyawan yang menempati jabatan ini.',
             ]);
         }
 
@@ -66,7 +72,7 @@ class PositionController extends Controller
 
         $position->delete();
 
-        return back();
+        return back()->with('success', 'Jabatan berhasil dihapus.');
     }
 
     /**

@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\CompanySetting;
 use App\Models\Employee;
+use App\Models\EmployeeAllowance;
 use App\Models\EmployeeDeduction;
 use App\Models\PayrollRun;
 use Illuminate\Support\Carbon;
@@ -441,16 +442,15 @@ class PayrollGenerationService
             ? round($dailyWage * $paidAttendanceDays, 2)
             : round($monthlyBaseSalary * $prorationFactor, 2);
 
-        $allowanceGrouped = $employee->allowances
-            ->groupBy('name')
-            ->map(fn ($rows) => round((float) $rows->sum('amount') * $prorationFactor, 2))
-            ->sortKeys();
+        $allowanceResult = $this->resolveAllowanceBreakdown($employee, $start, $end, $prorationFactor, $setting);
+        $allowanceGrouped = collect($allowanceResult['breakdown']);
+        $allowancesTotal = $allowanceResult['total'];
+        $monthlyAllowancesNominal = $allowanceResult['monthly_total_nominal'];
 
-        $allowancesTotal = round((float) $allowanceGrouped->sum(), 2);
         $unpaidLeaveDays = $isDailyWorker ? 0 : $this->unpaidLeaveDays($employee, $start, $end);
         $activeWorkingDays = $setting ? $setting->resolveActiveWorkingDays($start, $end, $employee) : 22;
         $unpaidLeaveDeduction = round(
-            (($monthlyBaseSalary + (float) $employee->allowances->sum('amount')) / $activeWorkingDays) * $unpaidLeaveDays,
+            (($monthlyBaseSalary + $monthlyAllowancesNominal) / $activeWorkingDays) * $unpaidLeaveDays,
             2,
         );
 
@@ -480,7 +480,7 @@ class PayrollGenerationService
         }
 
         // BPJS calculation: applies when company has BPJS enabled and employee has bpjs active and configured
-        $bpjsWageBase = $monthlyBaseSalary + (float) $employee->allowances->sum('amount');
+        $bpjsWageBase = $monthlyBaseSalary + $monthlyAllowancesNominal;
         $hasBpjsKes = (bool) ($setting?->bpjs_kesehatan_enabled ?? false)
             && (bool) ($employee->bpjs_kesehatan_enabled ?? false)
             && (! empty($employee->bpjs_kesehatan_number) || $employee->bpjs_kesehatan_enabled === true && ($setting?->bpjs_kesehatan_enabled ?? false));
@@ -613,10 +613,13 @@ class PayrollGenerationService
             ];
         })->values()->all();
 
+        $statusService = app(\App\Services\AttendanceStatusService::class);
         $attendanceLateDeduction = 0.0;
         $lateBreakdownItems = [];
+        $attendanceEarlyLeaveDeduction = 0.0;
+        $earlyLeaveBreakdownItems = [];
         foreach ($employee->attendances as $att) {
-            $penalty = app(\App\Services\AttendanceStatusService::class)->calculateLatePenaltyForAttendance(
+            $penalty = $statusService->calculateLatePenaltyForAttendance(
                 $att,
                 $setting,
                 $employee,
@@ -645,12 +648,35 @@ class PayrollGenerationService
                     'is_half_day' => $isHalfDay,
                 ];
             }
+
+            $earlyPenalty = $statusService->calculateEarlyLeavePenaltyForAttendance(
+                $att,
+                $setting,
+                syncAttendanceRecord: true,
+            );
+            if ($earlyPenalty > 0) {
+                $attendanceEarlyLeaveDeduction += $earlyPenalty;
+                $dateStr = $att->attendance_date?->toDateString() ?? '';
+                $earlyMin = (int) ($att->early_leave_minutes ?? 0);
+                $earlyLeaveBreakdownItems[] = [
+                    'id' => 'early_'.$att->id,
+                    'type' => 'early_leave_attendance',
+                    'type_label' => 'Pulang Mendahului',
+                    'reference_id' => $att->id,
+                    'date' => $dateStr,
+                    'title' => 'Denda Pulang Mendahului',
+                    'description' => $earlyMin > 0 ? "Pulang lebih awal {$earlyMin} menit" : 'Pulang mendahului jam kerja',
+                    'amount' => round($earlyPenalty, 2),
+                    'is_reverted' => false,
+                ];
+            }
         }
         $attendanceLateDeduction = round($attendanceLateDeduction, 2);
+        $attendanceEarlyLeaveDeduction = round($attendanceEarlyLeaveDeduction, 2);
 
         // Jika karyawan tidak absen sampai masa cutoff maka termasuk potongan setengah hari prorate
         $unrecordedCutoffDates = $this->unrecordedAttendanceCutoffDates($employee, $start, $end, $setting);
-        $halfDayProrateRate = round(0.5 * (($monthlyBaseSalary + (float) $employee->allowances->where('is_active', true)->sum('amount')) / $activeWorkingDays), 2);
+        $halfDayProrateRate = round(0.5 * (($monthlyBaseSalary + $monthlyAllowancesNominal) / $activeWorkingDays), 2);
         $unrecordedCutoffDeduction = round(count($unrecordedCutoffDates) * $halfDayProrateRate, 2);
         $unrecordedBreakdownItems = [];
         foreach ($unrecordedCutoffDates as $missingDate) {
@@ -667,7 +693,7 @@ class PayrollGenerationService
             ];
         }
 
-        $dendaBreakdown = array_merge($lateBreakdownItems, $unrecordedBreakdownItems, $manualBreakdownItems);
+        $dendaBreakdown = array_merge($lateBreakdownItems, $earlyLeaveBreakdownItems, $unrecordedBreakdownItems, $manualBreakdownItems);
 
         $manualDeductionBreakdown = [];
         $otherDeductions = EmployeeDeduction::query()
@@ -684,7 +710,7 @@ class PayrollGenerationService
         }
         $manualDeductionTotal = round(collect($manualDeductionBreakdown)->sum(), 2);
 
-        $dendaDeduction = round($manualDendaDeduction + $attendanceLateDeduction + $unrecordedCutoffDeduction, 2);
+        $dendaDeduction = round($manualDendaDeduction + $attendanceLateDeduction + $attendanceEarlyLeaveDeduction + $unrecordedCutoffDeduction, 2);
         $deductionsTotal = round(
             $kasbonDeduction + $dendaDeduction + $unpaidLeaveDeduction + $pph21Deduction + $manualDeductionTotal + $bpjs['bpjs_total_employee'],
             2
@@ -704,7 +730,7 @@ class PayrollGenerationService
             'company_identity' => ['owner_id' => $ownerId, 'sub_company_id' => $employee->sub_company_id],
             'company_name' => $employee->subCompany?->name ?: ($setting?->name ?: 'Perusahaan'),
             'company_details' => $employee->subCompany ? $employee->subCompany->address : $setting?->details,
-            'calculation_basis' => ['base_salary' => $monthlyBaseSalary, 'fixed_allowances' => $employee->allowances->groupBy('name')->map(fn ($rows) => round((float) $rows->sum('amount'), 2))->all(), 'monthly' => ! $isDailyWorker, 'ptkp_category' => $employee->ptkp_category ?: 'TK/0', 'unpaid_days' => $unpaidLeaveDays],
+            'calculation_basis' => ['base_salary' => $monthlyBaseSalary, 'fixed_allowances' => $allowanceResult['monthly_basis'], 'daily_allowances' => $allowanceResult['daily_breakdown'], 'monthly' => ! $isDailyWorker, 'ptkp_category' => $employee->ptkp_category ?: 'TK/0', 'unpaid_days' => $unpaidLeaveDays],
             'base_salary' => $baseSalary,
             'allowances_total' => $allowancesTotal,
             'is_prorated' => $prorationFactor < 1,
@@ -844,6 +870,144 @@ class PayrollGenerationService
         $factor = $workingDays > 0 ? min($payableDays / $workingDays, 1.0) : 1.0;
 
         return [$factor, $workingDays, $payableDays];
+    }
+
+    /**
+     * Calculate monthly (prorated) and daily allowances for the payroll period.
+     *
+     * @return array{
+     *     breakdown: array<string, float>,
+     *     monthly_basis: array<string, float>,
+     *     daily_breakdown: array<string, float>,
+     *     monthly_total_nominal: float,
+     *     total: float
+     * }
+     */
+    private function resolveAllowanceBreakdown(
+        Employee $employee,
+        Carbon $start,
+        Carbon $end,
+        float $prorationFactor,
+        ?CompanySetting $setting,
+    ): array {
+        $breakdown = [];
+        $monthlyBasis = [];
+        $dailyBreakdown = [];
+        $monthlyTotalNominal = 0.0;
+
+        $employmentStart = $employee->hire_date && $employee->hire_date->greaterThan($start)
+            ? Carbon::parse($employee->hire_date)->startOfDay()
+            : $start->copy()->startOfDay();
+        $employmentEnd = $employee->offboarded_at && $employee->offboarded_at->lessThan($end)
+            ? Carbon::parse($employee->offboarded_at)->startOfDay()
+            : $end->copy()->startOfDay();
+
+        $schedules = $employee->schedules->keyBy(
+            fn ($schedule): string => $schedule->work_date->toDateString()
+        );
+        $workingDaysType = $setting?->working_days_type ?? 'fixed';
+
+        $absentDates = $employee->attendances
+            ->where('status', 'absent')
+            ->map(fn ($att): ?string => $att->attendance_date?->toDateString())
+            ->filter()
+            ->flip()
+            ->all();
+
+        $unpaidLeaveDates = [];
+        foreach ($employee->leaveRequests->where('leave_type', 'unpaid') as $leave) {
+            $lStart = Carbon::parse($leave->start_date)->startOfDay()->max($start->copy()->startOfDay());
+            $lEnd = Carbon::parse($leave->end_date)->startOfDay()->min($end->copy()->startOfDay());
+
+            for ($date = $lStart->copy(); $date->lte($lEnd); $date = $date->addDay()) {
+                $unpaidLeaveDates[$date->toDateString()] = true;
+            }
+        }
+
+        foreach ($employee->allowances as $allowance) {
+            $name = (string) $allowance->name;
+            $nominal = (float) $allowance->amount;
+            $calcType = EmployeeAllowance::normalizeCalculationType($allowance->calculation_type);
+
+            if ($calcType === 'daily') {
+                $days = $this->eligibleDailyAllowanceDays(
+                    $allowance,
+                    $employmentStart,
+                    $employmentEnd,
+                    $absentDates,
+                    $unpaidLeaveDates,
+                    $schedules,
+                    $workingDaysType,
+                );
+                $computed = round($nominal * $days, 2);
+                $dailyBreakdown[$name] = round(($dailyBreakdown[$name] ?? 0.0) + $computed, 2);
+                $breakdown[$name] = round(($breakdown[$name] ?? 0.0) + $computed, 2);
+
+                continue;
+            }
+
+            $monthlyTotalNominal += $nominal;
+            $monthlyBasis[$name] = round(($monthlyBasis[$name] ?? 0.0) + $nominal, 2);
+            $breakdown[$name] = round(($breakdown[$name] ?? 0.0) + ($nominal * $prorationFactor), 2);
+        }
+
+        ksort($breakdown);
+        ksort($monthlyBasis);
+        ksort($dailyBreakdown);
+
+        return [
+            'breakdown' => $breakdown,
+            'monthly_basis' => $monthlyBasis,
+            'daily_breakdown' => $dailyBreakdown,
+            'monthly_total_nominal' => round($monthlyTotalNominal, 2),
+            'total' => round(array_sum($breakdown), 2),
+        ];
+    }
+
+    /**
+     * Count effective working days within allowance bounds excluding absent & unpaid leave dates.
+     *
+     * @param  array<string, int|bool>  $absentDates
+     * @param  array<string, bool>  $unpaidLeaveDates
+     */
+    private function eligibleDailyAllowanceDays(
+        EmployeeAllowance $allowance,
+        Carbon $employmentStart,
+        Carbon $employmentEnd,
+        array $absentDates,
+        array $unpaidLeaveDates,
+        Collection $schedules,
+        string $workingDaysType,
+    ): int {
+        $rangeStart = $allowance->effective_start_date
+            ? $employmentStart->copy()->max(Carbon::parse($allowance->effective_start_date)->startOfDay())
+            : $employmentStart->copy();
+        $rangeEnd = $allowance->effective_end_date
+            ? $employmentEnd->copy()->min(Carbon::parse($allowance->effective_end_date)->startOfDay())
+            : $employmentEnd->copy();
+
+        if ($rangeStart->greaterThan($rangeEnd)) {
+            return 0;
+        }
+
+        $eligibleDays = 0;
+        for ($date = $rangeStart->copy(); $date->lte($rangeEnd); $date = $date->addDay()) {
+            $dateStr = $date->toDateString();
+            $schedule = $schedules->get($dateStr);
+            if ($workingDaysType === '6_days') {
+                $isWorkingDay = $schedule ? ! $schedule->is_day_off : ($date->dayOfWeekIso <= 6);
+            } else {
+                $isWorkingDay = $schedule ? ! $schedule->is_day_off : $date->isWeekday();
+            }
+
+            if (! $isWorkingDay || isset($absentDates[$dateStr]) || isset($unpaidLeaveDates[$dateStr])) {
+                continue;
+            }
+
+            $eligibleDays++;
+        }
+
+        return $eligibleDays;
     }
 
     /**

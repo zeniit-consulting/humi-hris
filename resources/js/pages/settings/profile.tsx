@@ -127,6 +127,7 @@ export default function Profile({
     mustVerifyEmail: boolean;
     status?: string;
     company: {
+        approval_email_notifications_enabled: boolean;
         name: string;
         details: string | null;
         portal_kasbon_enabled: boolean;
@@ -164,6 +165,7 @@ export default function Profile({
     const [logoPreview, setLogoPreview] = useState<string | null>(
         company.logo_url,
     );
+    const [approvalEmailEnabled, setApprovalEmailEnabled] = useState(company.approval_email_notifications_enabled);
     const [portalKasbonEnabled, setPortalKasbonEnabled] = useState(
         company.portal_kasbon_enabled,
     );
@@ -786,6 +788,22 @@ export default function Profile({
                                         className="mt-2"
                                         message={(errors as any).telegram_group_chat_id}
                                     />
+                                </div>
+
+                                <div className="flex items-start gap-3 rounded-lg border p-4">
+                                    <input type="hidden" name="approval_email_notifications_enabled" value={approvalEmailEnabled ? '1' : '0'} />
+                                    <input
+                                        id="approval_email_notifications_enabled"
+                                        type="checkbox"
+                                        checked={approvalEmailEnabled}
+                                        onChange={(event) => setApprovalEmailEnabled(event.target.checked)}
+                                        className="mt-1 size-4 rounded border-input accent-primary"
+                                    />
+                                    <div>
+                                        <Label htmlFor="approval_email_notifications_enabled">Notifikasi Email Pengajuan Karyawan</Label>
+                                        <p className="mt-1 text-xs text-slate-500">Kirim email kepada karyawan saat pengajuan terkirim, disetujui per tahap, disetujui final, atau ditolak. Berlaku untuk cuti/izin, lembur, koreksi absensi, perubahan shift, dan reimbursement. Pastikan email karyawan terisi.</p>
+                                        <InputError message={errors.approval_email_notifications_enabled} />
+                                    </div>
                                 </div>
 
                                 <div className="grid gap-3 rounded-lg border bg-slate-50/60 p-4">

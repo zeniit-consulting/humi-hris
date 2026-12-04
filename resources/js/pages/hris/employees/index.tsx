@@ -162,6 +162,7 @@ type EmployeeAllowance = {
     id: number;
     name: string;
     amount: string;
+    calculation_type?: 'monthly' | 'daily';
     is_active: boolean;
     effective_start_date: string | null;
     effective_end_date: string | null;
@@ -356,7 +357,11 @@ type EmployeeFormData = {
     account_holder_name: string;
     daily_wage: string;
     service_fee_points: string;
-    fixed_allowances: Array<{ name: string; amount: string }>;
+    fixed_allowances: Array<{
+        name: string;
+        amount: string;
+        calculation_type: 'monthly' | 'daily';
+    }>;
     address: string;
     domicile_address: string;
     family_card_number: string;
@@ -403,6 +408,7 @@ type BankAccountFormData = {
 type AllowanceFormData = {
     name: string;
     amount: string;
+    calculation_type: 'monthly' | 'daily';
     is_active: boolean;
     effective_start_date: string;
     effective_end_date: string;
@@ -657,6 +663,7 @@ const BANK_ACCOUNT_DEFAULT: BankAccountFormData = {
 const ALLOWANCE_DEFAULT: AllowanceFormData = {
     name: '',
     amount: '0',
+    calculation_type: 'monthly',
     is_active: true,
     effective_start_date: '',
     effective_end_date: '',
@@ -1298,6 +1305,10 @@ export default function EmployeesIndex() {
                 .map((allowance) => ({
                     name: allowance.name,
                     amount: normalizeStoredCurrencyValue(allowance.amount),
+                    calculation_type:
+                        allowance.calculation_type === 'daily'
+                            ? 'daily'
+                            : 'monthly',
                 })),
             address: employee.address ?? '',
             domicile_address: employee.domicile_address ?? '',
@@ -1759,6 +1770,8 @@ export default function EmployeesIndex() {
         allowanceForm.setData({
             name: allowance.name,
             amount: normalizeStoredCurrencyValue(allowance.amount),
+            calculation_type:
+                allowance.calculation_type === 'daily' ? 'daily' : 'monthly',
             is_active: allowance.is_active,
             effective_start_date: allowance.effective_start_date ?? '',
             effective_end_date: allowance.effective_end_date ?? '',
@@ -6053,8 +6066,9 @@ export default function EmployeesIndex() {
                                         <div>
                                             <Label>Tunjangan Tetap</Label>
                                             <p className="mt-1 text-xs text-muted-foreground">
-                                                Komponen bulanan tanpa batas
-                                                waktu.
+                                                Pilih perhitungan bulanan
+                                                (fixed) atau harian (per hari
+                                                kerja efektif).
                                             </p>
                                         </div>
                                         <div className="space-y-2">
@@ -6062,7 +6076,7 @@ export default function EmployeesIndex() {
                                                 (allowance, index) => (
                                                     <div
                                                         key={index}
-                                                        className="grid gap-2 rounded-md border p-2 sm:grid-cols-[1fr_180px_36px]"
+                                                        className="grid gap-2 rounded-md border p-2 sm:grid-cols-[1fr_140px_150px_36px]"
                                                     >
                                                         <div>
                                                             <Input
@@ -6158,6 +6172,53 @@ export default function EmployeesIndex() {
                                                                 }
                                                             />
                                                         </div>
+                                                        <div>
+                                                            <Select
+                                                                value={
+                                                                    allowance.calculation_type ||
+                                                                    'monthly'
+                                                                }
+                                                                onValueChange={(
+                                                                    value:
+                                                                        | 'monthly'
+                                                                        | 'daily',
+                                                                ) => {
+                                                                    const rows =
+                                                                        [
+                                                                            ...employeeForm
+                                                                                .data
+                                                                                .fixed_allowances,
+                                                                        ];
+                                                                    rows[
+                                                                        index
+                                                                    ] = {
+                                                                        ...rows[
+                                                                            index
+                                                                        ],
+                                                                        calculation_type:
+                                                                            value,
+                                                                    };
+                                                                    employeeForm.setData(
+                                                                        'fixed_allowances',
+                                                                        rows,
+                                                                    );
+                                                                }}
+                                                            >
+                                                                <SelectTrigger
+                                                                    aria-label={`Tipe hitungan tunjangan tetap ${index + 1}`}
+                                                                >
+                                                                    <SelectValue />
+                                                                </SelectTrigger>
+                                                                <SelectContent>
+                                                                    <SelectItem value="monthly">
+                                                                        Bulanan
+                                                                    </SelectItem>
+                                                                    <SelectItem value="daily">
+                                                                        Harian / Hari Kerja
+                                                                    </SelectItem>
+                                                                </SelectContent>
+                                                            </Select>
+                                                        </div>
                                                         <Button
                                                             type="button"
                                                             size="icon"
@@ -6195,6 +6256,8 @@ export default function EmployeesIndex() {
                                                             {
                                                                 name: '',
                                                                 amount: '',
+                                                                calculation_type:
+                                                                    'monthly',
                                                             },
                                                         ],
                                                     )
@@ -7705,38 +7768,49 @@ export default function EmployeesIndex() {
                                                 key={allowance.id}
                                                 className="flex flex-col gap-2 rounded-md border p-3 md:flex-row md:items-center md:justify-between"
                                             >
-                                                <div>
-                                                    <div className="flex items-center gap-2">
-                                                        <p className="font-medium">
-                                                            {allowance.name}
+                                                    <div>
+                                                        <div className="flex flex-wrap items-center gap-2">
+                                                            <p className="font-medium">
+                                                                {allowance.name}
+                                                            </p>
+                                                            <Badge variant="outline">
+                                                                {allowance.calculation_type ===
+                                                                'daily'
+                                                                    ? 'Harian'
+                                                                    : 'Bulanan'}
+                                                            </Badge>
+                                                            <Badge
+                                                                variant={
+                                                                    allowance.is_active
+                                                                        ? 'default'
+                                                                        : 'outline'
+                                                                }
+                                                            >
+                                                                {allowance.is_active
+                                                                    ? 'Aktif'
+                                                                    : 'Nonaktif'}
+                                                            </Badge>
+                                                        </div>
+                                                        <p className="text-sm text-muted-foreground">
+                                                            {new Intl.NumberFormat(
+                                                                'id-ID',
+                                                                {
+                                                                    style: 'currency',
+                                                                    currency:
+                                                                        'IDR',
+                                                                    maximumFractionDigits: 0,
+                                                                },
+                                                            ).format(
+                                                                Number(
+                                                                    allowance.amount,
+                                                                ),
+                                                            )}
+                                                            {allowance.calculation_type ===
+                                                            'daily'
+                                                                ? ' / hari kerja'
+                                                                : ' / bulan'}
                                                         </p>
-                                                        <Badge
-                                                            variant={
-                                                                allowance.is_active
-                                                                    ? 'default'
-                                                                    : 'outline'
-                                                            }
-                                                        >
-                                                            {allowance.is_active
-                                                                ? 'Aktif'
-                                                                : 'Nonaktif'}
-                                                        </Badge>
                                                     </div>
-                                                    <p className="text-sm text-muted-foreground">
-                                                        {new Intl.NumberFormat(
-                                                            'id-ID',
-                                                            {
-                                                                style: 'currency',
-                                                                currency: 'IDR',
-                                                                maximumFractionDigits: 0,
-                                                            },
-                                                        ).format(
-                                                            Number(
-                                                                allowance.amount,
-                                                            ),
-                                                        )}
-                                                    </p>
-                                                </div>
                                                 <div className="flex gap-2">
                                                     <ActionIconButton
                                                         label="Edit tunjangan"
@@ -7816,6 +7890,45 @@ export default function EmployeesIndex() {
                                     />
                                     <InputError
                                         message={allowanceForm.errors.amount}
+                                    />
+                                </div>
+                                <div className="grid gap-2 md:col-span-2">
+                                    <Label htmlFor="allowance_calculation_type">
+                                        Basis Perhitungan
+                                    </Label>
+                                    <Select
+                                        value={
+                                            allowanceForm.data.calculation_type
+                                        }
+                                        onValueChange={(
+                                            value: 'monthly' | 'daily',
+                                        ) =>
+                                            allowanceForm.setData(
+                                                'calculation_type',
+                                                value,
+                                            )
+                                        }
+                                    >
+                                        <SelectTrigger id="allowance_calculation_type">
+                                            <SelectValue />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            <SelectItem value="monthly">
+                                                Bulanan (nominal tetap per
+                                                bulan)
+                                            </SelectItem>
+                                            <SelectItem value="daily">
+                                                Harian (dikali hari kerja efektif,
+                                                tidak termasuk absen & cuti
+                                                unpaid)
+                                            </SelectItem>
+                                        </SelectContent>
+                                    </Select>
+                                    <InputError
+                                        message={
+                                            allowanceForm.errors
+                                                .calculation_type
+                                        }
                                     />
                                 </div>
                                 <div className="grid gap-2">

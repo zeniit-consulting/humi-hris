@@ -1,5 +1,5 @@
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
-import { Pencil, Plus, Search } from 'lucide-react';
+import { Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
 import ActionIconButton from '@/components/action-icon-button';
@@ -70,6 +70,7 @@ type Position = {
     is_active: boolean;
     exclude_from_org_chart: boolean;
     employees_count: number;
+    child_positions_count?: number;
     division: {
         id: number;
         name: string;
@@ -195,6 +196,12 @@ export default function EmployeeMasterDataPage() {
         null,
     );
     const [activeTab, setActiveTab] = useState<MasterDataTab>('divisions');
+    const [deleteTarget, setDeleteTarget] = useState<
+        | { type: 'division'; item: Division }
+        | { type: 'position'; item: Position }
+        | null
+    >(null);
+    const [isDeleting, setIsDeleting] = useState(false);
 
     const divisionForm = useForm<DivisionFormData>(DIVISION_DEFAULT);
     const positionForm = useForm<PositionFormData>(POSITION_DEFAULT);
@@ -344,6 +351,53 @@ export default function EmployeeMasterDataPage() {
                 replace: true,
             },
         );
+    };
+
+    const deleteBlockReason = useMemo(() => {
+        if (!deleteTarget) {
+            return null;
+        }
+
+        if (deleteTarget.type === 'division') {
+            if (deleteTarget.item.employees_count > 0) {
+                return `Divisi "${deleteTarget.item.name}" tidak dapat dihapus karena masih ditempati oleh ${deleteTarget.item.employees_count} karyawan.`;
+            }
+
+            if (deleteTarget.item.positions_count > 0) {
+                return `Divisi "${deleteTarget.item.name}" tidak dapat dihapus karena masih memiliki ${deleteTarget.item.positions_count} jabatan.`;
+            }
+
+            return null;
+        }
+
+        if (deleteTarget.item.employees_count > 0) {
+            return `Jabatan "${deleteTarget.item.name}" tidak dapat dihapus karena masih ditempati oleh ${deleteTarget.item.employees_count} karyawan.`;
+        }
+
+        if ((deleteTarget.item.child_positions_count ?? 0) > 0) {
+            return `Jabatan "${deleteTarget.item.name}" tidak dapat dihapus karena masih memiliki ${deleteTarget.item.child_positions_count} sub-jabatan.`;
+        }
+
+        return null;
+    }, [deleteTarget]);
+
+    const handleConfirmDelete = () => {
+        if (!deleteTarget || deleteBlockReason) {
+            return;
+        }
+
+        const url =
+            deleteTarget.type === 'division'
+                ? divisionRoutes.destroy.url(deleteTarget.item.id)
+                : positionRoutes.destroy.url(deleteTarget.item.id);
+
+        router.delete(url, {
+            preserveScroll: true,
+            onStart: () => setIsDeleting(true),
+            onFinish: () => setIsDeleting(false),
+            onSuccess: () => setDeleteTarget(null),
+            onError: () => setDeleteTarget(null),
+        });
     };
 
     return (
@@ -530,6 +584,20 @@ export default function EmployeeMasterDataPage() {
                                                                     )
                                                                 }
                                                             />
+                                                            <ActionIconButton
+                                                                label="Hapus divisi"
+                                                                icon={Trash2}
+                                                                variant="ghost"
+                                                                className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+                                                                onClick={() =>
+                                                                    setDeleteTarget(
+                                                                        {
+                                                                            type: 'division',
+                                                                            item: division,
+                                                                        },
+                                                                    )
+                                                                }
+                                                            />
                                                         </div>
                                                     </td>
                                                 </tr>
@@ -684,6 +752,20 @@ export default function EmployeeMasterDataPage() {
                                                                 onClick={() =>
                                                                     openEditPositionDialog(
                                                                         position,
+                                                                    )
+                                                                }
+                                                            />
+                                                            <ActionIconButton
+                                                                label="Hapus jabatan"
+                                                                icon={Trash2}
+                                                                variant="ghost"
+                                                                className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+                                                                onClick={() =>
+                                                                    setDeleteTarget(
+                                                                        {
+                                                                            type: 'position',
+                                                                            item: position,
+                                                                        },
                                                                     )
                                                                 }
                                                             />
@@ -1043,6 +1125,61 @@ export default function EmployeeMasterDataPage() {
                             </Button>
                         </div>
                     </form>
+                </DialogContent>
+            </Dialog>
+
+            <Dialog
+                open={deleteTarget !== null}
+                onOpenChange={(open) => {
+                    if (!open && !isDeleting) {
+                        setDeleteTarget(null);
+                    }
+                }}
+            >
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>
+                            {deleteTarget?.type === 'division'
+                                ? 'Hapus Divisi'
+                                : 'Hapus Jabatan'}
+                        </DialogTitle>
+                        <DialogDescription>
+                            {deleteBlockReason
+                                ? 'Data masih digunakan sehingga belum dapat dihapus.'
+                                : `Apakah Anda yakin ingin menghapus ${
+                                      deleteTarget?.type === 'division'
+                                          ? 'divisi'
+                                          : 'jabatan'
+                                  } "${deleteTarget?.item.name ?? ''}"? Tindakan ini tidak dapat dibatalkan.`}
+                        </DialogDescription>
+                    </DialogHeader>
+
+                    {deleteBlockReason ? (
+                        <div className="rounded-lg border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm text-destructive">
+                            {deleteBlockReason}
+                        </div>
+                    ) : null}
+
+                    <div className="flex justify-end gap-2">
+                        <Button
+                            type="button"
+                            variant="outline"
+                            disabled={isDeleting}
+                            onClick={() => setDeleteTarget(null)}
+                        >
+                            {deleteBlockReason ? 'Tutup' : 'Batal'}
+                        </Button>
+                        {!deleteBlockReason && (
+                            <Button
+                                type="button"
+                                variant="destructive"
+                                disabled={isDeleting}
+                                onClick={handleConfirmDelete}
+                            >
+                                {isDeleting ? 'Menghapus...' : 'Hapus'}
+                            </Button>
+                        )}
+                    </div>
                 </DialogContent>
             </Dialog>
         </AppLayout>

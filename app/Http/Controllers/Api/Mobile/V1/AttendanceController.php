@@ -380,7 +380,15 @@ class AttendanceController extends Controller
             $validated['liveness_duration_ms'],
         );
 
-        $validated = array_merge($validated, $statusService->resolveStatusAttributes($validated, $user->accountOwnerId(), $timezone));
+        $statusInput = array_merge([
+            'employee_id' => $employeeAttendance->employee_id,
+            'shift_id' => $employeeAttendance->shift_id,
+            'attendance_date' => $employeeAttendance->attendance_date?->toDateString(),
+            'status' => $employeeAttendance->status ?: 'present',
+            'check_in_at' => $employeeAttendance->check_in_at?->toIso8601String(),
+            'check_out_at' => $employeeAttendance->check_out_at?->toIso8601String(),
+        ], $validated);
+        $validated = array_merge($validated, $statusService->resolveStatusAttributes($statusInput, $user->accountOwnerId(), $timezone));
         $validated['timezone'] = $employeeAttendance->timezone ?: $timezone;
 
         $employeeAttendance->update($validated);
@@ -426,6 +434,8 @@ class AttendanceController extends Controller
             'late_minutes' => $attendance->late_minutes,
             'late_level' => $attendance->late_level,
             'late_penalty' => (float) ($attendance->late_penalty ?? 0),
+            'early_leave_minutes' => $attendance->early_leave_minutes,
+            'early_leave_penalty' => (float) ($attendance->early_leave_penalty ?? 0),
             'is_half_day' => (bool) ($attendance->is_half_day ?? false),
             'shift' => $attendance->shift ? [
                 'id' => $attendance->shift->id,

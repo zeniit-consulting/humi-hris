@@ -62,6 +62,8 @@ Route::middleware(['auth', 'account.activated', 'account.not_suspended', 'admin.
 
         Route::get('reprimands', [EmployeeReprimandController::class, 'index'])->name('reprimands.index');
         Route::get('reprimands/tracking/{employee}', [EmployeeReprimandController::class, 'tracking'])->name('reprimands.tracking');
+        Route::get('reprimands/{reprimand}/letter-preview', [EmployeeReprimandController::class, 'previewLetter'])->name('reprimands.letter-preview');
+        Route::get('reprimands/{reprimand}/letter-download', [EmployeeReprimandController::class, 'downloadLetter'])->name('reprimands.letter-download');
         Route::post('reprimands', [EmployeeReprimandController::class, 'store'])->name('reprimands.store');
         Route::put('reprimands/{reprimand}', [EmployeeReprimandController::class, 'update'])->name('reprimands.update');
         Route::delete('reprimands/{reprimand}', [EmployeeReprimandController::class, 'destroy'])->name('reprimands.destroy');

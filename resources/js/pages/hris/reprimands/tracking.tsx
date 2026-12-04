@@ -1,5 +1,5 @@
 import { Head, Link, usePage } from '@inertiajs/react';
-import { ArrowLeft, ExternalLink, ScrollText } from 'lucide-react';
+import { ArrowLeft, Download, ExternalLink, Eye, ScrollText } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -21,6 +21,8 @@ type Reprimand = {
     expires_at: string | null;
     attachment_url: string | null;
     attachment_name: string | null;
+    letter_preview_url: string | null;
+    letter_download_url: string | null;
 };
 const labels: Record<string, string> = {
     verbal: 'Teguran Lisan',
@@ -103,17 +105,49 @@ export default function TrackingPage() {
                                                 sampai {item.expires_at}
                                             </p>
                                         )}
-                                        {item.attachment_url && (
-                                            <a
-                                                className="mt-2 inline-flex items-center gap-1 text-sm text-primary hover:underline"
-                                                href={item.attachment_url}
-                                                target="_blank"
-                                                rel="noreferrer"
-                                            >
-                                                <ExternalLink className="size-4" />
-                                                {item.attachment_name ||
-                                                    'Lihat attachment'}
-                                            </a>
+                                        {(item.letter_preview_url ||
+                                            item.letter_download_url ||
+                                            item.attachment_url) && (
+                                            <div className="mt-2 flex flex-wrap items-center gap-3">
+                                                {item.letter_preview_url && (
+                                                    <a
+                                                        className="inline-flex items-center gap-1 text-sm text-primary hover:underline"
+                                                        href={
+                                                            item.letter_preview_url
+                                                        }
+                                                        target="_blank"
+                                                        rel="noreferrer"
+                                                    >
+                                                        <Eye className="size-4" />
+                                                        Pratinjau Surat PDF
+                                                    </a>
+                                                )}
+                                                {item.letter_download_url && (
+                                                    <a
+                                                        className="inline-flex items-center gap-1 text-sm text-primary hover:underline"
+                                                        href={
+                                                            item.letter_download_url
+                                                        }
+                                                    >
+                                                        <Download className="size-4" />
+                                                        Unduh Surat PDF
+                                                    </a>
+                                                )}
+                                                {item.attachment_url && (
+                                                    <a
+                                                        className="inline-flex items-center gap-1 text-sm text-primary hover:underline"
+                                                        href={
+                                                            item.attachment_url
+                                                        }
+                                                        target="_blank"
+                                                        rel="noreferrer"
+                                                    >
+                                                        <ExternalLink className="size-4" />
+                                                        {item.attachment_name ||
+                                                            'Lihat attachment'}
+                                                    </a>
+                                                )}
+                                            </div>
                                         )}
                                     </div>
                                 ))}
