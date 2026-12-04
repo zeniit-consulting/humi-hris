@@ -237,6 +237,7 @@ Route::middleware(['auth', 'account.activated', 'account.not_suspended', 'admin.
             Route::get('payrolls/{payrollRun}/export/mandiri', [PayrollController::class, 'exportMandiri'])->name('payrolls.export.mandiri');
             Route::get('payrolls/{payrollRun}/export/bca', [PayrollController::class, 'exportBca'])->name('payrolls.export.bca');
             Route::get('kasbons', [KasbonController::class, 'index'])->name('kasbons.index');
+            Route::patch('kasbons/settings', [KasbonController::class, 'updateSettings'])->name('kasbons.settings.update');
             Route::post('kasbons', [KasbonController::class, 'store'])->name('kasbons.store');
             Route::put('kasbons/{employeeDeduction}', [KasbonController::class, 'update'])->name('kasbons.update');
             Route::delete('kasbons/{employeeDeduction}', [KasbonController::class, 'destroy'])->name('kasbons.destroy');

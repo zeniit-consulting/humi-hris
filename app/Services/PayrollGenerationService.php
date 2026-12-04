@@ -1196,9 +1196,10 @@ class PayrollGenerationService
         }
 
         $actualHours = round(collect($entries)->sum('hours'), 2);
+        $calculationMode = (string) ($setting?->overtime_calculation_mode ?? 'hourly');
         $rateType = (string) ($setting?->overtime_rate_type ?? 'formula');
 
-        if ($rateType === 'minute_tiered') {
+        if ($calculationMode === 'minute_tiered' || $rateType === 'minute_tiered') {
             $tiers = (array) ($setting?->overtime_minute_tiers ?? []);
             $pay = 0.0;
             foreach ($entries as $entry) {

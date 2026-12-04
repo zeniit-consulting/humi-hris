@@ -42,7 +42,7 @@ type Settings = {
     payroll_cutoff_day?: string;
     payroll_period_start_day?: string | null;
     auto_deduct_leave_for_missing_checkout: boolean;
-    overtime_calculation_mode: 'hourly' | 'threshold_daily';
+    overtime_calculation_mode: 'hourly' | 'threshold_daily' | 'minute_tiered';
     overtime_rate_type: 'formula' | 'fixed' | 'minute_tiered';
     overtime_fixed_rate_per_hour: number | null;
     overtime_minute_tiers?: OvertimeMinuteTier[];
@@ -53,6 +53,8 @@ type Settings = {
     overtime_events: OvertimeEventItem[];
     auto_overtime_from_attendance: boolean;
     auto_overtime_min_minutes: number;
+    kasbon_max_salary_percentage?: number;
+    kasbon_max_installments?: number;
     bpjs_kesehatan_enabled: boolean;
     bpjs_ketenagakerjaan_enabled: boolean;
     bpjs_jkk_enabled: boolean;
@@ -103,6 +105,8 @@ export default function PayrollSettings({
             settings.auto_deduct_leave_for_missing_checkout,
         auto_overtime_from_attendance: settings.auto_overtime_from_attendance,
         auto_overtime_min_minutes: settings.auto_overtime_min_minutes ?? 30,
+        kasbon_max_salary_percentage: settings.kasbon_max_salary_percentage ?? 50,
+        kasbon_max_installments: settings.kasbon_max_installments ?? 12,
     });
 
     const addMinuteTierRow = () => {
@@ -312,23 +316,45 @@ export default function PayrollSettings({
                                 <select
                                     id="overtime_calculation_mode"
                                     className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
-                                    value={form.data.overtime_calculation_mode}
-                                    onChange={(event) =>
-                                        form.setData(
-                                            'overtime_calculation_mode',
-                                            event.target
-                                                .value as Settings['overtime_calculation_mode'],
-                                        )
+                                    value={
+                                        form.data.overtime_rate_type ===
+                                            'minute_tiered' &&
+                                        form.data.overtime_calculation_mode !==
+                                            'minute_tiered'
+                                            ? 'minute_tiered'
+                                            : form.data.overtime_calculation_mode
                                     }
+                                    onChange={(event) => {
+                                        const mode = event.target
+                                            .value as Settings['overtime_calculation_mode'];
+                                        form.setData((prev) => ({
+                                            ...prev,
+                                            overtime_calculation_mode: mode,
+                                            overtime_rate_type:
+                                                mode === 'minute_tiered'
+                                                    ? 'minute_tiered'
+                                                    : prev.overtime_rate_type ===
+                                                        'minute_tiered'
+                                                      ? 'formula'
+                                                      : prev.overtime_rate_type,
+                                        }));
+                                    }}
                                 >
                                     <option value="hourly">Per jam</option>
                                     <option value="threshold_daily">
                                         Per ambang jam
                                     </option>
+                                    <option value="minute_tiered">
+                                        Per menit (Tiered Range)
+                                    </option>
                                 </select>
                                 <p className="text-xs text-muted-foreground">
-                                    Mode ambang menghitung setiap ambang yang
-                                    terpenuhi sebagai 8 jam / 1 hari.
+                                    {form.data.overtime_calculation_mode ===
+                                        'minute_tiered' ||
+                                    form.data.overtime_rate_type ===
+                                        'minute_tiered'
+                                        ? 'Mode per menit menghitung nominal lembur berjenjang (tiered range) sesuai rentang durasi menit per kejadian.'
+                                        : 'Mode ambang menghitung setiap ambang yang terpenuhi sebagai 8 jam / 1 hari.'}
                                 </p>
                                 <InputError
                                     message={
@@ -336,108 +362,96 @@ export default function PayrollSettings({
                                     }
                                 />
                             </div>
-                            <div className="space-y-2 min-w-0 w-full">
-                                <Label htmlFor="overtime_threshold_hours">
-                                    Ambang Jam
-                                </Label>
-                                <Input
-                                    id="overtime_threshold_hours"
-                                    type="number"
-                                    min="1"
-                                    max="24"
-                                    className="w-full"
-                                    value={form.data.overtime_threshold_hours}
-                                    onChange={(event) =>
-                                        form.setData(
-                                            'overtime_threshold_hours',
-                                            Number(event.target.value),
-                                        )
-                                    }
-                                />
-                                <p className="text-xs text-muted-foreground">
-                                    Contoh: 10 jam dapat dihitung sebagai 8 jam
-                                    / 1 hari.
-                                </p>
-                                <InputError
-                                    message={
-                                        form.errors.overtime_threshold_hours
-                                    }
-                                />
-                            </div>
-                            <div className="space-y-2 min-w-0 w-full">
-                                <Label htmlFor="overtime_rate_type">
-                                    Skema Tarif Lembur
-                                </Label>
-                                <select
-                                    id="overtime_rate_type"
-                                    className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
-                                    value={form.data.overtime_rate_type}
-                                    onChange={(event) =>
-                                        form.setData(
-                                            'overtime_rate_type',
-                                            event.target
-                                                .value as Settings['overtime_rate_type'],
-                                        )
-                                    }
-                                >
-                                    <option value="formula">
-                                        Formula Gaji Pokok (Depnaker / Standar)
-                                    </option>
-                                    <option value="fixed">
-                                        Nominal Flat per Jam (Fixed Rate)
-                                    </option>
-                                    <option value="minute_tiered">
-                                        Nominal Berjenjang per Menit (Tiered Menit)
-                                    </option>
-                                </select>
-                                <p className="text-xs text-muted-foreground">
-                                    Pilih apakah upah lembur dihitung dari gaji
-                                    pokok, tarif tetap per jam, atau rentang
-                                    menit berjenjang.
-                                </p>
-                                <InputError
-                                    message={form.errors.overtime_rate_type}
-                                />
-                            </div>
+                            {form.data.overtime_calculation_mode !==
+                                'minute_tiered' &&
+                            form.data.overtime_rate_type !==
+                                'minute_tiered' ? (
+                                <>
+                                    <div className="space-y-2 min-w-0 w-full">
+                                        <Label htmlFor="overtime_threshold_hours">
+                                            Ambang Jam
+                                        </Label>
+                                        <Input
+                                            id="overtime_threshold_hours"
+                                            type="number"
+                                            min="1"
+                                            max="24"
+                                            className="w-full"
+                                            value={
+                                                form.data
+                                                    .overtime_threshold_hours
+                                            }
+                                            onChange={(event) =>
+                                                form.setData(
+                                                    'overtime_threshold_hours',
+                                                    Number(event.target.value),
+                                                )
+                                            }
+                                        />
+                                        <p className="text-xs text-muted-foreground">
+                                            Contoh: 10 jam dapat dihitung
+                                            sebagai 8 jam / 1 hari.
+                                        </p>
+                                        <InputError
+                                            message={
+                                                form.errors
+                                                    .overtime_threshold_hours
+                                            }
+                                        />
+                                    </div>
+                                    <div className="space-y-2 min-w-0 w-full">
+                                        <Label htmlFor="overtime_rate_type">
+                                            Skema Tarif Lembur
+                                        </Label>
+                                        <select
+                                            id="overtime_rate_type"
+                                            className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
+                                            value={form.data.overtime_rate_type}
+                                            onChange={(event) => {
+                                                const rateType = event.target
+                                                    .value as Settings['overtime_rate_type'];
+                                                form.setData((prev) => ({
+                                                    ...prev,
+                                                    overtime_rate_type: rateType,
+                                                    overtime_calculation_mode:
+                                                        rateType ===
+                                                        'minute_tiered'
+                                                            ? 'minute_tiered'
+                                                            : prev.overtime_calculation_mode,
+                                                }));
+                                            }}
+                                        >
+                                            <option value="formula">
+                                                Formula Gaji Pokok (Depnaker /
+                                                Standar)
+                                            </option>
+                                            <option value="fixed">
+                                                Nominal Flat per Jam (Fixed
+                                                Rate)
+                                            </option>
+                                            <option value="minute_tiered">
+                                                Nominal Berjenjang per Menit
+                                                (Tiered Menit)
+                                            </option>
+                                        </select>
+                                        <p className="text-xs text-muted-foreground">
+                                            Pilih apakah upah lembur dihitung
+                                            dari gaji pokok, tarif tetap per
+                                            jam, atau rentang menit berjenjang.
+                                        </p>
+                                        <InputError
+                                            message={
+                                                form.errors.overtime_rate_type
+                                            }
+                                        />
+                                    </div>
+                                </>
+                            ) : null}
 
-                            {form.data.overtime_rate_type === 'fixed' ? (
-                                <div className="grid gap-2">
-                                    <Label htmlFor="overtime_fixed_rate_per_hour">
-                                        Nominal Lembur per Jam (Rp)
-                                    </Label>
-                                    <Input
-                                        id="overtime_fixed_rate_per_hour"
-                                        type="number"
-                                        min="0"
-                                        placeholder="Contoh: 20000"
-                                        value={
-                                            form.data
-                                                .overtime_fixed_rate_per_hour ??
-                                            ''
-                                        }
-                                        onChange={(event) =>
-                                            form.setData(
-                                                'overtime_fixed_rate_per_hour',
-                                                event.target.value === ''
-                                                    ? ''
-                                                    : Number(
-                                                          event.target.value,
-                                                      ),
-                                            )
-                                        }
-                                    />
-                                    <p className="text-xs text-muted-foreground">
-                                        Nominal tetap per jam yang dibayarkan ke
-                                        karyawan tanpa menghitung gaji pokok.
-                                    </p>
-                                    <InputError
-                                        message={
-                                            form.errors
-                                                .overtime_fixed_rate_per_hour
-                                        }
-                                    />
-                                </div>
-                            ) : form.data.overtime_rate_type === 'minute_tiered' ? (
+                            {form.data.overtime_calculation_mode ===
+                                'minute_tiered' ||
+                            form.data.overtime_rate_type ===
+                                'minute_tiered' ? (
                                 <div className="space-y-3 md:col-span-2 rounded-lg border bg-muted/20 p-4">
                                     <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                                         <div>
@@ -567,6 +581,43 @@ export default function PayrollSettings({
                                         </table>
                                     </div>
                                     <InputError message={form.errors.overtime_minute_tiers as string} />
+                                </div>
+                            ) : form.data.overtime_rate_type === 'fixed' ? (
+                                <div className="grid gap-2">
+                                    <Label htmlFor="overtime_fixed_rate_per_hour">
+                                        Nominal Lembur per Jam (Rp)
+                                    </Label>
+                                    <Input
+                                        id="overtime_fixed_rate_per_hour"
+                                        type="number"
+                                        min="0"
+                                        placeholder="Contoh: 20000"
+                                        value={
+                                            form.data
+                                                .overtime_fixed_rate_per_hour ??
+                                            ''
+                                        }
+                                        onChange={(event) =>
+                                            form.setData(
+                                                'overtime_fixed_rate_per_hour',
+                                                event.target.value === ''
+                                                    ? ''
+                                                    : Number(
+                                                          event.target.value,
+                                                      ),
+                                            )
+                                        }
+                                    />
+                                    <p className="text-xs text-muted-foreground">
+                                        Nominal tetap per jam yang dibayarkan ke
+                                        karyawan tanpa menghitung gaji pokok.
+                                    </p>
+                                    <InputError
+                                        message={
+                                            form.errors
+                                                .overtime_fixed_rate_per_hour
+                                        }
+                                    />
                                 </div>
                             ) : (
                                 <>
@@ -1305,6 +1356,67 @@ export default function PayrollSettings({
                                         </div>
                                     </div>
                                 )}
+                            </div>
+                        </div>
+
+                        <div className="space-y-4 rounded-xl border border-slate-200/90 bg-white p-5 shadow-xs">
+                            <div>
+                                <h3 className="text-sm font-semibold text-slate-900">
+                                    Pengaturan Batas &amp; Cicilan Kasbon
+                                </h3>
+                                <p className="mt-0.5 text-xs text-slate-500">
+                                    Tentukan maksimal nominal kasbon berdasarkan persentase gaji dan maksimal cicilan (berapa kali bayar).
+                                </p>
+                            </div>
+                            <div className="grid gap-4 sm:grid-cols-2">
+                                <div className="grid gap-2">
+                                    <Label htmlFor="kasbon_max_salary_percentage">
+                                        Maksimal Pengajuan dari Nominal Gaji (%)
+                                    </Label>
+                                    <Input
+                                        id="kasbon_max_salary_percentage"
+                                        type="number"
+                                        min="1"
+                                        max="100"
+                                        value={form.data.kasbon_max_salary_percentage}
+                                        onChange={(event) =>
+                                            form.setData(
+                                                'kasbon_max_salary_percentage',
+                                                Number(event.target.value),
+                                            )
+                                        }
+                                    />
+                                    <p className="text-xs text-muted-foreground">
+                                        Default: 50% dari gaji pokok per periode.
+                                    </p>
+                                    <InputError
+                                        message={form.errors.kasbon_max_salary_percentage}
+                                    />
+                                </div>
+                                <div className="grid gap-2">
+                                    <Label htmlFor="kasbon_max_installments">
+                                        Maksimal Berapa Kali Bayar (Cicilan)
+                                    </Label>
+                                    <Input
+                                        id="kasbon_max_installments"
+                                        type="number"
+                                        min="1"
+                                        max="60"
+                                        value={form.data.kasbon_max_installments}
+                                        onChange={(event) =>
+                                            form.setData(
+                                                'kasbon_max_installments',
+                                                Number(event.target.value),
+                                            )
+                                        }
+                                    />
+                                    <p className="text-xs text-muted-foreground">
+                                        Jumlah maksimal cicilan bulanan yang diizinkan (default: 12 kali).
+                                    </p>
+                                    <InputError
+                                        message={form.errors.kasbon_max_installments}
+                                    />
+                                </div>
                             </div>
                         </div>
 

@@ -24,6 +24,10 @@ class EmployeeDeduction extends Model
         'amount',
         'deduction_date',
         'notes',
+        'installment_group_id',
+        'installment_number',
+        'installment_count',
+        'total_amount',
     ];
 
     /**
@@ -36,6 +40,9 @@ class EmployeeDeduction extends Model
         return [
             'amount' => 'decimal:2',
             'deduction_date' => 'date',
+            'installment_number' => 'integer',
+            'installment_count' => 'integer',
+            'total_amount' => 'decimal:2',
         ];
     }
 

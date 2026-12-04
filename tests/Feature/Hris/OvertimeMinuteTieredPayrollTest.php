@@ -22,8 +22,8 @@ class OvertimeMinuteTieredPayrollTest extends TestCase
             ->patch(route('settings.payroll.update'), [
                 'active_working_days' => 22,
                 'auto_deduct_leave_for_missing_checkout' => false,
-                'overtime_calculation_mode' => 'hourly',
-                'overtime_rate_type' => 'minute_tiered',
+                'overtime_calculation_mode' => 'minute_tiered',
+                'overtime_rate_type' => 'formula',
                 'overtime_minute_tiers' => [
                     ['from_minute' => 60, 'to_minute' => 90, 'nominal' => 75_000, 'description' => '60-90 menit'],
                     ['from_minute' => 10, 'to_minute' => 30, 'nominal' => 20_000, 'description' => '10-30 menit'],
@@ -34,7 +34,7 @@ class OvertimeMinuteTieredPayrollTest extends TestCase
             ->assertSessionHasNoErrors();
 
         $setting = CompanySetting::query()->where('user_id', $owner->id)->firstOrFail();
-        $this->assertSame('minute_tiered', $setting->overtime_rate_type);
+        $this->assertSame('minute_tiered', $setting->overtime_calculation_mode);
         $this->assertCount(3, $setting->overtime_minute_tiers);
         $this->assertSame(10, $setting->overtime_minute_tiers[0]['from_minute']);
 

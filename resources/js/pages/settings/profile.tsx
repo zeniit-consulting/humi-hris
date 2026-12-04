@@ -150,7 +150,7 @@ export default function Profile({
             radius_meters: number;
         }>;
         overtime_hour_divisor: number;
-        overtime_calculation_mode: 'hourly' | 'threshold_daily';
+        overtime_calculation_mode: 'hourly' | 'threshold_daily' | 'minute_tiered';
         overtime_threshold_hours: number;
         active_working_days: number;
         auto_deduct_leave_for_missing_checkout: boolean;

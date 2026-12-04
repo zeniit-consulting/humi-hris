@@ -5,21 +5,28 @@ namespace App\Http\Controllers\Hris;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Hris\StorePayrollKasbonRequest;
 use App\Http\Requests\Hris\UpdatePayrollKasbonRequest;
+use App\Models\CompanySetting;
 use App\Models\Employee;
 use App\Models\EmployeeDeduction;
+use App\Services\KasbonService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class KasbonController extends Controller
 {
+    public function __construct(private readonly KasbonService $kasbonService) {}
+
     /**
      * Display kasbon management page.
      */
     public function index(Request $request): Response
     {
+        $ownerId = $request->user()->accountOwnerId();
         $validated = $request->validate([
             'period' => ['nullable', 'date_format:Y-m'],
         ]);
@@ -36,20 +43,36 @@ class KasbonController extends Controller
             ->orderByDesc('id')
             ->get();
 
+        $usedByEmployee = $kasbons
+            ->groupBy('employee_id')
+            ->map(fn ($rows) => round((float) $rows->sum('amount'), 2));
+
+        $policy = $this->kasbonService->policyForOwner($ownerId);
+
         $employeeOptions = Employee::query()
-            ->select(['id', 'employee_code', 'first_name', 'last_name'])
+            ->select(['id', 'user_id', 'employee_code', 'first_name', 'last_name', 'base_salary', 'daily_wage', 'employment_type'])
             ->where('is_active', true)
             ->orderBy('first_name')
             ->orderBy('last_name')
             ->get()
-            ->map(fn (Employee $employee) => [
-                'id' => $employee->id,
-                'label' => $employee->employee_code.' - '.$employee->full_name,
-            ])
+            ->map(function (Employee $employee) use ($ownerId, $usedByEmployee): array {
+                $used = (float) ($usedByEmployee->get($employee->id) ?? 0.0);
+                $limit = $this->kasbonService->limitPayload($employee, $used, $ownerId);
+
+                return [
+                    'id' => $employee->id,
+                    'label' => $employee->employee_code.' - '.$employee->full_name,
+                    'salary_reference' => $limit['salary_reference'],
+                    'max_amount' => $limit['max_amount'],
+                    'used_amount' => $limit['used_amount'],
+                    'available_amount' => $limit['available_amount'],
+                ];
+            })
             ->values();
 
         return Inertia::render('hris/kasbons/index', [
             'period' => $period,
+            'kasbonSettings' => $policy,
             'kasbons' => $kasbons
                 ->map(fn (EmployeeDeduction $deduction) => [
                     'id' => $deduction->id,
@@ -60,6 +83,9 @@ class KasbonController extends Controller
                     'amount' => $deduction->amount,
                     'deduction_date' => $deduction->deduction_date?->format('Y-m-d'),
                     'notes' => $deduction->notes,
+                    'installment_number' => (int) ($deduction->installment_number ?? 1),
+                    'installment_count' => (int) ($deduction->installment_count ?? 1),
+                    'total_amount' => $deduction->total_amount !== null ? (float) $deduction->total_amount : (float) $deduction->amount,
                 ])
                 ->values(),
             'employeeOptions' => $employeeOptions,
@@ -67,21 +93,50 @@ class KasbonController extends Controller
     }
 
     /**
-     * Store kasbon deduction.
+     * Store kasbon deduction (supports 1..N installments within salary cap policy).
      */
     public function store(StorePayrollKasbonRequest $request): RedirectResponse
     {
+        $ownerId = $request->user()->accountOwnerId();
         $validated = $request->validated();
+        $installments = (int) ($validated['installments'] ?? 1);
+        $totalAmount = (float) $validated['amount'];
+        $startPeriod = Carbon::parse($validated['deduction_date'])->format('Y-m');
 
-        EmployeeDeduction::query()->create([
-            'employee_id' => $validated['employee_id'],
-            'type' => 'kasbon',
-            'amount' => $validated['amount'],
-            'deduction_date' => $validated['deduction_date'],
-            'notes' => $validated['notes'] ?? null,
-        ]);
+        $employee = Employee::query()
+            ->where('user_id', $ownerId)
+            ->findOrFail($validated['employee_id']);
 
-        $period = $validated['period'] ?? Carbon::parse($validated['deduction_date'])->format('Y-m');
+        $usedAmount = $this->kasbonService->usedAmountForPeriod($ownerId, $employee->id, $startPeriod);
+        $limit = $this->kasbonService->limitPayload($employee, $usedAmount, $ownerId);
+
+        if ($limit['salary_reference'] > 0 && $totalAmount > $limit['available_amount']) {
+            throw ValidationException::withMessages([
+                'amount' => sprintf(
+                    'Nominal kasbon melebihi batas maksimal (%s%% dari gaji = Rp %s, sisa limit periode ini Rp %s).',
+                    rtrim(rtrim(number_format($limit['max_salary_percentage'], 2, ',', '.'), '0'), ','),
+                    number_format($limit['max_amount'], 0, ',', '.'),
+                    number_format($limit['available_amount'], 0, ',', '.'),
+                ),
+            ]);
+        }
+
+        $rows = $this->kasbonService->buildInstallmentRows(
+            ownerId: $ownerId,
+            employeeId: $employee->id,
+            totalAmount: $totalAmount,
+            installments: $installments,
+            firstDeductionDate: $validated['deduction_date'],
+            notes: $validated['notes'] ?? null,
+        );
+
+        DB::transaction(function () use ($rows): void {
+            foreach ($rows as $row) {
+                EmployeeDeduction::query()->create($row);
+            }
+        });
+
+        $period = $validated['period'] ?? $startPeriod;
 
         return to_route('hris.kasbons.index', ['period' => $period]);
     }
@@ -95,19 +150,72 @@ class KasbonController extends Controller
     ): RedirectResponse {
         abort_if($employeeDeduction->type !== 'kasbon', 404);
 
+        $ownerId = $request->user()->accountOwnerId();
         $validated = $request->validated();
+        $amount = (float) $validated['amount'];
+        $targetPeriod = Carbon::parse($validated['deduction_date'])->format('Y-m');
+
+        $employee = Employee::query()
+            ->where('user_id', $ownerId)
+            ->findOrFail($validated['employee_id']);
+
+        $usedAmount = $this->kasbonService->usedAmountForPeriod(
+            $ownerId,
+            $employee->id,
+            $targetPeriod,
+            excludeDeductionId: $employeeDeduction->id,
+        );
+        $limit = $this->kasbonService->limitPayload($employee, $usedAmount, $ownerId);
+
+        if ($limit['salary_reference'] > 0 && $amount > $limit['available_amount']) {
+            throw ValidationException::withMessages([
+                'amount' => sprintf(
+                    'Nominal kasbon melebihi batas maksimal (%s%% dari gaji = Rp %s, sisa limit periode ini Rp %s).',
+                    rtrim(rtrim(number_format($limit['max_salary_percentage'], 2, ',', '.'), '0'), ','),
+                    number_format($limit['max_amount'], 0, ',', '.'),
+                    number_format($limit['available_amount'], 0, ',', '.'),
+                ),
+            ]);
+        }
 
         $employeeDeduction->update([
             'employee_id' => $validated['employee_id'],
             'type' => 'kasbon',
-            'amount' => $validated['amount'],
+            'amount' => $amount,
             'deduction_date' => $validated['deduction_date'],
             'notes' => $validated['notes'] ?? null,
         ]);
 
-        $period = $validated['period'] ?? Carbon::parse($validated['deduction_date'])->format('Y-m');
+        $period = $validated['period'] ?? $targetPeriod;
 
         return to_route('hris.kasbons.index', ['period' => $period]);
+    }
+
+    /**
+     * Update kasbon policy settings (max % of salary and max installments).
+     */
+    public function updateSettings(Request $request): RedirectResponse
+    {
+        $ownerId = $request->user()->accountOwnerId();
+        $validated = $request->validate([
+            'kasbon_max_salary_percentage' => ['required', 'numeric', 'min:1', 'max:100'],
+            'kasbon_max_installments' => ['required', 'integer', 'min:1', 'max:60'],
+            'period' => ['nullable', 'date_format:Y-m'],
+        ]);
+
+        $setting = CompanySetting::query()->firstOrCreate(
+            ['user_id' => $ownerId],
+            ['name' => 'Perusahaan'],
+        );
+
+        $setting->update([
+            'kasbon_max_salary_percentage' => (float) $validated['kasbon_max_salary_percentage'],
+            'kasbon_max_installments' => (int) $validated['kasbon_max_installments'],
+        ]);
+
+        return to_route('hris.kasbons.index', [
+            'period' => $validated['period'] ?? now()->format('Y-m'),
+        ])->with('success', 'Pengaturan batas & cicilan kasbon berhasil diperbarui.');
     }
 
     /**

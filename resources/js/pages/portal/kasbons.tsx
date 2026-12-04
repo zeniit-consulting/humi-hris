@@ -32,6 +32,8 @@ type KasbonPayload = {
         max_amount: number;
         used_amount: number;
         available_amount: number;
+        max_salary_percentage?: number;
+        max_installments?: number;
     } | null;
     items: Array<{
         id: number;
@@ -51,6 +53,7 @@ export default function PortalKasbonsPage({ pageTitle }: Props) {
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [form, setForm] = useState({
         amount: '',
+        installments: '1',
         notes: '',
     });
 
@@ -83,6 +86,11 @@ export default function PortalKasbonsPage({ pageTitle }: Props) {
     }, [loadData]);
 
     const requestedAmount = Number(form.amount || 0);
+    const maxInstallments = Number(kasbon?.limit?.max_installments ?? 12);
+    const requestedInstallments = Math.max(
+        1,
+        Math.min(maxInstallments, Number(form.installments || 1)),
+    );
     const availableAmount = Number(kasbon?.limit?.available_amount ?? 0);
     const isAmountOverLimit =
         requestedAmount > 0 && requestedAmount > availableAmount;
@@ -117,12 +125,13 @@ export default function PortalKasbonsPage({ pageTitle }: Props) {
             await requestApi('/portal/api/kasbons', 'POST', {
                 employee_id: portal.employee.id,
                 amount: requestedAmount,
+                installments: requestedInstallments,
                 deduction_date: portal.today.date,
                 notes: form.notes.trim(),
                 period,
             });
 
-            setForm({ amount: '', notes: '' });
+            setForm({ amount: '', installments: '1', notes: '' });
             setIsSheetOpen(false);
             notifyPortal('success', 'Request kasbon berhasil dikirim.');
             await loadData();
@@ -329,6 +338,33 @@ export default function PortalKasbonsPage({ pageTitle }: Props) {
                                 >
                                     Sisa limit {formatCurrency(availableAmount)}
                                     .
+                                </p>
+                            </div>
+
+                            <div>
+                                <label
+                                    htmlFor="kasbon_installments"
+                                    className="text-sm font-bold text-slate-700"
+                                >
+                                    Berapa kali bayar (cicilan)
+                                </label>
+                                <input
+                                    id="kasbon_installments"
+                                    type="number"
+                                    min="1"
+                                    max={maxInstallments}
+                                    value={form.installments}
+                                    onChange={(event) =>
+                                        setForm((current) => ({
+                                            ...current,
+                                            installments: event.target.value,
+                                        }))
+                                    }
+                                    className="mt-2 h-12 w-full rounded-[11px] border border-slate-200 bg-slate-50 px-4 text-sm font-semibold outline-none focus:border-[#006069] focus:bg-white"
+                                    required
+                                />
+                                <p className="mt-2 text-xs text-slate-500">
+                                    Maksimal {maxInstallments} kali bayar.
                                 </p>
                             </div>
 

@@ -760,6 +760,56 @@ const ptkpCategoryLabels: Record<string, string> = {
     'K/3': 'K/3 - Kawin 3 Tanggungan',
 };
 
+const INDONESIA_BANK_OPTIONS = [
+    { value: 'BRI – 002', label: 'BRI – 002', keywords: '002 bri bank rakyat indonesia bumn himbara' },
+    { value: 'Bank Mandiri – 008', label: 'Bank Mandiri – 008', keywords: '008 mandiri livin bumn himbara' },
+    { value: 'BNI – 009', label: 'BNI – 009', keywords: '009 bni bank negara indonesia bumn himbara' },
+    { value: 'BTN – 200', label: 'BTN – 200', keywords: '200 btn bank tabungan negara bumn himbara' },
+    { value: 'Bank Danamon – 011', label: 'Bank Danamon – 011', keywords: '011 danamon swasta' },
+    { value: 'Permata Bank – 013', label: 'Permata Bank – 013', keywords: '013 permata bank permata swasta' },
+    { value: 'BCA (Bank Central Asia) – 014', label: 'BCA (Bank Central Asia) – 014', keywords: '014 bca bank central asia swasta' },
+    { value: 'Maybank Indonesia – 016', label: 'Maybank Indonesia – 016', keywords: '016 maybank bii swasta' },
+    { value: 'Bank Panin – 019', label: 'Bank Panin – 019', keywords: '019 panin paninbank swasta' },
+    { value: 'CIMB Niaga – 022', label: 'CIMB Niaga – 022', keywords: '022 cimb niaga octo swasta' },
+    { value: 'Bank UOB Indonesia – 023', label: 'Bank UOB Indonesia – 023', keywords: '023 uob tmrw swasta' },
+    { value: 'Bank OCBC NISP – 028', label: 'Bank OCBC NISP – 028', keywords: '028 ocbc nisp nyala swasta' },
+    { value: 'Bank Sinarmas – 153', label: 'Bank Sinarmas – 153', keywords: '153 sinarmas swasta' },
+    { value: 'BTPN / Jenius – 213', label: 'BTPN / Jenius – 213', keywords: '213 btpn jenius smbc digital' },
+    { value: 'Bank Mega – 426', label: 'Bank Mega – 426', keywords: '426 mega swasta' },
+    { value: 'KB Bank (Bukopin) – 441', label: 'KB Bank (Bukopin) – 441', keywords: '441 kb bukopin swasta' },
+    { value: 'SeaBank – 535', label: 'SeaBank – 535', keywords: '535 seabank shopee digital' },
+    { value: 'Bank Jago – 542', label: 'Bank Jago – 542', keywords: '542 jago digital' },
+    { value: 'Allo Bank – 567', label: 'Allo Bank – 567', keywords: '567 allo bank digital' },
+    { value: 'Bank Muamalat – 147', label: 'Bank Muamalat – 147', keywords: '147 muamalat syariah' },
+    { value: 'BSI (Bank Syariah Indonesia) – 451', label: 'BSI (Bank Syariah Indonesia) – 451', keywords: '451 bsi bank syariah indonesia mandiri syariah bni syariah bri syariah' },
+    { value: 'BCA Syariah – 536', label: 'BCA Syariah – 536', keywords: '536 bca syariah' },
+    { value: 'BTPN Syariah – 547', label: 'BTPN Syariah – 547', keywords: '547 btpn syariah' },
+    { value: 'Bank Aladin Syariah – 947', label: 'Bank Aladin Syariah – 947', keywords: '947 aladin syariah digital' },
+    { value: 'Citibank – 031', label: 'Citibank – 031', keywords: '031 citibank citi asing' },
+    { value: 'Bank DBS Indonesia / Digibank – 046', label: 'Bank DBS Indonesia / Digibank – 046', keywords: '046 dbs digibank asing' },
+    { value: 'Standard Chartered Bank – 050', label: 'Standard Chartered Bank – 050', keywords: '050 standard chartered scb asing' },
+    { value: 'HSBC Indonesia – 087', label: 'HSBC Indonesia – 087', keywords: '087 hsbc asing' },
+    { value: 'Bank Commonwealth – 950', label: 'Bank Commonwealth – 950', keywords: '950 commonwealth asing' },
+    { value: 'BPD Bali – 129', label: 'BPD Bali – 129', keywords: '129 bpd bali daerah' },
+    { value: 'Bank BJB (Jabar & Banten) – 110', label: 'Bank BJB (Jabar & Banten) – 110', keywords: '110 bjb jabar banten bpd daerah' },
+    { value: 'Bank DKI – 111', label: 'Bank DKI – 111', keywords: '111 bank dki jakarta bpd daerah' },
+    { value: 'BPD DIY – 112', label: 'BPD DIY – 112', keywords: '112 bpd diy yogyakarta jogja daerah' },
+    { value: 'Bank Jateng – 113', label: 'Bank Jateng – 113', keywords: '113 bank jateng jawa tengah bpd daerah' },
+    { value: 'Bank Jatim – 114', label: 'Bank Jatim – 114', keywords: '114 bank jatim jawa timur bpd daerah' },
+];
+
+const resolveBankSelectOptions = (currentValue: string) => {
+    const trimmed = currentValue.trim();
+    if (
+        trimmed === '' ||
+        INDONESIA_BANK_OPTIONS.some((option) => option.value === trimmed)
+    ) {
+        return INDONESIA_BANK_OPTIONS;
+    }
+
+    return [{ value: trimmed, label: trimmed }, ...INDONESIA_BANK_OPTIONS];
+};
+
 const documentTypeLabels: Record<string, string> = {
     ktp: 'KTP',
     kk: 'Kartu Keluarga',
@@ -6372,19 +6422,25 @@ export default function EmployeesIndex() {
                                                 Nama Bank
                                             </Label>
                                             <div className="space-y-1">
-                                                <Input
+                                                <SearchableSelect
                                                     id="employee_bank_name"
                                                     value={
                                                         employeeForm.data
                                                             .bank_name
                                                     }
-                                                    onChange={(event) =>
+                                                    onValueChange={(value) =>
                                                         employeeForm.setData(
                                                             'bank_name',
-                                                            event.target.value.toUpperCase(),
+                                                            value,
                                                         )
                                                     }
-                                                    placeholder="Contoh: BCA, MANDIRI, BRI, BNI"
+                                                    options={resolveBankSelectOptions(
+                                                        employeeForm.data
+                                                            .bank_name,
+                                                    )}
+                                                    placeholder="Pilih nama bank"
+                                                    searchPlaceholder="Cari nama atau kode bank (mis. 014, BCA, Mandiri)..."
+                                                    emptyText="Bank tidak ditemukan"
                                                 />
                                                 <InputError
                                                     message={
@@ -7250,16 +7306,21 @@ export default function EmployeesIndex() {
                                 </p>
                                 <div className="grid gap-2">
                                     <Label htmlFor="bank_name">Nama Bank</Label>
-                                    <Input
+                                    <SearchableSelect
                                         id="bank_name"
                                         value={bankAccountForm.data.bank_name}
-                                        onChange={(event) =>
+                                        onValueChange={(value) =>
                                             bankAccountForm.setData(
                                                 'bank_name',
-                                                event.target.value,
+                                                value,
                                             )
                                         }
-                                        required
+                                        options={resolveBankSelectOptions(
+                                            bankAccountForm.data.bank_name,
+                                        )}
+                                        placeholder="Pilih nama bank"
+                                        searchPlaceholder="Cari nama atau kode bank..."
+                                        emptyText="Bank tidak ditemukan"
                                     />
                                     <InputError
                                         message={

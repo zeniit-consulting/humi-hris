@@ -11,9 +11,11 @@ use App\Models\Employee;
 use App\Models\EmployeeDeduction;
 use App\Models\CompanySetting;
 use App\Models\User;
+use App\Services\KasbonService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 
 class KasbonController extends Controller
 {
@@ -74,6 +76,9 @@ class KasbonController extends Controller
         $validated = $request->validated();
         /** @var User $user */
         $user = $request->user();
+        $ownerId = $user->accountOwnerId();
+        $kasbonService = app(KasbonService::class);
+        $installments = (int) ($validated['installments'] ?? 1);
 
         if ($this->isSelfServiceUser($user)) {
             $employee = $this->resolveRequiredSelfServiceEmployee($user);
@@ -81,31 +86,36 @@ class KasbonController extends Controller
             $validated['deduction_date'] = $validated['deduction_date'] ?? now()->toDateString();
 
             $period = Carbon::parse($validated['deduction_date'])->format('Y-m');
-            $start = Carbon::createFromFormat('Y-m-d', $period.'-01')->startOfMonth();
-            $end = $start->copy()->endOfMonth();
-            $usedAmount = (float) EmployeeDeduction::query()
-                ->where('employee_id', $employee->id)
-                ->where('type', 'kasbon')
-                ->whereBetween('deduction_date', [$start->toDateString(), $end->toDateString()])
-                ->sum('amount');
-            $limit = $this->kasbonLimitPayload($employee, $usedAmount);
+            $usedAmount = $kasbonService->usedAmountForPeriod($ownerId, $employee->id, $period);
+            $limit = $kasbonService->limitPayload($employee, $usedAmount, $ownerId);
 
             if ((float) $validated['amount'] > (float) $limit['available_amount']) {
                 return $this->error('Nominal kasbon melebihi limit yang tersedia.');
             }
         }
 
-        $deduction = EmployeeDeduction::query()->create([
-            'employee_id' => $validated['employee_id'],
-            'type' => 'kasbon',
-            'amount' => $validated['amount'],
-            'deduction_date' => $validated['deduction_date'],
-            'notes' => $validated['notes'] ?? null,
-        ]);
+        $rows = $kasbonService->buildInstallmentRows(
+            ownerId: $ownerId,
+            employeeId: (int) $validated['employee_id'],
+            totalAmount: (float) $validated['amount'],
+            installments: $installments,
+            firstDeductionDate: (string) $validated['deduction_date'],
+            notes: $validated['notes'] ?? null,
+        );
 
-        $deduction->load('employee:id,employee_code,first_name,last_name');
+        $firstDeduction = DB::transaction(function () use ($rows): EmployeeDeduction {
+            $created = null;
+            foreach ($rows as $row) {
+                $record = EmployeeDeduction::query()->create($row);
+                $created ??= $record;
+            }
 
-        return $this->success($this->payload($deduction), 'Kasbon berhasil ditambahkan.', 201);
+            return $created;
+        });
+
+        $firstDeduction->load('employee:id,employee_code,first_name,last_name');
+
+        return $this->success($this->payload($firstDeduction), 'Kasbon berhasil ditambahkan.', 201);
     }
 
     public function update(UpdatePayrollKasbonRequest $request, EmployeeDeduction $employeeDeduction): JsonResponse
@@ -157,21 +167,18 @@ class KasbonController extends Controller
             'amount' => $deduction->amount,
             'deduction_date' => $deduction->deduction_date?->format('Y-m-d'),
             'notes' => $deduction->notes,
+            'installment_number' => (int) ($deduction->installment_number ?? 1),
+            'installment_count' => (int) ($deduction->installment_count ?? 1),
+            'total_amount' => $deduction->total_amount !== null ? (float) $deduction->total_amount : (float) $deduction->amount,
         ];
     }
 
     /**
-     * @return array<string, float>
+     * @return array<string, float|int>
      */
     private function kasbonLimitPayload(Employee $employee, float $usedAmount): array
     {
-        $maxAmount = round(((float) ($employee->base_salary ?? 0)) * 0.5, 2);
-
-        return [
-            'max_amount' => $maxAmount,
-            'used_amount' => round($usedAmount, 2),
-            'available_amount' => round(max($maxAmount - $usedAmount, 0), 2),
-        ];
+        return app(KasbonService::class)->limitPayload($employee, $usedAmount, (int) $employee->user_id);
     }
 
     private function guardPortalKasbon(Request $request): void
