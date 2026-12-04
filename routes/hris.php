@@ -192,6 +192,7 @@ Route::middleware(['auth', 'account.activated', 'account.not_suspended', 'admin.
         Route::get('schedules/holidays/latest', [ScheduleController::class, 'latestHolidays'])->name('schedules.holidays.latest');
         Route::get('schedules/holidays/{year}/year', [ScheduleController::class, 'yearHolidays'])->name('schedules.holidays.year');
         Route::post('schedules/holidays', [ScheduleController::class, 'storeHoliday'])->name('schedules.holidays.store');
+        Route::patch('schedules/holidays/{publicHoliday}', [ScheduleController::class, 'updateHoliday'])->name('schedules.holidays.update');
         Route::delete('schedules/holidays/{publicHoliday}', [ScheduleController::class, 'destroyHoliday'])->name('schedules.holidays.destroy');
         Route::post('schedules/shifts', [ScheduleController::class, 'storeShift'])->name('schedules.shifts.store');
         Route::put('schedules/shifts/{workShift}', [ScheduleController::class, 'updateShift'])->name('schedules.shifts.update');

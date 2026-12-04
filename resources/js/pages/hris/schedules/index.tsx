@@ -100,6 +100,7 @@ type Holiday = {
     date: string;
     name: string;
     holiday_type?: string;
+    religion?: string | null;
     is_national_holiday: boolean;
 };
 
@@ -157,8 +158,10 @@ type RosterFormData = {
     target_employee_ids: string[];
     start_date: string;
     end_date: string;
+    pattern_mode: 'sequence' | 'weekly';
     pattern_text: string;
     pattern: string[];
+    weekly_pattern: Record<string, string>;
 };
 
 type QuickScheduleFormData = {
@@ -195,6 +198,26 @@ const breadcrumbs: BreadcrumbItem[] = [
     },
 ];
 
+const RELIGION_OPTIONS = [
+    'Islam',
+    'Kristen',
+    'Katolik',
+    'Hindu',
+    'Buddha',
+    'Konghucu',
+    'Lainnya',
+];
+
+const WEEKDAY_LABELS: Array<{ day: string; label: string }> = [
+    { day: '1', label: 'Senin' },
+    { day: '2', label: 'Selasa' },
+    { day: '3', label: 'Rabu' },
+    { day: '4', label: 'Kamis' },
+    { day: '5', label: 'Jumat' },
+    { day: '6', label: 'Sabtu' },
+    { day: '7', label: 'Minggu' },
+];
+
 const buildShiftCodeFromTimes = (
     startTime: string,
     endTime: string,
@@ -205,8 +228,51 @@ const buildShiftCodeFromTimes = (
         return 'OFF';
     }
 
-    const base = `${startTime.slice(0, 2)}${endTime.slice(0, 2)}`;
+    const [sh = '00', sm = '00'] = startTime.split(':');
+    const [eh = '00', em = '00'] = endTime.split(':');
+    const base =
+        sm === '00' && em === '00'
+            ? `${sh}${eh}`
+            : `${sh}${sm}-${eh}${em}`;
     return isWfa ? `${base}-WFA` : base;
+};
+
+const computeShiftDurationMinutes = (
+    startTime: string | null,
+    endTime: string | null,
+    isDayOff: boolean,
+): number => {
+    if (isDayOff || !startTime || !endTime) {
+        return 0;
+    }
+
+    const [sh, sm] = startTime.split(':').map(Number);
+    const [eh, em] = endTime.split(':').map(Number);
+    if ([sh, sm, eh, em].some((n) => Number.isNaN(n))) {
+        return 0;
+    }
+
+    const startMin = sh * 60 + sm;
+    let endMin = eh * 60 + em;
+    if (endMin <= startMin) {
+        endMin += 24 * 60;
+    }
+
+    return Math.max(0, endMin - startMin);
+};
+
+const formatShiftDurationLabel = (
+    startTime: string | null,
+    endTime: string | null,
+    isDayOff: boolean,
+): string => {
+    const minutes = computeShiftDurationMinutes(startTime, endTime, isDayOff);
+    if (minutes <= 0) {
+        return '';
+    }
+    const hours = Math.floor(minutes / 60);
+    const rem = minutes % 60;
+    return rem > 0 ? `${hours}j ${rem}m` : `${hours} jam`;
 };
 
 const formatShiftTime = (shift: {
@@ -389,6 +455,7 @@ export default function SchedulePage() {
         date: filters.month ? `${filters.month}-01` : new Date().toISOString().slice(0, 10),
         name: '',
         holiday_type: 'national',
+        religion: '',
         apply_to_schedule: true,
     });
     const [isSubmittingHoliday, setIsSubmittingHoliday] = useState(false);
@@ -444,8 +511,18 @@ export default function SchedulePage() {
         target_employee_ids: [],
         start_date: `${filters.month}-01`,
         end_date: `${filters.month}-07`,
+        pattern_mode: 'weekly',
         pattern_text: rosterPatternPlaceholder,
         pattern: [],
+        weekly_pattern: {
+            '1': defaultWorkingShiftCode || 'OFF',
+            '2': defaultWorkingShiftCode || 'OFF',
+            '3': defaultWorkingShiftCode || 'OFF',
+            '4': defaultWorkingShiftCode || 'OFF',
+            '5': defaultWorkingShiftCode || 'OFF',
+            '6': 'OFF',
+            '7': 'OFF',
+        },
     });
 
     const importForm = useForm<{
@@ -663,7 +740,10 @@ export default function SchedulePage() {
                     : undefined,
             start_date: data.start_date,
             end_date: data.end_date,
-            pattern,
+            pattern_mode: data.pattern_mode,
+            pattern: data.pattern_mode === 'sequence' ? pattern : [],
+            weekly_pattern:
+                data.pattern_mode === 'weekly' ? data.weekly_pattern : undefined,
         }));
 
         rosterForm.post(scheduleRoster.url(), {
@@ -804,9 +884,18 @@ export default function SchedulePage() {
             date: filterState.month ? `${filterState.month}-01` : new Date().toISOString().slice(0, 10),
             name: '',
             holiday_type: 'national',
+            religion: '',
             apply_to_schedule: true,
         }));
         setCalendarDialogOpen(true);
+    };
+
+    const handleUpdateHolidayReligion = (holiday: Holiday, religion: string) => {
+        router.patch(
+            `/hris/schedules/holidays/${holiday.id}`,
+            { religion: religion === '__all' ? null : religion },
+            { preserveScroll: true },
+        );
     };
 
     const handleSaveHoliday = (e: React.FormEvent) => {
@@ -1799,6 +1888,22 @@ export default function SchedulePage() {
                                 readOnly
                                 className="font-medium"
                             />
+                            {formatShiftDurationLabel(
+                                shiftForm.data.start_time,
+                                shiftForm.data.end_time,
+                                false,
+                            ) ? (
+                                <p className="text-xs text-muted-foreground">
+                                    Durasi shift:{' '}
+                                    <span className="font-medium text-foreground">
+                                        {formatShiftDurationLabel(
+                                            shiftForm.data.start_time,
+                                            shiftForm.data.end_time,
+                                            false,
+                                        )}
+                                    </span>
+                                </p>
+                            ) : null}
                         </div>
                     </div>
 
@@ -2069,30 +2174,243 @@ export default function SchedulePage() {
                         ) : null}
 
                         <div className="grid gap-2 md:col-span-2">
-                            <Label htmlFor="pattern_text">Pola Shift</Label>
-                            <Input
-                                id="pattern_text"
-                                value={rosterForm.data.pattern_text}
-                                onChange={(event) =>
-                                    rosterForm.setData(
-                                        'pattern_text',
-                                        event.target.value,
-                                    )
-                                }
-                            />
-                            <p className="text-xs text-muted-foreground">
-                                Shift tersedia:{' '}
-                                {shifts.map((shift) => shift.code).join(', ')}
-                            </p>
-                            <InputError
-                                message={
-                                    rosterForm.errors.pattern ||
-                                    Object.entries(rosterForm.errors).find(
-                                        ([key]) => key.startsWith('pattern.'),
-                                    )?.[1]
-                                }
-                            />
+                            <Label>Mode Pola Jadwal</Label>
+                            <div className="grid grid-cols-2 gap-2">
+                                <button
+                                    type="button"
+                                    onClick={() =>
+                                        rosterForm.setData(
+                                            'pattern_mode',
+                                            'weekly',
+                                        )
+                                    }
+                                    className={cn(
+                                        'rounded-md border px-3 py-2 text-left text-xs transition-colors',
+                                        rosterForm.data.pattern_mode === 'weekly'
+                                            ? 'border-primary bg-primary/10 font-semibold text-primary'
+                                            : 'border-input hover:bg-muted/50',
+                                    )}
+                                >
+                                    Pola Mingguan Dinamis (Sen–Min)
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() =>
+                                        rosterForm.setData(
+                                            'pattern_mode',
+                                            'sequence',
+                                        )
+                                    }
+                                    className={cn(
+                                        'rounded-md border px-3 py-2 text-left text-xs transition-colors',
+                                        rosterForm.data.pattern_mode ===
+                                            'sequence'
+                                            ? 'border-primary bg-primary/10 font-semibold text-primary'
+                                            : 'border-input hover:bg-muted/50',
+                                    )}
+                                >
+                                    Pola Urutan Kode Berulang
+                                </button>
+                            </div>
                         </div>
+
+                        {rosterForm.data.pattern_mode === 'weekly' ? (
+                            <div className="grid gap-3 rounded-lg border bg-muted/20 p-3 md:col-span-2">
+                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                    <div>
+                                        <p className="text-xs font-semibold">
+                                            Jadwal Dinamis per Hari (Contoh: 5 hari × 5 jam, 1 hari × 6 jam)
+                                        </p>
+                                        <p className="text-[11px] text-muted-foreground">
+                                            Atur shift yang berbeda tiap hari dalam seminggu atau terapkan preset cepat.
+                                        </p>
+                                    </div>
+                                    <Button
+                                        type="button"
+                                        size="sm"
+                                        variant="outline"
+                                        className="h-7 text-[11px]"
+                                        onClick={() => {
+                                            const working = shifts.filter(
+                                                (s) => !s.is_day_off,
+                                            );
+                                            const fiveHour =
+                                                working.find(
+                                                    (s) =>
+                                                        computeShiftDurationMinutes(
+                                                            s.start_time,
+                                                            s.end_time,
+                                                            s.is_day_off,
+                                                        ) === 300,
+                                                )?.code ??
+                                                working[0]?.code ??
+                                                'OFF';
+                                            const sixHour =
+                                                working.find(
+                                                    (s) =>
+                                                        computeShiftDurationMinutes(
+                                                            s.start_time,
+                                                            s.end_time,
+                                                            s.is_day_off,
+                                                        ) === 360,
+                                                )?.code ??
+                                                working[1]?.code ??
+                                                fiveHour;
+                                            rosterForm.setData(
+                                                'weekly_pattern',
+                                                {
+                                                    '1': fiveHour,
+                                                    '2': fiveHour,
+                                                    '3': fiveHour,
+                                                    '4': fiveHour,
+                                                    '5': fiveHour,
+                                                    '6': sixHour,
+                                                    '7': 'OFF',
+                                                },
+                                            );
+                                        }}
+                                    >
+                                        Preset 5 Hari + 1 Hari Dinamis
+                                    </Button>
+                                </div>
+
+                                <div className="grid gap-2 sm:grid-cols-2">
+                                    {WEEKDAY_LABELS.map(({ day, label }) => {
+                                        const selectedCode =
+                                            rosterForm.data.weekly_pattern[day] ??
+                                            'OFF';
+                                        const matchedShift =
+                                            shiftLookup.get(selectedCode);
+                                        const dur = matchedShift
+                                            ? formatShiftDurationLabel(
+                                                  matchedShift.start_time,
+                                                  matchedShift.end_time,
+                                                  matchedShift.is_day_off,
+                                              )
+                                            : '';
+
+                                        return (
+                                            <div
+                                                key={day}
+                                                className="flex items-center gap-2 rounded-md border bg-background px-2.5 py-1.5"
+                                            >
+                                                <span className="w-14 shrink-0 text-xs font-medium">
+                                                    {label}
+                                                </span>
+                                                <select
+                                                    aria-label={`Shift hari ${label}`}
+                                                    className="h-8 flex-1 rounded border border-input bg-background px-2 text-xs"
+                                                    value={selectedCode}
+                                                    onChange={(e) =>
+                                                        rosterForm.setData(
+                                                            'weekly_pattern',
+                                                            {
+                                                                ...rosterForm
+                                                                    .data
+                                                                    .weekly_pattern,
+                                                                [day]: e.target
+                                                                    .value,
+                                                            },
+                                                        )
+                                                    }
+                                                >
+                                                    {shifts.map((shift) => {
+                                                        const dLabel =
+                                                            formatShiftDurationLabel(
+                                                                shift.start_time,
+                                                                shift.end_time,
+                                                                shift.is_day_off,
+                                                            );
+                                                        return (
+                                                            <option
+                                                                key={shift.code}
+                                                                value={shift.code}
+                                                            >
+                                                                {shift.code} (
+                                                                {formatShiftTime(
+                                                                    shift,
+                                                                )}
+                                                                {dLabel
+                                                                    ? ` · ${dLabel}`
+                                                                    : ''}
+                                                                )
+                                                            </option>
+                                                        );
+                                                    })}
+                                                </select>
+                                                {dur ? (
+                                                    <span className="shrink-0 rounded bg-primary/10 px-1.5 py-0.5 text-[10px] font-medium text-primary">
+                                                        {dur}
+                                                    </span>
+                                                ) : null}
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+
+                                {(() => {
+                                    let workDays = 0;
+                                    let totalMinutes = 0;
+                                    WEEKDAY_LABELS.forEach(({ day }) => {
+                                        const shift = shiftLookup.get(
+                                            rosterForm.data.weekly_pattern[day] ??
+                                                'OFF',
+                                        );
+                                        if (shift && !shift.is_day_off) {
+                                            workDays++;
+                                            totalMinutes +=
+                                                computeShiftDurationMinutes(
+                                                    shift.start_time,
+                                                    shift.end_time,
+                                                    shift.is_day_off,
+                                                );
+                                        }
+                                    });
+                                    const totalHours = Math.floor(
+                                        totalMinutes / 60,
+                                    );
+                                    const remMinutes = totalMinutes % 60;
+                                    return (
+                                        <p className="text-xs text-muted-foreground">
+                                            Ringkasan mingguan:{' '}
+                                            <span className="font-semibold text-foreground">
+                                                {workDays} hari kerja ·{' '}
+                                                {remMinutes > 0
+                                                    ? `${totalHours} jam ${remMinutes} menit`
+                                                    : `${totalHours} jam`}{' '}
+                                                / minggu
+                                            </span>
+                                        </p>
+                                    );
+                                })()}
+                            </div>
+                        ) : (
+                            <div className="grid gap-2 md:col-span-2">
+                                <Label htmlFor="pattern_text">Pola Shift</Label>
+                                <Input
+                                    id="pattern_text"
+                                    value={rosterForm.data.pattern_text}
+                                    onChange={(event) =>
+                                        rosterForm.setData(
+                                            'pattern_text',
+                                            event.target.value,
+                                        )
+                                    }
+                                />
+                                <p className="text-xs text-muted-foreground">
+                                    Shift tersedia:{' '}
+                                    {shifts.map((shift) => shift.code).join(', ')}
+                                </p>
+                                <InputError
+                                    message={
+                                        rosterForm.errors.pattern ||
+                                        Object.entries(rosterForm.errors).find(
+                                            ([key]) => key.startsWith('pattern.'),
+                                        )?.[1]
+                                    }
+                                />
+                            </div>
+                        )}
 
                         <div className="grid gap-2">
                             <Label htmlFor="start_date">Tanggal Mulai</Label>
@@ -2401,7 +2719,7 @@ export default function SchedulePage() {
                             <div className="text-sm font-semibold text-foreground">
                                 Tambah Hari Libur
                             </div>
-                            <div className="grid gap-3 sm:grid-cols-3">
+                            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                                 <div className="space-y-1.5">
                                     <Label htmlFor="holiday-date">Tanggal</Label>
                                     <Input
@@ -2439,11 +2757,35 @@ export default function SchedulePage() {
                                         </SelectContent>
                                     </Select>
                                 </div>
-                                <div className="space-y-1.5 sm:col-span-1">
+                                <div className="space-y-1.5">
+                                    <Label htmlFor="holiday-religion">Agama (Lembur Tanggal Merah)</Label>
+                                    <Select
+                                        value={holidayFormData.religion || '__all'}
+                                        onValueChange={(value) =>
+                                            setHolidayFormData((prev) => ({
+                                                ...prev,
+                                                religion: value === '__all' ? '' : value,
+                                            }))
+                                        }
+                                    >
+                                        <SelectTrigger id="holiday-religion">
+                                            <SelectValue placeholder="Semua / Umum" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            <SelectItem value="__all">Umum (Semua)</SelectItem>
+                                            {RELIGION_OPTIONS.map((religion) => (
+                                                <SelectItem key={religion} value={religion}>
+                                                    {religion}
+                                                </SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
+                                </div>
+                                <div className="space-y-1.5">
                                     <Label htmlFor="holiday-name">Nama Hari Libur</Label>
                                     <Input
                                         id="holiday-name"
-                                        placeholder="cth: Idul Fitri, HUT Perusahaan"
+                                        placeholder="cth: Idul Fitri, Nyepi, Natal"
                                         value={holidayFormData.name}
                                         onChange={(e) =>
                                             setHolidayFormData((prev) => ({
@@ -2472,7 +2814,9 @@ export default function SchedulePage() {
                                         htmlFor="apply-to-schedule"
                                         className="cursor-pointer text-xs font-normal text-muted-foreground"
                                     >
-                                        Terapkan libur ke seluruh karyawan aktif (jadwal diset OFF)
+                                        {holidayFormData.religion
+                                            ? `Terapkan libur ke karyawan aktif beragama ${holidayFormData.religion} (jadwal diset OFF; masuk tetap dihitung lembur)`
+                                            : 'Terapkan libur ke seluruh karyawan aktif (jadwal diset OFF)'}
                                     </Label>
                                 </div>
                                 <Button
@@ -2545,6 +2889,7 @@ export default function SchedulePage() {
                                                 <th className="px-3 py-2.5 font-medium">Tanggal</th>
                                                 <th className="px-3 py-2.5 font-medium">Hari Libur</th>
                                                 <th className="px-3 py-2.5 font-medium">Jenis Libur</th>
+                                                <th className="px-3 py-2.5 font-medium">Agama (Lembur)</th>
                                                 <th className="px-3 py-2.5 text-right font-medium">Aksi</th>
                                             </tr>
                                         </thead>
@@ -2577,6 +2922,26 @@ export default function SchedulePage() {
                                                             <span className={cn('inline-flex rounded px-2 py-0.5 border text-[10px] font-medium', typeInfo.badgeClass)}>
                                                                 {typeInfo.label}
                                                             </span>
+                                                        </td>
+                                                        <td className="px-3 py-2.5 whitespace-nowrap">
+                                                            <select
+                                                                aria-label={`Agama libur ${h.name}`}
+                                                                className="h-7 rounded border border-input bg-background px-2 text-xs"
+                                                                value={h.religion ?? '__all'}
+                                                                onChange={(e) =>
+                                                                    handleUpdateHolidayReligion(
+                                                                        h,
+                                                                        e.target.value,
+                                                                    )
+                                                                }
+                                                            >
+                                                                <option value="__all">Umum (Tidak spesifik)</option>
+                                                                {RELIGION_OPTIONS.map((religion) => (
+                                                                    <option key={religion} value={religion}>
+                                                                        {religion}
+                                                                    </option>
+                                                                ))}
+                                                            </select>
                                                         </td>
                                                         <td className="px-3 py-2.5 text-right whitespace-nowrap">
                                                             <ActionIconButton

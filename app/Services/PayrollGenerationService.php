@@ -7,6 +7,8 @@ use App\Models\Employee;
 use App\Models\EmployeeAllowance;
 use App\Models\EmployeeDeduction;
 use App\Models\PayrollRun;
+use App\Models\PublicHoliday;
+use App\Support\TieredMinuteCalculator;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -279,8 +281,16 @@ class PayrollGenerationService
                 ->pluck('employee_id');
             $employees = $employees->whereNotIn('id', $alreadyPaid);
         }
+        $religiousHolidaysByDate = PublicHoliday::query()
+            ->withoutGlobalScopes()
+            ->where('user_id', $ownerId)
+            ->whereNotNull('religion')
+            ->whereBetween('date', [$start->toDateString(), $end->toDateString()])
+            ->get()
+            ->groupBy(fn (PublicHoliday $holiday): string => $holiday->date->toDateString());
+
         $items = $employees
-            ->map(fn (Employee $employee): array => $this->payrollItem($ownerId, $run, $employee, $start, $end, $setting))
+            ->map(fn (Employee $employee): array => $this->payrollItem($ownerId, $run, $employee, $start, $end, $setting, $religiousHolidaysByDate))
             ->values();
 
         return $this->applyServiceFee($items, $employees, (float) ($run->service_fee_total ?? 0));
@@ -421,6 +431,7 @@ class PayrollGenerationService
     }
 
     /**
+     * @param  Collection<string, Collection<int, PublicHoliday>>|null  $religiousHolidaysByDate
      * @return array<string, mixed>
      */
     private function payrollItem(
@@ -430,13 +441,23 @@ class PayrollGenerationService
         Carbon $start,
         Carbon $end,
         ?CompanySetting $setting,
+        ?Collection $religiousHolidaysByDate = null,
     ): array {
         $monthlyBaseSalary = (float) ($employee->base_salary ?? 0);
         [$prorationFactor, $workingDays, $payableDays] = $this->prorationDetails($employee, $start, $end, $setting);
+        $activeWorkingDays = $setting ? $setting->resolveActiveWorkingDays($start, $end, $employee) : 22;
+
+        $qualifyingHolidayDates = $this->qualifyingReligiousHolidayDates($employee, $religiousHolidaysByDate);
+
         $isDailyWorker = $employee->employment_type === 'DW';
         $dailyWage = (float) ($employee->daily_wage ?? 0);
+        // Daily workers attending on an explicit matching religious holiday are paid via overtime, not normal daily wage.
         $paidAttendanceDays = $isDailyWorker
-            ? $employee->attendances->whereIn('status', ['present', 'late', 'wfa'])->unique('attendance_date')->count()
+            ? $employee->attendances
+                ->whereIn('status', ['present', 'late', 'wfa'])
+                ->unique('attendance_date')
+                ->filter(fn ($att): bool => ! isset($qualifyingHolidayDates[$att->attendance_date?->toDateString() ?? '']))
+                ->count()
             : 0;
         $baseSalary = $isDailyWorker
             ? round($dailyWage * $paidAttendanceDays, 2)
@@ -448,36 +469,23 @@ class PayrollGenerationService
         $monthlyAllowancesNominal = $allowanceResult['monthly_total_nominal'];
 
         $unpaidLeaveDays = $isDailyWorker ? 0 : $this->unpaidLeaveDays($employee, $start, $end);
-        $activeWorkingDays = $setting ? $setting->resolveActiveWorkingDays($start, $end, $employee) : 22;
         $unpaidLeaveDeduction = round(
             (($monthlyBaseSalary + $monthlyAllowancesNominal) / $activeWorkingDays) * $unpaidLeaveDays,
             2,
         );
 
-        // Overtime calculation
+        // Overtime calculation (approved requests + any worked matching religious holiday attendances)
         $eventOvertimePay = (float) $employee->overtimeRequests->where('is_event', true)->sum('event_nominal');
-        $actualOvertimeHours = (float) $employee->overtimeRequests->where('is_event', false)->sum('total_hours');
-        $overtimeHours = $this->payableOvertimeHours($actualOvertimeHours, $setting);
-        $overtimePay = $eventOvertimePay;
-        if ($overtimeHours > 0) {
-            $isFixedRate = ($setting?->overtime_rate_type ?? 'formula') === 'fixed'
-                && (float) ($setting?->overtime_fixed_rate_per_hour ?? 0) > 0;
-
-            if ($isFixedRate) {
-                $fixedRate = (float) $setting->overtime_fixed_rate_per_hour;
-                $overtimePay += round($overtimeHours * $fixedRate, 2);
-            } else {
-                $hourlyRate = $monthlyBaseSalary / max((int) ($setting?->overtime_hour_divisor ?? 173), 1);
-                $multiplierHour1 = (float) ($setting?->overtime_multiplier_hour1 ?? 1.5);
-                $multiplierSubsequent = (float) ($setting?->overtime_multiplier_subsequent ?? 2.0);
-                $firstHour = min($overtimeHours, 1.0);
-                $remainingHours = max($overtimeHours - 1.0, 0.0);
-                $overtimePay += round(
-                    ($firstHour * $multiplierHour1 + $remainingHours * $multiplierSubsequent) * $hourlyRate,
-                    2
-                );
-            }
-        }
+        [$overtimeHours, $regularOvertimePay] = $this->calculateRegularOvertime(
+            $employee,
+            $qualifyingHolidayDates,
+            $setting,
+            $monthlyBaseSalary,
+            $isDailyWorker,
+            $dailyWage,
+            $activeWorkingDays,
+        );
+        $overtimePay = round($eventOvertimePay + $regularOvertimePay, 2);
 
         // BPJS calculation: applies when company has BPJS enabled and employee has bpjs active and configured
         $bpjsWageBase = $monthlyBaseSalary + $monthlyAllowancesNominal;
@@ -1099,6 +1107,144 @@ class PayrollGenerationService
         $threshold = max((int) ($setting?->overtime_threshold_hours ?? 8), 1);
 
         return floor($actualHours / $threshold) * 8;
+    }
+
+    /**
+     * Collect dates in period explicitly tagged as a public holiday for this employee's religion.
+     *
+     * @param  Collection<string, Collection<int, PublicHoliday>>|null  $religiousHolidaysByDate
+     * @return array<string, true>
+     */
+    private function qualifyingReligiousHolidayDates(Employee $employee, ?Collection $religiousHolidaysByDate): array
+    {
+        if (! $religiousHolidaysByDate || $religiousHolidaysByDate->isEmpty()) {
+            return [];
+        }
+
+        $matchedDates = [];
+        foreach ($religiousHolidaysByDate as $dateStr => $holidays) {
+            if ($holidays->contains(fn (PublicHoliday $holiday): bool => $holiday->matchesEmployeeReligion($employee))) {
+                $matchedDates[$dateStr] = true;
+            }
+        }
+
+        return $matchedDates;
+    }
+
+    /**
+     * Compute payable overtime hours and regular overtime nominal (formula, fixed, or minute_tiered).
+     *
+     * @param  array<string, true>  $qualifyingHolidayDates
+     * @return array{0: float, 1: float}
+     */
+    private function calculateRegularOvertime(
+        Employee $employee,
+        array $qualifyingHolidayDates,
+        ?CompanySetting $setting,
+        float $monthlyBaseSalary,
+        bool $isDailyWorker,
+        float $dailyWage,
+        int $activeWorkingDays,
+    ): array {
+        $entries = [];
+        $coveredDates = [];
+
+        foreach ($employee->overtimeRequests->where('is_event', false) as $ot) {
+            $dateStr = $ot->work_date?->toDateString();
+            if ($dateStr) {
+                $coveredDates[$dateStr] = true;
+            }
+
+            $hours = (float) $ot->total_hours;
+            $minutes = $this->resolveOvertimeRequestMinutes($ot);
+            if ($minutes > 0 || $hours > 0) {
+                $entries[] = [
+                    'hours' => $hours,
+                    'minutes' => $minutes,
+                ];
+            }
+        }
+
+        // Synthesize worked duration for qualifying religious holidays not already captured in OvertimeRequest.
+        if ($qualifyingHolidayDates !== []) {
+            foreach ($employee->attendances as $att) {
+                $attDate = $att->attendance_date?->toDateString();
+                if (! $attDate || ! isset($qualifyingHolidayDates[$attDate]) || isset($coveredDates[$attDate])) {
+                    continue;
+                }
+                if (! in_array($att->status, ['present', 'late', 'wfa'], true) || empty($att->check_in_at) || empty($att->check_out_at)) {
+                    continue;
+                }
+
+                $checkIn = Carbon::parse($att->check_in_at);
+                $checkOut = Carbon::parse($att->check_out_at);
+                $workedMinutes = (int) $checkIn->diffInMinutes($checkOut);
+                if ($workedMinutes <= 0) {
+                    continue;
+                }
+
+                $coveredDates[$attDate] = true;
+                $entries[] = [
+                    'hours' => round($workedMinutes / 60, 2),
+                    'minutes' => $workedMinutes,
+                ];
+            }
+        }
+
+        if ($entries === []) {
+            return [0.0, 0.0];
+        }
+
+        $actualHours = round(collect($entries)->sum('hours'), 2);
+        $rateType = (string) ($setting?->overtime_rate_type ?? 'formula');
+
+        if ($rateType === 'minute_tiered') {
+            $tiers = (array) ($setting?->overtime_minute_tiers ?? []);
+            $pay = 0.0;
+            foreach ($entries as $entry) {
+                $pay += TieredMinuteCalculator::calculate((int) $entry['minutes'], $tiers, allowZeroFallback: false);
+            }
+
+            return [$actualHours, round($pay, 2)];
+        }
+
+        $overtimeHours = $this->payableOvertimeHours($actualHours, $setting);
+        if ($overtimeHours <= 0) {
+            return [$overtimeHours, 0.0];
+        }
+
+        if ($rateType === 'fixed' && (float) ($setting?->overtime_fixed_rate_per_hour ?? 0) > 0) {
+            return [$overtimeHours, round($overtimeHours * (float) $setting->overtime_fixed_rate_per_hour, 2)];
+        }
+
+        $effectiveMonthlyBase = $monthlyBaseSalary > 0
+            ? $monthlyBaseSalary
+            : ($isDailyWorker ? ($dailyWage * $activeWorkingDays) : 0.0);
+        $hourlyRate = $effectiveMonthlyBase / max((int) ($setting?->overtime_hour_divisor ?? 173), 1);
+        $multiplierHour1 = (float) ($setting?->overtime_multiplier_hour1 ?? 1.5);
+        $multiplierSubsequent = (float) ($setting?->overtime_multiplier_subsequent ?? 2.0);
+        $firstHour = min($overtimeHours, 1.0);
+        $remainingHours = max($overtimeHours - 1.0, 0.0);
+
+        return [
+            $overtimeHours,
+            round(($firstHour * $multiplierHour1 + $remainingHours * $multiplierSubsequent) * $hourlyRate, 2),
+        ];
+    }
+
+    private function resolveOvertimeRequestMinutes(\App\Models\OvertimeRequest $ot): int
+    {
+        if (! empty($ot->start_time) && ! empty($ot->end_time)) {
+            $start = Carbon::parse($ot->start_time);
+            $end = Carbon::parse($ot->end_time);
+            if ($end->lte($start)) {
+                $end->addDay();
+            }
+
+            return max(0, (int) $start->diffInMinutes($end) - (int) ($ot->break_minutes ?? 0));
+        }
+
+        return max(0, (int) round((float) $ot->total_hours * 60));
     }
 
     private function unpaidLeaveDays(Employee $employee, Carbon $start, Carbon $end): int

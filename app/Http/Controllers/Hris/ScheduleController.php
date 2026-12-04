@@ -138,7 +138,9 @@ class ScheduleController extends Controller
         $validated = $request->validated();
         $ownerId = $request->user()->accountOwnerId();
         $templates = $this->shiftTemplates($ownerId);
-        $pattern = array_values($validated['pattern']);
+        $patternMode = $validated['pattern_mode'] ?? 'sequence';
+        $pattern = array_values($validated['pattern'] ?? []);
+        $weeklyPattern = $validated['weekly_pattern'] ?? [];
         $employeeIds = $this->rosterEmployeeIds($validated, $ownerId);
 
         if (empty($employeeIds)) {
@@ -155,7 +157,9 @@ class ScheduleController extends Controller
             $index = 0;
 
             while ($cursor->lte($end)) {
-                $shiftCode = $pattern[$index % count($pattern)];
+                $shiftCode = $patternMode === 'weekly'
+                    ? (string) ($weeklyPattern[(string) $cursor->dayOfWeekIso] ?? 'OFF')
+                    : (string) $pattern[$index % count($pattern)];
                 $template = $templates[$shiftCode] ?? ($templates['OFF'] ?? [
                     'start_time' => null,
                     'end_time' => null,
@@ -497,6 +501,7 @@ class ScheduleController extends Controller
             'date' => ['required', 'date'],
             'name' => ['required', 'string', 'max:255'],
             'holiday_type' => ['required', 'string', 'in:national,joint_leave,company,other'],
+            'religion' => ['nullable', 'string', Rule::in(['Islam', 'Kristen', 'Katolik', 'Hindu', 'Buddha', 'Konghucu', 'Lainnya'])],
             'apply_to_schedule' => ['nullable', 'boolean'],
         ]);
 
@@ -508,6 +513,7 @@ class ScheduleController extends Controller
             ],
             [
                 'holiday_type' => $validated['holiday_type'],
+                'religion' => ! empty($validated['religion']) ? $validated['religion'] : null,
                 'is_national_holiday' => $validated['holiday_type'] === 'national',
             ]
         );
@@ -517,6 +523,10 @@ class ScheduleController extends Controller
             $employeeIds = Employee::query()
                 ->where('user_id', $ownerId)
                 ->active()
+                ->when(
+                    ! empty($holiday->religion),
+                    fn ($query) => $query->whereRaw('LOWER(religion) = ?', [mb_strtolower((string) $holiday->religion)]),
+                )
                 ->pluck('id');
 
             $offShift = WorkShift::query()->firstOrCreate(
@@ -563,6 +573,22 @@ class ScheduleController extends Controller
         }
 
         return back()->with('success', $message);
+    }
+
+    public function updateHoliday(Request $request, PublicHoliday $publicHoliday): RedirectResponse
+    {
+        $ownerId = $request->user()->accountOwnerId();
+        abort_unless((int) $publicHoliday->user_id === $ownerId, 404);
+
+        $validated = $request->validate([
+            'religion' => ['nullable', 'string', Rule::in(['Islam', 'Kristen', 'Katolik', 'Hindu', 'Buddha', 'Konghucu', 'Lainnya'])],
+        ]);
+
+        $publicHoliday->update([
+            'religion' => ! empty($validated['religion']) ? $validated['religion'] : null,
+        ]);
+
+        return back()->with('success', 'Tag agama hari libur berhasil diperbarui.');
     }
 
     /**
@@ -1299,6 +1325,7 @@ class ScheduleController extends Controller
                 'date' => $holiday->date->toDateString(),
                 'name' => $holiday->name,
                 'holiday_type' => $holiday->holiday_type ?? ($holiday->is_national_holiday ? 'national' : 'joint_leave'),
+                'religion' => $holiday->religion,
                 'is_national_holiday' => (bool) $holiday->is_national_holiday,
             ])
             ->all();
@@ -1323,6 +1350,7 @@ class ScheduleController extends Controller
                 'date' => $holiday->date->toDateString(),
                 'name' => $holiday->name,
                 'holiday_type' => $holiday->holiday_type ?? ($holiday->is_national_holiday ? 'national' : 'joint_leave'),
+                'religion' => $holiday->religion,
                 'is_national_holiday' => (bool) $holiday->is_national_holiday,
             ])
             ->all();
@@ -1357,8 +1385,11 @@ class ScheduleController extends Controller
             return 'OFF';
         }
 
-        $base = Carbon::createFromFormat('H:i', $startTime)->format('H')
-            .Carbon::createFromFormat('H:i', $endTime)->format('H');
+        $start = Carbon::createFromFormat('H:i', $startTime);
+        $end = Carbon::createFromFormat('H:i', $endTime);
+        $base = ($start->minute === 0 && $end->minute === 0)
+            ? $start->format('H').$end->format('H')
+            : $start->format('Hi').'-'.$end->format('Hi');
 
         return $isWfa ? $base.'-WFA' : $base;
     }

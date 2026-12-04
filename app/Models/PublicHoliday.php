@@ -16,6 +16,7 @@ class PublicHoliday extends Model
         'date',
         'name',
         'holiday_type',
+        'religion',
         'is_national_holiday',
     ];
 
@@ -24,7 +25,23 @@ class PublicHoliday extends Model
         return [
             'date' => 'date',
             'holiday_type' => 'string',
+            'religion' => 'string',
             'is_national_holiday' => 'boolean',
         ];
+    }
+
+    /**
+     * Determine whether this holiday is explicitly tagged for the employee's religion.
+     */
+    public function matchesEmployeeReligion(?Employee $employee): bool
+    {
+        $holidayReligion = trim((string) ($this->religion ?? ''));
+        $employeeReligion = trim((string) ($employee?->religion ?? ''));
+
+        if ($holidayReligion === '' || $employeeReligion === '') {
+            return false;
+        }
+
+        return mb_strtolower($holidayReligion) === mb_strtolower($employeeReligion);
     }
 }

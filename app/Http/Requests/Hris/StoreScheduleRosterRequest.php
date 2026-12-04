@@ -21,13 +21,26 @@ class StoreScheduleRosterRequest extends FormRequest
      */
     protected function prepareForValidation(): void
     {
+        $payload = [];
+
         if ($this->has('pattern') && is_array($this->input('pattern'))) {
-            $this->merge([
-                'pattern' => array_values(array_filter(array_map(
-                    fn ($item) => is_string($item) ? strtoupper(trim($item)) : $item,
-                    $this->input('pattern')
-                ), fn ($item) => $item !== '' && $item !== null)),
-            ]);
+            $payload['pattern'] = array_values(array_filter(array_map(
+                fn ($item) => is_string($item) ? strtoupper(trim($item)) : $item,
+                $this->input('pattern')
+            ), fn ($item) => $item !== '' && $item !== null));
+        }
+
+        if ($this->has('weekly_pattern') && is_array($this->input('weekly_pattern'))) {
+            $payload['weekly_pattern'] = collect($this->input('weekly_pattern'))
+                ->mapWithKeys(fn ($code, $day) => [
+                    (string) $day => is_string($code) ? strtoupper(trim($code)) : $code,
+                ])
+                ->filter(fn ($code) => $code !== '' && $code !== null)
+                ->all();
+        }
+
+        if ($payload !== []) {
+            $this->merge($payload);
         }
     }
 
@@ -40,9 +53,11 @@ class StoreScheduleRosterRequest extends FormRequest
     {
         $ownerId = $this->user()->accountOwnerId();
         $scope = $this->input('apply_scope') ?? 'single';
+        $patternMode = $this->input('pattern_mode') ?? 'sequence';
 
         return [
             'apply_scope' => ['nullable', 'string', Rule::in(['single', 'selected', 'all'])],
+            'pattern_mode' => ['nullable', 'string', Rule::in(['sequence', 'weekly'])],
             'employee_id' => [
                 Rule::excludeIf($scope !== 'single'),
                 'required',
@@ -62,8 +77,26 @@ class StoreScheduleRosterRequest extends FormRequest
             ],
             'start_date' => ['required', 'date'],
             'end_date' => ['required', 'date', 'after_or_equal:start_date'],
-            'pattern' => ['required', 'array', 'min:1'],
+            'pattern' => [
+                Rule::excludeIf($patternMode === 'weekly'),
+                'required',
+                'array',
+                'min:1',
+            ],
             'pattern.*' => [
+                Rule::excludeIf($patternMode === 'weekly'),
+                'required',
+                'string',
+                Rule::exists('work_shifts', 'code')->where('user_id', $ownerId),
+            ],
+            'weekly_pattern' => [
+                Rule::excludeIf($patternMode !== 'weekly'),
+                'required',
+                'array',
+                'min:1',
+            ],
+            'weekly_pattern.*' => [
+                Rule::excludeIf($patternMode !== 'weekly'),
                 'required',
                 'string',
                 Rule::exists('work_shifts', 'code')->where('user_id', $ownerId),
@@ -93,6 +126,9 @@ class StoreScheduleRosterRequest extends FormRequest
             'pattern.min' => 'Pola shift minimal harus memiliki 1 kode shift.',
             'pattern.*.required' => 'Kode shift wajib diisi.',
             'pattern.*.exists' => 'Kode shift :input tidak valid atau tidak ditemukan.',
+            'weekly_pattern.required' => 'Pilih jadwal shift mingguan terlebih dahulu.',
+            'weekly_pattern.*.required' => 'Setiap hari pada pola mingguan wajib memiliki shift.',
+            'weekly_pattern.*.exists' => 'Kode shift :input pada pola mingguan tidak valid.',
         ];
     }
 }

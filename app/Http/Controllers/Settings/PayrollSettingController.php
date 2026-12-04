@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Settings;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\PayrollSettingUpdateRequest;
 use App\Models\CompanySetting;
+use App\Support\TieredMinuteCalculator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -40,6 +41,11 @@ class PayrollSettingController extends Controller
                 'overtime_calculation_mode' => $setting->overtime_calculation_mode ?? 'hourly',
                 'overtime_rate_type' => $setting->overtime_rate_type ?? 'formula',
                 'overtime_fixed_rate_per_hour' => $setting->overtime_fixed_rate_per_hour !== null ? (float) $setting->overtime_fixed_rate_per_hour : null,
+                'overtime_minute_tiers' => $setting->overtime_minute_tiers ?? [
+                    ['from_minute' => 10, 'to_minute' => 30, 'nominal' => 15000, 'description' => 'Lembur 10-30 menit'],
+                    ['from_minute' => 31, 'to_minute' => 60, 'nominal' => 30000, 'description' => 'Lembur 31-60 menit'],
+                    ['from_minute' => 61, 'to_minute' => 90, 'nominal' => 50000, 'description' => 'Lembur 61-90 menit'],
+                ],
                 'overtime_threshold_hours' => $setting->overtime_threshold_hours ?? 8,
                 'overtime_hour_divisor' => $setting->overtime_hour_divisor ?? 173,
                 'overtime_multiplier_hour1' => $setting->overtime_multiplier_hour1 ?? 1.5,
@@ -69,6 +75,13 @@ class PayrollSettingController extends Controller
         $validated = $request->validated();
         if (isset($validated['payroll_cutoff_day'])) {
             $validated['attendance_revision_cutoff_day'] = $validated['payroll_cutoff_day'];
+        }
+
+        if (isset($validated['overtime_minute_tiers']) && is_array($validated['overtime_minute_tiers'])) {
+            $validated['overtime_minute_tiers'] = TieredMinuteCalculator::sanitize(
+                $validated['overtime_minute_tiers'],
+                amountKey: 'nominal',
+            );
         }
 
         $this->settingFor($request)->update($validated);
