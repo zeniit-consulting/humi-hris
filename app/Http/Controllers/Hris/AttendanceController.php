@@ -149,6 +149,9 @@ class AttendanceController extends Controller
                 'check_in_at' => $attendance->check_in_at?->toIso8601String(),
                 'check_in_latitude' => $attendance->check_in_latitude !== null ? (float) $attendance->check_in_latitude : null,
                 'check_in_longitude' => $attendance->check_in_longitude !== null ? (float) $attendance->check_in_longitude : null,
+                'break_start_at' => $attendance->break_start_at?->toIso8601String(),
+                'break_end_at' => $attendance->break_end_at?->toIso8601String(),
+                'break_duration_minutes' => $attendance->break_duration_minutes,
                 'check_out_at' => $attendance->check_out_at?->toIso8601String(),
                 'check_out_latitude' => $attendance->check_out_latitude !== null ? (float) $attendance->check_out_latitude : null,
                 'check_out_longitude' => $attendance->check_out_longitude !== null ? (float) $attendance->check_out_longitude : null,
@@ -432,6 +435,7 @@ class AttendanceController extends Controller
                 'absent' => (int) ($todaySummaryRows['absent'] ?? $todayFallbackAbsent),
             ],
             'statusOptions' => ['present', 'late', 'on_leave', 'wfa', 'absent'],
+            'breakTrackingEnabled' => (bool) (CompanySetting::query()->where('user_id', $ownerId)->value('break_tracking_enabled') ?? false),
         ]);
     }
 
@@ -536,6 +540,9 @@ class AttendanceController extends Controller
                     'check_in_at' => $attendance->check_in_at?->toIso8601String(),
                     'check_in_latitude' => $attendance->check_in_latitude !== null ? (float) $attendance->check_in_latitude : null,
                     'check_in_longitude' => $attendance->check_in_longitude !== null ? (float) $attendance->check_in_longitude : null,
+                    'break_start_at' => $attendance->break_start_at?->toIso8601String(),
+                    'break_end_at' => $attendance->break_end_at?->toIso8601String(),
+                    'break_duration_minutes' => $attendance->break_duration_minutes,
                     'check_out_at' => $attendance->check_out_at?->toIso8601String(),
                     'check_out_latitude' => $attendance->check_out_latitude !== null ? (float) $attendance->check_out_latitude : null,
                     'check_out_longitude' => $attendance->check_out_longitude !== null ? (float) $attendance->check_out_longitude : null,
@@ -572,6 +579,9 @@ class AttendanceController extends Controller
                     'check_in_at' => null,
                     'check_in_latitude' => null,
                     'check_in_longitude' => null,
+                    'break_start_at' => null,
+                    'break_end_at' => null,
+                    'break_duration_minutes' => null,
                     'check_out_at' => null,
                     'check_out_latitude' => null,
                     'check_out_longitude' => null,
@@ -689,6 +699,12 @@ class AttendanceController extends Controller
                 'early_leave_penalty' => $validated['early_leave_penalty'] ?? 0,
                 'is_half_day' => (bool) ($validated['is_half_day'] ?? false),
                 'check_in_at' => $validated['check_in_at'] ?? null,
+                'break_start_at' => $validated['break_start_at'] ?? null,
+                'break_end_at' => $validated['break_end_at'] ?? null,
+                'break_duration_minutes' => EmployeeAttendance::resolveBreakDurationMinutes(
+                    $validated['break_start_at'] ?? null,
+                    $validated['break_end_at'] ?? null,
+                ),
                 'check_out_at' => $validated['check_out_at'] ?? null,
                 'notes' => $validated['notes'] ?? null,
             ]
@@ -743,6 +759,22 @@ class AttendanceController extends Controller
             }
         }
         unset($validated['check_out_photo']);
+
+        $effectiveBreakStart = array_key_exists('break_start_at', $validated)
+            ? $validated['break_start_at']
+            : $employeeAttendance->break_start_at;
+        $effectiveBreakEnd = array_key_exists('break_end_at', $validated)
+            ? $validated['break_end_at']
+            : $employeeAttendance->break_end_at;
+        if ($effectiveBreakStart !== null && $effectiveBreakEnd !== null) {
+            $validated['break_duration_minutes'] = EmployeeAttendance::resolveBreakDurationMinutes(
+                $effectiveBreakStart,
+                $effectiveBreakEnd,
+            );
+        } elseif ($effectiveBreakStart === null) {
+            $validated['break_end_at'] = null;
+            $validated['break_duration_minutes'] = null;
+        }
 
         $employeeAttendance->update($validated);
 
@@ -966,13 +998,13 @@ class AttendanceController extends Controller
             echo '</table>';
             echo '<table>';
             echo '<thead><tr>';
-            foreach (['Tanggal', 'Kode Pegawai', 'Nama Pegawai', 'Status', 'Keterlambatan', 'Check In', 'Check Out', 'Zona Waktu', 'Catatan'] as $heading) {
+            foreach (['Tanggal', 'Kode Pegawai', 'Nama Pegawai', 'Status', 'Keterlambatan', 'Check In', 'Mulai Istirahat', 'Selesai Istirahat', 'Check Out', 'Zona Waktu', 'Catatan'] as $heading) {
                 echo '<th>'.$escape($heading).'</th>';
             }
             echo '</tr></thead><tbody>';
 
             if ($rows->isEmpty()) {
-                echo '<tr><td colspan="9">Tidak ada data kehadiran.</td></tr>';
+                echo '<tr><td colspan="11">Tidak ada data kehadiran.</td></tr>';
             }
 
             foreach ($rows as $row) {
@@ -984,6 +1016,8 @@ class AttendanceController extends Controller
                 echo '<td>'.$escape($row->late_minutes !== null && $row->late_minutes > 0 ? $this->formatLateDuration($row->late_minutes) : '-').'</td>';
                 $rowTimezone = $this->validTimezone($row->timezone) ?? $timezone;
                 echo '<td>'.$escape($this->localExportTime($row->check_in_at, $rowTimezone)).'</td>';
+                echo '<td>'.$escape($this->localExportTime($row->break_start_at, $rowTimezone)).'</td>';
+                echo '<td>'.$escape($this->localExportTime($row->break_end_at, $rowTimezone)).'</td>';
                 echo '<td>'.$escape($this->localExportTime($row->check_out_at, $rowTimezone)).'</td>';
                 echo '<td>'.$escape($this->formatTimezoneAbbr($rowTimezone)).'</td>';
                 echo '<td>'.$escape($row->notes).'</td>';
@@ -1064,7 +1098,7 @@ class AttendanceController extends Controller
      */
     private function normalizeAttendanceTimestamps(array &$validated, string $timezone): void
     {
-        foreach (['check_in_at', 'check_out_at'] as $key) {
+        foreach (['check_in_at', 'check_out_at', 'break_start_at', 'break_end_at'] as $key) {
             if (blank($validated[$key] ?? null)) {
                 $validated[$key] = null;
 

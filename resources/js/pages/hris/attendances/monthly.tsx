@@ -66,6 +66,9 @@ type AttendanceRecord = {
     check_in_at: string | null;
     check_in_latitude?: number | null;
     check_in_longitude?: number | null;
+    break_start_at?: string | null;
+    break_end_at?: string | null;
+    break_duration_minutes?: number | null;
     check_out_at: string | null;
     check_out_latitude?: number | null;
     check_out_longitude?: number | null;
@@ -419,6 +422,27 @@ export default function MonthlyAttendancePage() {
                                                         row.timezone,
                                                     )}
                                                 </div>
+                                                {row.break_start_at && (
+                                                    <div className="mt-1 text-[11px] text-muted-foreground">
+                                                        Istirahat:{' '}
+                                                        {formatAttendanceTime(
+                                                            row.break_start_at,
+                                                            row.timezone,
+                                                        )}{' '}
+                                                        -{' '}
+                                                        {formatAttendanceTime(
+                                                            row.break_end_at ??
+                                                                null,
+                                                            row.timezone,
+                                                        )}
+                                                        {row.break_duration_minutes !==
+                                                            null &&
+                                                        row.break_duration_minutes !==
+                                                            undefined
+                                                            ? ` (${row.break_duration_minutes} mnt)`
+                                                            : ''}
+                                                    </div>
+                                                )}
                                                 {row.early_leave_minutes !== null &&
                                                 row.early_leave_minutes !== undefined &&
                                                 row.early_leave_minutes > 0 ? (

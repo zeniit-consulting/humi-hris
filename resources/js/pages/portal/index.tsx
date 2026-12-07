@@ -10,6 +10,7 @@ import {
     CircleCheck,
     ClipboardCheck,
     Clock3,
+    Coffee,
     HandCoins,
     History,
     LogOut,
@@ -41,6 +42,9 @@ type AttendancePayload = {
     status: string;
     shift: ShiftPayload | null;
     check_in_at: string | null;
+    break_start_at?: string | null;
+    break_end_at?: string | null;
+    break_duration_minutes?: number | null;
     check_out_at: string | null;
     notes: string | null;
 };
@@ -76,8 +80,11 @@ type PortalSummary = {
         shift: ShiftPayload | null;
         attendance: AttendancePayload | null;
         open_attendance: AttendancePayload | null;
+        break_tracking_enabled?: boolean;
         can_clock_in: boolean;
         can_clock_out: boolean;
+        can_start_break?: boolean;
+        can_end_break?: boolean;
         hint: string;
     };
     cards: {
@@ -308,6 +315,7 @@ export default function PortalPage() {
     const [isLoading, setIsLoading] = useState(true);
     const [loadFailed, setLoadFailed] = useState(false);
     const [reloadKey, setReloadKey] = useState(0);
+    const [isBreakSubmitting, setIsBreakSubmitting] = useState(false);
     const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
     const cancelLogoutRef = useRef<HTMLButtonElement>(null);
 
@@ -405,6 +413,42 @@ export default function PortalPage() {
         summary?.quick_action.open_attendance ??
         summary?.quick_action.attendance ??
         null;
+    const handleBreakAction = async (phase: 'start' | 'end') => {
+        if (!currentAttendance?.id || isBreakSubmitting) {
+            return;
+        }
+        setIsBreakSubmitting(true);
+        try {
+            const endpoint =
+                phase === 'start'
+                    ? `/portal/api/attendances/${currentAttendance.id}/break-start`
+                    : `/portal/api/attendances/${currentAttendance.id}/break-end`;
+            const response = await requestApi<AttendancePayload>(
+                endpoint,
+                'POST',
+            );
+            notifyPortal(
+                'success',
+                response.message ||
+                    (phase === 'start'
+                        ? 'Mulai istirahat berhasil dicatat.'
+                        : 'Selesai istirahat berhasil dicatat.'),
+            );
+            setReloadKey((value) => value + 1);
+        } catch (breakError) {
+            notifyPortal(
+                'error',
+                breakError instanceof Error
+                    ? translatePortalError(
+                          breakError.message,
+                          'Gagal mencatat istirahat.',
+                      )
+                    : 'Gagal mencatat istirahat.',
+            );
+        } finally {
+            setIsBreakSubmitting(false);
+        }
+    };
     const attentionItems = useMemo<AttentionItem[]>(() => {
         const items: AttentionItem[] = [];
         const announcement = summary?.announcements[0];
@@ -583,13 +627,75 @@ export default function PortalPage() {
                                             </div>
                                         </dl>
 
-                                        <a
-                                            href={attendanceFocus.href}
-                                            className="portal-pressable portal-focus-ring mt-4 flex min-h-12 items-center justify-between rounded-[var(--portal-radius-control)] bg-[#fb8500] px-4 text-sm font-bold whitespace-nowrap text-white shadow-sm transition-colors hover:bg-[#e07700]"
-                                        >
-                                            {attendanceFocus.actionLabel}
-                                            <ChevronRight className="size-5" />
-                                        </a>
+                                        {(summary?.quick_action
+                                            .break_tracking_enabled ||
+                                            currentAttendance?.break_start_at) && (
+                                            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-[var(--portal-radius-control)] border border-[var(--portal-color-rule)] bg-[var(--portal-color-surface-raised)] px-3 py-2 text-xs">
+                                                <span className="inline-flex items-center gap-1.5 font-medium text-[var(--portal-color-ink-soft)]">
+                                                    <Coffee className="size-3.5 text-amber-600" />
+                                                    Istirahat
+                                                </span>
+                                                <span className="portal-tabular font-semibold text-[var(--portal-color-ink)]">
+                                                    {currentAttendance?.break_start_at
+                                                        ? currentAttendance?.break_end_at
+                                                            ? `${formatTime(currentAttendance.break_start_at)} – ${formatTime(currentAttendance.break_end_at)}${
+                                                                  currentAttendance.break_duration_minutes !==
+                                                                      null &&
+                                                                  currentAttendance.break_duration_minutes !==
+                                                                      undefined
+                                                                      ? ` (${currentAttendance.break_duration_minutes} mnt)`
+                                                                      : ''
+                                                              }`
+                                                            : `Sedang istirahat sejak ${formatTime(currentAttendance.break_start_at)}`
+                                                        : 'Belum istirahat'}
+                                                </span>
+                                            </div>
+                                        )}
+
+                                        <div className="mt-4 flex flex-col gap-2.5 sm:flex-row">
+                                            {(summary?.quick_action
+                                                .can_start_break ||
+                                                summary?.quick_action
+                                                    .can_end_break) && (
+                                                <button
+                                                    type="button"
+                                                    disabled={isBreakSubmitting}
+                                                    onClick={() =>
+                                                        void handleBreakAction(
+                                                            summary.quick_action
+                                                                .can_start_break
+                                                                ? 'start'
+                                                                : 'end',
+                                                        )
+                                                    }
+                                                    className={`portal-pressable portal-focus-ring flex min-h-12 flex-1 items-center justify-between rounded-[var(--portal-radius-control)] border px-4 text-sm font-bold whitespace-nowrap shadow-sm transition-colors disabled:opacity-60 ${
+                                                        summary.quick_action
+                                                            .can_start_break
+                                                            ? 'border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100'
+                                                            : 'border-emerald-300 bg-emerald-50 text-emerald-900 hover:bg-emerald-100'
+                                                    }`}
+                                                >
+                                                    <span>
+                                                        {isBreakSubmitting
+                                                            ? 'Menyimpan...'
+                                                            : summary
+                                                                    .quick_action
+                                                                    .can_start_break
+                                                              ? 'Mulai Istirahat'
+                                                              : 'Selesai Istirahat'}
+                                                    </span>
+                                                    <Coffee className="size-4.5" />
+                                                </button>
+                                            )}
+
+                                            <a
+                                                href={attendanceFocus.href}
+                                                className="portal-pressable portal-focus-ring flex min-h-12 flex-1 items-center justify-between rounded-[var(--portal-radius-control)] bg-[#fb8500] px-4 text-sm font-bold whitespace-nowrap text-white shadow-sm transition-colors hover:bg-[#e07700]"
+                                            >
+                                                {attendanceFocus.actionLabel}
+                                                <ChevronRight className="size-5" />
+                                            </a>
+                                        </div>
                                     </div>
                                 </section>
 

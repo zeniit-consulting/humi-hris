@@ -3,6 +3,7 @@ import {
     CalendarDays,
     ChevronRight,
     Clock3,
+    Coffee,
     History,
     RefreshCw,
 } from 'lucide-react';
@@ -40,6 +41,9 @@ type AttendanceItem = {
     attendance_date: string;
     status: string;
     check_in_at: string | null;
+    break_start_at?: string | null;
+    break_end_at?: string | null;
+    break_duration_minutes?: number | null;
     check_out_at: string | null;
     notes: string | null;
     late_minutes?: number | null;
@@ -68,6 +72,9 @@ type PortalSummary = {
             status: string;
             shift: ShiftPayload | null;
             check_in_at: string | null;
+            break_start_at?: string | null;
+            break_end_at?: string | null;
+            break_duration_minutes?: number | null;
             check_out_at: string | null;
             notes: string | null;
         } | null;
@@ -77,9 +84,15 @@ type PortalSummary = {
             status: string;
             shift: ShiftPayload | null;
             check_in_at: string | null;
+            break_start_at?: string | null;
+            break_end_at?: string | null;
+            break_duration_minutes?: number | null;
             check_out_at: string | null;
             notes: string | null;
         } | null;
+        break_tracking_enabled?: boolean;
+        can_start_break?: boolean;
+        can_end_break?: boolean;
         hint: string;
     };
     links: PortalLinkMap;
@@ -126,6 +139,7 @@ export default function PortalAttendancePage({ pageTitle }: Props) {
     const [period, setPeriod] = useState(localMonthString());
     const [isLoading, setIsLoading] = useState(true);
     const [loadError, setLoadError] = useState<string | null>(null);
+    const [isBreakSubmitting, setIsBreakSubmitting] = useState(false);
 
     const loadData = useCallback(async () => {
         setIsLoading(true);
@@ -182,6 +196,43 @@ export default function PortalAttendancePage({ pageTitle }: Props) {
 
     const retry = () => {
         void loadData();
+    };
+
+    const handleBreakAction = async (phase: 'start' | 'end') => {
+        if (!todayAttendance?.id || isBreakSubmitting) {
+            return;
+        }
+        setIsBreakSubmitting(true);
+        try {
+            const endpoint =
+                phase === 'start'
+                    ? `/portal/api/attendances/${todayAttendance.id}/break-start`
+                    : `/portal/api/attendances/${todayAttendance.id}/break-end`;
+            const response = await requestApi<AttendanceItem>(
+                endpoint,
+                'POST',
+            );
+            notifyPortal(
+                'success',
+                response.message ||
+                    (phase === 'start'
+                        ? 'Mulai istirahat berhasil dicatat.'
+                        : 'Selesai istirahat berhasil dicatat.'),
+            );
+            await loadData();
+        } catch (breakError) {
+            notifyPortal(
+                'error',
+                breakError instanceof Error
+                    ? translatePortalError(
+                          breakError.message,
+                          'Gagal mencatat istirahat.',
+                      )
+                    : 'Gagal mencatat istirahat.',
+            );
+        } finally {
+            setIsBreakSubmitting(false);
+        }
     };
 
     return (
@@ -243,7 +294,59 @@ export default function PortalAttendancePage({ pageTitle }: Props) {
                 </div>
 
                 {/* Schedule Quick Actions */}
-                <div className="mt-4 flex gap-2">
+                {(portal?.quick_action.break_tracking_enabled ||
+                    todayAttendance?.break_start_at) && (
+                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-[var(--portal-radius-control)] border border-[var(--portal-color-rule)] bg-[var(--portal-color-surface-raised)] px-3 py-2 text-xs">
+                        <span className="inline-flex items-center gap-1.5 font-medium text-[var(--portal-color-ink-soft)]">
+                            <Coffee className="size-3.5 text-amber-600" />
+                            Status Istirahat
+                        </span>
+                        <span className="portal-tabular font-semibold text-[var(--portal-color-ink)]">
+                            {todayAttendance?.break_start_at
+                                ? todayAttendance.break_end_at
+                                    ? `${formatTime(todayAttendance.break_start_at)} – ${formatTime(todayAttendance.break_end_at)}${
+                                          todayAttendance.break_duration_minutes !==
+                                              null &&
+                                          todayAttendance.break_duration_minutes !==
+                                              undefined
+                                              ? ` (${todayAttendance.break_duration_minutes} mnt)`
+                                              : ''
+                                      }`
+                                    : `Sedang istirahat sejak ${formatTime(todayAttendance.break_start_at)}`
+                                : 'Belum dicatat'}
+                        </span>
+                    </div>
+                )}
+
+                <div className="mt-4 flex flex-wrap gap-2">
+                    {(portal?.quick_action.can_start_break ||
+                        portal?.quick_action.can_end_break) && (
+                        <button
+                            type="button"
+                            disabled={isBreakSubmitting}
+                            onClick={() =>
+                                void handleBreakAction(
+                                    portal.quick_action.can_start_break
+                                        ? 'start'
+                                        : 'end',
+                                )
+                            }
+                            className={`portal-pressable portal-focus-ring inline-flex h-12 flex-1 basis-full items-center justify-center gap-1.5 rounded-[var(--portal-radius-control)] border px-3 text-center text-sm font-bold disabled:opacity-60 sm:basis-auto ${
+                                portal.quick_action.can_start_break
+                                    ? 'border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100'
+                                    : 'border-emerald-300 bg-emerald-50 text-emerald-900 hover:bg-emerald-100'
+                            }`}
+                        >
+                            <Coffee className="size-4 shrink-0" />
+                            <span>
+                                {isBreakSubmitting
+                                    ? 'Menyimpan...'
+                                    : portal.quick_action.can_start_break
+                                      ? 'Mulai Istirahat'
+                                      : 'Selesai Istirahat'}
+                            </span>
+                        </button>
+                    )}
                     <a
                         href="/portal/shift-change"
                         className="portal-primary-bg portal-pressable portal-focus-ring inline-flex h-12 flex-1 items-center justify-center gap-1.5 rounded-[var(--portal-radius-control)] px-2 text-center text-sm font-bold"
@@ -406,6 +509,25 @@ export default function PortalAttendancePage({ pageTitle }: Props) {
                                                 <span>
                                                     Masuk {formatTime(item.check_in_at)} · Keluar {formatTime(item.check_out_at)}
                                                 </span>
+                                                {item.break_start_at && (
+                                                    <span>
+                                                        · Istirahat{' '}
+                                                        {formatTime(
+                                                            item.break_start_at,
+                                                        )}{' '}
+                                                        –{' '}
+                                                        {formatTime(
+                                                            item.break_end_at ??
+                                                                null,
+                                                        )}
+                                                        {item.break_duration_minutes !==
+                                                            null &&
+                                                        item.break_duration_minutes !==
+                                                            undefined
+                                                            ? ` (${item.break_duration_minutes} mnt)`
+                                                            : ''}
+                                                    </span>
+                                                )}
                                             </div>
 
                                             {(lateText || item.is_half_day || item.notes) ? (

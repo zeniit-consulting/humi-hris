@@ -391,6 +391,32 @@ class AttendanceController extends Controller
         $validated = array_merge($validated, $statusService->resolveStatusAttributes($statusInput, $user->accountOwnerId(), $timezone));
         $validated['timezone'] = $employeeAttendance->timezone ?: $timezone;
 
+        $effectiveBreakStart = array_key_exists('break_start_at', $validated)
+            ? $validated['break_start_at']
+            : $employeeAttendance->break_start_at;
+        $effectiveBreakEnd = array_key_exists('break_end_at', $validated)
+            ? $validated['break_end_at']
+            : $employeeAttendance->break_end_at;
+
+        if ($effectiveBreakStart !== null && $effectiveBreakEnd === null && ! empty($validated['check_out_at'])) {
+            $checkOutInstant = Carbon::parse((string) $validated['check_out_at']);
+            $breakStartInstant = $effectiveBreakStart instanceof \DateTimeInterface
+                ? Carbon::instance($effectiveBreakStart)
+                : Carbon::parse((string) $effectiveBreakStart);
+            $effectiveBreakEnd = $checkOutInstant->lt($breakStartInstant) ? $breakStartInstant : $checkOutInstant;
+            $validated['break_end_at'] = $effectiveBreakEnd;
+        }
+
+        if ($effectiveBreakStart !== null && $effectiveBreakEnd !== null) {
+            $validated['break_duration_minutes'] = EmployeeAttendance::resolveBreakDurationMinutes(
+                $effectiveBreakStart,
+                $effectiveBreakEnd,
+            );
+        } elseif ($effectiveBreakStart === null) {
+            $validated['break_end_at'] = null;
+            $validated['break_duration_minutes'] = null;
+        }
+
         $employeeAttendance->update($validated);
 
         app(AutoOvertimeService::class)->syncFromAttendance($employeeAttendance, $user->accountOwnerId(), $timezone);
@@ -409,6 +435,78 @@ class AttendanceController extends Controller
         $employeeAttendance->delete();
 
         return $this->success(null, 'Absensi berhasil dihapus.');
+    }
+
+    public function breakStart(Request $request, EmployeeAttendance $employeeAttendance): JsonResponse
+    {
+        return $this->recordBreakTransition($request, $employeeAttendance, 'start');
+    }
+
+    public function breakEnd(Request $request, EmployeeAttendance $employeeAttendance): JsonResponse
+    {
+        return $this->recordBreakTransition($request, $employeeAttendance, 'end');
+    }
+
+    private function recordBreakTransition(Request $request, EmployeeAttendance $employeeAttendance, string $phase): JsonResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+        $this->guardSelfServiceRecordOwnership($user, (int) $employeeAttendance->employee_id);
+
+        $setting = CompanySetting::query()
+            ->where('user_id', $user->accountOwnerId())
+            ->first();
+
+        if (! (bool) ($setting?->break_tracking_enabled ?? false)) {
+            return $this->error('Fitur catat istirahat belum diaktifkan di pengaturan absensi.', 422);
+        }
+
+        if ($employeeAttendance->check_in_at === null) {
+            return $this->error('Silakan absen masuk terlebih dahulu sebelum mencatat istirahat.', 422);
+        }
+
+        if ($employeeAttendance->check_out_at !== null) {
+            return $this->error('Absensi ini sudah selesai clock-out.', 422);
+        }
+
+        $employee = $employeeAttendance->employee()->first();
+        $timezone = $this->deviceTimezone($request, $employee?->timezone);
+        $now = now();
+
+        if ($phase === 'start') {
+            if ($employeeAttendance->break_start_at !== null) {
+                return $this->error('Waktu mulai istirahat sudah dicatat.', 422);
+            }
+
+            $employeeAttendance->update([
+                'break_start_at' => $now,
+                'break_end_at' => null,
+                'break_duration_minutes' => null,
+            ]);
+            $message = 'Mulai istirahat berhasil dicatat.';
+        } else {
+            if ($employeeAttendance->break_start_at === null) {
+                return $this->error('Anda belum mencatat waktu mulai istirahat.', 422);
+            }
+
+            if ($employeeAttendance->break_end_at !== null) {
+                return $this->error('Waktu selesai istirahat sudah dicatat.', 422);
+            }
+
+            $duration = EmployeeAttendance::resolveBreakDurationMinutes($employeeAttendance->break_start_at, $now);
+            $employeeAttendance->update([
+                'break_end_at' => $now,
+                'break_duration_minutes' => $duration,
+            ]);
+            $message = 'Selesai istirahat berhasil dicatat.';
+        }
+
+        $employeeAttendance->refresh()->load([
+            'employee:id,employee_code,first_name,last_name',
+            'shift:id,code,name,start_time,end_time,is_day_off,late_tolerance_minutes',
+        ]);
+
+        return $this->success($this->payload($employeeAttendance, $timezone), $message);
     }
 
     /**
@@ -450,6 +548,9 @@ class AttendanceController extends Controller
             'check_in_latitude' => $attendance->check_in_latitude,
             'check_in_longitude' => $attendance->check_in_longitude,
             'check_in_photo_url' => $attendance->check_in_photo_url,
+            'break_start_at' => $this->localTimestamp($attendance->break_start_at, $sourceTimezone),
+            'break_end_at' => $this->localTimestamp($attendance->break_end_at, $sourceTimezone),
+            'break_duration_minutes' => $attendance->break_duration_minutes,
             'check_out_at' => $this->localTimestamp($attendance->check_out_at, $sourceTimezone),
             'check_out_latitude' => $attendance->check_out_latitude,
             'check_out_longitude' => $attendance->check_out_longitude,
@@ -479,7 +580,7 @@ class AttendanceController extends Controller
      */
     private function normalizeAttendanceTimestamps(array &$validated, string $timezone): void
     {
-        foreach (['check_in_at', 'check_out_at'] as $key) {
+        foreach (['check_in_at', 'check_out_at', 'break_start_at', 'break_end_at'] as $key) {
             if (! array_key_exists($key, $validated) || $validated[$key] === null || $validated[$key] === '') {
                 continue;
             }
@@ -731,8 +832,13 @@ class AttendanceController extends Controller
         $isWfa = $this->isWfaForDate($employee);
         $locations = $this->attendanceLocationsForEmployee($user, $employee);
 
+        $setting = CompanySetting::query()
+            ->where('user_id', $user->accountOwnerId())
+            ->first();
+
         return [
             'mode' => $isWfa ? 'wfa' : 'onsite',
+            'break_tracking_enabled' => (bool) ($setting?->break_tracking_enabled ?? false),
             'employee' => [
                 'id' => $employee->id,
                 'employee_code' => $employee->employee_code,

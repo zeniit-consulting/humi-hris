@@ -39,6 +39,7 @@ class AttendanceSettingController extends Controller
                 'missing_clock_out_request_days' => $setting->missing_clock_out_request_days ?? 2,
                 'require_face_recognition' => (bool) ($setting->require_face_recognition ?? false),
                 'backup_attendance_enabled' => (bool) ($setting->backup_attendance_enabled ?? false),
+                'break_tracking_enabled' => (bool) ($setting->break_tracking_enabled ?? false),
                 'attendance_revision_cutoff_day' => $cutoffDay,
                 'payroll_cutoff_day' => $cutoffDay,
                 'late_penalty_enabled' => (bool) ($setting->late_penalty_enabled ?? false),
@@ -85,6 +86,10 @@ class AttendanceSettingController extends Controller
 
         if ($request->has('backup_attendance_enabled')) {
             $validated['backup_attendance_enabled'] = $request->boolean('backup_attendance_enabled');
+        }
+
+        if ($request->has('break_tracking_enabled')) {
+            $validated['break_tracking_enabled'] = $request->boolean('break_tracking_enabled');
         }
 
         if ($request->has('early_leave_penalty_enabled')) {

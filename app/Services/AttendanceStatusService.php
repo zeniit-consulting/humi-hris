@@ -52,9 +52,13 @@ class AttendanceStatusService
         }
 
         $setting = CompanySetting::query()->where('user_id', $ownerId)->first();
+        $employee = ! empty($data['employee_id'])
+            ? \App\Models\Employee::query()->with('allowances')->find($data['employee_id'])
+            : null;
+        $effectiveSetting = $this->effectivePenaltySetting($setting, $employee);
         $attendanceDate = Carbon::parse($data['attendance_date'])->toDateString();
 
-        $earlyLeave = $this->evaluateEarlyLeave($data, $shift, $setting, $attendanceDate, $timezone);
+        $earlyLeave = $this->evaluateEarlyLeave($data, $shift, $effectiveSetting, $attendanceDate, $timezone);
         $result['early_leave_minutes'] = $earlyLeave['early_leave_minutes'];
         $result['early_leave_penalty'] = $earlyLeave['early_leave_penalty'];
 
@@ -62,7 +66,7 @@ class AttendanceStatusService
             return $result;
         }
 
-        $tolerance = (int) ($setting?->late_tolerance_minutes ?? $shift->late_tolerance_minutes ?? 15);
+        $tolerance = (int) ($effectiveSetting?->late_tolerance_minutes ?? $shift->late_tolerance_minutes ?? 15);
         $shiftStart = Carbon::parse($attendanceDate.' '.$shift->start_time, $timezone);
         $latestAllowed = $shiftStart->copy()->addMinutes($tolerance)->endOfMinute();
         $checkIn = Carbon::parse($data['check_in_at'], config('app.timezone'))->setTimezone($timezone);
@@ -76,22 +80,18 @@ class AttendanceStatusService
         $lateMinutes = (int) $shiftStart->diffInMinutes($checkIn);
 
         $isHalfDay = false;
-        if ((bool) ($setting?->late_half_day_enabled ?? false)) {
-            $cutoff = (int) ($setting?->late_half_day_cutoff_minutes ?? 60);
+        if ((bool) ($effectiveSetting?->late_half_day_enabled ?? false)) {
+            $cutoff = (int) ($effectiveSetting?->late_half_day_cutoff_minutes ?? 60);
             if ($lateMinutes >= $cutoff) {
                 $isHalfDay = true;
             }
         }
 
-        $employee = ! empty($data['employee_id'])
-            ? \App\Models\Employee::query()->with('allowances')->find($data['employee_id'])
-            : null;
-
-        $latePenalty = $this->calculateLatePenalty($lateMinutes, $isHalfDay, $setting, $employee);
+        $latePenalty = $this->calculateLatePenalty($lateMinutes, $isHalfDay, $effectiveSetting, $employee);
         $lateLevel = $isHalfDay ? 'half_day' : $this->lateLevel($lateMinutes);
 
         // Auto deduct 0.5 days from annual leave if half-day rule is enabled and configured to deduct leave
-        if ($isHalfDay && (bool) ($setting?->late_half_day_deduct_leave ?? false) && ! empty($data['employee_id'])) {
+        if ($isHalfDay && (bool) ($effectiveSetting?->late_half_day_deduct_leave ?? false) && ! empty($data['employee_id'])) {
             $this->syncHalfDayLeaveDeduction($ownerId, (int) $data['employee_id'], $attendanceDate, $lateMinutes);
         }
 
@@ -106,6 +106,54 @@ class AttendanceStatusService
         ];
     }
 
+    /**
+     * Resolve effective company penalty settings with per-employee overrides applied.
+     */
+    public function effectivePenaltySetting(?CompanySetting $setting, ?\App\Models\Employee $employee): ?CompanySetting
+    {
+        if (
+            ! $employee
+            || (! (bool) ($employee->override_late_penalty ?? false) && ! (bool) ($employee->override_early_leave_penalty ?? false))
+        ) {
+            return $setting;
+        }
+
+        $effective = $setting ? clone $setting : new CompanySetting;
+
+        foreach (['late', 'early_leave'] as $prefix) {
+            if (! (bool) ($employee->{"override_{$prefix}_penalty"} ?? false)) {
+                continue;
+            }
+
+            if ($employee->{"{$prefix}_penalty_enabled"} !== null) {
+                $effective->{"{$prefix}_penalty_enabled"} = (bool) $employee->{"{$prefix}_penalty_enabled"};
+            }
+            if ($employee->{"{$prefix}_tolerance_minutes"} !== null) {
+                $effective->{"{$prefix}_tolerance_minutes"} = (int) $employee->{"{$prefix}_tolerance_minutes"};
+            }
+            if ($employee->{"{$prefix}_penalty_type"} !== null) {
+                $effective->{"{$prefix}_penalty_type"} = $employee->{"{$prefix}_penalty_type"};
+            }
+            if ($employee->{"{$prefix}_penalty_tiers"} !== null) {
+                $effective->{"{$prefix}_penalty_tiers"} = (array) $employee->{"{$prefix}_penalty_tiers"};
+            }
+            if ($employee->{"{$prefix}_base_penalty_minutes"} !== null) {
+                $effective->{"{$prefix}_base_penalty_minutes"} = (int) $employee->{"{$prefix}_base_penalty_minutes"};
+            }
+            if ($employee->{"{$prefix}_base_penalty_amount"} !== null) {
+                $effective->{"{$prefix}_base_penalty_amount"} = (float) $employee->{"{$prefix}_base_penalty_amount"};
+            }
+            if ($employee->{"{$prefix}_incremental_penalty_amount"} !== null) {
+                $effective->{"{$prefix}_incremental_penalty_amount"} = (float) $employee->{"{$prefix}_incremental_penalty_amount"};
+            }
+            if ($employee->{"{$prefix}_incremental_unit_minutes"} !== null) {
+                $effective->{"{$prefix}_incremental_unit_minutes"} = max(1, (int) $employee->{"{$prefix}_incremental_unit_minutes"});
+            }
+        }
+
+        return $effective;
+    }
+
     public function calculateLatePenalty(
         int $lateMinutes,
         bool $isHalfDay,
@@ -113,7 +161,13 @@ class AttendanceStatusService
         ?\App\Models\Employee $employee = null,
         ?int $activeWorkingDays = null
     ): float {
+        $setting = $this->effectivePenaltySetting($setting, $employee);
+
         if (! $setting) {
+            return 0.0;
+        }
+
+        if ($employee && (bool) ($employee->override_late_penalty ?? false) && ! (bool) $setting->late_penalty_enabled) {
             return 0.0;
         }
 
@@ -185,9 +239,13 @@ class AttendanceStatusService
         ?CompanySetting $setting,
         ?WorkShift $shift = null,
         bool $syncAttendanceRecord = false,
+        ?\App\Models\Employee $employee = null,
     ): float {
-        $ownerId = (int) ($attendance->user_id ?: ($attendance->employee?->user_id ?? 0));
+        $employee ??= $attendance->employee
+            ?? ($attendance->employee_id ? \App\Models\Employee::query()->find($attendance->employee_id) : null);
+        $ownerId = (int) ($attendance->user_id ?: ($employee?->user_id ?? 0));
         $setting ??= CompanySetting::query()->where('user_id', $ownerId)->first();
+        $setting = $this->effectivePenaltySetting($setting, $employee);
 
         if (! $setting) {
             return (float) ($attendance->early_leave_penalty ?? 0);
@@ -388,8 +446,11 @@ class AttendanceStatusService
         bool $syncAttendanceRecord = false,
         ?int $activeWorkingDays = null
     ): float {
+        $employee ??= $attendance->employee
+            ?? ($attendance->employee_id ? \App\Models\Employee::query()->with('allowances')->find($attendance->employee_id) : null);
         $ownerId = (int) ($attendance->user_id ?: ($employee?->user_id ?? 0));
         $setting ??= CompanySetting::query()->where('user_id', $ownerId)->first();
+        $setting = $this->effectivePenaltySetting($setting, $employee);
 
         if (! $setting) {
             return (float) ($attendance->late_penalty ?? 0);
@@ -456,10 +517,11 @@ class AttendanceStatusService
         }
 
         $existingPenalty = (float) ($attendance->late_penalty ?? 0);
+        $isLatePenaltyDisabledByOverride = $employee && (bool) ($employee->override_late_penalty ?? false) && ! (bool) $setting->late_penalty_enabled;
         $type = $setting->late_penalty_type ?? 'tiered';
         $hasConfiguredRules = $type === 'progressive' || ! empty($setting->late_penalty_tiers) || ((bool) ($setting->late_half_day_enabled ?? false) && $isHalfDay);
 
-        if (! (bool) $setting->late_penalty_enabled && ! ((bool) ($setting->late_half_day_enabled ?? false) && $isHalfDay)) {
+        if ($isLatePenaltyDisabledByOverride || (! (bool) $setting->late_penalty_enabled && ! ((bool) ($setting->late_half_day_enabled ?? false) && $isHalfDay))) {
             if ($syncAttendanceRecord && $attendance->exists && $existingPenalty > 0) {
                 $attendance->updateQuietly(['late_penalty' => 0.0]);
             }
@@ -543,6 +605,7 @@ class AttendanceStatusService
 
         foreach ($records as $attendance) {
             $employee = $attendance->employee;
+            $effectiveSetting = $this->effectivePenaltySetting($setting, $employee);
             $attendanceDate = Carbon::parse($attendance->attendance_date)->toDateString();
 
             // When check_in_at is missing
@@ -550,7 +613,7 @@ class AttendanceStatusService
                 if ($attendance->status === 'late') {
                     $lateMinutes = (int) ($attendance->late_minutes ?? 0);
                     $isHalfDay = (bool) ($attendance->is_half_day ?? false);
-                    $penalty = round($this->calculateLatePenalty($lateMinutes, $isHalfDay, $setting, $employee), 2);
+                    $penalty = round($this->calculateLatePenalty($lateMinutes, $isHalfDay, $effectiveSetting, $employee), 2);
 
                     if ((float) ($attendance->late_penalty ?? 0) != $penalty) {
                         $attendance->updateQuietly(['late_penalty' => $penalty]);
@@ -590,7 +653,7 @@ class AttendanceStatusService
 
             $timezone = $attendance->timezone ?: ($employee?->timezone ?: config('app.timezone'));
             $shiftStart = Carbon::parse($attendanceDate.' '.$shift->start_time, $timezone);
-            $tolerance = (int) ($setting?->late_tolerance_minutes ?? $shift->late_tolerance_minutes ?? 15);
+            $tolerance = (int) ($effectiveSetting?->late_tolerance_minutes ?? $shift->late_tolerance_minutes ?? 15);
 
             $latestAllowed = $shiftStart->copy()->addMinutes($tolerance)->endOfMinute();
             $checkIn = $attendance->check_in_at instanceof \DateTimeInterface
@@ -600,9 +663,9 @@ class AttendanceStatusService
             if ($checkIn->gt($latestAllowed)) {
                 // LATE
                 $lateMinutes = (int) $shiftStart->diffInMinutes($checkIn);
-                $cutoff = (int) ($setting?->late_half_day_cutoff_minutes ?? 60);
-                $isHalfDay = (bool) ($setting?->late_half_day_enabled ?? false) && $lateMinutes >= $cutoff;
-                $penalty = round($this->calculateLatePenalty($lateMinutes, $isHalfDay, $setting, $employee), 2);
+                $cutoff = (int) ($effectiveSetting?->late_half_day_cutoff_minutes ?? 60);
+                $isHalfDay = (bool) ($effectiveSetting?->late_half_day_enabled ?? false) && $lateMinutes >= $cutoff;
+                $penalty = round($this->calculateLatePenalty($lateMinutes, $isHalfDay, $effectiveSetting, $employee), 2);
                 $lateLevel = $isHalfDay ? 'half_day' : $this->lateLevel($lateMinutes);
 
                 $hasChanges = $attendance->status !== 'late'
@@ -627,7 +690,7 @@ class AttendanceStatusService
                     $result['updated']++;
                 }
 
-                if ($isHalfDay && (bool) ($setting?->late_half_day_deduct_leave ?? false)) {
+                if ($isHalfDay && (bool) ($effectiveSetting?->late_half_day_deduct_leave ?? false)) {
                     $deducted = $this->syncHalfDayLeaveDeduction($ownerId, (int) $attendance->employee_id, $attendanceDate, $lateMinutes);
                     if ($deducted) {
                         $result['leave_deducted']++;
@@ -670,7 +733,7 @@ class AttendanceStatusService
                 $earlyEval = $this->evaluateEarlyLeave([
                     'status' => $attendance->status,
                     'check_out_at' => $attendance->check_out_at,
-                ], $shift, $setting, $attendanceDate, $timezone);
+                ], $shift, $effectiveSetting, $attendanceDate, $timezone);
 
                 if (
                     $attendance->early_leave_minutes !== $earlyEval['early_leave_minutes']

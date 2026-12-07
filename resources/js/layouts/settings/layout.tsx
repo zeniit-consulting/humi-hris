@@ -2,6 +2,7 @@ import { Link, usePage } from '@inertiajs/react';
 import {
     Building2,
     CalendarCheck,
+    Clock,
     KeyRound,
     MessageSquare,
     Palette,
@@ -35,7 +36,7 @@ type SettingsNavGroup = {
 
 const settingsNavGroups: SettingsNavGroup[] = [
     {
-        title: 'Operasional & Kebijakan HR',
+        title: 'Kehadiran & Lembur',
         items: [
             {
                 title: 'Pengaturan Absensi',
@@ -43,7 +44,17 @@ const settingsNavGroups: SettingsNavGroup[] = [
                 icon: CalendarCheck,
             },
             {
-                title: 'Pengaturan Payroll & Lembur',
+                title: 'Pengaturan Lembur',
+                href: '/settings/overtime',
+                icon: Clock,
+            },
+        ],
+    },
+    {
+        title: 'Payroll, Approval & Operasional',
+        items: [
+            {
+                title: 'Pengaturan Payroll',
                 href: '/settings/payroll',
                 icon: WalletCards,
             },

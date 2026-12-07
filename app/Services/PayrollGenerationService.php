@@ -661,6 +661,7 @@ class PayrollGenerationService
                 $att,
                 $setting,
                 syncAttendanceRecord: true,
+                employee: $employee,
             );
             if ($earlyPenalty > 0) {
                 $attendanceEarlyLeaveDeduction += $earlyPenalty;

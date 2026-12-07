@@ -52,6 +52,8 @@ class UpdateAttendanceRequest extends FormRequest
             'check_in_latitude' => ['nullable', 'numeric', 'between:-90,90'],
             'check_in_longitude' => ['nullable', 'numeric', 'between:-180,180'],
             'check_in_photo' => ['nullable', 'string'],
+            'break_start_at' => ['nullable', 'date'],
+            'break_end_at' => ['nullable', 'date', 'after_or_equal:break_start_at'],
             'check_out_at' => ['nullable', 'date', 'after_or_equal:check_in_at'],
             'check_out_latitude' => ['nullable', 'numeric', 'between:-90,90'],
             'check_out_longitude' => ['nullable', 'numeric', 'between:-180,180'],

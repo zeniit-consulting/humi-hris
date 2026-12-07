@@ -355,6 +355,9 @@ class PortalController extends Controller
                         'is_day_off' => $todayAttendance->shift->is_day_off,
                     ] : null,
                     'check_in_at' => $this->localTimestamp($todayAttendance->check_in_at, $timezone),
+                    'break_start_at' => $this->localTimestamp($todayAttendance->break_start_at, $timezone),
+                    'break_end_at' => $this->localTimestamp($todayAttendance->break_end_at, $timezone),
+                    'break_duration_minutes' => $todayAttendance->break_duration_minutes,
                     'check_out_at' => $this->localTimestamp($todayAttendance->check_out_at, $timezone),
                     'notes' => $todayAttendance->notes,
                 ] : null,
@@ -371,6 +374,9 @@ class PortalController extends Controller
                         'is_day_off' => $openAttendance->shift->is_day_off,
                     ] : null,
                     'check_in_at' => $this->localTimestamp($openAttendance->check_in_at, $timezone),
+                    'break_start_at' => $this->localTimestamp($openAttendance->break_start_at, $timezone),
+                    'break_end_at' => $this->localTimestamp($openAttendance->break_end_at, $timezone),
+                    'break_duration_minutes' => $openAttendance->break_duration_minutes,
                     'check_out_at' => $this->localTimestamp($openAttendance->check_out_at, $timezone),
                     'check_in_latitude' => $openAttendance->check_in_latitude,
                     'check_in_longitude' => $openAttendance->check_in_longitude,
@@ -378,8 +384,20 @@ class PortalController extends Controller
                     'check_out_longitude' => $openAttendance->check_out_longitude,
                     'notes' => $openAttendance->notes,
                 ] : null,
+                'break_tracking_enabled' => (bool) ($companySetting?->break_tracking_enabled ?? false),
                 'can_clock_in' => $employee !== null && $openAttendance === null && $todayAttendance === null,
                 'can_clock_out' => $openAttendance !== null,
+                'can_start_break' => (bool) ($companySetting?->break_tracking_enabled ?? false)
+                    && $openAttendance !== null
+                    && $openAttendance->check_in_at !== null
+                    && $openAttendance->check_out_at === null
+                    && $openAttendance->break_start_at === null,
+                'can_end_break' => (bool) ($companySetting?->break_tracking_enabled ?? false)
+                    && $openAttendance !== null
+                    && $openAttendance->check_in_at !== null
+                    && $openAttendance->check_out_at === null
+                    && $openAttendance->break_start_at !== null
+                    && $openAttendance->break_end_at === null,
                 'hint' => $employee
                     ? ($openAttendance
                         ? 'Masih ada absensi yang belum pulang.'

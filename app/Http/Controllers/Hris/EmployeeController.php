@@ -242,6 +242,7 @@ class EmployeeController extends Controller
                 'private_insurance_enabled' => (bool) ($employee->private_insurance_enabled ?? false),
                 'private_insurance_name' => (string) ($employee->private_insurance_name ?? ''),
                 'private_insurance_nominal' => (float) ($employee->private_insurance_nominal ?? 0),
+                ...$this->serializeEmployeePenaltyOverrides($employee),
                 'sim_a_number' => $employee->sim_a_number,
                 'sim_b_number' => $employee->sim_b_number,
                 'sim_c_number' => $employee->sim_c_number,
@@ -620,6 +621,7 @@ class EmployeeController extends Controller
                     ['value' => '5', 'label' => 'Level 5 - Operator / Pelaksana'],
                 ],
             ],
+            'defaultPenaltySettings' => $this->defaultPenaltySettings($companySetting),
         ]);
     }
 
@@ -1555,6 +1557,7 @@ class EmployeeController extends Controller
     public function store(StoreEmployeeRequest $request): RedirectResponse
     {
         $validated = $this->prepareEmploymentLifecycle($request->validated());
+        $validated = $this->normalizePenaltyOverrides($request, $validated);
         $pph21Enabled = $request->has('pph21_enabled')
             ? $request->boolean('pph21_enabled')
             : (($validated['pph21_method'] ?? null) !== 'none');
@@ -1652,6 +1655,7 @@ class EmployeeController extends Controller
         $accountHolderName = array_key_exists('account_holder_name', $validated) ? $this->nullableString($validated['account_holder_name']) : null;
         unset($validated['change_effective_date'], $validated['change_notes'], $validated['fixed_allowances'], $validated['bank_name'], $validated['account_number'], $validated['account_holder_name']);
         $validated = $this->prepareEmploymentLifecycle($validated, $employee);
+        $validated = $this->normalizePenaltyOverrides($request, $validated, $employee);
         $pph21Enabled = $request->has('pph21_enabled')
             ? $request->boolean('pph21_enabled')
             : (($validated['pph21_method'] ?? null) !== 'none');
@@ -2594,6 +2598,155 @@ class EmployeeController extends Controller
         $validated['probation_duration_months'] = null;
         $validated['probation_end_date'] = null;
         $validated['pkwtt_activated_at'] = null;
+
+        return $validated;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function serializeEmployeePenaltyOverrides(Employee $employee): array
+    {
+        $payload = [];
+
+        foreach (['late', 'early_leave'] as $prefix) {
+            $payload["override_{$prefix}_penalty"] = (bool) ($employee->{"override_{$prefix}_penalty"} ?? false);
+            $payload["{$prefix}_penalty_enabled"] = $employee->{"{$prefix}_penalty_enabled"} !== null
+                ? (bool) $employee->{"{$prefix}_penalty_enabled"}
+                : null;
+            $payload["{$prefix}_tolerance_minutes"] = $employee->{"{$prefix}_tolerance_minutes"} !== null
+                ? (int) $employee->{"{$prefix}_tolerance_minutes"}
+                : null;
+            $payload["{$prefix}_penalty_type"] = $employee->{"{$prefix}_penalty_type"};
+            $payload["{$prefix}_penalty_tiers"] = $employee->{"{$prefix}_penalty_tiers"};
+            $payload["{$prefix}_base_penalty_minutes"] = $employee->{"{$prefix}_base_penalty_minutes"} !== null
+                ? (int) $employee->{"{$prefix}_base_penalty_minutes"}
+                : null;
+            $payload["{$prefix}_base_penalty_amount"] = $employee->{"{$prefix}_base_penalty_amount"} !== null
+                ? (float) $employee->{"{$prefix}_base_penalty_amount"}
+                : null;
+            $payload["{$prefix}_incremental_penalty_amount"] = $employee->{"{$prefix}_incremental_penalty_amount"} !== null
+                ? (float) $employee->{"{$prefix}_incremental_penalty_amount"}
+                : null;
+            $payload["{$prefix}_incremental_unit_minutes"] = $employee->{"{$prefix}_incremental_unit_minutes"} !== null
+                ? (int) $employee->{"{$prefix}_incremental_unit_minutes"}
+                : null;
+        }
+
+        return $payload;
+    }
+
+    /**
+     * @return array<string, array<string, mixed>>
+     */
+    private function defaultPenaltySettings(?CompanySetting $setting): array
+    {
+        return [
+            'late' => [
+                'enabled' => (bool) ($setting?->late_penalty_enabled ?? false),
+                'tolerance_minutes' => (int) ($setting?->late_tolerance_minutes ?? 15),
+                'penalty_type' => $setting?->late_penalty_type ?? 'tiered',
+                'penalty_tiers' => $setting?->late_penalty_tiers ?? [
+                    ['from_minute' => 1, 'to_minute' => 15, 'penalty_amount' => 0, 'description' => 'Toleransi'],
+                    ['from_minute' => 16, 'to_minute' => 30, 'penalty_amount' => 20000, 'description' => 'Terlambat 16-30 menit'],
+                    ['from_minute' => 31, 'to_minute' => 60, 'penalty_amount' => 50000, 'description' => 'Terlambat 31-60 menit'],
+                ],
+                'base_penalty_minutes' => (int) ($setting?->late_base_penalty_minutes ?? 15),
+                'base_penalty_amount' => (float) ($setting?->late_base_penalty_amount ?? 0),
+                'incremental_penalty_amount' => (float) ($setting?->late_incremental_penalty_amount ?? 0),
+                'incremental_unit_minutes' => (int) ($setting?->late_incremental_unit_minutes ?? 1),
+            ],
+            'early_leave' => [
+                'enabled' => (bool) ($setting?->early_leave_penalty_enabled ?? false),
+                'tolerance_minutes' => (int) ($setting?->early_leave_tolerance_minutes ?? 0),
+                'penalty_type' => $setting?->early_leave_penalty_type ?? 'tiered',
+                'penalty_tiers' => $setting?->early_leave_penalty_tiers ?? [
+                    ['from_minute' => 1, 'to_minute' => 30, 'penalty_amount' => 15000, 'description' => 'Pulang awal 1-30 menit'],
+                    ['from_minute' => 31, 'to_minute' => 60, 'penalty_amount' => 30000, 'description' => 'Pulang awal 31-60 menit'],
+                    ['from_minute' => 61, 'to_minute' => 120, 'penalty_amount' => 50000, 'description' => 'Pulang awal 61-120 menit'],
+                ],
+                'base_penalty_minutes' => (int) ($setting?->early_leave_base_penalty_minutes ?? 30),
+                'base_penalty_amount' => (float) ($setting?->early_leave_base_penalty_amount ?? 25000),
+                'incremental_penalty_amount' => (float) ($setting?->early_leave_incremental_penalty_amount ?? 15000),
+                'incremental_unit_minutes' => (int) ($setting?->early_leave_incremental_unit_minutes ?? 30),
+            ],
+        ];
+    }
+
+    /**
+     * Normalize per-employee penalty override fields before persistence.
+     *
+     * @param  array<string, mixed>  $validated
+     * @return array<string, mixed>
+     */
+    private function normalizePenaltyOverrides(Request $request, array $validated, ?Employee $employee = null): array
+    {
+        $defaults = [
+            'late' => [
+                'tolerance_minutes' => 15,
+                'base_penalty_minutes' => 15,
+                'base_penalty_amount' => 0.0,
+                'incremental_penalty_amount' => 0.0,
+                'incremental_unit_minutes' => 1,
+            ],
+            'early_leave' => [
+                'tolerance_minutes' => 0,
+                'base_penalty_minutes' => 30,
+                'base_penalty_amount' => 25000.0,
+                'incremental_penalty_amount' => 15000.0,
+                'incremental_unit_minutes' => 30,
+            ],
+        ];
+
+        foreach (['late', 'early_leave'] as $prefix) {
+            $overrideKey = "override_{$prefix}_penalty";
+            $override = $request->has($overrideKey)
+                ? $request->boolean($overrideKey)
+                : (bool) ($employee?->{$overrideKey} ?? false);
+
+            $validated[$overrideKey] = $override;
+
+            if (! $override) {
+                $validated["{$prefix}_penalty_enabled"] = null;
+                $validated["{$prefix}_tolerance_minutes"] = null;
+                $validated["{$prefix}_penalty_type"] = null;
+                $validated["{$prefix}_penalty_tiers"] = null;
+                $validated["{$prefix}_base_penalty_minutes"] = null;
+                $validated["{$prefix}_base_penalty_amount"] = null;
+                $validated["{$prefix}_incremental_penalty_amount"] = null;
+                $validated["{$prefix}_incremental_unit_minutes"] = null;
+
+                continue;
+            }
+
+            $enabledKey = "{$prefix}_penalty_enabled";
+            $validated[$enabledKey] = $request->has($enabledKey)
+                ? $request->boolean($enabledKey)
+                : (bool) ($employee?->{$enabledKey} ?? false);
+
+            $typeKey = "{$prefix}_penalty_type";
+            $validated[$typeKey] = in_array($validated[$typeKey] ?? null, ['tiered', 'progressive'], true)
+                ? $validated[$typeKey]
+                : ($employee?->{$typeKey} ?? 'tiered');
+
+            $toleranceKey = "{$prefix}_tolerance_minutes";
+            $validated[$toleranceKey] = (int) ($validated[$toleranceKey] ?? $employee?->{$toleranceKey} ?? $defaults[$prefix]['tolerance_minutes']);
+
+            $tiersKey = "{$prefix}_penalty_tiers";
+            $validated[$tiersKey] = array_values((array) ($validated[$tiersKey] ?? $employee?->{$tiersKey} ?? []));
+
+            $baseMinKey = "{$prefix}_base_penalty_minutes";
+            $validated[$baseMinKey] = (int) ($validated[$baseMinKey] ?? $employee?->{$baseMinKey} ?? $defaults[$prefix]['base_penalty_minutes']);
+
+            $baseAmtKey = "{$prefix}_base_penalty_amount";
+            $validated[$baseAmtKey] = (float) ($validated[$baseAmtKey] ?? $employee?->{$baseAmtKey} ?? $defaults[$prefix]['base_penalty_amount']);
+
+            $incAmtKey = "{$prefix}_incremental_penalty_amount";
+            $validated[$incAmtKey] = (float) ($validated[$incAmtKey] ?? $employee?->{$incAmtKey} ?? $defaults[$prefix]['incremental_penalty_amount']);
+
+            $incUnitKey = "{$prefix}_incremental_unit_minutes";
+            $validated[$incUnitKey] = max(1, (int) ($validated[$incUnitKey] ?? $employee?->{$incUnitKey} ?? $defaults[$prefix]['incremental_unit_minutes']));
+        }
 
         return $validated;
     }

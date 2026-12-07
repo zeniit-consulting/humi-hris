@@ -26,6 +26,13 @@ import { useEffect, useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
 import ActionIconButton from '@/components/action-icon-button';
 import { showToast } from '@/components/global-toast';
+import {
+    appendPenaltyTierRow,
+    MinutePenaltyRuleSection,
+    removePenaltyTierRow,
+    updatePenaltyTierRow,
+} from '@/components/hris/minute-penalty-rule-section';
+import type { PenaltyTier } from '@/components/hris/minute-penalty-rule-section';
 import InputError from '@/components/input-error';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
@@ -55,7 +62,6 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import SearchableSelect from '@/components/ui/searchable-select';
-import { SimplePagination } from '@/components/ui/simple-pagination';
 import {
     Select,
     SelectContent,
@@ -63,6 +69,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
+import { SimplePagination } from '@/components/ui/simple-pagination';
 import { WysiwygEditor } from '@/components/ui/wysiwyg-editor';
 import AppLayout from '@/layouts/app-layout';
 import { browserTimezone } from '@/lib/attendance-timezone';
@@ -268,6 +275,24 @@ type Employee = {
     private_insurance_enabled?: boolean;
     private_insurance_name?: string | null;
     private_insurance_nominal?: string | number | null;
+    override_late_penalty?: boolean;
+    late_penalty_enabled?: boolean | null;
+    late_tolerance_minutes?: number | null;
+    late_penalty_type?: 'tiered' | 'progressive' | null;
+    late_penalty_tiers?: PenaltyTier[] | null;
+    late_base_penalty_minutes?: number | null;
+    late_base_penalty_amount?: number | null;
+    late_incremental_penalty_amount?: number | null;
+    late_incremental_unit_minutes?: number | null;
+    override_early_leave_penalty?: boolean;
+    early_leave_penalty_enabled?: boolean | null;
+    early_leave_tolerance_minutes?: number | null;
+    early_leave_penalty_type?: 'tiered' | 'progressive' | null;
+    early_leave_penalty_tiers?: PenaltyTier[] | null;
+    early_leave_base_penalty_minutes?: number | null;
+    early_leave_base_penalty_amount?: number | null;
+    early_leave_incremental_penalty_amount?: number | null;
+    early_leave_incremental_unit_minutes?: number | null;
     sim_a_number: string | null;
     sim_b_number: string | null;
     sim_c_number: string | null;
@@ -382,6 +407,24 @@ type EmployeeFormData = {
     private_insurance_enabled: boolean;
     private_insurance_name: string;
     private_insurance_nominal: string;
+    override_late_penalty: boolean;
+    late_penalty_enabled: boolean;
+    late_tolerance_minutes: number;
+    late_penalty_type: 'tiered' | 'progressive';
+    late_penalty_tiers: PenaltyTier[];
+    late_base_penalty_minutes: number;
+    late_base_penalty_amount: number;
+    late_incremental_penalty_amount: number;
+    late_incremental_unit_minutes: number;
+    override_early_leave_penalty: boolean;
+    early_leave_penalty_enabled: boolean;
+    early_leave_tolerance_minutes: number;
+    early_leave_penalty_type: 'tiered' | 'progressive';
+    early_leave_penalty_tiers: PenaltyTier[];
+    early_leave_base_penalty_minutes: number;
+    early_leave_base_penalty_amount: number;
+    early_leave_incremental_penalty_amount: number;
+    early_leave_incremental_unit_minutes: number;
     sim_a_number: string;
     sim_b_number: string;
     sim_c_number: string;
@@ -518,7 +561,120 @@ type PageProps = {
             label: string;
         }>;
     };
+    defaultPenaltySettings: DefaultPenaltySettings;
 };
+
+type PenaltySettingConfig = {
+    enabled: boolean;
+    tolerance_minutes: number;
+    penalty_type: 'tiered' | 'progressive';
+    penalty_tiers: PenaltyTier[];
+    base_penalty_minutes: number;
+    base_penalty_amount: number;
+    incremental_penalty_amount: number;
+    incremental_unit_minutes: number;
+};
+
+type DefaultPenaltySettings = {
+    late: PenaltySettingConfig;
+    early_leave: PenaltySettingConfig;
+};
+
+type PenaltyOverrideKind = 'late' | 'early_leave';
+
+const PENALTY_OVERRIDE_META: Record<
+    PenaltyOverrideKind,
+    {
+        sectionTitle: string;
+        toggleLabel: string;
+        toggleDescription: string;
+        ruleTitle: string;
+        toleranceLabel: string;
+        toleranceHelp: string;
+        schemeLabel: string;
+        schemeHelp: string;
+        enabledLabel: string;
+        enabledHelp: string;
+        tierTableDescription: string;
+        tierPlaceholder: string;
+        tierLabelPrefix: string;
+    }
+> = {
+    late: {
+        sectionTitle: 'Override Denda Keterlambatan',
+        toggleLabel: 'Override aturan default denda keterlambatan',
+        toggleDescription:
+            'Aktifkan untuk mengatur toleransi dan denda keterlambatan khusus karyawan ini (atau kecualikan denda khusus karyawan ini).',
+        ruleTitle: 'Aturan Khusus Denda Keterlambatan',
+        toleranceLabel: 'Batas Toleransi Keterlambatan (Menit)',
+        toleranceHelp:
+            'Karyawan dianggap tepat waktu selama check-in masih di dalam toleransi ini.',
+        schemeLabel: 'Skema / Metode Denda Keterlambatan',
+        schemeHelp:
+            'Pilih perhitungan denda bertahap per jenjang waktu atau progresif per kelipatan menit.',
+        enabledLabel: 'Aktifkan Denda Keterlambatan untuk Karyawan Ini',
+        enabledHelp:
+            'Matikan centang ini jika karyawan dikecualikan (bebas denda keterlambatan).',
+        tierTableDescription:
+            'Tentukan rentang menit keterlambatan dan besaran dendanya untuk karyawan ini.',
+        tierPlaceholder: 'Contoh: Terlambat 16-30 menit',
+        tierLabelPrefix: 'Terlambat',
+    },
+    early_leave: {
+        sectionTitle: 'Override Denda Pulang Mendahului',
+        toggleLabel: 'Override aturan default denda pulang mendahului',
+        toggleDescription:
+            'Aktifkan untuk mengatur toleransi dan denda pulang mendahului khusus karyawan ini (atau kecualikan denda khusus karyawan ini).',
+        ruleTitle: 'Aturan Khusus Denda Pulang Mendahului',
+        toleranceLabel: 'Batas Toleransi Pulang Mendahului (Menit)',
+        toleranceHelp:
+            'Karyawan belum dikenakan denda jika check-out dalam batas toleransi sebelum jam pulang.',
+        schemeLabel: 'Skema / Metode Denda Pulang Mendahului',
+        schemeHelp:
+            'Pilih perhitungan denda bertahap berdasarkan durasi pulang lebih awal atau progresif per kelipatan menit.',
+        enabledLabel: 'Aktifkan Denda Pulang Mendahului untuk Karyawan Ini',
+        enabledHelp:
+            'Matikan centang ini jika karyawan dikecualikan (bebas denda pulang mendahului).',
+        tierTableDescription:
+            'Tentukan rentang menit pulang mendahului dan besaran dendanya untuk karyawan ini.',
+        tierPlaceholder: 'Contoh: Pulang awal 61-120 menit',
+        tierLabelPrefix: 'Pulang awal',
+    },
+};
+
+const FALLBACK_PENALTY_DEFAULTS: DefaultPenaltySettings = {
+    late: {
+        enabled: false,
+        tolerance_minutes: 15,
+        penalty_type: 'tiered',
+        penalty_tiers: [
+            { from_minute: 1, to_minute: 15, penalty_amount: 0, description: 'Toleransi' },
+            { from_minute: 16, to_minute: 30, penalty_amount: 20000, description: 'Terlambat 16-30 menit' },
+            { from_minute: 31, to_minute: 60, penalty_amount: 50000, description: 'Terlambat 31-60 menit' },
+        ],
+        base_penalty_minutes: 15,
+        base_penalty_amount: 0,
+        incremental_penalty_amount: 0,
+        incremental_unit_minutes: 1,
+    },
+    early_leave: {
+        enabled: false,
+        tolerance_minutes: 0,
+        penalty_type: 'tiered',
+        penalty_tiers: [
+            { from_minute: 1, to_minute: 30, penalty_amount: 15000, description: 'Pulang awal 1-30 menit' },
+            { from_minute: 31, to_minute: 60, penalty_amount: 30000, description: 'Pulang awal 31-60 menit' },
+            { from_minute: 61, to_minute: 120, penalty_amount: 50000, description: 'Pulang awal 61-120 menit' },
+        ],
+        base_penalty_minutes: 30,
+        base_penalty_amount: 25000,
+        incremental_penalty_amount: 15000,
+        incremental_unit_minutes: 30,
+    },
+};
+
+const cloneTiers = (tiers: PenaltyTier[] | null | undefined): PenaltyTier[] =>
+    (tiers ?? []).map((tier) => ({ ...tier }));
 
 type SortableEmployeeHeaderProps = {
     label: string;
@@ -581,7 +737,14 @@ const defaultEmployeeTimezone = () => {
         : 'Asia/Jakarta';
 };
 
-const buildEmployeeDefault = (): EmployeeFormData => ({
+const buildEmployeeDefault = (
+    defaults?: DefaultPenaltySettings,
+): EmployeeFormData => {
+    const lateDefault = defaults?.late ?? FALLBACK_PENALTY_DEFAULTS.late;
+    const earlyDefault =
+        defaults?.early_leave ?? FALLBACK_PENALTY_DEFAULTS.early_leave;
+
+    return {
     employee_code: '',
     full_name: '',
     email: '',
@@ -637,6 +800,26 @@ const buildEmployeeDefault = (): EmployeeFormData => ({
     private_insurance_enabled: false,
     private_insurance_name: '',
     private_insurance_nominal: '0',
+    override_late_penalty: false,
+    late_penalty_enabled: lateDefault.enabled,
+    late_tolerance_minutes: lateDefault.tolerance_minutes,
+    late_penalty_type: lateDefault.penalty_type,
+    late_penalty_tiers: cloneTiers(lateDefault.penalty_tiers),
+    late_base_penalty_minutes: lateDefault.base_penalty_minutes,
+    late_base_penalty_amount: lateDefault.base_penalty_amount,
+    late_incremental_penalty_amount: lateDefault.incremental_penalty_amount,
+    late_incremental_unit_minutes: lateDefault.incremental_unit_minutes,
+    override_early_leave_penalty: false,
+    early_leave_penalty_enabled: earlyDefault.enabled,
+    early_leave_tolerance_minutes: earlyDefault.tolerance_minutes,
+    early_leave_penalty_type: earlyDefault.penalty_type,
+    early_leave_penalty_tiers: cloneTiers(earlyDefault.penalty_tiers),
+    early_leave_base_penalty_minutes: earlyDefault.base_penalty_minutes,
+    early_leave_base_penalty_amount: earlyDefault.base_penalty_amount,
+    early_leave_incremental_penalty_amount:
+        earlyDefault.incremental_penalty_amount,
+    early_leave_incremental_unit_minutes:
+        earlyDefault.incremental_unit_minutes,
     sim_a_number: '',
     sim_b_number: '',
     sim_c_number: '',
@@ -648,7 +831,8 @@ const buildEmployeeDefault = (): EmployeeFormData => ({
     change_notes: '',
     notes: '',
     is_active: true,
-});
+    };
+};
 
 const BANK_ACCOUNT_DEFAULT: BankAccountFormData = {
     bank_name: '',
@@ -1023,6 +1207,7 @@ export default function EmployeesIndex() {
         filters,
         stats,
         options,
+        defaultPenaltySettings,
     } = usePage<PageProps>().props;
     const isResignedList = employeeList === 'resigned';
     const employeeListUrl = isResignedList
@@ -1081,7 +1266,11 @@ export default function EmployeesIndex() {
     const [editingDocument, setEditingDocument] =
         useState<EmployeeDocument | null>(null);
 
-    const employeeForm = useForm<EmployeeFormData>(buildEmployeeDefault());
+    const resolvedPenaltyDefaults =
+        defaultPenaltySettings ?? FALLBACK_PENALTY_DEFAULTS;
+    const employeeForm = useForm<EmployeeFormData>(
+        buildEmployeeDefault(resolvedPenaltyDefaults),
+    );
     const bankAccountForm = useForm<BankAccountFormData>(BANK_ACCOUNT_DEFAULT);
     const allowanceForm = useForm<AllowanceFormData>(ALLOWANCE_DEFAULT);
     const documentForm = useForm<EmployeeDocumentFormData>(DOCUMENT_DEFAULT);
@@ -1153,6 +1342,24 @@ export default function EmployeesIndex() {
                 'npwp_number',
                 'bpjs_kesehatan_number',
                 'bpjs_ketenagakerjaan_number',
+                'override_late_penalty',
+                'late_penalty_enabled',
+                'late_tolerance_minutes',
+                'late_penalty_type',
+                'late_penalty_tiers',
+                'late_base_penalty_minutes',
+                'late_base_penalty_amount',
+                'late_incremental_penalty_amount',
+                'late_incremental_unit_minutes',
+                'override_early_leave_penalty',
+                'early_leave_penalty_enabled',
+                'early_leave_tolerance_minutes',
+                'early_leave_penalty_type',
+                'early_leave_penalty_tiers',
+                'early_leave_base_penalty_minutes',
+                'early_leave_base_penalty_amount',
+                'early_leave_incremental_penalty_amount',
+                'early_leave_incremental_unit_minutes',
                 'sim_a_number',
                 'sim_b_number',
                 'sim_c_number',
@@ -1279,7 +1486,7 @@ export default function EmployeesIndex() {
         employeeForm.clearErrors();
         setContractEndMode('duration');
         employeeForm.setData({
-            ...buildEmployeeDefault(),
+            ...buildEmployeeDefault(resolvedPenaltyDefaults),
             sub_company_id: defaultScopedSubCompanyId,
             employment_type: defaultScopedSubCompanyId !== '' ? 'OS' : 'PKWTT',
         });
@@ -1383,6 +1590,59 @@ export default function EmployeesIndex() {
             private_insurance_enabled: employee.private_insurance_enabled ?? false,
             private_insurance_name: employee.private_insurance_name ?? '',
             private_insurance_nominal: normalizeStoredCurrencyValue(employee.private_insurance_nominal),
+            override_late_penalty: employee.override_late_penalty ?? false,
+            late_penalty_enabled:
+                employee.late_penalty_enabled ??
+                resolvedPenaltyDefaults.late.enabled,
+            late_tolerance_minutes:
+                employee.late_tolerance_minutes ??
+                resolvedPenaltyDefaults.late.tolerance_minutes,
+            late_penalty_type:
+                employee.late_penalty_type ??
+                resolvedPenaltyDefaults.late.penalty_type,
+            late_penalty_tiers: cloneTiers(
+                employee.late_penalty_tiers ??
+                    resolvedPenaltyDefaults.late.penalty_tiers,
+            ),
+            late_base_penalty_minutes:
+                employee.late_base_penalty_minutes ??
+                resolvedPenaltyDefaults.late.base_penalty_minutes,
+            late_base_penalty_amount:
+                employee.late_base_penalty_amount ??
+                resolvedPenaltyDefaults.late.base_penalty_amount,
+            late_incremental_penalty_amount:
+                employee.late_incremental_penalty_amount ??
+                resolvedPenaltyDefaults.late.incremental_penalty_amount,
+            late_incremental_unit_minutes:
+                employee.late_incremental_unit_minutes ??
+                resolvedPenaltyDefaults.late.incremental_unit_minutes,
+            override_early_leave_penalty:
+                employee.override_early_leave_penalty ?? false,
+            early_leave_penalty_enabled:
+                employee.early_leave_penalty_enabled ??
+                resolvedPenaltyDefaults.early_leave.enabled,
+            early_leave_tolerance_minutes:
+                employee.early_leave_tolerance_minutes ??
+                resolvedPenaltyDefaults.early_leave.tolerance_minutes,
+            early_leave_penalty_type:
+                employee.early_leave_penalty_type ??
+                resolvedPenaltyDefaults.early_leave.penalty_type,
+            early_leave_penalty_tiers: cloneTiers(
+                employee.early_leave_penalty_tiers ??
+                    resolvedPenaltyDefaults.early_leave.penalty_tiers,
+            ),
+            early_leave_base_penalty_minutes:
+                employee.early_leave_base_penalty_minutes ??
+                resolvedPenaltyDefaults.early_leave.base_penalty_minutes,
+            early_leave_base_penalty_amount:
+                employee.early_leave_base_penalty_amount ??
+                resolvedPenaltyDefaults.early_leave.base_penalty_amount,
+            early_leave_incremental_penalty_amount:
+                employee.early_leave_incremental_penalty_amount ??
+                resolvedPenaltyDefaults.early_leave.incremental_penalty_amount,
+            early_leave_incremental_unit_minutes:
+                employee.early_leave_incremental_unit_minutes ??
+                resolvedPenaltyDefaults.early_leave.incremental_unit_minutes,
             sim_a_number: employee.sim_a_number ?? '',
             sim_b_number: employee.sim_b_number ?? '',
             sim_c_number: employee.sim_c_number ?? '',
@@ -3648,6 +3908,82 @@ export default function EmployeesIndex() {
                                         )}
                                     </div>
                                 )}
+                            </div>
+                            <div className="flex flex-col gap-2 rounded-md border p-3">
+                                <div className="flex items-center gap-2">
+                                    <ShieldCheck className="size-4 text-primary" />
+                                    <p className="font-medium text-foreground">
+                                        Aturan Denda Kehadiran
+                                    </p>
+                                </div>
+                                <div className="grid gap-2 text-xs sm:grid-cols-2">
+                                    {(['late', 'early_leave'] as PenaltyOverrideKind[]).map(
+                                        (kind) => {
+                                            const isOverride =
+                                                kind === 'late'
+                                                    ? Boolean(
+                                                          detailEmployee.override_late_penalty,
+                                                      )
+                                                    : Boolean(
+                                                          detailEmployee.override_early_leave_penalty,
+                                                      );
+                                            const isEnabled =
+                                                kind === 'late'
+                                                    ? Boolean(
+                                                          detailEmployee.late_penalty_enabled,
+                                                      )
+                                                    : Boolean(
+                                                          detailEmployee.early_leave_penalty_enabled,
+                                                      );
+                                            const tolerance =
+                                                kind === 'late'
+                                                    ? (detailEmployee.late_tolerance_minutes ??
+                                                      0)
+                                                    : (detailEmployee.early_leave_tolerance_minutes ??
+                                                      0);
+                                            const scheme =
+                                                kind === 'late'
+                                                    ? detailEmployee.late_penalty_type
+                                                    : detailEmployee.early_leave_penalty_type;
+
+                                            return (
+                                                <div
+                                                    key={kind}
+                                                    className="flex flex-col gap-1 rounded border bg-muted/20 p-2.5"
+                                                >
+                                                    <span className="font-medium text-foreground">
+                                                        {kind === 'late'
+                                                            ? 'Denda Keterlambatan'
+                                                            : 'Denda Pulang Mendahului'}
+                                                    </span>
+                                                    {!isOverride ? (
+                                                        <span className="text-muted-foreground">
+                                                            Mengikuti default
+                                                            perusahaan
+                                                        </span>
+                                                    ) : !isEnabled ? (
+                                                        <span className="font-medium text-emerald-700">
+                                                            Override: Bebas
+                                                            Denda (Nonaktif,
+                                                            toleransi {tolerance}{' '}
+                                                            menit)
+                                                        </span>
+                                                    ) : (
+                                                        <span className="text-amber-700">
+                                                            Override:{' '}
+                                                            {scheme ===
+                                                            'progressive'
+                                                                ? 'Progresif'
+                                                                : 'Bertahap'}
+                                                            , toleransi{' '}
+                                                            {tolerance} menit
+                                                        </span>
+                                                    )}
+                                                </div>
+                                            );
+                                        },
+                                    )}
+                                </div>
                             </div>
                             <div className="flex flex-col gap-2 rounded-md border p-3">
                                 <div className="flex items-center justify-between">
@@ -6951,6 +7287,310 @@ export default function EmployeesIndex() {
                                                 )}
                                             </div>
                                         </div>
+
+                                        {(['late', 'early_leave'] as PenaltyOverrideKind[]).map(
+                                            (kind) => {
+                                                const meta =
+                                                    PENALTY_OVERRIDE_META[kind];
+                                                const isLate = kind === 'late';
+                                                const overrideField = isLate
+                                                    ? 'override_late_penalty'
+                                                    : 'override_early_leave_penalty';
+                                                const enabledField = isLate
+                                                    ? 'late_penalty_enabled'
+                                                    : 'early_leave_penalty_enabled';
+                                                const toleranceField = isLate
+                                                    ? 'late_tolerance_minutes'
+                                                    : 'early_leave_tolerance_minutes';
+                                                const typeField = isLate
+                                                    ? 'late_penalty_type'
+                                                    : 'early_leave_penalty_type';
+                                                const tiersField = isLate
+                                                    ? 'late_penalty_tiers'
+                                                    : 'early_leave_penalty_tiers';
+                                                const baseMinField = isLate
+                                                    ? 'late_base_penalty_minutes'
+                                                    : 'early_leave_base_penalty_minutes';
+                                                const baseAmtField = isLate
+                                                    ? 'late_base_penalty_amount'
+                                                    : 'early_leave_base_penalty_amount';
+                                                const incAmtField = isLate
+                                                    ? 'late_incremental_penalty_amount'
+                                                    : 'early_leave_incremental_penalty_amount';
+                                                const incUnitField = isLate
+                                                    ? 'late_incremental_unit_minutes'
+                                                    : 'early_leave_incremental_unit_minutes';
+
+                                                const isOverridden = Boolean(
+                                                    employeeForm.data[
+                                                        overrideField
+                                                    ],
+                                                );
+                                                const currentTiers =
+                                                    employeeForm.data[
+                                                        tiersField
+                                                    ] ?? [];
+                                                const defaultForKind =
+                                                    resolvedPenaltyDefaults[
+                                                        kind
+                                                    ];
+
+                                                return (
+                                                    <div
+                                                        key={kind}
+                                                        className="grid items-start gap-2 md:grid-cols-[150px_1fr]"
+                                                    >
+                                                        <Label className="md:pt-2">
+                                                            {meta.sectionTitle}
+                                                        </Label>
+                                                        <div className="space-y-3 rounded-md border bg-muted/20 p-3">
+                                                            <label className="flex cursor-pointer items-start gap-2.5">
+                                                                <Checkbox
+                                                                    checked={
+                                                                        isOverridden
+                                                                    }
+                                                                    onCheckedChange={(
+                                                                        checked,
+                                                                    ) => {
+                                                                        const nextChecked =
+                                                                            checked ===
+                                                                            true;
+                                                                        if (
+                                                                            nextChecked &&
+                                                                            currentTiers.length ===
+                                                                                0
+                                                                        ) {
+                                                                            employeeForm.setData(
+                                                                                (
+                                                                                    prev,
+                                                                                ) => ({
+                                                                                    ...prev,
+                                                                                    [overrideField]:
+                                                                                        true,
+                                                                                    [enabledField]:
+                                                                                        defaultForKind.enabled,
+                                                                                    [toleranceField]:
+                                                                                        defaultForKind.tolerance_minutes,
+                                                                                    [typeField]:
+                                                                                        defaultForKind.penalty_type,
+                                                                                    [tiersField]:
+                                                                                        cloneTiers(
+                                                                                            defaultForKind.penalty_tiers,
+                                                                                        ),
+                                                                                    [baseMinField]:
+                                                                                        defaultForKind.base_penalty_minutes,
+                                                                                    [baseAmtField]:
+                                                                                        defaultForKind.base_penalty_amount,
+                                                                                    [incAmtField]:
+                                                                                        defaultForKind.incremental_penalty_amount,
+                                                                                    [incUnitField]:
+                                                                                        defaultForKind.incremental_unit_minutes,
+                                                                                }),
+                                                                            );
+                                                                        } else {
+                                                                            employeeForm.setData(
+                                                                                overrideField,
+                                                                                nextChecked,
+                                                                            );
+                                                                        }
+                                                                    }}
+                                                                />
+                                                                <div className="space-y-0.5">
+                                                                    <span className="text-sm font-medium">
+                                                                        {
+                                                                            meta.toggleLabel
+                                                                        }
+                                                                    </span>
+                                                                    <p className="text-xs text-muted-foreground">
+                                                                        {isOverridden
+                                                                            ? meta.toggleDescription
+                                                                            : 'Saat ini mengikuti pengaturan default perusahaan.'}
+                                                                    </p>
+                                                                </div>
+                                                            </label>
+
+                                                            {isOverridden && (
+                                                                <MinutePenaltyRuleSection
+                                                                    idPrefix={`employee_${kind}`}
+                                                                    title={
+                                                                        meta.ruleTitle
+                                                                    }
+                                                                    toleranceLabel={
+                                                                        meta.toleranceLabel
+                                                                    }
+                                                                    toleranceHelp={
+                                                                        meta.toleranceHelp
+                                                                    }
+                                                                    schemeLabel={
+                                                                        meta.schemeLabel
+                                                                    }
+                                                                    schemeHelp={
+                                                                        meta.schemeHelp
+                                                                    }
+                                                                    enabledLabel={
+                                                                        meta.enabledLabel
+                                                                    }
+                                                                    enabledHelp={
+                                                                        meta.enabledHelp
+                                                                    }
+                                                                    tierTableDescription={
+                                                                        meta.tierTableDescription
+                                                                    }
+                                                                    tierPlaceholder={
+                                                                        meta.tierPlaceholder
+                                                                    }
+                                                                    tierLabelPrefix={
+                                                                        meta.tierLabelPrefix
+                                                                    }
+                                                                    toleranceValue={
+                                                                        employeeForm
+                                                                            .data[
+                                                                            toleranceField
+                                                                        ]
+                                                                    }
+                                                                    toleranceError={
+                                                                        employeeForm
+                                                                            .errors[
+                                                                            toleranceField
+                                                                        ]
+                                                                    }
+                                                                    onToleranceChange={(
+                                                                        value,
+                                                                    ) =>
+                                                                        employeeForm.setData(
+                                                                            toleranceField,
+                                                                            value,
+                                                                        )
+                                                                    }
+                                                                    penaltyType={
+                                                                        employeeForm
+                                                                            .data[
+                                                                            typeField
+                                                                        ]
+                                                                    }
+                                                                    onPenaltyTypeChange={(
+                                                                        value,
+                                                                    ) =>
+                                                                        employeeForm.setData(
+                                                                            typeField,
+                                                                            value,
+                                                                        )
+                                                                    }
+                                                                    enabled={Boolean(
+                                                                        employeeForm
+                                                                            .data[
+                                                                            enabledField
+                                                                        ],
+                                                                    )}
+                                                                    onEnabledChange={(
+                                                                        value,
+                                                                    ) =>
+                                                                        employeeForm.setData(
+                                                                            enabledField,
+                                                                            value,
+                                                                        )
+                                                                    }
+                                                                    tiers={
+                                                                        currentTiers
+                                                                    }
+                                                                    onAddTier={() =>
+                                                                        employeeForm.setData(
+                                                                            tiersField,
+                                                                            appendPenaltyTierRow(
+                                                                                currentTiers,
+                                                                                meta.tierLabelPrefix,
+                                                                            ),
+                                                                        )
+                                                                    }
+                                                                    onRemoveTier={(
+                                                                        index,
+                                                                    ) =>
+                                                                        employeeForm.setData(
+                                                                            tiersField,
+                                                                            removePenaltyTierRow(
+                                                                                currentTiers,
+                                                                                index,
+                                                                            ),
+                                                                        )
+                                                                    }
+                                                                    onUpdateTier={(
+                                                                        index,
+                                                                        tierKey,
+                                                                        value,
+                                                                    ) =>
+                                                                        employeeForm.setData(
+                                                                            tiersField,
+                                                                            updatePenaltyTierRow(
+                                                                                currentTiers,
+                                                                                index,
+                                                                                tierKey,
+                                                                                value,
+                                                                            ),
+                                                                        )
+                                                                    }
+                                                                    baseMinutes={
+                                                                        employeeForm
+                                                                            .data[
+                                                                            baseMinField
+                                                                        ]
+                                                                    }
+                                                                    onBaseMinutesChange={(
+                                                                        value,
+                                                                    ) =>
+                                                                        employeeForm.setData(
+                                                                            baseMinField,
+                                                                            value,
+                                                                        )
+                                                                    }
+                                                                    baseAmount={
+                                                                        employeeForm
+                                                                            .data[
+                                                                            baseAmtField
+                                                                        ]
+                                                                    }
+                                                                    onBaseAmountChange={(
+                                                                        value,
+                                                                    ) =>
+                                                                        employeeForm.setData(
+                                                                            baseAmtField,
+                                                                            value,
+                                                                        )
+                                                                    }
+                                                                    incrementalAmount={
+                                                                        employeeForm
+                                                                            .data[
+                                                                            incAmtField
+                                                                        ]
+                                                                    }
+                                                                    onIncrementalAmountChange={(
+                                                                        value,
+                                                                    ) =>
+                                                                        employeeForm.setData(
+                                                                            incAmtField,
+                                                                            value,
+                                                                        )
+                                                                    }
+                                                                    incrementalUnitMinutes={
+                                                                        employeeForm
+                                                                            .data[
+                                                                            incUnitField
+                                                                        ]
+                                                                    }
+                                                                    onIncrementalUnitMinutesChange={(
+                                                                        value,
+                                                                    ) =>
+                                                                        employeeForm.setData(
+                                                                            incUnitField,
+                                                                            value,
+                                                                        )
+                                                                    }
+                                                                />
+                                                            )}
+                                                        </div>
+                                                    </div>
+                                                );
+                                            },
+                                        )}
 
                                         <div
                                             role="group"

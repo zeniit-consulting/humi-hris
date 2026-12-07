@@ -15,6 +15,30 @@ class PayrollSettingController extends Controller
 {
     public function edit(Request $request): Response
     {
+        return $this->renderSettingsPage($request, 'settings/payroll');
+    }
+
+    public function editOvertime(Request $request): Response
+    {
+        return $this->renderSettingsPage($request, 'settings/overtime');
+    }
+
+    public function update(PayrollSettingUpdateRequest $request): RedirectResponse
+    {
+        $this->persistSettings($request);
+
+        return to_route('settings.payroll.edit')->with('success', 'Pengaturan payroll dan lembur berhasil diperbarui.');
+    }
+
+    public function updateOvertime(PayrollSettingUpdateRequest $request): RedirectResponse
+    {
+        $this->persistSettings($request);
+
+        return to_route('settings.overtime.edit')->with('success', 'Pengaturan lembur berhasil diperbarui.');
+    }
+
+    private function renderSettingsPage(Request $request, string $component): Response
+    {
         $ownerId = $request->user()->accountOwnerId();
         $setting = $this->settingFor($request);
 
@@ -30,7 +54,7 @@ class PayrollSettingController extends Controller
             ])
             ->values();
 
-        return Inertia::render('settings/payroll', [
+        return Inertia::render($component, [
             'positions' => $positions,
             'settings' => [
                 'active_working_days' => $setting->active_working_days ?? 22,
@@ -72,7 +96,7 @@ class PayrollSettingController extends Controller
         ]);
     }
 
-    public function update(PayrollSettingUpdateRequest $request): RedirectResponse
+    private function persistSettings(PayrollSettingUpdateRequest $request): void
     {
         $validated = $request->validated();
         if (isset($validated['payroll_cutoff_day'])) {
@@ -87,8 +111,6 @@ class PayrollSettingController extends Controller
         }
 
         $this->settingFor($request)->update($validated);
-
-        return to_route('settings.payroll.edit')->with('success', 'Pengaturan payroll dan lembur berhasil diperbarui.');
     }
 
     private function settingFor(Request $request): CompanySetting

@@ -120,6 +120,9 @@ type AttendanceRecord = {
     check_in_at: string | null;
     check_in_latitude?: number | null;
     check_in_longitude?: number | null;
+    break_start_at?: string | null;
+    break_end_at?: string | null;
+    break_duration_minutes?: number | null;
     check_out_at: string | null;
     check_out_latitude?: number | null;
     check_out_longitude?: number | null;
@@ -135,6 +138,8 @@ type AttendanceFormData = {
     attendance_date: string;
     status: string;
     check_in_at: string;
+    break_start_at: string;
+    break_end_at: string;
     check_out_at: string;
     timezone: string;
     notes: string;
@@ -165,6 +170,7 @@ type PageProps = {
     attendanceChart?: AttendancePoint[];
     chartRange?: string;
     horizontalView?: HorizontalViewData;
+    breakTrackingEnabled?: boolean;
 };
 
 const breadcrumbs: BreadcrumbItem[] = [
@@ -203,6 +209,8 @@ const defaultAttendanceForm: AttendanceFormData = {
     attendance_date: '',
     status: 'present',
     check_in_at: '',
+    break_start_at: '',
+    break_end_at: '',
     check_out_at: '',
     timezone: browserTimezone(),
     notes: '',
@@ -222,6 +230,7 @@ export default function AttendancePage() {
         attendanceChart = [],
         chartRange = 'this_week',
         horizontalView,
+        breakTrackingEnabled = false,
     } = usePage<PageProps>().props;
 
     const [filterState, setFilterState] = useState<Filters>(filters);
@@ -377,6 +386,14 @@ export default function AttendancePage() {
                 record.check_in_at,
                 record.timezone,
             ),
+            break_start_at: toAttendanceDateTimeInput(
+                record.break_start_at ?? null,
+                record.timezone,
+            ),
+            break_end_at: toAttendanceDateTimeInput(
+                record.break_end_at ?? null,
+                record.timezone,
+            ),
             check_out_at: toAttendanceDateTimeInput(
                 record.check_out_at,
                 record.timezone,
@@ -396,6 +413,14 @@ export default function AttendancePage() {
                 editingRecord || !data.check_in_at
                     ? data.check_in_at
                     : `${data.attendance_date}T${data.check_in_at}`,
+            break_start_at:
+                editingRecord || !data.break_start_at
+                    ? data.break_start_at
+                    : `${data.attendance_date}T${data.break_start_at}`,
+            break_end_at:
+                editingRecord || !data.break_end_at
+                    ? data.break_end_at
+                    : `${data.attendance_date}T${data.break_end_at}`,
             check_out_at:
                 editingRecord || !data.check_out_at
                     ? data.check_out_at
@@ -1018,6 +1043,27 @@ export default function AttendancePage() {
                                                         row.timezone,
                                                     )}
                                                 </div>
+                                                {row.break_start_at && (
+                                                    <div className="mt-1 text-[11px] text-muted-foreground">
+                                                        Istirahat:{' '}
+                                                        {formatAttendanceTime(
+                                                            row.break_start_at,
+                                                            row.timezone,
+                                                        )}{' '}
+                                                        -{' '}
+                                                        {formatAttendanceTime(
+                                                            row.break_end_at ??
+                                                                null,
+                                                            row.timezone,
+                                                        )}
+                                                        {row.break_duration_minutes !==
+                                                            null &&
+                                                        row.break_duration_minutes !==
+                                                            undefined
+                                                            ? ` (${row.break_duration_minutes} mnt)`
+                                                            : ''}
+                                                    </div>
+                                                )}
                                                 {row.early_leave_minutes !== null &&
                                                 row.early_leave_minutes !== undefined &&
                                                 row.early_leave_minutes > 0 ? (
@@ -1197,6 +1243,22 @@ export default function AttendancePage() {
                                     detailRecord.timezone,
                                 )}
                             </p>
+                            {(breakTrackingEnabled ||
+                                detailRecord.break_start_at) && (
+                                <p>
+                                    Istirahat:{' '}
+                                    {detailRecord.break_start_at
+                                        ? `${formatAttendanceTime(detailRecord.break_start_at, detailRecord.timezone)} – ${formatAttendanceTime(detailRecord.break_end_at ?? null, detailRecord.timezone)}${
+                                              detailRecord.break_duration_minutes !==
+                                                  null &&
+                                              detailRecord.break_duration_minutes !==
+                                                  undefined
+                                                  ? ` (${detailRecord.break_duration_minutes} menit)`
+                                                  : ''
+                                          }`
+                                        : '-'}
+                                </p>
+                            )}
                             <p>
                                 Check-out:{' '}
                                 {formatAttendanceTime(
@@ -1877,6 +1939,65 @@ export default function AttendancePage() {
                                 message={attendanceForm.errors.check_out_at}
                             />
                         </div>
+
+                        {(breakTrackingEnabled ||
+                            Boolean(editingRecord?.break_start_at)) && (
+                            <>
+                                <div className="grid gap-2 sm:col-span-3">
+                                    <Label htmlFor="break_start_at">
+                                        Mulai Istirahat
+                                    </Label>
+                                    <Input
+                                        id="break_start_at"
+                                        type={
+                                            editingRecord
+                                                ? 'datetime-local'
+                                                : 'time'
+                                        }
+                                        value={
+                                            attendanceForm.data.break_start_at
+                                        }
+                                        onChange={(event) =>
+                                            attendanceForm.setData(
+                                                'break_start_at',
+                                                event.target.value,
+                                            )
+                                        }
+                                    />
+                                    <InputError
+                                        message={
+                                            attendanceForm.errors.break_start_at
+                                        }
+                                    />
+                                </div>
+
+                                <div className="grid gap-2 sm:col-span-3">
+                                    <Label htmlFor="break_end_at">
+                                        Selesai Istirahat
+                                    </Label>
+                                    <Input
+                                        id="break_end_at"
+                                        type={
+                                            editingRecord
+                                                ? 'datetime-local'
+                                                : 'time'
+                                        }
+                                        value={attendanceForm.data.break_end_at}
+                                        onChange={(event) =>
+                                            attendanceForm.setData(
+                                                'break_end_at',
+                                                event.target.value,
+                                            )
+                                        }
+                                    />
+                                    <InputError
+                                        message={
+                                            attendanceForm.errors.break_end_at
+                                        }
+                                    />
+                                </div>
+                            </>
+                        )}
 
                         <input
                             type="hidden"

@@ -1,5 +1,6 @@
 import { Head, router, usePage } from '@inertiajs/react';
 import { Settings2 } from 'lucide-react';
+import Heading from '@/components/heading';
 import {
     Card,
     CardContent,
@@ -10,6 +11,7 @@ import {
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import AppLayout from '@/layouts/app-layout';
+import SettingsLayout from '@/layouts/settings/layout';
 import type { BreadcrumbItem } from '@/types';
 
 type Setting = {
@@ -43,18 +45,17 @@ export default function ApprovalSettingsPage() {
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Pengaturan Approval" />
-            <div className="space-y-5 p-4">
-                <div>
-                    <h1 className="flex items-center gap-2 text-xl font-semibold">
-                        <Settings2 className="size-5" />
-                        Pengaturan Approval
-                    </h1>
-                    <p className="text-sm text-muted-foreground">
-                        Atur approval satu atau dua tahap untuk setiap jenis
-                        pengajuan baru.
-                    </p>
-                </div>
-                <div className="grid gap-4 lg:grid-cols-2">
+            <SettingsLayout>
+                <div className="space-y-5">
+                    <div className="flex items-center gap-2">
+                        <Settings2 className="size-5 text-primary" />
+                        <Heading
+                            variant="small"
+                            title="Pengaturan Approval"
+                            description="Atur approval satu atau dua tahap untuk setiap jenis pengajuan baru."
+                        />
+                    </div>
+                    <div className="grid gap-4 lg:grid-cols-2">
                     {settings.map((setting) => (
                         <Card key={setting.request_type}>
                             <CardHeader>
@@ -114,7 +115,8 @@ export default function ApprovalSettingsPage() {
                         </Card>
                     ))}
                 </div>
-            </div>
+                </div>
+            </SettingsLayout>
         </AppLayout>
     );
 }

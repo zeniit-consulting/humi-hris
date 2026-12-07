@@ -38,6 +38,9 @@ class EmployeeAttendance extends Model
         'check_in_latitude',
         'check_in_longitude',
         'check_in_photo_url',
+        'break_start_at',
+        'break_end_at',
+        'break_duration_minutes',
         'check_out_at',
         'check_out_latitude',
         'check_out_longitude',
@@ -62,6 +65,9 @@ class EmployeeAttendance extends Model
             'early_leave_penalty' => 'decimal:2',
             'is_half_day' => 'boolean',
             'check_in_at' => 'datetime',
+            'break_start_at' => 'datetime',
+            'break_end_at' => 'datetime',
+            'break_duration_minutes' => 'integer',
             'check_out_at' => 'datetime',
             'check_in_latitude' => 'decimal:7',
             'check_in_longitude' => 'decimal:7',
@@ -78,6 +84,25 @@ class EmployeeAttendance extends Model
     public function employee(): BelongsTo
     {
         return $this->belongsTo(Employee::class);
+    }
+
+    /**
+     * Compute non-negative break duration in minutes when both timestamps exist.
+     */
+    public static function resolveBreakDurationMinutes(mixed $breakStart, mixed $breakEnd): ?int
+    {
+        if (blank($breakStart) || blank($breakEnd)) {
+            return null;
+        }
+
+        $start = $breakStart instanceof \DateTimeInterface
+            ? \Carbon\Carbon::instance($breakStart)
+            : \Carbon\Carbon::parse((string) $breakStart);
+        $end = $breakEnd instanceof \DateTimeInterface
+            ? \Carbon\Carbon::instance($breakEnd)
+            : \Carbon\Carbon::parse((string) $breakEnd);
+
+        return max(0, (int) $start->diffInMinutes($end, false));
     }
 
     /**

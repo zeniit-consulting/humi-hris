@@ -405,6 +405,8 @@ Route::middleware(['auth', 'account.activated', 'account.not_suspended'])->group
     Route::get('portal/api/attendances', [AttendanceController::class, 'index'])->name('portal.api.attendances.index');
     Route::post('portal/api/attendances/liveness-challenge', [AttendanceController::class, 'issueLivenessChallenge'])->name('portal.api.attendances.liveness-challenge');
     Route::post('portal/api/attendances', [AttendanceController::class, 'store'])->name('portal.api.attendances.store');
+    Route::post('portal/api/attendances/{employeeAttendance}/break-start', [AttendanceController::class, 'breakStart'])->name('portal.api.attendances.break-start');
+    Route::post('portal/api/attendances/{employeeAttendance}/break-end', [AttendanceController::class, 'breakEnd'])->name('portal.api.attendances.break-end');
     Route::put('portal/api/attendances/{employeeAttendance}', [AttendanceController::class, 'update'])->name('portal.api.attendances.update');
     Route::delete('portal/api/attendances/{employeeAttendance}', [AttendanceController::class, 'destroy'])->name('portal.api.attendances.destroy');
     Route::get('portal/api/attendance-requests', [AttendanceCorrectionRequestController::class, 'index'])->name('portal.api.attendance-requests.index');
