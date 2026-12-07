@@ -1,8 +1,7 @@
 import { Head, Link, useForm } from '@inertiajs/react';
-import { ArrowRight, Download, ShieldCheck, Smartphone, X } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { AlertCircle, Download, IdCard, Smartphone } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
-import InputError from '@/components/input-error';
 import SeoHead from '@/components/seo-head';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -28,39 +27,22 @@ export default function PortalLogin() {
         employee_code: '',
         phone: '',
     });
+    const employeeCodeRef = useRef<HTMLInputElement>(null);
+    const phoneRef = useRef<HTMLInputElement>(null);
     const [installPrompt, setInstallPrompt] =
         useState<BeforeInstallPromptEvent | null>(null);
-    const [showInstallPopup, setShowInstallPopup] = useState(false);
 
     useEffect(() => {
         if (isPwaStandalone()) {
             return;
         }
 
-        const dismissedAt = Number(
-            window.localStorage.getItem('portal-pwa-install-dismissed-at') ?? 0,
-        );
-        const dismissedRecently =
-            dismissedAt > 0 && Date.now() - dismissedAt < 24 * 60 * 60 * 1000;
-
-        if (dismissedRecently) {
-            return;
-        }
-
-        const fallbackTimer = window.setTimeout(() => {
-            setShowInstallPopup(true);
-        }, 1200);
-
         const handleBeforeInstallPrompt = (event: Event) => {
             event.preventDefault();
-            window.clearTimeout(fallbackTimer);
             setInstallPrompt(event as BeforeInstallPromptEvent);
-            setShowInstallPopup(true);
         };
 
         const handleAppInstalled = () => {
-            window.clearTimeout(fallbackTimer);
-            setShowInstallPopup(false);
             setInstallPrompt(null);
         };
 
@@ -71,7 +53,6 @@ export default function PortalLogin() {
         window.addEventListener('appinstalled', handleAppInstalled);
 
         return () => {
-            window.clearTimeout(fallbackTimer);
             window.removeEventListener(
                 'beforeinstallprompt',
                 handleBeforeInstallPrompt,
@@ -80,13 +61,15 @@ export default function PortalLogin() {
         };
     }, []);
 
-    const dismissInstallPopup = () => {
-        window.localStorage.setItem(
-            'portal-pwa-install-dismissed-at',
-            String(Date.now()),
-        );
-        setShowInstallPopup(false);
-    };
+    useEffect(() => {
+        if (form.errors.employee_code) {
+            employeeCodeRef.current?.focus();
+            return;
+        }
+        if (form.errors.phone) {
+            phoneRef.current?.focus();
+        }
+    }, [form.errors.employee_code, form.errors.phone]);
 
     const handleInstallPwa = async () => {
         if (!installPrompt) {
@@ -97,10 +80,8 @@ export default function PortalLogin() {
         const choice = await installPrompt.userChoice;
 
         if (choice.outcome === 'accepted') {
-            setShowInstallPopup(false);
+            setInstallPrompt(null);
         }
-
-        setInstallPrompt(null);
     };
 
     const submit = (event: FormEvent<HTMLFormElement>) => {
@@ -133,101 +114,144 @@ export default function PortalLogin() {
             />
 
             <main className="portal-auth">
-                <header className="portal-auth__header">
-                    <Link
-                        href="/portal/login"
-                        className="portal-auth__brand portal-focus-ring"
-                    >
-                        <img
-                            src="/icons/icon-192.png"
-                            alt=""
-                            className="portal-auth__logo"
-                        />
-                        <span>Humi</span>
-                    </Link>
-                    <span className="portal-auth__context">
-                        Portal karyawan
-                    </span>
-                </header>
-
-                <div className="portal-auth__layout">
+                <div className="portal-auth__shell">
                     <section
                         className="portal-auth__intro"
-                        aria-labelledby="portal-title"
+                        aria-label="Identitas Portal Karyawan"
                     >
-                        <div>
-                            <p className="portal-auth__eyebrow">
-                                Ruang kerja karyawan
-                            </p>
-                            <h1
-                                id="portal-title"
-                                className="portal-auth__title portal-display"
+                        <Link
+                            href="/portal/login"
+                            className="portal-auth__brand-bar portal-focus-ring"
+                        >
+                            <img
+                                src="/icons/icon-192.png"
+                                alt=""
+                                width={32}
+                                height={32}
+                                className="portal-auth__logo"
+                            />
+                            <span className="portal-auth__brand-name">Humi</span>
+                            <span
+                                className="portal-auth__brand-sep"
+                                aria-hidden="true"
                             >
-                                Masuk dan lanjutkan pekerjaan Anda.
-                            </h1>
-                            <p className="portal-auth__lead">
-                                Gunakan identitas karyawan yang tercatat di
-                                Humi.
-                            </p>
-                        </div>
+                                /
+                            </span>
+                            <span className="portal-auth__context">
+                                Portal Karyawan
+                            </span>
+                        </Link>
 
-                        <div className="portal-auth__trust">
-                            <ShieldCheck aria-hidden="true" />
-                            <span>Akses khusus karyawan terdaftar</span>
-                        </div>
+                        <h2 className="portal-auth__intro-title">
+                            Masuk cepat dengan ID karyawan Anda.
+                        </h2>
+                        <p className="portal-auth__intro-lead">
+                            Absensi, cuti, lembur, dan slip gaji dalam satu ruang
+                            kerja khusus karyawan terdaftar.
+                        </p>
                     </section>
 
                     <section
                         className="portal-auth__form-panel"
-                        aria-label="Form login portal karyawan"
+                        aria-labelledby="portal-login-title"
                     >
-                        <div className="portal-auth__form-heading">
-                            <p className="portal-auth__eyebrow">
-                                Selamat datang
-                            </p>
-                            <h2>Masuk ke portal</h2>
-                            <p>
-                                ID karyawan dan nomor WhatsApp harus sesuai
-                                dengan data perusahaan.
-                            </p>
-                        </div>
+                        <Link
+                            href="/portal/login"
+                            className="portal-auth__brand-bar portal-focus-ring"
+                        >
+                            <img
+                                src="/icons/icon-192.png"
+                                alt=""
+                                width={32}
+                                height={32}
+                                className="portal-auth__logo"
+                            />
+                            <span className="portal-auth__brand-name">Humi</span>
+                            <span
+                                className="portal-auth__brand-sep"
+                                aria-hidden="true"
+                            >
+                                /
+                            </span>
+                            <span className="portal-auth__context">
+                                Portal Karyawan
+                            </span>
+                        </Link>
 
-                        <form onSubmit={submit} className="portal-auth__form">
+                        <header className="portal-auth__form-heading">
+                            <h1 id="portal-login-title">Masuk Portal</h1>
+                            <p>
+                                Masukkan ID karyawan dan nomor WhatsApp yang
+                                terdaftar di perusahaan.
+                            </p>
+                        </header>
+
+                        <form
+                            onSubmit={submit}
+                            className="portal-auth__form"
+                            noValidate
+                        >
                             <div className="portal-auth__field">
                                 <Label htmlFor="employee_code">
                                     ID Karyawan
                                 </Label>
-                                <Input
-                                    id="employee_code"
-                                    name="employee_code"
-                                    value={form.data.employee_code}
-                                    onChange={(event) =>
-                                        form.setData(
-                                            'employee_code',
-                                            event.target.value,
-                                        )
-                                    }
-                                    autoComplete="username"
-                                    autoCapitalize="characters"
-                                    placeholder="Contoh: EMP001"
-                                    autoFocus
-                                    className="portal-auth__input portal-focus-ring"
-                                />
-                                <div
-                                    className="portal-auth__error"
-                                    aria-live="polite"
-                                >
-                                    <InputError
-                                        message={form.errors.employee_code}
+                                <div className="portal-auth__input-wrap">
+                                    <IdCard
+                                        aria-hidden="true"
+                                        className="portal-auth__input-icon"
+                                    />
+                                    <Input
+                                        ref={employeeCodeRef}
+                                        id="employee_code"
+                                        name="employee_code"
+                                        type="text"
+                                        value={form.data.employee_code}
+                                        onChange={(event) =>
+                                            form.setData(
+                                                'employee_code',
+                                                event.target.value,
+                                            )
+                                        }
+                                        autoComplete="username"
+                                        autoCapitalize="characters"
+                                        enterKeyHint="next"
+                                        placeholder="Contoh: EMP001"
+                                        required
+                                        aria-invalid={Boolean(
+                                            form.errors.employee_code,
+                                        )}
+                                        aria-describedby={
+                                            form.errors.employee_code
+                                                ? 'employee_code_error'
+                                                : undefined
+                                        }
+                                        className="portal-auth__input portal-auth__input--icon portal-focus-ring"
                                     />
                                 </div>
+                                {form.errors.employee_code ? (
+                                    <p
+                                        id="employee_code_error"
+                                        role="alert"
+                                        className="portal-auth__error"
+                                    >
+                                        <AlertCircle
+                                            aria-hidden="true"
+                                            className="size-4 shrink-0"
+                                        />
+                                        <span>{form.errors.employee_code}</span>
+                                    </p>
+                                ) : null}
                             </div>
 
                             <div className="portal-auth__field">
                                 <Label htmlFor="phone">Nomor WhatsApp</Label>
                                 <div className="portal-auth__input-wrap">
-                                    <Smartphone aria-hidden="true" />
+                                    <Smartphone
+                                        aria-hidden="true"
+                                        className="portal-auth__input-icon"
+                                    />
                                     <Input
+                                        ref={phoneRef}
                                         id="phone"
                                         name="phone"
                                         type="tel"
@@ -240,16 +264,33 @@ export default function PortalLogin() {
                                             )
                                         }
                                         autoComplete="tel"
+                                        enterKeyHint="done"
                                         placeholder="0812 3456 7890"
+                                        required
+                                        aria-invalid={Boolean(
+                                            form.errors.phone,
+                                        )}
+                                        aria-describedby={
+                                            form.errors.phone
+                                                ? 'phone_error'
+                                                : undefined
+                                        }
                                         className="portal-auth__input portal-auth__input--icon portal-focus-ring"
                                     />
                                 </div>
-                                <div
-                                    className="portal-auth__error"
-                                    aria-live="polite"
-                                >
-                                    <InputError message={form.errors.phone} />
-                                </div>
+                                {form.errors.phone ? (
+                                    <p
+                                        id="phone_error"
+                                        role="alert"
+                                        className="portal-auth__error"
+                                    >
+                                        <AlertCircle
+                                            aria-hidden="true"
+                                            className="size-4 shrink-0"
+                                        />
+                                        <span>{form.errors.phone}</span>
+                                    </p>
+                                ) : null}
                             </div>
 
                             <button
@@ -257,65 +298,49 @@ export default function PortalLogin() {
                                 className="portal-auth__submit portal-pressable portal-focus-ring"
                                 disabled={form.processing}
                             >
-                                <span>
-                                    {form.processing ? 'Memeriksa...' : 'Masuk'}
-                                </span>
                                 {form.processing ? (
-                                    <Spinner />
-                                ) : (
-                                    <ArrowRight aria-hidden="true" />
-                                )}
+                                    <Spinner aria-hidden="true" />
+                                ) : null}
+                                <span>
+                                    {form.processing
+                                        ? 'Memeriksa akun...'
+                                        : 'Masuk Portal'}
+                                </span>
                             </button>
                         </form>
 
-                        <p className="portal-auth__admin-link">
-                            Admin atau staf internal?{' '}
-                            <Link href={login().url} className="portal-focus-ring">
-                                Gunakan login utama
-                            </Link>
-                        </p>
+                        <div className="portal-auth__actions-meta">
+                            <p className="portal-auth__admin-link">
+                                <span>Admin atau HR?</span>
+                                <Link
+                                    href={login().url}
+                                    className="portal-focus-ring"
+                                >
+                                    Login Admin
+                                </Link>
+                            </p>
+
+                            {installPrompt ? (
+                                <button
+                                    type="button"
+                                    onClick={handleInstallPwa}
+                                    className="portal-auth__install-link portal-pressable portal-focus-ring"
+                                >
+                                    <Download
+                                        aria-hidden="true"
+                                        className="size-4 shrink-0"
+                                    />
+                                    <span>Instal Aplikasi</span>
+                                </button>
+                            ) : null}
+                        </div>
                     </section>
                 </div>
 
                 <footer className="portal-auth__footer">
-                    <span>Humi - Easy HR Management</span>
+                    <span>Humi HRIS</span>
                     <span>{new Date().getFullYear()}</span>
                 </footer>
-
-                {showInstallPopup ? (
-                    <div className="portal-auth__install-wrap">
-                        <section
-                            className="portal-auth__install portal-material portal-sheet-panel"
-                            aria-label="Instal Portal Karyawan"
-                        >
-                            <img src="/icons/icon-192.png" alt="" />
-                            <div className="portal-auth__install-copy">
-                                <strong>Instal Portal Karyawan</strong>
-                                <span>
-                                    Akses Humi langsung dari layar utama.
-                                </span>
-                            </div>
-                            <button
-                                type="button"
-                                onClick={dismissInstallPopup}
-                                className="portal-auth__icon-button portal-pressable portal-focus-ring"
-                                aria-label="Tutup"
-                            >
-                                <X aria-hidden="true" />
-                            </button>
-                            {installPrompt ? (
-                                <button
-                                    type="button"
-                                    className="portal-auth__install-button portal-pressable portal-focus-ring"
-                                    onClick={handleInstallPwa}
-                                >
-                                    <Download aria-hidden="true" />
-                                    Instal
-                                </button>
-                            ) : null}
-                        </section>
-                    </div>
-                ) : null}
             </main>
         </>
     );
