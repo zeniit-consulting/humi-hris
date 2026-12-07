@@ -354,9 +354,9 @@ export default function PortalPage() {
                     loadError instanceof Error
                         ? translatePortalError(
                               loadError.message,
-                              'Data portal tidak bisa dimuat.',
+                              'Data HSS tidak bisa dimuat.',
                           )
-                        : 'Data portal tidak bisa dimuat.',
+                        : 'Data HSS tidak bisa dimuat.',
                 );
                 setLoadFailed(true);
                 setIsLoading(false);
@@ -490,7 +490,7 @@ export default function PortalPage() {
 
     return (
         <>
-            <Head title="Portal Karyawan">
+            <Head title="HSS (Humi Self-service)">
                 <meta name="apple-mobile-web-app-capable" content="yes" />
                 <meta
                     name="apple-mobile-web-app-status-bar-style"
@@ -543,7 +543,7 @@ export default function PortalPage() {
                                     </span>
                                     <span className="block truncate text-xs font-normal text-[var(--portal-color-paper)]">
                                         {summary?.employee?.position?.name ??
-                                            'Portal karyawan'}
+                                            'HSS (Humi Self-service)'}
                                     </span>
                                 </span>
                             </a>
@@ -551,7 +551,7 @@ export default function PortalPage() {
                                 type="button"
                                 onClick={() => setLogoutConfirmOpen(true)}
                                 className="portal-pressable portal-focus-ring flex size-11 shrink-0 items-center justify-center rounded-full border border-rose-200 bg-rose-100/90 text-rose-700 shadow-sm transition-colors hover:bg-rose-200"
-                                aria-label="Keluar dari portal"
+                                aria-label="Keluar dari HSS"
                             >
                                 <LogOut className="size-[18px]" />
                             </button>
@@ -565,11 +565,11 @@ export default function PortalPage() {
                             <section className="rounded-[var(--portal-radius-surface)] border border-[var(--portal-color-rule)] bg-[var(--portal-color-surface)] p-5">
                                 <RotateCcw className="size-6 text-[var(--portal-color-accent-strong)]" />
                                 <h1 className="portal-display mt-4 text-xl font-bold">
-                                    Data portal belum termuat
+                                    Data HSS belum termuat
                                 </h1>
                                 <p className="mt-2 text-sm leading-6 text-[var(--portal-color-muted)]">
                                     Periksa koneksi Anda, lalu muat ulang data
-                                    portal.
+                                    HSS.
                                 </p>
                                 <button
                                     type="button"
@@ -993,11 +993,11 @@ export default function PortalPage() {
                                 id="logout-dialog-title"
                                 className="portal-display mt-4 text-xl font-extrabold"
                             >
-                                Keluar dari portal?
+                                Keluar dari HSS?
                             </h2>
                             <p className="mt-2 text-sm leading-6 text-[var(--portal-color-muted)]">
                                 Anda perlu masuk kembali untuk membuka data
-                                portal karyawan.
+                                HSS (Humi Self-service).
                             </p>
                             <div className="mt-6 grid grid-cols-2 gap-2">
                                 <button
@@ -1067,7 +1067,7 @@ function SummaryCard({
 
 function PortalHomeSkeleton() {
     return (
-        <div className="space-y-7" aria-label="Memuat portal" aria-busy="true">
+        <div className="space-y-7" aria-label="Memuat HSS" aria-busy="true">
             <div className="h-72 animate-pulse rounded-[var(--portal-radius-surface)] bg-[var(--portal-color-surface-raised)]" />
             <div className="grid grid-cols-3 gap-2 sm:gap-3">
                 {Array.from({ length: 3 }).map((_, index) => (

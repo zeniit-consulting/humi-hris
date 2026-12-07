@@ -100,7 +100,7 @@ class WhatsAppOtpService
     private function buildOtpMessage(string $otp, string $context): string
     {
         $title = $context === 'login'
-            ? 'Kode OTP login portal Anda: '.$otp
+            ? 'Kode OTP login HSS Anda: '.$otp
             : 'Kode OTP aktivasi akun Humi - Easy HR Management Anda: '.$otp;
 
         return implode("\n", [

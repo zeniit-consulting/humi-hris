@@ -873,14 +873,14 @@ class EmployeeController extends Controller
                 'sample' => 'budi.pratama@example.com',
                 'status' => 'Opsional',
                 'format' => 'email@domain.com',
-                'guide' => 'Email aktif dan unik untuk akses login aplikasi web & portal.',
+                'guide' => 'Email aktif dan unik untuk akses login aplikasi web & HSS (Humi Self-service).',
             ],
             [
                 'header' => 'No. Telepon / WhatsApp',
                 'sample' => '081234567890',
                 'status' => 'Opsional',
                 'format' => '08xxxxxxxxxx atau +628xxxxxxxxxx',
-                'guide' => 'Nomor WhatsApp terdaftar untuk pengiriman notifikasi & OTP login portal.',
+                'guide' => 'Nomor WhatsApp terdaftar untuk pengiriman notifikasi & OTP login HSS.',
             ],
             [
                 'header' => 'Jenis Kelamin',
@@ -1872,7 +1872,7 @@ class EmployeeController extends Controller
             return back()->with('error', 'Undangan gagal: tidak dapat menjadwalkan automation karyawan.');
         }
 
-        return back()->with('success', 'Undangan login portal dijadwalkan melalui automation.');
+        return back()->with('success', 'Undangan login HSS (Humi Self-service) dijadwalkan melalui automation.');
     }
 
     public function offboard(
@@ -2019,11 +2019,11 @@ class EmployeeController extends Controller
                 }
 
                 if (str_contains($message, 'users.email')) {
-                    return 'Gagal membuat akun portal: email sudah digunakan akun lain.';
+                    return 'Gagal membuat akun HSS: email sudah digunakan akun lain.';
                 }
 
                 if (str_contains($message, 'users.phone')) {
-                    return 'Gagal membuat akun portal: nomor HP sudah digunakan akun lain.';
+                    return 'Gagal membuat akun HSS: nomor HP sudah digunakan akun lain.';
                 }
 
                 return 'Gagal menyimpan: ada data duplikat pada kolom yang harus unik.';

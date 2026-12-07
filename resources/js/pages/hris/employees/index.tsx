@@ -1864,19 +1864,19 @@ export default function EmployeesIndex() {
                 : '/portal/login';
 
         const text = [
-            `*Undangan Login Portal Karyawan HUMI*`,
+            `*Undangan Login HSS (Humi Self-service)*`,
             ``,
-            `Halo *${employee.full_name}*, akun portal Anda telah aktif. Berikut adalah informasi untuk masuk ke aplikasi HUMI:`,
+            `Halo *${employee.full_name}*, akun HSS (Humi Self-service) Anda telah aktif. Berikut adalah informasi untuk masuk ke aplikasi HUMI:`,
             ``,
-            `🌐 *Tautan Portal:* ${loginUrl}`,
+            `🌐 *Tautan HSS:* ${loginUrl}`,
             `🆔 *ID Karyawan:* ${employee.employee_code}`,
             `📱 *No. WhatsApp:* ${employee.phone || '-'}`,
             `📧 *Email:* ${employee.email || '-'}`,
             ``,
             `*Petunjuk Login:*`,
-            `1. Buka tautan portal di atas pada browser handphone atau komputer Anda.`,
+            `1. Buka tautan HSS di atas pada browser handphone atau komputer Anda.`,
             `2. Masukkan ID Karyawan dan No. WhatsApp terdaftar Anda.`,
-            `3. Klik tombol *Masuk* untuk mulai mengakses portal, presensi kehadiran, perizinan cuti, dan slip gaji.`,
+            `3. Klik tombol *Masuk HSS* untuk mulai mengakses presensi kehadiran, perizinan cuti, dan slip gaji.`,
             ``,
             `Simpan pesan ini dengan baik. Terima kasih!`,
         ].join('\n');
@@ -4407,7 +4407,7 @@ export default function EmployeesIndex() {
                                 <div className="rounded-md border border-rose-200 bg-rose-50 p-2.5 text-xs text-rose-800 dark:border-rose-900/50 dark:bg-rose-950/30 dark:text-rose-300">
                                     <p className="font-medium">Offboarding Langsung</p>
                                     <p className="mt-0.5">
-                                        Karyawan akan langsung dinonaktifkan, akun portal disuspend, dan dipindahkan ke daftar karyawan resign.
+                                        Karyawan akan langsung dinonaktifkan, akun HSS disuspend, dan dipindahkan ke daftar karyawan resign.
                                     </p>
                                 </div>
                             )}
@@ -4464,7 +4464,7 @@ export default function EmployeesIndex() {
                                     <span className="font-semibold text-foreground">
                                         {resetFaceEmployee.full_name} ({resetFaceEmployee.employee_code})
                                     </span>
-                                    ? Karyawan harus mendaftarkan ulang foto wajahnya melalui portal karyawan sebelum dapat melakukan presensi dengan biometrik wajah.
+                                    ? Karyawan harus mendaftarkan ulang foto wajahnya melalui HSS (Humi Self-service) sebelum dapat melakukan presensi dengan biometrik wajah.
                                 </DialogDescription>
                             </DialogHeader>
                             <DialogFooter className="mt-4 flex gap-2 sm:justify-end">

@@ -45,7 +45,7 @@ class PortalOtpLoginController extends Controller
 
         if (! $employee instanceof Employee || ! $employee->is_active || $employee->employment_status === 'resigned' || ($employee->offboarded_at !== null && $employee->offboarded_at->lte(today()))) {
             throw ValidationException::withMessages([
-                'employee_code' => 'Akun portal karyawan tidak aktif.',
+                'employee_code' => 'Akun HSS (Humi Self-service) tidak aktif.',
             ]);
         }
 
@@ -61,13 +61,13 @@ class PortalOtpLoginController extends Controller
 
         if (! $user) {
             throw ValidationException::withMessages([
-                'phone' => 'Akun portal karyawan belum dapat digunakan.',
+                'phone' => 'Akun HSS (Humi Self-service) belum dapat digunakan.',
             ]);
         }
 
         if ($user->isSuspended()) {
             throw ValidationException::withMessages([
-                'employee_code' => 'Akun portal karyawan tidak aktif.',
+                'employee_code' => 'Akun HSS (Humi Self-service) tidak aktif.',
             ]);
         }
 

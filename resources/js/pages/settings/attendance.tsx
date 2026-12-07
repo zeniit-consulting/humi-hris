@@ -256,7 +256,7 @@ export default function AttendanceSettings({
                                             Aktifkan Fitur Catat Break (Mulai &amp; Selesai Istirahat)
                                         </span>
                                         <p className="text-xs text-muted-foreground">
-                                            Nonaktif secara default. Saat diaktifkan, karyawan yang sedang aktif bekerja dapat menekan tombol Mulai Istirahat dan Selesai Istirahat melalui portal karyawan/aplikasi, dan riwayat jam serta durasi istirahat tercatat pada data kehadiran.
+                                            Nonaktif secara default. Saat diaktifkan, karyawan yang sedang aktif bekerja dapat menekan tombol Mulai Istirahat dan Selesai Istirahat melalui HSS (Humi Self-service)/aplikasi, dan riwayat jam serta durasi istirahat tercatat pada data kehadiran.
                                         </p>
                                     </div>
                                 </label>
@@ -385,7 +385,7 @@ export default function AttendanceSettings({
                                             Aktifkan Fitur Backup Absensi (Kehadiran Rekan Kerja)
                                         </span>
                                         <p className="text-xs text-muted-foreground">
-                                            Saat diaktifkan, karyawan dapat melakukan absensi backup untuk rekan kerja yang berhalangan hadir dalam satu company / sub-company melalui menu backup kehadiran di portal karyawan.
+                                            Saat diaktifkan, karyawan dapat melakukan absensi backup untuk rekan kerja yang berhalangan hadir dalam satu company / sub-company melalui menu backup kehadiran di HSS (Humi Self-service).
                                         </p>
                                     </div>
                                 </label>

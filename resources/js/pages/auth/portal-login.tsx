@@ -91,7 +91,7 @@ export default function PortalLogin() {
 
     return (
         <>
-            <Head title="Portal Karyawan">
+            <Head title="HSS (Humi Self-service)">
                 <meta name="theme-color" content="#006069" />
                 <meta name="apple-mobile-web-app-capable" content="yes" />
                 <meta
@@ -107,8 +107,8 @@ export default function PortalLogin() {
                 />
             </Head>
             <SeoHead
-                title="Portal Karyawan Humi HRIS"
-                description="Login portal karyawan Humi menggunakan ID karyawan dan nomor WhatsApp terdaftar."
+                title="HSS (Humi Self-service)"
+                description="Masuk ke HSS (Humi Self-service) menggunakan ID karyawan dan nomor WhatsApp terdaftar."
                 canonicalPath="/portal/login"
                 noIndex
             />
@@ -117,7 +117,7 @@ export default function PortalLogin() {
                 <div className="portal-auth__shell">
                     <section
                         className="portal-auth__intro"
-                        aria-label="Identitas Portal Karyawan"
+                        aria-label="Identitas HSS (Humi Self-service)"
                     >
                         <Link
                             href="/portal/login"
@@ -138,7 +138,7 @@ export default function PortalLogin() {
                                 /
                             </span>
                             <span className="portal-auth__context">
-                                Portal Karyawan
+                                HSS (Humi Self-service)
                             </span>
                         </Link>
 
@@ -174,12 +174,12 @@ export default function PortalLogin() {
                                 /
                             </span>
                             <span className="portal-auth__context">
-                                Portal Karyawan
+                                HSS (Humi Self-service)
                             </span>
                         </Link>
 
                         <header className="portal-auth__form-heading">
-                            <h1 id="portal-login-title">Masuk Portal</h1>
+                            <h1 id="portal-login-title">Masuk HSS</h1>
                             <p>
                                 Masukkan ID karyawan dan nomor WhatsApp yang
                                 terdaftar di perusahaan.
@@ -304,7 +304,7 @@ export default function PortalLogin() {
                                 <span>
                                     {form.processing
                                         ? 'Memeriksa akun...'
-                                        : 'Masuk Portal'}
+                                        : 'Masuk HSS'}
                                 </span>
                             </button>
                         </form>

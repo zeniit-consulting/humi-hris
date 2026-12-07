@@ -21,7 +21,7 @@ class EmailOtpMail extends Mailable
     {
         return new Envelope(
             subject: $this->context === 'login'
-                ? 'Kode OTP Login Portal Humi'
+                ? 'Kode OTP Login HSS (Humi Self-service)'
                 : 'Kode OTP Aktivasi Akun Humi',
         );
     }

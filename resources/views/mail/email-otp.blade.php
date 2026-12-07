@@ -10,7 +10,7 @@
         <div style="border:1px solid #d8e3e3;border-radius:16px;background:#ffffff;padding:32px">
             <p style="margin:0 0 8px;font-size:14px;color:#527074">Humi - Easy HR Management</p>
             <h1 style="margin:0 0 16px;font-size:24px">
-                {{ $context === 'login' ? 'Kode OTP login portal' : 'Aktivasi akun Anda' }}
+                {{ $context === 'login' ? 'Kode OTP login HSS' : 'Aktivasi akun Anda' }}
             </h1>
             <p style="margin:0 0 20px;line-height:1.6">Gunakan kode berikut untuk melanjutkan:</p>
             <div style="border-radius:12px;background:#e8fbf7;padding:18px;text-align:center;font-size:32px;font-weight:700;letter-spacing:8px;color:#006069">

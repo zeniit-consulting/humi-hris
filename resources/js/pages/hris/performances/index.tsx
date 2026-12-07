@@ -2953,11 +2953,11 @@ function ReviewDetailPanel({
                     <CardHeader className="p-4 sm:p-5 pb-3">
                         <CardTitle className="text-sm font-semibold flex items-center gap-1.5">
                             <Clock className="size-4 text-primary" />
-                            Aktivitas Kerja dari Portal Karyawan
+                            Aktivitas Kerja dari HSS (Humi Self-service)
                         </CardTitle>
                         <CardDescription className="text-xs">
                             Riwayat progres mandiri yang dilaporkan oleh karyawan
-                            melalui portal self-service.
+                            melalui HSS (Humi Self-service).
                         </CardDescription>
                     </CardHeader>
                     <CardContent className="p-4 sm:p-5 pt-0 flex flex-col gap-2.5">

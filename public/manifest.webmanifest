@@ -1,7 +1,7 @@
 {
     "name": "Humi - HR Information System",
     "short_name": "Humi",
-    "description": "Portal HRIS untuk karyawan: absensi, cuti, lembur, dan payroll dalam satu aplikasi.",
+    "description": "HSS (Humi Self-service) untuk karyawan: absensi, cuti, lembur, dan payroll dalam satu aplikasi.",
     "start_url": "/portal",
     "scope": "/",
     "display": "standalone",

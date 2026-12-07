@@ -828,8 +828,8 @@ export default function Profile({
                                         />
                                         <div>
                                             <Label htmlFor="portal_kasbon_enabled">
-                                                Tampilkan Kasbon di Portal
-                                                Karyawan
+                                                Tampilkan Kasbon di HSS (Humi
+                                                Self-service)
                                             </Label>
                                             <p className="mt-1 text-xs text-slate-500">
                                                 Jika dimatikan, menu, halaman,

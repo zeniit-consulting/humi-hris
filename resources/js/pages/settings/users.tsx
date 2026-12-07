@@ -475,7 +475,7 @@ export default function SettingsUsersPage({
                     {mode === 'create' ? 'Kata Sandi' : 'Password Baru'}
                     {mode === 'edit' || (mode === 'create' && form.data.employee_id) ? (
                         <span className="ml-1 text-xs text-muted-foreground">
-                            (opsional jika sudah memiliki akun portal)
+                            (opsional jika sudah memiliki akun HSS)
                         </span>
                     ) : null}
                 </Label>
@@ -518,7 +518,7 @@ export default function SettingsUsersPage({
                     </span>{' '}
                     Staff sub-admin hanya dapat membuka dashboard admin melalui
                     perangkat Desktop/Laptop. Jika login via ponsel/browser
-                    mobile, staff otomatis dialihkan ke Portal Karyawan untuk
+                    mobile, staff otomatis dialihkan ke HSS (Humi Self-service) untuk
                     presensi dan kebutuhan mandiri.
                 </div>
             </div>
@@ -571,8 +571,8 @@ export default function SettingsUsersPage({
                                 2. Demi keamanan dan kerapian operasional, panel
                                 admin hanya dapat diakses melalui browser Desktop /
                                 Laptop. Saat staff sub-admin login via ponsel
-                                (mobile), mereka otomatis diarahkan ke Portal
-                                Karyawan.
+                                (mobile), mereka otomatis diarahkan ke HSS
+                                (Humi Self-service).
                             </p>
                         </div>
                     </div>
