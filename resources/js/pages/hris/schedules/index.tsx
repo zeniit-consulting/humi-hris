@@ -2040,7 +2040,7 @@ export default function SchedulePage() {
                     }
                 }}
             >
-                <DialogContent className="sm:max-w-2xl">
+                <DialogContent className="sm:max-w-3xl">
                     <DialogHeader>
                         <DialogTitle>Roster Shift Otomatis</DialogTitle>
                         <DialogDescription>
@@ -2225,21 +2225,16 @@ export default function SchedulePage() {
                         </div>
 
                         {rosterForm.data.pattern_mode === 'weekly' ? (
-                            <div className="grid gap-3 rounded-lg border bg-muted/20 p-3 md:col-span-2">
-                                <div className="flex flex-wrap items-center justify-between gap-2">
-                                    <div>
-                                        <p className="text-xs font-semibold">
-                                            Jadwal Dinamis per Hari (Contoh: 5 hari × 5 jam, 1 hari × 6 jam)
-                                        </p>
-                                        <p className="text-[11px] text-muted-foreground">
-                                            Atur shift yang berbeda tiap hari dalam seminggu atau terapkan preset cepat.
-                                        </p>
-                                    </div>
+                            <div className="grid gap-2.5 rounded-lg border bg-muted/20 p-3 md:col-span-2">
+                                <div className="flex items-center justify-between gap-2">
+                                    <p className="text-xs font-semibold">
+                                        Jadwal Mingguan (Senin – Minggu)
+                                    </p>
                                     <Button
                                         type="button"
                                         size="sm"
                                         variant="outline"
-                                        className="h-7 text-[11px]"
+                                        className="h-7 px-2.5 text-[11px]"
                                         onClick={() => {
                                             const working = shifts.filter(
                                                 (s) => !s.is_day_off,
@@ -2280,11 +2275,11 @@ export default function SchedulePage() {
                                             );
                                         }}
                                     >
-                                        Preset 5 Hari + 1 Hari Dinamis
+                                        Preset 5+1 Hari
                                     </Button>
                                 </div>
 
-                                <div className="grid gap-2 sm:grid-cols-2">
+                                <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-7">
                                     {WEEKDAY_LABELS.map(({ day, label }) => {
                                         const selectedCode =
                                             rosterForm.data.weekly_pattern?.[
@@ -2303,14 +2298,19 @@ export default function SchedulePage() {
                                         return (
                                             <div
                                                 key={day}
-                                                className="flex items-center gap-2 rounded-md border bg-background px-2.5 py-1.5"
+                                                className="flex flex-col gap-1 rounded-md border bg-background p-1.5"
                                             >
-                                                <span className="w-14 shrink-0 text-xs font-medium">
+                                                <span className="text-center text-[11px] font-medium">
                                                     {label}
                                                 </span>
                                                 <select
                                                     aria-label={`Shift hari ${label}`}
-                                                    className="h-8 flex-1 rounded border border-input bg-background px-2 text-xs"
+                                                    title={
+                                                        matchedShift
+                                                            ? `${matchedShift.code} (${formatShiftTime(matchedShift)}${dur ? ` · ${dur}` : ''})`
+                                                            : selectedCode
+                                                    }
+                                                    className="h-8 w-full rounded border border-input bg-background px-1.5 text-xs font-medium"
                                                     value={selectedCode}
                                                     onChange={(e) =>
                                                         rosterForm.setData(
@@ -2338,23 +2338,17 @@ export default function SchedulePage() {
                                                                 key={shift.code}
                                                                 value={shift.code}
                                                             >
-                                                                {shift.code} (
-                                                                {formatShiftTime(
-                                                                    shift,
-                                                                )}
+                                                                {shift.code}
                                                                 {dLabel
                                                                     ? ` · ${dLabel}`
-                                                                    : ''}
-                                                                )
+                                                                    : ' · Libur'}
                                                             </option>
                                                         );
                                                     })}
                                                 </select>
-                                                {dur ? (
-                                                    <span className="shrink-0 rounded bg-primary/10 px-1.5 py-0.5 text-[10px] font-medium text-primary">
-                                                        {dur}
-                                                    </span>
-                                                ) : null}
+                                                <span className="truncate text-center text-[10px] text-muted-foreground">
+                                                    {dur || 'Libur'}
+                                                </span>
                                             </div>
                                         );
                                     })}
@@ -2489,7 +2483,7 @@ export default function SchedulePage() {
                     }
                 }}
             >
-                <DialogContent className="sm:max-w-2xl">
+                <DialogContent className="sm:max-w-3xl">
                     <DialogHeader>
                         <DialogTitle>Tambah Jam Kerja</DialogTitle>
                         <DialogDescription>

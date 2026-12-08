@@ -19,4 +19,5 @@ test('openRosterDialog preserves pattern_mode and weekly_pattern defaults', () =
 test('weekly pattern reads are guarded when switching mode', () => {
     assert.doesNotMatch(source, /rosterForm\.data\.weekly_pattern\[day\]/);
     assert.match(source, /rosterForm\.data\.weekly_pattern\?\.\[/);
+    assert.match(source, /sm:grid-cols-7/);
 });
