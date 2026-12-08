@@ -459,6 +459,18 @@ class Employee extends Model
     }
 
     /**
+     * Scope query to employees who have not resigned or completed offboarding (including inactive ones).
+     */
+    public function scopeNotOffboarded(Builder $query): Builder
+    {
+        return $query->whereIn('employment_status', ['active', 'probation', 'on_leave'])
+            ->where(function ($sub): void {
+                $sub->whereNull('offboarded_at')
+                    ->orWhereDate('offboarded_at', '>', today());
+            });
+    }
+
+    /**
      * Scope query to resigned / offboarded employees whose offboard date has arrived or who are marked resigned.
      */
     public function scopeResigned(Builder $query): Builder

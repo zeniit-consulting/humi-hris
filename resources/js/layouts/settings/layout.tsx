@@ -4,10 +4,8 @@ import {
     CalendarCheck,
     Clock,
     KeyRound,
-    MessageSquare,
     Palette,
     ShieldCheck,
-    SlidersHorizontal,
     Users,
     WalletCards,
 } from 'lucide-react';
@@ -51,7 +49,7 @@ const settingsNavGroups: SettingsNavGroup[] = [
         ],
     },
     {
-        title: 'Payroll, Approval & Operasional',
+        title: 'Payroll & Operasional',
         items: [
             {
                 title: 'Pengaturan Payroll',
@@ -59,20 +57,10 @@ const settingsNavGroups: SettingsNavGroup[] = [
                 icon: WalletCards,
             },
             {
-                title: 'Pengaturan Approval',
-                href: '/hris/approval-settings',
-                icon: SlidersHorizontal,
-            },
-            {
                 title: 'Pengguna & Hak Akses',
                 href: '/settings/users',
                 icon: Users,
                 requiresManageSubUsers: true,
-            },
-            {
-                title: 'WhatsApp Gateway',
-                href: '/settings/whatsapp',
-                icon: MessageSquare,
             },
         ],
     },

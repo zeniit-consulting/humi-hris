@@ -3106,6 +3106,15 @@ export default function EmployeesIndex() {
                                                             ] ??
                                                                 employee.employment_status}
                                                         </Badge>
+                                                        {!isResigned &&
+                                                            !employee.is_active && (
+                                                                <Badge
+                                                                    variant="outline"
+                                                                    className="h-5 border-slate-300 bg-slate-100 px-1.5 text-[10px] font-medium text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
+                                                                >
+                                                                    Nonaktif
+                                                                </Badge>
+                                                            )}
                                                         {(employee.is_offboard_scheduled ||
                                                             (employee.offboarded_at !==
                                                                 null &&

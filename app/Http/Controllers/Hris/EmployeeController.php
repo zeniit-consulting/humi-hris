@@ -121,7 +121,7 @@ class EmployeeController extends Controller
             ->when(
                 $isResignedList,
                 fn ($query) => $query->resigned(),
-                fn ($query) => $query->active(),
+                fn ($query) => $query->notOffboarded(),
             )
             ->when($filters['search'] !== '', function ($query) use ($filters): void {
                 $query->where(function ($builder) use ($filters): void {
@@ -521,7 +521,7 @@ class EmployeeController extends Controller
             'stats' => [
                 'employees_total' => Employee::query()
                     ->when($subCompanyScopeIds !== null, fn ($query) => $query->whereIn('sub_company_id', $subCompanyScopeIds))
-                    ->active()
+                    ->notOffboarded()
                     ->count(),
                 'employees_active' => Employee::query()
                     ->when($subCompanyScopeIds !== null, fn ($query) => $query->whereIn('sub_company_id', $subCompanyScopeIds))

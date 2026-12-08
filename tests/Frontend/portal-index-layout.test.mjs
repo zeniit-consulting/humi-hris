@@ -75,3 +75,10 @@ test('portal attendance card straddles the extended teal header boundary', () =>
     /text-\[var\(--portal-color-paper\)\][\s\S]{0,200}employee\?\.position\?\.name/,
     );
 });
+
+test('portal home focuses break action after clock-in and hides finish work until break ends', () => {
+    assert.match(source, /isBreakPendingBeforeClockOut/);
+    assert.match(source, /isAwaitingBreakCompletion/);
+    assert.match(source, /\{!isAwaitingBreakCompletion && \(/);
+    assert.match(source, /autoFocus=\{\s*isAwaitingBreakCompletion\s*\}/);
+});

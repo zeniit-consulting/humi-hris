@@ -300,6 +300,14 @@ const resolveAttendanceFocus = (
     };
 };
 
+const isBreakPendingBeforeClockOut = (
+    quickAction: PortalSummary['quick_action'] | null | undefined,
+): boolean =>
+    Boolean(
+        quickAction?.can_clock_out &&
+            (quickAction.can_start_break || quickAction.can_end_break),
+    );
+
 const initials = (value: string) =>
     value
         .split(' ')
@@ -413,6 +421,9 @@ export default function PortalPage() {
         summary?.quick_action.open_attendance ??
         summary?.quick_action.attendance ??
         null;
+    const isAwaitingBreakCompletion = isBreakPendingBeforeClockOut(
+        summary?.quick_action,
+    );
     const handleBreakAction = async (phase: 'start' | 'end') => {
         if (!currentAttendance?.id || isBreakSubmitting) {
             return;
@@ -660,6 +671,9 @@ export default function PortalPage() {
                                                 <button
                                                     type="button"
                                                     disabled={isBreakSubmitting}
+                                                    autoFocus={
+                                                        isAwaitingBreakCompletion
+                                                    }
                                                     onClick={() =>
                                                         void handleBreakAction(
                                                             summary.quick_action
@@ -668,11 +682,11 @@ export default function PortalPage() {
                                                                 : 'end',
                                                         )
                                                     }
-                                                    className={`portal-pressable portal-focus-ring flex min-h-12 flex-1 items-center justify-between rounded-[var(--portal-radius-control)] border px-4 text-sm font-bold whitespace-nowrap shadow-sm transition-colors disabled:opacity-60 ${
+                                                    className={`portal-pressable portal-focus-ring flex min-h-12 flex-1 items-center justify-between rounded-[var(--portal-radius-control)] px-4 text-sm font-bold whitespace-nowrap text-white shadow-sm ring-2 ring-offset-2 transition-colors disabled:opacity-60 ${
                                                         summary.quick_action
                                                             .can_start_break
-                                                            ? 'border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100'
-                                                            : 'border-emerald-300 bg-emerald-50 text-emerald-900 hover:bg-emerald-100'
+                                                            ? 'bg-[#fb8500] ring-[#fb8500]/30 hover:bg-[#e07700]'
+                                                            : 'bg-emerald-700 ring-emerald-700/30 hover:bg-emerald-800'
                                                     }`}
                                                 >
                                                     <span>
@@ -684,18 +698,28 @@ export default function PortalPage() {
                                                               ? 'Mulai Istirahat'
                                                               : 'Selesai Istirahat'}
                                                     </span>
-                                                    <Coffee className="size-4.5" />
+                                                    <Coffee className="size-5" />
                                                 </button>
                                             )}
 
-                                            <a
-                                                href={attendanceFocus.href}
-                                                className="portal-pressable portal-focus-ring flex min-h-12 flex-1 items-center justify-between rounded-[var(--portal-radius-control)] bg-[#fb8500] px-4 text-sm font-bold whitespace-nowrap text-white shadow-sm transition-colors hover:bg-[#e07700]"
-                                            >
-                                                {attendanceFocus.actionLabel}
-                                                <ChevronRight className="size-5" />
-                                            </a>
+                                            {!isAwaitingBreakCompletion && (
+                                                <a
+                                                    href={attendanceFocus.href}
+                                                    className="portal-pressable portal-focus-ring flex min-h-12 flex-1 items-center justify-between rounded-[var(--portal-radius-control)] bg-[#fb8500] px-4 text-sm font-bold whitespace-nowrap text-white shadow-sm transition-colors hover:bg-[#e07700]"
+                                                >
+                                                    {attendanceFocus.actionLabel}
+                                                    <ChevronRight className="size-5" />
+                                                </a>
+                                            )}
                                         </div>
+
+                                        {isAwaitingBreakCompletion && (
+                                            <p className="mt-2.5 text-xs text-[var(--portal-color-muted)]">
+                                                Tombol Selesaikan kerja akan
+                                                muncul setelah data istirahat
+                                                selesai direkam.
+                                            </p>
+                                        )}
                                     </div>
                                 </section>
 

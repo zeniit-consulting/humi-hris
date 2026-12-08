@@ -110,6 +110,55 @@ class EmployeeManagementTest extends TestCase
             );
     }
 
+    public function test_employee_management_page_keeps_inactive_employees_not_yet_offboarded(): void
+    {
+        $this->withoutVite();
+
+        $user = User::factory()->create(['email_verified_at' => now()]);
+
+        Employee::factory()->create([
+            'user_id' => $user->id,
+            'first_name' => 'Karyawan Aktif',
+            'last_name' => null,
+            'employment_status' => 'active',
+            'is_active' => true,
+        ]);
+        Employee::factory()->create([
+            'user_id' => $user->id,
+            'first_name' => 'Karyawan Nonaktif',
+            'last_name' => null,
+            'employment_status' => 'active',
+            'is_active' => false,
+            'offboarded_at' => null,
+        ]);
+        Employee::factory()->create([
+            'user_id' => $user->id,
+            'first_name' => 'Karyawan Resign',
+            'last_name' => null,
+            'employment_status' => 'resigned',
+            'is_active' => false,
+        ]);
+
+        $this->actingAs($user)
+            ->get(route('hris.employees.index'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('employeeList', 'active')
+                ->has('employees.data', 2)
+                ->where('stats.employees_total', 2)
+                ->where('stats.employees_active', 1)
+            );
+
+        $this->actingAs($user)
+            ->get(route('hris.employees.resigned'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('employeeList', 'resigned')
+                ->has('employees.data', 1)
+                ->where('employees.data.0.full_name', 'Karyawan Resign')
+            );
+    }
+
     public function test_employee_table_can_be_sorted_by_name_descending(): void
     {
         $this->withoutVite();
