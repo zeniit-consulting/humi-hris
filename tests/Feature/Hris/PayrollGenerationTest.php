@@ -17,6 +17,7 @@ use App\Models\SubCompany;
 use App\Models\User;
 use App\Services\PayrollGenerationService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Queue;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
@@ -1817,6 +1818,104 @@ class PayrollGenerationTest extends TestCase
         // Should have a deduction for unrecorded attendance days up to cutoff
         $this->assertGreaterThan(0, (float) $item->denda_deduction);
         $this->assertEquals((float) $item->base_salary - (float) $item->denda_deduction, (float) $item->net_salary);
+    }
+
+    public function test_unrecorded_attendance_cutoff_skips_days_before_hire_date_and_after_offboarding(): void
+    {
+        Carbon::setTestNow('2026-12-08 15:00:00');
+
+        try {
+            $user = User::factory()->create([
+                'email_verified_at' => now(),
+            ]);
+
+            CompanySetting::query()->updateOrCreate(
+                ['user_id' => $user->id],
+                [
+                    'active_working_days' => 23,
+                    'working_days_type' => 'fixed',
+                    'unrecorded_cutoff_penalty_enabled' => true,
+                    'attendance_revision_cutoff_day' => 'end_of_month',
+                    'bpjs_kesehatan_enabled' => false,
+                    'bpjs_ketenagakerjaan_enabled' => false,
+                ]
+            );
+
+            $newJoiner = Employee::factory()->create([
+                'user_id' => $user->id,
+                'base_salary' => 4_600_000,
+                'is_active' => true,
+                'employment_status' => 'active',
+                'hire_date' => '2026-12-07',
+                'pph21_method' => 'gross',
+                'pph21_rate' => 0,
+                'bpjs_kesehatan_enabled' => false,
+                'bpjs_ketenagakerjaan_enabled' => false,
+            ]);
+
+            EmployeeAttendance::query()->create([
+                'user_id' => $user->id,
+                'employee_id' => $newJoiner->id,
+                'attendance_date' => '2026-12-07',
+                'status' => 'present',
+                'check_in_at' => '2026-12-07 08:00:00',
+                'check_out_at' => '2026-12-07 17:00:00',
+            ]);
+            EmployeeAttendance::query()->create([
+                'user_id' => $user->id,
+                'employee_id' => $newJoiner->id,
+                'attendance_date' => '2026-12-08',
+                'status' => 'present',
+                'check_in_at' => '2026-12-08 08:00:00',
+                'check_out_at' => '2026-12-08 17:00:00',
+            ]);
+
+            $offboardedEmployee = Employee::factory()->create([
+                'user_id' => $user->id,
+                'base_salary' => 4_600_000,
+                'is_active' => false,
+                'employment_status' => 'resigned',
+                'hire_date' => '2026-01-01',
+                'offboarded_at' => '2026-12-02',
+                'pph21_method' => 'gross',
+                'pph21_rate' => 0,
+                'bpjs_kesehatan_enabled' => false,
+                'bpjs_ketenagakerjaan_enabled' => false,
+            ]);
+
+            EmployeeAttendance::query()->create([
+                'user_id' => $user->id,
+                'employee_id' => $offboardedEmployee->id,
+                'attendance_date' => '2026-12-01',
+                'status' => 'present',
+                'check_in_at' => '2026-12-01 08:00:00',
+                'check_out_at' => '2026-12-01 17:00:00',
+            ]);
+            EmployeeAttendance::query()->create([
+                'user_id' => $user->id,
+                'employee_id' => $offboardedEmployee->id,
+                'attendance_date' => '2026-12-02',
+                'status' => 'present',
+                'check_in_at' => '2026-12-02 08:00:00',
+                'check_out_at' => '2026-12-02 17:00:00',
+            ]);
+
+            $this->actingAs($user)
+                ->post(route('hris.payrolls.generate'), ['period' => '2026-12'])
+                ->assertRedirect();
+
+            $run = PayrollRun::query()->where('user_id', $user->id)->where('period', '2026-12')->firstOrFail();
+
+            $newJoinerItem = $run->items()->where('employee_id', $newJoiner->id)->firstOrFail();
+            $this->assertEquals(0.0, (float) $newJoinerItem->denda_deduction);
+            $this->assertSame([], $newJoinerItem->denda_breakdown);
+
+            $offboardedItem = $run->items()->where('employee_id', $offboardedEmployee->id)->firstOrFail();
+            $this->assertEquals(0.0, (float) $offboardedItem->denda_deduction);
+            $this->assertSame([], $offboardedItem->denda_breakdown);
+        } finally {
+            Carbon::setTestNow();
+        }
     }
 
     public function test_csv_export_places_total_sum_row_above_header_for_both_draft_and_saved_payroll(): void

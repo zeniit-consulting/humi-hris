@@ -41,7 +41,7 @@ class MissingCheckoutLeaveSyncTest extends TestCase
             'employee_id' => $employee->id,
             'attendance_date' => '2026-02-10 00:00:00',
         ]);
-        $this->assertNotNull(EmployeeAttendance::query()->firstOrFail()->check_out_at);
+        $this->assertNull(EmployeeAttendance::query()->firstOrFail()->check_out_at);
         $this->assertSame(1.0, (float) EmployeeLeaveBalance::query()->firstOrFail()->used_days);
     }
 
@@ -71,5 +71,28 @@ class MissingCheckoutLeaveSyncTest extends TestCase
 
         $this->assertSame('pending', $request->fresh()->status);
         $this->assertNotNull(EmployeeAttendance::query()->firstOrFail()->check_out_at);
+    }
+
+    public function test_sync_missing_checkouts_endpoint_does_not_auto_clock_out(): void
+    {
+        $user = User::factory()->create(['email_verified_at' => now()]);
+        $employee = Employee::factory()->create(['user_id' => $user->id]);
+        EmployeeAttendance::query()->create([
+            'user_id' => $user->id,
+            'employee_id' => $employee->id,
+            'attendance_date' => '2026-02-10',
+            'status' => 'present',
+            'check_in_at' => '2026-02-10 08:00:00',
+            'check_out_at' => null,
+            'notes' => 'Catatan awal',
+        ]);
+
+        $this->actingAs($user)
+            ->post(route('hris.attendances.sync-missing-checkouts'), ['date' => '2026-02-10'])
+            ->assertSessionHas('success');
+
+        $attendance = EmployeeAttendance::query()->firstOrFail();
+        $this->assertNull($attendance->check_out_at);
+        $this->assertSame('Catatan awal', $attendance->notes);
     }
 }

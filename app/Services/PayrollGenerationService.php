@@ -622,11 +622,20 @@ class PayrollGenerationService
         })->values()->all();
 
         $statusService = app(\App\Services\AttendanceStatusService::class);
+        [$employmentStart, $employmentEnd] = $this->employmentBounds($employee, $start, $end);
+        $employmentStartDate = $employmentStart->toDateString();
+        $employmentEndDate = $employmentEnd->toDateString();
+
         $attendanceLateDeduction = 0.0;
         $lateBreakdownItems = [];
         $attendanceEarlyLeaveDeduction = 0.0;
         $earlyLeaveBreakdownItems = [];
         foreach ($employee->attendances as $att) {
+            $attDateStr = $att->attendance_date?->toDateString() ?? '';
+            if ($attDateStr !== '' && ($attDateStr < $employmentStartDate || $attDateStr > $employmentEndDate)) {
+                continue;
+            }
+
             $penalty = $statusService->calculateLatePenaltyForAttendance(
                 $att,
                 $setting,
@@ -785,17 +794,27 @@ class PayrollGenerationService
     }
 
     /**
+     * @return array{0: Carbon, 1: Carbon}
+     */
+    private function employmentBounds(Employee $employee, Carbon $start, Carbon $end): array
+    {
+        $employmentStart = $employee->hire_date && $employee->hire_date->greaterThan($start)
+            ? Carbon::parse($employee->hire_date)->startOfDay()
+            : $start->copy()->startOfDay();
+        $employmentEnd = $employee->offboarded_at && $employee->offboarded_at->lessThan($end)
+            ? Carbon::parse($employee->offboarded_at)->startOfDay()
+            : $end->copy()->startOfDay();
+
+        return [$employmentStart, $employmentEnd];
+    }
+
+    /**
      * @return array{0: float, 1: int, 2: int}
      */
     private function prorationDetails(Employee $employee, Carbon $start, Carbon $end, ?CompanySetting $setting = null): array
     {
         $workingDays = $setting?->resolveActiveWorkingDays($start, $end, $employee) ?? 22;
-        $employmentStart = $employee->hire_date && $employee->hire_date->greaterThan($start)
-            ? Carbon::parse($employee->hire_date)
-            : $start->copy();
-        $employmentEnd = $employee->offboarded_at && $employee->offboarded_at->lessThan($end)
-            ? Carbon::parse($employee->offboarded_at)
-            : $end->copy();
+        [$employmentStart, $employmentEnd] = $this->employmentBounds($employee, $start, $end);
 
         if ($employmentStart->greaterThan($employmentEnd)) {
             return [0.0, $workingDays, 0];
@@ -904,12 +923,7 @@ class PayrollGenerationService
         $dailyBreakdown = [];
         $monthlyTotalNominal = 0.0;
 
-        $employmentStart = $employee->hire_date && $employee->hire_date->greaterThan($start)
-            ? Carbon::parse($employee->hire_date)->startOfDay()
-            : $start->copy()->startOfDay();
-        $employmentEnd = $employee->offboarded_at && $employee->offboarded_at->lessThan($end)
-            ? Carbon::parse($employee->offboarded_at)->startOfDay()
-            : $end->copy()->startOfDay();
+        [$employmentStart, $employmentEnd] = $this->employmentBounds($employee, $start, $end);
 
         $schedules = $employee->schedules->keyBy(
             fn ($schedule): string => $schedule->work_date->toDateString()
@@ -1251,11 +1265,16 @@ class PayrollGenerationService
 
     private function unpaidLeaveDays(Employee $employee, Carbon $start, Carbon $end): int
     {
+        [$employmentStart, $employmentEnd] = $this->employmentBounds($employee, $start, $end);
+        if ($employmentStart->greaterThan($employmentEnd)) {
+            return 0;
+        }
+
         return $employee->leaveRequests
             ->where('leave_type', 'unpaid')
-            ->sum(function ($leave) use ($start, $end): int {
-                $leaveStart = Carbon::parse($leave->start_date)->max($start);
-                $leaveEnd = Carbon::parse($leave->end_date)->min($end);
+            ->sum(function ($leave) use ($employmentStart, $employmentEnd): int {
+                $leaveStart = Carbon::parse($leave->start_date)->startOfDay()->max($employmentStart);
+                $leaveEnd = Carbon::parse($leave->end_date)->startOfDay()->min($employmentEnd);
 
                 return $leaveStart->greaterThan($leaveEnd) ? 0 : (int) ($leaveStart->diffInDays($leaveEnd) + 1);
             });
@@ -1275,6 +1294,11 @@ class PayrollGenerationService
             return [];
         }
 
+        [$employmentStart, $employmentEnd] = $this->employmentBounds($employee, $start, $end);
+        if ($employmentStart->greaterThan($employmentEnd)) {
+            return [];
+        }
+
         $cutoffDay = $setting->attendance_revision_cutoff_day ?? 'end_of_month';
         $cutoffDate = $cutoffDay === 'end_of_month'
             ? $end->copy()->endOfDay()
@@ -1289,10 +1313,14 @@ class PayrollGenerationService
         $approvedLeaves = $employee->leaveRequests;
 
         $missingDates = [];
-        $evalEnd = $end->copy()->min(now());
+        $evalEnd = $employmentEnd->copy()->endOfDay()->min(now());
+        if ($employmentStart->greaterThan($evalEnd)) {
+            return [];
+        }
+
         $workingDaysType = $setting?->working_days_type ?? 'fixed';
 
-        for ($date = $start->copy(); $date->lte($evalEnd); $date = $date->addDay()) {
+        for ($date = $employmentStart->copy(); $date->lte($evalEnd); $date = $date->addDay()) {
             if ($date->greaterThan($cutoffDate)) {
                 break;
             }

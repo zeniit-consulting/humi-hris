@@ -1,7 +1,7 @@
 import { queryParams, type RouteQueryOptions, type RouteDefinition, type RouteFormDefinition, applyUrlDefaults } from './../../../../../wayfinder'
 /**
 * @see \App\Http\Controllers\Hris\DivisionController::store
-* @see app/Http/Controllers/Hris/DivisionController.php:17
+* @see app/Http/Controllers/Hris/DivisionController.php:18
 * @route '/hris/divisions'
 */
 export const store = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -16,7 +16,7 @@ store.definition = {
 
 /**
 * @see \App\Http\Controllers\Hris\DivisionController::store
-* @see app/Http/Controllers/Hris/DivisionController.php:17
+* @see app/Http/Controllers/Hris/DivisionController.php:18
 * @route '/hris/divisions'
 */
 store.url = (options?: RouteQueryOptions) => {
@@ -25,7 +25,7 @@ store.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\Hris\DivisionController::store
-* @see app/Http/Controllers/Hris/DivisionController.php:17
+* @see app/Http/Controllers/Hris/DivisionController.php:18
 * @route '/hris/divisions'
 */
 store.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -35,7 +35,7 @@ store.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
 
 /**
 * @see \App\Http\Controllers\Hris\DivisionController::store
-* @see app/Http/Controllers/Hris/DivisionController.php:17
+* @see app/Http/Controllers/Hris/DivisionController.php:18
 * @route '/hris/divisions'
 */
 const storeForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -45,7 +45,7 @@ const storeForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => 
 
 /**
 * @see \App\Http\Controllers\Hris\DivisionController::store
-* @see app/Http/Controllers/Hris/DivisionController.php:17
+* @see app/Http/Controllers/Hris/DivisionController.php:18
 * @route '/hris/divisions'
 */
 storeForm.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -57,7 +57,7 @@ store.form = storeForm
 
 /**
 * @see \App\Http\Controllers\Hris\DivisionController::update
-* @see app/Http/Controllers/Hris/DivisionController.php:30
+* @see app/Http/Controllers/Hris/DivisionController.php:31
 * @route '/hris/divisions/{division}'
 */
 export const update = (args: { division: number | { id: number } } | [division: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'put'> => ({
@@ -72,7 +72,7 @@ update.definition = {
 
 /**
 * @see \App\Http\Controllers\Hris\DivisionController::update
-* @see app/Http/Controllers/Hris/DivisionController.php:30
+* @see app/Http/Controllers/Hris/DivisionController.php:31
 * @route '/hris/divisions/{division}'
 */
 update.url = (args: { division: number | { id: number } } | [division: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -105,7 +105,7 @@ update.url = (args: { division: number | { id: number } } | [division: number | 
 
 /**
 * @see \App\Http\Controllers\Hris\DivisionController::update
-* @see app/Http/Controllers/Hris/DivisionController.php:30
+* @see app/Http/Controllers/Hris/DivisionController.php:31
 * @route '/hris/divisions/{division}'
 */
 update.put = (args: { division: number | { id: number } } | [division: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'put'> => ({
@@ -115,7 +115,7 @@ update.put = (args: { division: number | { id: number } } | [division: number | 
 
 /**
 * @see \App\Http\Controllers\Hris\DivisionController::update
-* @see app/Http/Controllers/Hris/DivisionController.php:30
+* @see app/Http/Controllers/Hris/DivisionController.php:31
 * @route '/hris/divisions/{division}'
 */
 const updateForm = (args: { division: number | { id: number } } | [division: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -130,7 +130,7 @@ const updateForm = (args: { division: number | { id: number } } | [division: num
 
 /**
 * @see \App\Http\Controllers\Hris\DivisionController::update
-* @see app/Http/Controllers/Hris/DivisionController.php:30
+* @see app/Http/Controllers/Hris/DivisionController.php:31
 * @route '/hris/divisions/{division}'
 */
 updateForm.put = (args: { division: number | { id: number } } | [division: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -147,7 +147,7 @@ update.form = updateForm
 
 /**
 * @see \App\Http\Controllers\Hris\DivisionController::destroy
-* @see app/Http/Controllers/Hris/DivisionController.php:43
+* @see app/Http/Controllers/Hris/DivisionController.php:44
 * @route '/hris/divisions/{division}'
 */
 export const destroy = (args: { division: number | { id: number } } | [division: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
@@ -162,7 +162,7 @@ destroy.definition = {
 
 /**
 * @see \App\Http\Controllers\Hris\DivisionController::destroy
-* @see app/Http/Controllers/Hris/DivisionController.php:43
+* @see app/Http/Controllers/Hris/DivisionController.php:44
 * @route '/hris/divisions/{division}'
 */
 destroy.url = (args: { division: number | { id: number } } | [division: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -195,7 +195,7 @@ destroy.url = (args: { division: number | { id: number } } | [division: number |
 
 /**
 * @see \App\Http\Controllers\Hris\DivisionController::destroy
-* @see app/Http/Controllers/Hris/DivisionController.php:43
+* @see app/Http/Controllers/Hris/DivisionController.php:44
 * @route '/hris/divisions/{division}'
 */
 destroy.delete = (args: { division: number | { id: number } } | [division: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
@@ -205,7 +205,7 @@ destroy.delete = (args: { division: number | { id: number } } | [division: numbe
 
 /**
 * @see \App\Http\Controllers\Hris\DivisionController::destroy
-* @see app/Http/Controllers/Hris/DivisionController.php:43
+* @see app/Http/Controllers/Hris/DivisionController.php:44
 * @route '/hris/divisions/{division}'
 */
 const destroyForm = (args: { division: number | { id: number } } | [division: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -220,7 +220,7 @@ const destroyForm = (args: { division: number | { id: number } } | [division: nu
 
 /**
 * @see \App\Http\Controllers\Hris\DivisionController::destroy
-* @see app/Http/Controllers/Hris/DivisionController.php:43
+* @see app/Http/Controllers/Hris/DivisionController.php:44
 * @route '/hris/divisions/{division}'
 */
 destroyForm.delete = (args: { division: number | { id: number } } | [division: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({

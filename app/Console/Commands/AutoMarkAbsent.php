@@ -53,6 +53,14 @@ class AutoMarkAbsent extends Command
             ->withoutGlobalScopes()
             ->where('is_active', true)
             ->whereIn('employment_status', ['active', 'probation', 'on_leave'])
+            ->where(function ($query) use ($date): void {
+                $query->whereNull('hire_date')
+                    ->orWhereDate('hire_date', '<=', $date);
+            })
+            ->where(function ($query) use ($date): void {
+                $query->whereNull('offboarded_at')
+                    ->orWhereDate('offboarded_at', '>=', $date);
+            })
             ->pluck('id')
             ->all();
 

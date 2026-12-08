@@ -21,3 +21,16 @@ test('weekly pattern reads are guarded when switching mode', () => {
     assert.match(source, /rosterForm\.data\.weekly_pattern\?\.\[/);
     assert.match(source, /sm:grid-cols-7/);
 });
+
+test('schedule view and period tabs render icons only with concise labels', () => {
+    assert.doesNotMatch(source, /Matriks Horizontal \(Semua Karyawan\)/);
+    assert.doesNotMatch(source, /Input Per Karyawan \(Vertikal\)/);
+    assert.doesNotMatch(source, /Per Bulan \(/);
+    assert.match(source, /role="tablist"/);
+    assert.match(source, /title="Tampilan matriks semua karyawan"/);
+    assert.match(source, /title="Input jadwal per karyawan"/);
+    assert.match(source, /title="Tampilan per bulan"/);
+    assert.match(source, /title="Tampilan per minggu"/);
+    assert.match(source, /title="Tampilkan filter"/);
+    assert.match(source, /title="Reset filter"/);
+});

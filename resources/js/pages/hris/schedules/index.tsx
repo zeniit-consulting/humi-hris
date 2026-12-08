@@ -983,73 +983,88 @@ export default function SchedulePage() {
             <Head title="Jadwal Kerja" />
 
             <div className="space-y-4 p-4">
+                <div className="flex flex-wrap items-center justify-end gap-2">
+                    <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={handleOpenCalendar}
+                    >
+                        <CalendarDays className="size-4" />
+                        Kalender Kerja
+                    </Button>
+                    <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() => setShiftListDialogOpen(true)}
+                    >
+                        <Plus className="size-4" />
+                        Kelola Shift
+                    </Button>
+                    <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() => setImportDialogOpen(true)}
+                    >
+                        <Upload className="size-4" />
+                        Import Jadwal
+                    </Button>
+                    <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={openRosterDialog}
+                    >
+                        <WandSparkles className="size-4" />
+                        Roster Otomatis
+                    </Button>
+                    <Button
+                        type="button"
+                        size="sm"
+                        onClick={openQuickScheduleDialog}
+                    >
+                        <Plus className="size-4" />
+                        Tambah Jam Kerja
+                    </Button>
+                </div>
+
                 <Card>
-                    <CardHeader className="flex flex-row items-start justify-between gap-3">
-                        <div>
-                            <CardTitle>Filter Jadwal</CardTitle>
-                            <CardDescription>
-                                Pilih karyawan dan bulan untuk melihat jadwal
-                                kerja.
+                    <CardHeader className="flex flex-col gap-3 pb-3 lg:flex-row lg:items-center lg:justify-between">
+                        <div className="min-w-0">
+                            <CardTitle className="text-base">Jadwal Kerja</CardTitle>
+                            <CardDescription
+                                className="truncate"
+                                title={
+                                    activeTab === 'vertical'
+                                        ? `${employeeLookup.get(filterState.employee_id) ?? '-'} | ${viewPeriod === 'week' && activeWeek ? activeWeek.label : filterState.month}`
+                                        : `${viewPeriod === 'week' && activeWeek ? activeWeek.label : filterState.month} (${monthlyMatrix?.rows?.length ?? 0} karyawan)`
+                                }
+                            >
+                                {activeTab === 'matrix'
+                                    ? `${viewPeriod === 'week' && activeWeek ? activeWeek.label : filterState.month} · ${monthlyMatrix?.rows?.length ?? 0} karyawan`
+                                    : `${filterState.month} · ${(employeeLookup.get(filterState.employee_id) ?? '-').slice(0, 28)}`}
                             </CardDescription>
                         </div>
-                        <div className="flex flex-wrap gap-2">
-                            <Button
-                                type="button"
-                                variant="outline"
-                                onClick={() => setShiftListDialogOpen(true)}
-                            >
-                                <Plus className="size-4" />
-                                Kelola Shift
-                            </Button>
-                            <Button
-                                type="button"
-                                variant="outline"
-                                onClick={() => setImportDialogOpen(true)}
-                            >
-                                <Upload className="size-4" />
-                                Import Jadwal
-                            </Button>
-                            <Button
-                                type="button"
-                                variant="outline"
-                                onClick={openRosterDialog}
-                            >
-                                <WandSparkles className="size-4" />
-                                Roster Shift Otomatis
-                            </Button>
-                            <Button
-                                type="button"
-                                onClick={openQuickScheduleDialog}
-                            >
-                                <Plus className="size-4" />
-                                Tambah Jam Kerja
-                            </Button>
-                        </div>
-                    </CardHeader>
-                    <CardContent>
-                        <div className="grid gap-3 md:grid-cols-[220px_260px_auto]">
-                            <div className="grid gap-2">
-                                <Label htmlFor="filter_month">Bulan</Label>
-                                <div className="relative">
-                                    <CalendarDays className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-                                    <Input
-                                        id="filter_month"
-                                        type="month"
-                                        value={filterState.month}
-                                        onChange={(event) =>
-                                            setFilterState((prev) => ({
-                                                ...prev,
-                                                month: event.target.value,
-                                            }))
-                                        }
-                                        className="pl-9"
-                                    />
-                                </div>
+                        <div className="flex flex-wrap items-center justify-end gap-2">
+                            <div className="relative w-36 sm:w-40">
+                                <CalendarDays className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+                                <Input
+                                    id="filter_month"
+                                    type="month"
+                                    aria-label="Bulan"
+                                    value={filterState.month}
+                                    onChange={(event) =>
+                                        setFilterState((prev) => ({
+                                            ...prev,
+                                            month: event.target.value,
+                                        }))
+                                    }
+                                    className="h-9 pl-8 text-xs sm:text-sm"
+                                />
                             </div>
-                            <div className="grid gap-2">
-                                <Label htmlFor="filter_employee">
-                                    Karyawan
-                                </Label>
+                            <div className="w-48 sm:w-56">
                                 <SearchableSelect
                                     id="filter_employee"
                                     value={
@@ -1076,107 +1091,52 @@ export default function SchedulePage() {
                                     className="w-full"
                                 />
                             </div>
-                            <div className="flex items-end gap-2">
-                                <Button type="button" onClick={applyFilter}>
-                                    <Filter className="size-4" />
-                                    Tampilkan
-                                </Button>
-                                <Button
-                                    type="button"
-                                    variant="outline"
-                                    onClick={() => {
-                                        const reset = {
-                                            month: new Date()
-                                                .toISOString()
-                                                .slice(0, 7),
-                                            employee_id: employees[0]
-                                                ? String(employees[0].id)
-                                                : '',
-                                        };
-
-                                        setFilterState(reset);
-                                        router.get(
-                                            schedulesIndex.url(),
-                                            reset,
-                                            {
-                                                preserveState: true,
-                                                preserveScroll: true,
-                                                replace: true,
-                                            },
-                                        );
-                                    }}
-                                >
-                                    <RefreshCcw className="size-4" />
-                                    Reset
-                                </Button>
-                            </div>
-                        </div>
-                    </CardContent>
-                </Card>
-
-                <Card>
-                    <CardHeader className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                        <div>
-                            <CardTitle>Schedule Kerja</CardTitle>
-                            <CardDescription>
-                                {viewPeriod === 'week' && activeWeek ? (
-                                    activeTab === 'matrix' ? (
-                                        <>
-                                            Matriks Horizontal Seluruh Karyawan |{' '}
-                                            <span className="font-semibold text-foreground">
-                                                {activeWeek.label}
-                                            </span>{' '}
-                                            ({monthlyMatrix?.rows?.length ?? 0} Karyawan)
-                                        </>
-                                    ) : (
-                                        <>
-                                            Karyawan:{' '}
-                                            <span className="font-semibold text-foreground">
-                                                {employeeLookup.get(filterState.employee_id) ?? '-'}
-                                            </span>{' '}
-                                            |{' '}
-                                            <span className="font-semibold text-foreground">
-                                                {activeWeek.label}
-                                            </span>
-                                        </>
-                                    )
-                                ) : (
-                                    activeTab === 'matrix' ? (
-                                        <>
-                                            Matriks Horizontal Seluruh Karyawan | Bulan:{' '}
-                                            <span className="font-semibold text-foreground">
-                                                {filterState.month}
-                                            </span>{' '}
-                                            ({monthlyMatrix?.rows?.length ?? 0} Karyawan)
-                                        </>
-                                    ) : (
-                                        <>
-                                            Karyawan:{' '}
-                                            <span className="font-semibold text-foreground">
-                                                {employeeLookup.get(filterState.employee_id) ?? '-'}
-                                            </span>{' '}
-                                            | Bulan:{' '}
-                                            <span className="font-semibold text-foreground">
-                                                {filterState.month}
-                                            </span>
-                                        </>
-                                    )
-                                )}
-                            </CardDescription>
-                        </div>
-                        <div className="flex flex-wrap items-center justify-end gap-2">
                             <Button
                                 type="button"
-                                variant="outline"
-                                onClick={handleOpenCalendar}
+                                size="icon"
+                                className="size-9 shrink-0"
+                                onClick={applyFilter}
+                                title="Tampilkan filter"
+                                aria-label="Tampilkan filter"
                             >
-                                <CalendarDays className="size-4" />
-                                Kalender Kerja
+                                <Filter className="size-4" />
+                            </Button>
+                            <Button
+                                type="button"
+                                size="icon"
+                                variant="outline"
+                                className="size-9 shrink-0"
+                                title="Reset filter"
+                                aria-label="Reset filter"
+                                onClick={() => {
+                                    const reset = {
+                                        month: new Date()
+                                            .toISOString()
+                                            .slice(0, 7),
+                                        employee_id: employees[0]
+                                            ? String(employees[0].id)
+                                            : '',
+                                    };
+
+                                    setFilterState(reset);
+                                    router.get(
+                                        schedulesIndex.url(),
+                                        reset,
+                                        {
+                                            preserveState: true,
+                                            preserveScroll: true,
+                                            replace: true,
+                                        },
+                                    );
+                                }}
+                            >
+                                <RefreshCcw className="size-4" />
                             </Button>
                             {activeTab === 'vertical' && (
                                 <>
                                     <Button
                                         type="button"
+                                        size="sm"
                                         variant="outline"
                                         onClick={syncHolidays}
                                         disabled={
@@ -1186,10 +1146,11 @@ export default function SchedulePage() {
                                         }
                                     >
                                         <RefreshCcw className={cn("size-4", isSyncingHolidays && "animate-spin")} />
-                                        {isSyncingHolidays ? 'Menyinkronkan...' : 'Sync hari libur'}
+                                        {isSyncingHolidays ? 'Sinkronisasi...' : 'Sync Libur'}
                                     </Button>
                                     <Button
                                         type="button"
+                                        size="sm"
                                         onClick={saveSchedule}
                                         disabled={
                                             scheduleRows.length === 0 ||
@@ -1204,135 +1165,142 @@ export default function SchedulePage() {
                         </div>
                     </CardHeader>
                     <CardContent className="space-y-4">
-                        <div className="flex flex-col gap-3 border-b pb-4">
-                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                                <div className="inline-flex rounded-lg bg-muted p-1 text-muted-foreground">
+                        <div className="flex flex-col gap-3 border-b pb-3 sm:flex-row sm:items-center sm:justify-between">
+                            <div className="flex flex-wrap items-center gap-2">
+                                <div
+                                    role="tablist"
+                                    aria-label="Mode tampilan jadwal"
+                                    className="inline-flex rounded-lg bg-muted p-1 text-muted-foreground"
+                                >
                                     <button
                                         type="button"
+                                        role="tab"
+                                        aria-selected={activeTab === 'matrix'}
+                                        aria-label="Tampilan matriks semua karyawan"
+                                        title="Tampilan matriks semua karyawan"
                                         onClick={() => setActiveTab('matrix')}
                                         className={cn(
-                                            'inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs sm:text-sm font-medium transition-all',
+                                            'inline-flex size-8 items-center justify-center rounded-md transition-all',
                                             activeTab === 'matrix'
-                                                ? 'bg-background text-foreground shadow-sm font-semibold'
+                                                ? 'bg-background text-foreground shadow-sm'
                                                 : 'hover:text-foreground',
                                         )}
                                     >
                                         <Grid3X3 className="size-4" />
-                                        Matriks Horizontal (Semua Karyawan)
                                     </button>
                                     <button
                                         type="button"
+                                        role="tab"
+                                        aria-selected={activeTab === 'vertical'}
+                                        aria-label="Input jadwal per karyawan"
+                                        title="Input jadwal per karyawan"
                                         onClick={() => setActiveTab('vertical')}
                                         className={cn(
-                                            'inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs sm:text-sm font-medium transition-all',
+                                            'inline-flex size-8 items-center justify-center rounded-md transition-all',
                                             activeTab === 'vertical'
-                                                ? 'bg-background text-foreground shadow-sm font-semibold'
+                                                ? 'bg-background text-foreground shadow-sm'
                                                 : 'hover:text-foreground',
                                         )}
                                     >
                                         <List className="size-4" />
-                                        Input Per Karyawan (Vertikal)
                                     </button>
                                 </div>
 
-                                {activeTab === 'matrix' && (
-                                    <div className="relative w-full sm:w-64">
-                                        <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-                                        <Input
-                                            placeholder="Cari nama / NIK..."
-                                            value={matrixSearch}
-                                            onChange={(e) => setMatrixSearch(e.target.value)}
-                                            className="pl-9 h-9 text-xs sm:text-sm"
-                                        />
-                                    </div>
-                                )}
-                            </div>
-
-                            <div className="flex flex-wrap items-center justify-between gap-3 bg-muted/40 rounded-lg p-2 border">
-                                <div className="flex flex-wrap items-center gap-2">
-                                    <span className="text-xs font-medium text-muted-foreground mr-1">
-                                        Rentang Tampilan:
-                                    </span>
-                                    <div className="inline-flex rounded-md bg-muted p-0.5 text-muted-foreground">
-                                        <button
-                                            type="button"
-                                            onClick={() => setViewPeriod('month')}
-                                            className={cn(
-                                                'inline-flex items-center gap-1.5 rounded px-2.5 py-1 text-xs font-medium transition-all',
-                                                viewPeriod === 'month'
-                                                    ? 'bg-background text-foreground shadow-xs font-semibold'
-                                                    : 'hover:text-foreground',
-                                            )}
-                                        >
-                                            <CalendarDays className="size-3.5" />
-                                            Per Bulan ({safeMatrixDays.length || 31} Hari)
-                                        </button>
-                                        <button
-                                            type="button"
-                                            onClick={() => setViewPeriod('week')}
-                                            className={cn(
-                                                'inline-flex items-center gap-1.5 rounded px-2.5 py-1 text-xs font-medium transition-all',
-                                                viewPeriod === 'week'
-                                                    ? 'bg-background text-foreground shadow-xs font-semibold'
-                                                    : 'hover:text-foreground',
-                                            )}
-                                        >
-                                            <CalendarRange className="size-3.5" />
-                                            Per Minggu
-                                        </button>
-                                    </div>
-
-                                    {viewPeriod === 'week' && weeks.length > 0 && (
-                                        <div className="flex items-center gap-1 ml-1 sm:ml-2">
-                                            <Button
-                                                type="button"
-                                                variant="outline"
-                                                size="icon"
-                                                className="size-7"
-                                                onClick={() => setSelectedWeekIndex((prev) => Math.max(0, prev - 1))}
-                                                disabled={selectedWeekIndex <= 0}
-                                                title="Minggu Sebelumnya"
-                                            >
-                                                <ChevronLeft className="size-3.5" />
-                                            </Button>
-
-                                            <Select
-                                                value={String(selectedWeekIndex)}
-                                                onValueChange={(val) => setSelectedWeekIndex(Number(val))}
-                                            >
-                                                <SelectTrigger className="h-7 text-xs min-w-[170px] bg-background">
-                                                    <SelectValue placeholder="Pilih minggu" />
-                                                </SelectTrigger>
-                                                <SelectContent>
-                                                    {weeks.map((w) => (
-                                                        <SelectItem key={w.index} value={String(w.index)} className="text-xs">
-                                                            {w.label}
-                                                        </SelectItem>
-                                                    ))}
-                                                </SelectContent>
-                                            </Select>
-
-                                            <Button
-                                                type="button"
-                                                variant="outline"
-                                                size="icon"
-                                                className="size-7"
-                                                onClick={() => setSelectedWeekIndex((prev) => Math.min(weeks.length - 1, prev + 1))}
-                                                disabled={selectedWeekIndex >= weeks.length - 1}
-                                                title="Minggu Berikutnya"
-                                            >
-                                                <ChevronRight className="size-3.5" />
-                                            </Button>
-                                        </div>
-                                    )}
+                                <div
+                                    role="tablist"
+                                    aria-label="Rentang tampilan jadwal"
+                                    className="inline-flex rounded-lg bg-muted p-1 text-muted-foreground"
+                                >
+                                    <button
+                                        type="button"
+                                        role="tab"
+                                        aria-selected={viewPeriod === 'month'}
+                                        aria-label="Tampilan per bulan"
+                                        title="Tampilan per bulan"
+                                        onClick={() => setViewPeriod('month')}
+                                        className={cn(
+                                            'inline-flex size-8 items-center justify-center rounded-md transition-all',
+                                            viewPeriod === 'month'
+                                                ? 'bg-background text-foreground shadow-sm'
+                                                : 'hover:text-foreground',
+                                        )}
+                                    >
+                                        <CalendarDays className="size-4" />
+                                    </button>
+                                    <button
+                                        type="button"
+                                        role="tab"
+                                        aria-selected={viewPeriod === 'week'}
+                                        aria-label="Tampilan per minggu"
+                                        title="Tampilan per minggu"
+                                        onClick={() => setViewPeriod('week')}
+                                        className={cn(
+                                            'inline-flex size-8 items-center justify-center rounded-md transition-all',
+                                            viewPeriod === 'week'
+                                                ? 'bg-background text-foreground shadow-sm'
+                                                : 'hover:text-foreground',
+                                        )}
+                                    >
+                                        <CalendarRange className="size-4" />
+                                    </button>
                                 </div>
 
-                                {viewPeriod === 'week' && activeWeek && (
-                                    <div className="text-xs text-muted-foreground font-medium">
-                                        Menampilkan: <span className="text-foreground font-semibold">{activeWeek.label}</span> ({activeWeek.days.length} hari)
+                                {viewPeriod === 'week' && weeks.length > 0 && (
+                                    <div className="flex items-center gap-1">
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            size="icon"
+                                            className="size-8"
+                                            onClick={() => setSelectedWeekIndex((prev) => Math.max(0, prev - 1))}
+                                            disabled={selectedWeekIndex <= 0}
+                                            title="Minggu sebelumnya"
+                                        >
+                                            <ChevronLeft className="size-3.5" />
+                                        </Button>
+
+                                        <Select
+                                            value={String(selectedWeekIndex)}
+                                            onValueChange={(val) => setSelectedWeekIndex(Number(val))}
+                                        >
+                                            <SelectTrigger className="h-8 min-w-[165px] bg-background text-xs">
+                                                <SelectValue placeholder="Pilih minggu" />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                {weeks.map((w) => (
+                                                    <SelectItem key={w.index} value={String(w.index)} className="text-xs">
+                                                        {w.label}
+                                                    </SelectItem>
+                                                ))}
+                                            </SelectContent>
+                                        </Select>
+
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            size="icon"
+                                            className="size-8"
+                                            onClick={() => setSelectedWeekIndex((prev) => Math.min(weeks.length - 1, prev + 1))}
+                                            disabled={selectedWeekIndex >= weeks.length - 1}
+                                            title="Minggu berikutnya"
+                                        >
+                                            <ChevronRight className="size-3.5" />
+                                        </Button>
                                     </div>
                                 )}
                             </div>
+
+                            {activeTab === 'matrix' && (
+                                <div className="relative w-full sm:w-64">
+                                    <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+                                    <Input
+                                        placeholder="Cari nama / NIK..."
+                                        value={matrixSearch}
+                                        onChange={(e) => setMatrixSearch(e.target.value)}
+                                        className="h-9 pl-9 text-xs sm:text-sm"
+                                    />
+                                </div>
+                            )}
                         </div>
 
                         {holidays.length > 0 ? (
@@ -1340,7 +1308,7 @@ export default function SchedulePage() {
                                 <div className="mb-2 flex items-center justify-between">
                                     <div className="flex items-center gap-2 text-sm font-semibold">
                                         <CalendarDays className="size-4 text-primary" />
-                                        Hari libur tersimpan bulan ini ({holidays.length})
+                                        Hari libur bulan ini ({holidays.length})
                                     </div>
                                     <Button
                                         type="button"

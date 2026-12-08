@@ -1,7 +1,7 @@
 import { queryParams, type RouteQueryOptions, type RouteDefinition, type RouteFormDefinition, applyUrlDefaults } from './../../../../wayfinder'
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\AttendanceController::index
-* @see app/Http/Controllers/Api/Mobile/V1/AttendanceController.php:31
+* @see app/Http/Controllers/Api/Mobile/V1/AttendanceController.php:32
 * @route '/api/mobile/v1/attendances'
 */
 export const index = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -16,7 +16,7 @@ index.definition = {
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\AttendanceController::index
-* @see app/Http/Controllers/Api/Mobile/V1/AttendanceController.php:31
+* @see app/Http/Controllers/Api/Mobile/V1/AttendanceController.php:32
 * @route '/api/mobile/v1/attendances'
 */
 index.url = (options?: RouteQueryOptions) => {
@@ -25,7 +25,7 @@ index.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\AttendanceController::index
-* @see app/Http/Controllers/Api/Mobile/V1/AttendanceController.php:31
+* @see app/Http/Controllers/Api/Mobile/V1/AttendanceController.php:32
 * @route '/api/mobile/v1/attendances'
 */
 index.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -35,7 +35,7 @@ index.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\AttendanceController::index
-* @see app/Http/Controllers/Api/Mobile/V1/AttendanceController.php:31
+* @see app/Http/Controllers/Api/Mobile/V1/AttendanceController.php:32
 * @route '/api/mobile/v1/attendances'
 */
 index.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -45,7 +45,7 @@ index.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\AttendanceController::index
-* @see app/Http/Controllers/Api/Mobile/V1/AttendanceController.php:31
+* @see app/Http/Controllers/Api/Mobile/V1/AttendanceController.php:32
 * @route '/api/mobile/v1/attendances'
 */
 const indexForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -55,7 +55,7 @@ const indexForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => (
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\AttendanceController::index
-* @see app/Http/Controllers/Api/Mobile/V1/AttendanceController.php:31
+* @see app/Http/Controllers/Api/Mobile/V1/AttendanceController.php:32
 * @route '/api/mobile/v1/attendances'
 */
 indexForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -65,7 +65,7 @@ indexForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\AttendanceController::index
-* @see app/Http/Controllers/Api/Mobile/V1/AttendanceController.php:31
+* @see app/Http/Controllers/Api/Mobile/V1/AttendanceController.php:32
 * @route '/api/mobile/v1/attendances'
 */
 indexForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -81,8 +81,64 @@ indexForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
 index.form = indexForm
 
 /**
+* @see \App\Http\Controllers\Api\Mobile\V1\AttendanceController::livenessChallenge
+* @see app/Http/Controllers/Api/Mobile/V1/AttendanceController.php:120
+* @route '/api/mobile/v1/attendances/liveness-challenge'
+*/
+export const livenessChallenge = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
+    url: livenessChallenge.url(options),
+    method: 'post',
+})
+
+livenessChallenge.definition = {
+    methods: ["post"],
+    url: '/api/mobile/v1/attendances/liveness-challenge',
+} satisfies RouteDefinition<["post"]>
+
+/**
+* @see \App\Http\Controllers\Api\Mobile\V1\AttendanceController::livenessChallenge
+* @see app/Http/Controllers/Api/Mobile/V1/AttendanceController.php:120
+* @route '/api/mobile/v1/attendances/liveness-challenge'
+*/
+livenessChallenge.url = (options?: RouteQueryOptions) => {
+    return livenessChallenge.definition.url + queryParams(options)
+}
+
+/**
+* @see \App\Http\Controllers\Api\Mobile\V1\AttendanceController::livenessChallenge
+* @see app/Http/Controllers/Api/Mobile/V1/AttendanceController.php:120
+* @route '/api/mobile/v1/attendances/liveness-challenge'
+*/
+livenessChallenge.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
+    url: livenessChallenge.url(options),
+    method: 'post',
+})
+
+/**
+* @see \App\Http\Controllers\Api\Mobile\V1\AttendanceController::livenessChallenge
+* @see app/Http/Controllers/Api/Mobile/V1/AttendanceController.php:120
+* @route '/api/mobile/v1/attendances/liveness-challenge'
+*/
+const livenessChallengeForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+    action: livenessChallenge.url(options),
+    method: 'post',
+})
+
+/**
+* @see \App\Http\Controllers\Api\Mobile\V1\AttendanceController::livenessChallenge
+* @see app/Http/Controllers/Api/Mobile/V1/AttendanceController.php:120
+* @route '/api/mobile/v1/attendances/liveness-challenge'
+*/
+livenessChallengeForm.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+    action: livenessChallenge.url(options),
+    method: 'post',
+})
+
+livenessChallenge.form = livenessChallengeForm
+
+/**
 * @see \App\Http\Controllers\Api\Mobile\V1\AttendanceController::store
-* @see app/Http/Controllers/Api/Mobile/V1/AttendanceController.php:177
+* @see app/Http/Controllers/Api/Mobile/V1/AttendanceController.php:201
 * @route '/api/mobile/v1/attendances'
 */
 export const store = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -97,7 +153,7 @@ store.definition = {
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\AttendanceController::store
-* @see app/Http/Controllers/Api/Mobile/V1/AttendanceController.php:177
+* @see app/Http/Controllers/Api/Mobile/V1/AttendanceController.php:201
 * @route '/api/mobile/v1/attendances'
 */
 store.url = (options?: RouteQueryOptions) => {
@@ -106,7 +162,7 @@ store.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\AttendanceController::store
-* @see app/Http/Controllers/Api/Mobile/V1/AttendanceController.php:177
+* @see app/Http/Controllers/Api/Mobile/V1/AttendanceController.php:201
 * @route '/api/mobile/v1/attendances'
 */
 store.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -116,7 +172,7 @@ store.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\AttendanceController::store
-* @see app/Http/Controllers/Api/Mobile/V1/AttendanceController.php:177
+* @see app/Http/Controllers/Api/Mobile/V1/AttendanceController.php:201
 * @route '/api/mobile/v1/attendances'
 */
 const storeForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -126,7 +182,7 @@ const storeForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => 
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\AttendanceController::store
-* @see app/Http/Controllers/Api/Mobile/V1/AttendanceController.php:177
+* @see app/Http/Controllers/Api/Mobile/V1/AttendanceController.php:201
 * @route '/api/mobile/v1/attendances'
 */
 storeForm.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -137,8 +193,168 @@ storeForm.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => (
 store.form = storeForm
 
 /**
+* @see \App\Http\Controllers\Api\Mobile\V1\AttendanceController::breakStart
+* @see app/Http/Controllers/Api/Mobile/V1/AttendanceController.php:440
+* @route '/api/mobile/v1/attendances/{employeeAttendance}/break-start'
+*/
+export const breakStart = (args: { employeeAttendance: number | { id: number } } | [employeeAttendance: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
+    url: breakStart.url(args, options),
+    method: 'post',
+})
+
+breakStart.definition = {
+    methods: ["post"],
+    url: '/api/mobile/v1/attendances/{employeeAttendance}/break-start',
+} satisfies RouteDefinition<["post"]>
+
+/**
+* @see \App\Http\Controllers\Api\Mobile\V1\AttendanceController::breakStart
+* @see app/Http/Controllers/Api/Mobile/V1/AttendanceController.php:440
+* @route '/api/mobile/v1/attendances/{employeeAttendance}/break-start'
+*/
+breakStart.url = (args: { employeeAttendance: number | { id: number } } | [employeeAttendance: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
+    if (typeof args === 'string' || typeof args === 'number') {
+        args = { employeeAttendance: args }
+    }
+
+    if (typeof args === 'object' && !Array.isArray(args) && 'id' in args) {
+        args = { employeeAttendance: args.id }
+    }
+
+    if (Array.isArray(args)) {
+        args = {
+            employeeAttendance: args[0],
+        }
+    }
+
+    args = applyUrlDefaults(args)
+
+    const parsedArgs = {
+        employeeAttendance: typeof args.employeeAttendance === 'object'
+        ? args.employeeAttendance.id
+        : args.employeeAttendance,
+    }
+
+    return breakStart.definition.url
+            .replace('{employeeAttendance}', parsedArgs.employeeAttendance.toString())
+            .replace(/\/+$/, '') + queryParams(options)
+}
+
+/**
+* @see \App\Http\Controllers\Api\Mobile\V1\AttendanceController::breakStart
+* @see app/Http/Controllers/Api/Mobile/V1/AttendanceController.php:440
+* @route '/api/mobile/v1/attendances/{employeeAttendance}/break-start'
+*/
+breakStart.post = (args: { employeeAttendance: number | { id: number } } | [employeeAttendance: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
+    url: breakStart.url(args, options),
+    method: 'post',
+})
+
+/**
+* @see \App\Http\Controllers\Api\Mobile\V1\AttendanceController::breakStart
+* @see app/Http/Controllers/Api/Mobile/V1/AttendanceController.php:440
+* @route '/api/mobile/v1/attendances/{employeeAttendance}/break-start'
+*/
+const breakStartForm = (args: { employeeAttendance: number | { id: number } } | [employeeAttendance: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+    action: breakStart.url(args, options),
+    method: 'post',
+})
+
+/**
+* @see \App\Http\Controllers\Api\Mobile\V1\AttendanceController::breakStart
+* @see app/Http/Controllers/Api/Mobile/V1/AttendanceController.php:440
+* @route '/api/mobile/v1/attendances/{employeeAttendance}/break-start'
+*/
+breakStartForm.post = (args: { employeeAttendance: number | { id: number } } | [employeeAttendance: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+    action: breakStart.url(args, options),
+    method: 'post',
+})
+
+breakStart.form = breakStartForm
+
+/**
+* @see \App\Http\Controllers\Api\Mobile\V1\AttendanceController::breakEnd
+* @see app/Http/Controllers/Api/Mobile/V1/AttendanceController.php:445
+* @route '/api/mobile/v1/attendances/{employeeAttendance}/break-end'
+*/
+export const breakEnd = (args: { employeeAttendance: number | { id: number } } | [employeeAttendance: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
+    url: breakEnd.url(args, options),
+    method: 'post',
+})
+
+breakEnd.definition = {
+    methods: ["post"],
+    url: '/api/mobile/v1/attendances/{employeeAttendance}/break-end',
+} satisfies RouteDefinition<["post"]>
+
+/**
+* @see \App\Http\Controllers\Api\Mobile\V1\AttendanceController::breakEnd
+* @see app/Http/Controllers/Api/Mobile/V1/AttendanceController.php:445
+* @route '/api/mobile/v1/attendances/{employeeAttendance}/break-end'
+*/
+breakEnd.url = (args: { employeeAttendance: number | { id: number } } | [employeeAttendance: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
+    if (typeof args === 'string' || typeof args === 'number') {
+        args = { employeeAttendance: args }
+    }
+
+    if (typeof args === 'object' && !Array.isArray(args) && 'id' in args) {
+        args = { employeeAttendance: args.id }
+    }
+
+    if (Array.isArray(args)) {
+        args = {
+            employeeAttendance: args[0],
+        }
+    }
+
+    args = applyUrlDefaults(args)
+
+    const parsedArgs = {
+        employeeAttendance: typeof args.employeeAttendance === 'object'
+        ? args.employeeAttendance.id
+        : args.employeeAttendance,
+    }
+
+    return breakEnd.definition.url
+            .replace('{employeeAttendance}', parsedArgs.employeeAttendance.toString())
+            .replace(/\/+$/, '') + queryParams(options)
+}
+
+/**
+* @see \App\Http\Controllers\Api\Mobile\V1\AttendanceController::breakEnd
+* @see app/Http/Controllers/Api/Mobile/V1/AttendanceController.php:445
+* @route '/api/mobile/v1/attendances/{employeeAttendance}/break-end'
+*/
+breakEnd.post = (args: { employeeAttendance: number | { id: number } } | [employeeAttendance: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
+    url: breakEnd.url(args, options),
+    method: 'post',
+})
+
+/**
+* @see \App\Http\Controllers\Api\Mobile\V1\AttendanceController::breakEnd
+* @see app/Http/Controllers/Api/Mobile/V1/AttendanceController.php:445
+* @route '/api/mobile/v1/attendances/{employeeAttendance}/break-end'
+*/
+const breakEndForm = (args: { employeeAttendance: number | { id: number } } | [employeeAttendance: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+    action: breakEnd.url(args, options),
+    method: 'post',
+})
+
+/**
+* @see \App\Http\Controllers\Api\Mobile\V1\AttendanceController::breakEnd
+* @see app/Http/Controllers/Api/Mobile/V1/AttendanceController.php:445
+* @route '/api/mobile/v1/attendances/{employeeAttendance}/break-end'
+*/
+breakEndForm.post = (args: { employeeAttendance: number | { id: number } } | [employeeAttendance: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+    action: breakEnd.url(args, options),
+    method: 'post',
+})
+
+breakEnd.form = breakEndForm
+
+/**
 * @see \App\Http\Controllers\Api\Mobile\V1\AttendanceController::update
-* @see app/Http/Controllers/Api/Mobile/V1/AttendanceController.php:288
+* @see app/Http/Controllers/Api/Mobile/V1/AttendanceController.php:317
 * @route '/api/mobile/v1/attendances/{employeeAttendance}'
 */
 export const update = (args: { employeeAttendance: number | { id: number } } | [employeeAttendance: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'put'> => ({
@@ -153,7 +369,7 @@ update.definition = {
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\AttendanceController::update
-* @see app/Http/Controllers/Api/Mobile/V1/AttendanceController.php:288
+* @see app/Http/Controllers/Api/Mobile/V1/AttendanceController.php:317
 * @route '/api/mobile/v1/attendances/{employeeAttendance}'
 */
 update.url = (args: { employeeAttendance: number | { id: number } } | [employeeAttendance: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -186,7 +402,7 @@ update.url = (args: { employeeAttendance: number | { id: number } } | [employeeA
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\AttendanceController::update
-* @see app/Http/Controllers/Api/Mobile/V1/AttendanceController.php:288
+* @see app/Http/Controllers/Api/Mobile/V1/AttendanceController.php:317
 * @route '/api/mobile/v1/attendances/{employeeAttendance}'
 */
 update.put = (args: { employeeAttendance: number | { id: number } } | [employeeAttendance: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'put'> => ({
@@ -196,7 +412,7 @@ update.put = (args: { employeeAttendance: number | { id: number } } | [employeeA
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\AttendanceController::update
-* @see app/Http/Controllers/Api/Mobile/V1/AttendanceController.php:288
+* @see app/Http/Controllers/Api/Mobile/V1/AttendanceController.php:317
 * @route '/api/mobile/v1/attendances/{employeeAttendance}'
 */
 const updateForm = (args: { employeeAttendance: number | { id: number } } | [employeeAttendance: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -211,7 +427,7 @@ const updateForm = (args: { employeeAttendance: number | { id: number } } | [emp
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\AttendanceController::update
-* @see app/Http/Controllers/Api/Mobile/V1/AttendanceController.php:288
+* @see app/Http/Controllers/Api/Mobile/V1/AttendanceController.php:317
 * @route '/api/mobile/v1/attendances/{employeeAttendance}'
 */
 updateForm.put = (args: { employeeAttendance: number | { id: number } } | [employeeAttendance: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -228,7 +444,7 @@ update.form = updateForm
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\AttendanceController::destroy
-* @see app/Http/Controllers/Api/Mobile/V1/AttendanceController.php:352
+* @see app/Http/Controllers/Api/Mobile/V1/AttendanceController.php:429
 * @route '/api/mobile/v1/attendances/{employeeAttendance}'
 */
 export const destroy = (args: { employeeAttendance: number | { id: number } } | [employeeAttendance: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
@@ -243,7 +459,7 @@ destroy.definition = {
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\AttendanceController::destroy
-* @see app/Http/Controllers/Api/Mobile/V1/AttendanceController.php:352
+* @see app/Http/Controllers/Api/Mobile/V1/AttendanceController.php:429
 * @route '/api/mobile/v1/attendances/{employeeAttendance}'
 */
 destroy.url = (args: { employeeAttendance: number | { id: number } } | [employeeAttendance: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -276,7 +492,7 @@ destroy.url = (args: { employeeAttendance: number | { id: number } } | [employee
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\AttendanceController::destroy
-* @see app/Http/Controllers/Api/Mobile/V1/AttendanceController.php:352
+* @see app/Http/Controllers/Api/Mobile/V1/AttendanceController.php:429
 * @route '/api/mobile/v1/attendances/{employeeAttendance}'
 */
 destroy.delete = (args: { employeeAttendance: number | { id: number } } | [employeeAttendance: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
@@ -286,7 +502,7 @@ destroy.delete = (args: { employeeAttendance: number | { id: number } } | [emplo
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\AttendanceController::destroy
-* @see app/Http/Controllers/Api/Mobile/V1/AttendanceController.php:352
+* @see app/Http/Controllers/Api/Mobile/V1/AttendanceController.php:429
 * @route '/api/mobile/v1/attendances/{employeeAttendance}'
 */
 const destroyForm = (args: { employeeAttendance: number | { id: number } } | [employeeAttendance: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -301,7 +517,7 @@ const destroyForm = (args: { employeeAttendance: number | { id: number } } | [em
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\AttendanceController::destroy
-* @see app/Http/Controllers/Api/Mobile/V1/AttendanceController.php:352
+* @see app/Http/Controllers/Api/Mobile/V1/AttendanceController.php:429
 * @route '/api/mobile/v1/attendances/{employeeAttendance}'
 */
 destroyForm.delete = (args: { employeeAttendance: number | { id: number } } | [employeeAttendance: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -318,7 +534,10 @@ destroy.form = destroyForm
 
 const attendances = {
     index: Object.assign(index, index),
+    livenessChallenge: Object.assign(livenessChallenge, livenessChallenge),
     store: Object.assign(store, store),
+    breakStart: Object.assign(breakStart, breakStart),
+    breakEnd: Object.assign(breakEnd, breakEnd),
     update: Object.assign(update, update),
     destroy: Object.assign(destroy, destroy),
 }

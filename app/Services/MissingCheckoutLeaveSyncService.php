@@ -10,12 +10,12 @@ use Illuminate\Support\Carbon;
 
 class MissingCheckoutLeaveSyncService
 {
-    /** @return array{clocked_out: int, leave_deducted: int, skipped: int} */
-    public function sync(int $ownerId, string $date): array
+    /** @return array{checked: int, clocked_out: int, leave_deducted: int, skipped: int} */
+    public function sync(int $ownerId, string $date, bool $autoClockOut = true): array
     {
         $setting = CompanySetting::query()->withoutGlobalScopes()->where('user_id', $ownerId)->first();
         $deductLeave = (bool) ($setting?->auto_deduct_leave_for_missing_checkout ?? false);
-        $result = ['clocked_out' => 0, 'leave_deducted' => 0, 'skipped' => 0];
+        $result = ['checked' => 0, 'clocked_out' => 0, 'leave_deducted' => 0, 'skipped' => 0];
 
         $attendances = EmployeeAttendance::query()->withoutGlobalScope('account_owner')
             ->where('user_id', $ownerId)
@@ -24,25 +24,29 @@ class MissingCheckoutLeaveSyncService
             ->whereNull('check_out_at')
             ->get();
 
+        $result['checked'] = $attendances->count();
+
         foreach ($attendances as $attendance) {
-            $schedule = EmployeeSchedule::query()->withoutGlobalScopes()
-                ->where('employee_id', $attendance->employee_id)
-                ->whereDate('work_date', $date)
-                ->where('is_day_off', false)
-                ->first();
-            $endTime = $schedule?->end_time ?? '22:00:00';
-            $endTime = is_string($endTime) && strlen($endTime) <= 5 ? $endTime.':00' : $endTime;
+            if ($autoClockOut) {
+                $schedule = EmployeeSchedule::query()->withoutGlobalScopes()
+                    ->where('employee_id', $attendance->employee_id)
+                    ->whereDate('work_date', $date)
+                    ->where('is_day_off', false)
+                    ->first();
+                $endTime = $schedule?->end_time ?? '22:00:00';
+                $endTime = is_string($endTime) && strlen($endTime) <= 5 ? $endTime.':00' : $endTime;
 
-            try {
-                $attendance->update([
-                    'check_out_at' => Carbon::parse($date.' '.$endTime),
-                    'notes' => trim(($attendance->notes ? $attendance->notes."\n" : '').'Lupa Absen Pulang (sync)'),
-                ]);
-                $result['clocked_out']++;
-            } catch (\Throwable) {
-                $result['skipped']++;
+                try {
+                    $attendance->update([
+                        'check_out_at' => Carbon::parse($date.' '.$endTime),
+                        'notes' => trim(($attendance->notes ? $attendance->notes."\n" : '').'Lupa Absen Pulang (sync)'),
+                    ]);
+                    $result['clocked_out']++;
+                } catch (\Throwable) {
+                    $result['skipped']++;
 
-                continue;
+                    continue;
+                }
             }
 
             if (! $deductLeave || $this->hasDeduction($attendance, $date)) {

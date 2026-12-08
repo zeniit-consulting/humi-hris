@@ -629,9 +629,9 @@ class AttendanceController extends Controller
     public function syncMissingCheckouts(Request $request, MissingCheckoutLeaveSyncService $syncService): RedirectResponse
     {
         $validated = $request->validate(['date' => ['required', 'date']]);
-        $result = $syncService->sync($request->user()->accountOwnerId(), $validated['date']);
+        $result = $syncService->sync($request->user()->accountOwnerId(), $validated['date'], autoClockOut: false);
 
-        return back()->with('success', "Sync selesai: {$result['clocked_out']} absensi ditutup, {$result['leave_deducted']} saldo cuti dipotong.");
+        return back()->with('success', "Sync lupa pulang selesai: {$result['checked']} absensi diperiksa, {$result['leave_deducted']} saldo cuti dipotong.");
     }
 
     public function syncLateness(Request $request, AttendanceStatusService $statusService): RedirectResponse
