@@ -1,0 +1,22 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+
+const source = readFileSync(
+    new URL('../../resources/js/pages/hris/schedules/index.tsx', import.meta.url),
+    'utf8',
+);
+
+test('openRosterDialog preserves pattern_mode and weekly_pattern defaults', () => {
+    const match = source.match(
+        /const openRosterDialog = \(\) => \{[\s\S]*?\n    \};/,
+    );
+    assert.ok(match, 'openRosterDialog should exist');
+    assert.match(match[0], /pattern_mode:\s*'weekly'/);
+    assert.match(match[0], /weekly_pattern:\s*defaultWeeklyPattern/);
+});
+
+test('weekly pattern reads are guarded when switching mode', () => {
+    assert.doesNotMatch(source, /rosterForm\.data\.weekly_pattern\[day\]/);
+    assert.match(source, /rosterForm\.data\.weekly_pattern\?\.\[/);
+});

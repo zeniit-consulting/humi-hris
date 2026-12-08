@@ -505,6 +505,19 @@ export default function SchedulePage() {
         [shifts],
     );
 
+    const defaultWeeklyPattern = useMemo<Record<string, string>>(
+        () => ({
+            '1': defaultWorkingShiftCode || 'OFF',
+            '2': defaultWorkingShiftCode || 'OFF',
+            '3': defaultWorkingShiftCode || 'OFF',
+            '4': defaultWorkingShiftCode || 'OFF',
+            '5': defaultWorkingShiftCode || 'OFF',
+            '6': 'OFF',
+            '7': 'OFF',
+        }),
+        [defaultWorkingShiftCode],
+    );
+
     const rosterForm = useForm<RosterFormData>({
         employee_id: filters.employee_id,
         apply_scope: 'single',
@@ -514,15 +527,7 @@ export default function SchedulePage() {
         pattern_mode: 'weekly',
         pattern_text: rosterPatternPlaceholder,
         pattern: [],
-        weekly_pattern: {
-            '1': defaultWorkingShiftCode || 'OFF',
-            '2': defaultWorkingShiftCode || 'OFF',
-            '3': defaultWorkingShiftCode || 'OFF',
-            '4': defaultWorkingShiftCode || 'OFF',
-            '5': defaultWorkingShiftCode || 'OFF',
-            '6': 'OFF',
-            '7': 'OFF',
-        },
+        weekly_pattern: defaultWeeklyPattern,
     });
 
     const importForm = useForm<{
@@ -627,8 +632,10 @@ export default function SchedulePage() {
             target_employee_ids: [],
             start_date: `${filterState.month}-01`,
             end_date: `${filterState.month}-07`,
+            pattern_mode: 'weekly',
             pattern_text: rosterPatternPlaceholder,
             pattern: [],
+            weekly_pattern: defaultWeeklyPattern,
         });
         setRosterDialogOpen(true);
     };
@@ -2179,10 +2186,13 @@ export default function SchedulePage() {
                                 <button
                                     type="button"
                                     onClick={() =>
-                                        rosterForm.setData(
-                                            'pattern_mode',
-                                            'weekly',
-                                        )
+                                        rosterForm.setData({
+                                            ...rosterForm.data,
+                                            pattern_mode: 'weekly',
+                                            weekly_pattern:
+                                                rosterForm.data.weekly_pattern ??
+                                                defaultWeeklyPattern,
+                                        })
                                     }
                                     className={cn(
                                         'rounded-md border px-3 py-2 text-left text-xs transition-colors',
@@ -2277,8 +2287,9 @@ export default function SchedulePage() {
                                 <div className="grid gap-2 sm:grid-cols-2">
                                     {WEEKDAY_LABELS.map(({ day, label }) => {
                                         const selectedCode =
-                                            rosterForm.data.weekly_pattern[day] ??
-                                            'OFF';
+                                            rosterForm.data.weekly_pattern?.[
+                                                day
+                                            ] ?? 'OFF';
                                         const matchedShift =
                                             shiftLookup.get(selectedCode);
                                         const dur = matchedShift
@@ -2305,9 +2316,10 @@ export default function SchedulePage() {
                                                         rosterForm.setData(
                                                             'weekly_pattern',
                                                             {
-                                                                ...rosterForm
+                                                                ...(rosterForm
                                                                     .data
-                                                                    .weekly_pattern,
+                                                                    .weekly_pattern ??
+                                                                    defaultWeeklyPattern),
                                                                 [day]: e.target
                                                                     .value,
                                                             },
@@ -2353,8 +2365,9 @@ export default function SchedulePage() {
                                     let totalMinutes = 0;
                                     WEEKDAY_LABELS.forEach(({ day }) => {
                                         const shift = shiftLookup.get(
-                                            rosterForm.data.weekly_pattern[day] ??
-                                                'OFF',
+                                            rosterForm.data.weekly_pattern?.[
+                                                day
+                                            ] ?? 'OFF',
                                         );
                                         if (shift && !shift.is_day_off) {
                                             workDays++;
