@@ -17,6 +17,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -762,6 +763,134 @@ class ScheduleController extends Controller
     }
 
     /**
+     * Download Excel export of monthly employee schedules.
+     */
+    public function export(Request $request): StreamedResponse
+    {
+        $ownerId = $request->user()->accountOwnerId();
+        $month = (string) $request->query('month', now()->format('Y-m'));
+        if (! preg_match('/^\d{4}-\d{2}$/', $month)) {
+            $month = now()->format('Y-m');
+        }
+
+        $start = Carbon::createFromFormat('Y-m-d', $month.'-01')->startOfMonth();
+        $end = $start->copy()->endOfMonth();
+        $daysInMonth = $end->day;
+
+        $companySetting = \App\Models\CompanySetting::query()->where('user_id', $ownerId)->first();
+        $internalCompanyName = ($companySetting?->name ?: 'Internal').' (Internal)';
+
+        $employees = $this->sortedActiveEmployees($ownerId);
+        $shifts = WorkShift::query()
+            ->where('user_id', $ownerId)
+            ->orderBy('code')
+            ->get();
+
+        $schedulesByEmployee = EmployeeSchedule::query()
+            ->where('user_id', $ownerId)
+            ->whereIn('employee_id', $employees->pluck('id')->all())
+            ->whereBetween('work_date', [$start->toDateString(), $end->toDateString()])
+            ->get(['employee_id', 'work_date', 'shift_code', 'is_day_off'])
+            ->groupBy('employee_id');
+
+        $spreadsheet = new Spreadsheet();
+        $sheet = $spreadsheet->getActiveSheet();
+        $sheet->setTitle('Jadwal '.$month);
+
+        $sheet->setCellValue('A1', 'Jadwal Kerja');
+        $sheet->setCellValue('B1', $companySetting?->name ?: 'Perusahaan');
+        $sheet->setCellValue('C1', 'Bulan');
+        $sheet->setCellValueExplicit('D1', $month, DataType::TYPE_STRING);
+        $sheet->getStyle('A1:D1')->getFont()->setBold(true);
+
+        $sheet->setCellValue('A2', 'ID');
+        $sheet->setCellValue('B2', 'Nama');
+        $sheet->setCellValue('C2', 'Perusahaan');
+
+        $col = 4;
+        for ($day = 1; $day <= $daysInMonth; $day++) {
+            $sheet->setCellValue([$col, 2], $day);
+            $col++;
+        }
+
+        $workColIndex = 4 + $daysInMonth;
+        $offColIndex = 5 + $daysInMonth;
+        $sheet->setCellValue([$workColIndex, 2], 'Kerja');
+        $sheet->setCellValue([$offColIndex, 2], 'OFF');
+
+        $lastColLetter = Coordinate::stringFromColumnIndex($offColIndex);
+        $headerRange = 'A2:'.$lastColLetter.'2';
+        $sheet->getStyle($headerRange)->getFont()->setBold(true);
+        $sheet->getStyle($headerRange)->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+        $sheet->getStyle($headerRange)->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setARGB('FFE2EFDA');
+
+        $row = 3;
+        foreach ($employees as $employee) {
+            $companyName = $employee->sub_company_id && $employee->subCompany
+                ? $employee->subCompany->name
+                : $internalCompanyName;
+
+            $empSchedules = $schedulesByEmployee->get($employee->id, collect())->keyBy(
+                fn ($item): string => Carbon::parse($item->work_date)->toDateString()
+            );
+
+            $sheet->setCellValue([1, $row], $employee->employee_code);
+            $sheet->setCellValue([2, $row], $employee->full_name);
+            $sheet->setCellValue([3, $row], $companyName);
+
+            $totalWork = 0;
+            $totalOff = 0;
+
+            for ($day = 1; $day <= $daysInMonth; $day++) {
+                $dateStr = $start->copy()->addDays($day - 1)->toDateString();
+                $sched = $empSchedules->get($dateStr);
+                $shiftCode = $sched ? (string) $sched->shift_code : 'OFF';
+                $isOff = $sched ? ((bool) $sched->is_day_off || $shiftCode === 'OFF') : true;
+
+                $cellCoord = Coordinate::stringFromColumnIndex(3 + $day).$row;
+                $sheet->setCellValueExplicit($cellCoord, $shiftCode, DataType::TYPE_STRING);
+
+                if ($isOff) {
+                    $totalOff++;
+                    $sheet->getStyle($cellCoord)->getFont()->getColor()->setARGB('FF7F7F7F');
+                } else {
+                    $totalWork++;
+                }
+            }
+
+            $sheet->setCellValue([$workColIndex, $row], $totalWork);
+            $sheet->setCellValue([$offColIndex, $row], $totalOff);
+            $row++;
+        }
+
+        $lastDataRow = max(2, $row - 1);
+        $dataRange = 'A2:'.$lastColLetter.$lastDataRow;
+        $sheet->getStyle($dataRange)->getBorders()->getAllBorders()->setBorderStyle(Border::BORDER_THIN)->getColor()->setARGB('FFD9D9D9');
+        $sheet->getStyle($dataRange)->getBorders()->getOutline()->setBorderStyle(Border::BORDER_MEDIUM)->getColor()->setARGB('FF808080');
+        $sheet->getStyle('A2:A'.$lastDataRow)->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+        $sheet->getStyle('D2:'.$lastColLetter.$lastDataRow)->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+
+        $this->appendShiftLegendSection($sheet, $shifts, $lastDataRow + 3);
+
+        $sheet->getColumnDimension('A')->setWidth(14);
+        $sheet->getColumnDimension('B')->setWidth(28);
+        $sheet->getColumnDimension('C')->setWidth(24);
+        for ($colIdx = 4; $colIdx <= $offColIndex; $colIdx++) {
+            $sheet->getColumnDimension(Coordinate::stringFromColumnIndex($colIdx))->setWidth(7);
+        }
+
+        $writer = new Xlsx($spreadsheet);
+        $fileName = 'Jadwal_Kerja_'.$month.'.xlsx';
+
+        return response()->streamDownload(function () use ($writer) {
+            $writer->save('php://output');
+        }, $fileName, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'Content-Disposition' => 'attachment; filename="'.$fileName.'"',
+        ]);
+    }
+
+    /**
      * Download Excel template for importing schedules.
      */
     public function importTemplate(Request $request): StreamedResponse
@@ -778,34 +907,7 @@ class ScheduleController extends Controller
         $companySetting = \App\Models\CompanySetting::query()->where('user_id', $ownerId)->first();
         $internalCompanyName = ($companySetting?->name ?: 'Internal') . ' (Internal)';
 
-        $employees = Employee::query()
-            ->with('subCompany:id,name,code')
-            ->where('user_id', $ownerId)
-            ->active()
-            ->get()
-            ->sort(function (Employee $a, Employee $b): int {
-                // Internal first
-                $aIsInternal = empty($a->sub_company_id);
-                $bIsInternal = empty($b->sub_company_id);
-
-                if ($aIsInternal !== $bIsInternal) {
-                    return $aIsInternal ? -1 : 1;
-                }
-
-                // If both are sub-companies, sort alphabetically by sub-company name
-                if (! $aIsInternal && ! $bIsInternal) {
-                    $aComp = strtolower(trim((string) ($a->subCompany?->name ?? '')));
-                    $bComp = strtolower(trim((string) ($b->subCompany?->name ?? '')));
-                    $cmp = strcmp($aComp, $bComp);
-                    if ($cmp !== 0) {
-                        return $cmp;
-                    }
-                }
-
-                // Then sort by employee ID ascending
-                return $a->id <=> $b->id;
-            })
-            ->values();
+        $employees = $this->sortedActiveEmployees($ownerId);
 
         $shifts = WorkShift::query()
             ->where('user_id', $ownerId)
@@ -883,8 +985,66 @@ class ScheduleController extends Controller
         $sheet->getStyle('D2:'.$lastColLetter.$lastDataRow)->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
 
         // Table Keterangan Kode Jam Kerja
-        $legendStartRow = $lastDataRow + 3;
+        $this->appendShiftLegendSection($sheet, $shifts, $lastDataRow + 3);
 
+        // Column widths
+        $sheet->getColumnDimension('A')->setWidth(10);
+        $sheet->getColumnDimension('B')->setWidth(28);
+        $sheet->getColumnDimension('C')->setWidth(24);
+        for ($colIdx = 4; $colIdx <= $lastColIndex; $colIdx++) {
+            $sheet->getColumnDimension(Coordinate::stringFromColumnIndex($colIdx))->setWidth(6);
+        }
+
+        $writer = new Xlsx($spreadsheet);
+        $fileName = 'Template_Jadwal_'.$month.'.xlsx';
+
+        return response()->streamDownload(function () use ($writer) {
+            $writer->save('php://output');
+        }, $fileName, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'Content-Disposition' => 'attachment; filename="'.$fileName.'"',
+        ]);
+    }
+
+    /**
+     * Fetch active employees ordered with internal employees first, then sub-companies alphabetically.
+     *
+     * @return Collection<int, Employee>
+     */
+    private function sortedActiveEmployees(int $ownerId): Collection
+    {
+        return Employee::query()
+            ->with('subCompany:id,name,code')
+            ->where('user_id', $ownerId)
+            ->active()
+            ->get()
+            ->sort(function (Employee $a, Employee $b): int {
+                $aIsInternal = empty($a->sub_company_id);
+                $bIsInternal = empty($b->sub_company_id);
+
+                if ($aIsInternal !== $bIsInternal) {
+                    return $aIsInternal ? -1 : 1;
+                }
+
+                if (! $aIsInternal && ! $bIsInternal) {
+                    $aComp = strtolower(trim((string) ($a->subCompany?->name ?? '')));
+                    $bComp = strtolower(trim((string) ($b->subCompany?->name ?? '')));
+                    $cmp = strcmp($aComp, $bComp);
+                    if ($cmp !== 0) {
+                        return $cmp;
+                    }
+                }
+
+                return $a->id <=> $b->id;
+            })
+            ->values();
+    }
+
+    /**
+     * Append reference shift code legend table below the schedule grid.
+     */
+    private function appendShiftLegendSection(\PhpOffice\PhpSpreadsheet\Worksheet\Worksheet $sheet, Collection $shifts, int $legendStartRow): void
+    {
         $sheet->setCellValue('A'.$legendStartRow, '=== TABEL KETERANGAN KODE JAM KERJA (HANYA REFERENSI - JANGAN UBAH TEKS INI) ===');
         $sheet->getStyle('A'.$legendStartRow)->getFont()->setBold(true)->getColor()->setARGB('FF1F4E78');
 
@@ -916,24 +1076,6 @@ class ScheduleController extends Controller
         $legendLastRow = max($legendHeaderRow + 1, $lRow - 1);
         $legendRange = 'A'.$legendHeaderRow.':E'.$legendLastRow;
         $sheet->getStyle($legendRange)->getBorders()->getAllBorders()->setBorderStyle(Border::BORDER_THIN)->getColor()->setARGB('FFD9D9D9');
-
-        // Column widths
-        $sheet->getColumnDimension('A')->setWidth(10);
-        $sheet->getColumnDimension('B')->setWidth(28);
-        $sheet->getColumnDimension('C')->setWidth(24);
-        for ($colIdx = 4; $colIdx <= $lastColIndex; $colIdx++) {
-            $sheet->getColumnDimension(Coordinate::stringFromColumnIndex($colIdx))->setWidth(6);
-        }
-
-        $writer = new Xlsx($spreadsheet);
-        $fileName = 'Template_Jadwal_'.$month.'.xlsx';
-
-        return response()->streamDownload(function () use ($writer) {
-            $writer->save('php://output');
-        }, $fileName, [
-            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-            'Content-Disposition' => 'attachment; filename="'.$fileName.'"',
-        ]);
     }
 
     /**

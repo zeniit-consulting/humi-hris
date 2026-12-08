@@ -167,7 +167,7 @@ attendancePolicy.form = attendancePolicyForm
 
 /**
 * @see \App\Http\Controllers\Hris\ScheduleController::isHoliday
-* @see app/Http/Controllers/Hris/ScheduleController.php:431
+* @see app/Http/Controllers/Hris/ScheduleController.php:432
 * @route '/api/mobile/v1/portal/is-holiday'
 */
 export const isHoliday = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -182,7 +182,7 @@ isHoliday.definition = {
 
 /**
 * @see \App\Http\Controllers\Hris\ScheduleController::isHoliday
-* @see app/Http/Controllers/Hris/ScheduleController.php:431
+* @see app/Http/Controllers/Hris/ScheduleController.php:432
 * @route '/api/mobile/v1/portal/is-holiday'
 */
 isHoliday.url = (options?: RouteQueryOptions) => {
@@ -191,7 +191,7 @@ isHoliday.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\Hris\ScheduleController::isHoliday
-* @see app/Http/Controllers/Hris/ScheduleController.php:431
+* @see app/Http/Controllers/Hris/ScheduleController.php:432
 * @route '/api/mobile/v1/portal/is-holiday'
 */
 isHoliday.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -201,7 +201,7 @@ isHoliday.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
 
 /**
 * @see \App\Http\Controllers\Hris\ScheduleController::isHoliday
-* @see app/Http/Controllers/Hris/ScheduleController.php:431
+* @see app/Http/Controllers/Hris/ScheduleController.php:432
 * @route '/api/mobile/v1/portal/is-holiday'
 */
 isHoliday.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -211,7 +211,7 @@ isHoliday.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
 
 /**
 * @see \App\Http\Controllers\Hris\ScheduleController::isHoliday
-* @see app/Http/Controllers/Hris/ScheduleController.php:431
+* @see app/Http/Controllers/Hris/ScheduleController.php:432
 * @route '/api/mobile/v1/portal/is-holiday'
 */
 const isHolidayForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -221,7 +221,7 @@ const isHolidayForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> 
 
 /**
 * @see \App\Http\Controllers\Hris\ScheduleController::isHoliday
-* @see app/Http/Controllers/Hris/ScheduleController.php:431
+* @see app/Http/Controllers/Hris/ScheduleController.php:432
 * @route '/api/mobile/v1/portal/is-holiday'
 */
 isHolidayForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -231,7 +231,7 @@ isHolidayForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> =>
 
 /**
 * @see \App\Http\Controllers\Hris\ScheduleController::isHoliday
-* @see app/Http/Controllers/Hris/ScheduleController.php:431
+* @see app/Http/Controllers/Hris/ScheduleController.php:432
 * @route '/api/mobile/v1/portal/is-holiday'
 */
 isHolidayForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({

@@ -1,7 +1,7 @@
 import { queryParams, type RouteQueryOptions, type RouteDefinition, type RouteFormDefinition, applyUrlDefaults } from './../../../../../wayfinder'
 /**
 * @see \App\Http\Controllers\Hris\ScheduleController::checkHoliday
-* @see app/Http/Controllers/Hris/ScheduleController.php:431
+* @see app/Http/Controllers/Hris/ScheduleController.php:432
 * @route '/api/mobile/v1/portal/is-holiday'
 */
 const checkHoliday245fd003efbfd531dd139f3e08cdab23 = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -16,7 +16,7 @@ checkHoliday245fd003efbfd531dd139f3e08cdab23.definition = {
 
 /**
 * @see \App\Http\Controllers\Hris\ScheduleController::checkHoliday
-* @see app/Http/Controllers/Hris/ScheduleController.php:431
+* @see app/Http/Controllers/Hris/ScheduleController.php:432
 * @route '/api/mobile/v1/portal/is-holiday'
 */
 checkHoliday245fd003efbfd531dd139f3e08cdab23.url = (options?: RouteQueryOptions) => {
@@ -25,7 +25,7 @@ checkHoliday245fd003efbfd531dd139f3e08cdab23.url = (options?: RouteQueryOptions)
 
 /**
 * @see \App\Http\Controllers\Hris\ScheduleController::checkHoliday
-* @see app/Http/Controllers/Hris/ScheduleController.php:431
+* @see app/Http/Controllers/Hris/ScheduleController.php:432
 * @route '/api/mobile/v1/portal/is-holiday'
 */
 checkHoliday245fd003efbfd531dd139f3e08cdab23.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -35,7 +35,7 @@ checkHoliday245fd003efbfd531dd139f3e08cdab23.get = (options?: RouteQueryOptions)
 
 /**
 * @see \App\Http\Controllers\Hris\ScheduleController::checkHoliday
-* @see app/Http/Controllers/Hris/ScheduleController.php:431
+* @see app/Http/Controllers/Hris/ScheduleController.php:432
 * @route '/api/mobile/v1/portal/is-holiday'
 */
 checkHoliday245fd003efbfd531dd139f3e08cdab23.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -45,7 +45,7 @@ checkHoliday245fd003efbfd531dd139f3e08cdab23.head = (options?: RouteQueryOptions
 
 /**
 * @see \App\Http\Controllers\Hris\ScheduleController::checkHoliday
-* @see app/Http/Controllers/Hris/ScheduleController.php:431
+* @see app/Http/Controllers/Hris/ScheduleController.php:432
 * @route '/api/mobile/v1/portal/is-holiday'
 */
 const checkHoliday245fd003efbfd531dd139f3e08cdab23Form = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -55,7 +55,7 @@ const checkHoliday245fd003efbfd531dd139f3e08cdab23Form = (options?: RouteQueryOp
 
 /**
 * @see \App\Http\Controllers\Hris\ScheduleController::checkHoliday
-* @see app/Http/Controllers/Hris/ScheduleController.php:431
+* @see app/Http/Controllers/Hris/ScheduleController.php:432
 * @route '/api/mobile/v1/portal/is-holiday'
 */
 checkHoliday245fd003efbfd531dd139f3e08cdab23Form.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -65,7 +65,7 @@ checkHoliday245fd003efbfd531dd139f3e08cdab23Form.get = (options?: RouteQueryOpti
 
 /**
 * @see \App\Http\Controllers\Hris\ScheduleController::checkHoliday
-* @see app/Http/Controllers/Hris/ScheduleController.php:431
+* @see app/Http/Controllers/Hris/ScheduleController.php:432
 * @route '/api/mobile/v1/portal/is-holiday'
 */
 checkHoliday245fd003efbfd531dd139f3e08cdab23Form.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -81,7 +81,7 @@ checkHoliday245fd003efbfd531dd139f3e08cdab23Form.head = (options?: RouteQueryOpt
 checkHoliday245fd003efbfd531dd139f3e08cdab23.form = checkHoliday245fd003efbfd531dd139f3e08cdab23Form
 /**
 * @see \App\Http\Controllers\Hris\ScheduleController::checkHoliday
-* @see app/Http/Controllers/Hris/ScheduleController.php:431
+* @see app/Http/Controllers/Hris/ScheduleController.php:432
 * @route '/hris/schedules/holidays/check'
 */
 const checkHolidayb1641a2a95866f12bbe638e48a6ba84d = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -96,7 +96,7 @@ checkHolidayb1641a2a95866f12bbe638e48a6ba84d.definition = {
 
 /**
 * @see \App\Http\Controllers\Hris\ScheduleController::checkHoliday
-* @see app/Http/Controllers/Hris/ScheduleController.php:431
+* @see app/Http/Controllers/Hris/ScheduleController.php:432
 * @route '/hris/schedules/holidays/check'
 */
 checkHolidayb1641a2a95866f12bbe638e48a6ba84d.url = (options?: RouteQueryOptions) => {
@@ -105,7 +105,7 @@ checkHolidayb1641a2a95866f12bbe638e48a6ba84d.url = (options?: RouteQueryOptions)
 
 /**
 * @see \App\Http\Controllers\Hris\ScheduleController::checkHoliday
-* @see app/Http/Controllers/Hris/ScheduleController.php:431
+* @see app/Http/Controllers/Hris/ScheduleController.php:432
 * @route '/hris/schedules/holidays/check'
 */
 checkHolidayb1641a2a95866f12bbe638e48a6ba84d.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -115,7 +115,7 @@ checkHolidayb1641a2a95866f12bbe638e48a6ba84d.get = (options?: RouteQueryOptions)
 
 /**
 * @see \App\Http\Controllers\Hris\ScheduleController::checkHoliday
-* @see app/Http/Controllers/Hris/ScheduleController.php:431
+* @see app/Http/Controllers/Hris/ScheduleController.php:432
 * @route '/hris/schedules/holidays/check'
 */
 checkHolidayb1641a2a95866f12bbe638e48a6ba84d.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -125,7 +125,7 @@ checkHolidayb1641a2a95866f12bbe638e48a6ba84d.head = (options?: RouteQueryOptions
 
 /**
 * @see \App\Http\Controllers\Hris\ScheduleController::checkHoliday
-* @see app/Http/Controllers/Hris/ScheduleController.php:431
+* @see app/Http/Controllers/Hris/ScheduleController.php:432
 * @route '/hris/schedules/holidays/check'
 */
 const checkHolidayb1641a2a95866f12bbe638e48a6ba84dForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -135,7 +135,7 @@ const checkHolidayb1641a2a95866f12bbe638e48a6ba84dForm = (options?: RouteQueryOp
 
 /**
 * @see \App\Http\Controllers\Hris\ScheduleController::checkHoliday
-* @see app/Http/Controllers/Hris/ScheduleController.php:431
+* @see app/Http/Controllers/Hris/ScheduleController.php:432
 * @route '/hris/schedules/holidays/check'
 */
 checkHolidayb1641a2a95866f12bbe638e48a6ba84dForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -145,7 +145,7 @@ checkHolidayb1641a2a95866f12bbe638e48a6ba84dForm.get = (options?: RouteQueryOpti
 
 /**
 * @see \App\Http\Controllers\Hris\ScheduleController::checkHoliday
-* @see app/Http/Controllers/Hris/ScheduleController.php:431
+* @see app/Http/Controllers/Hris/ScheduleController.php:432
 * @route '/hris/schedules/holidays/check'
 */
 checkHolidayb1641a2a95866f12bbe638e48a6ba84dForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -167,7 +167,7 @@ export const checkHoliday = {
 
 /**
 * @see \App\Http\Controllers\Hris\ScheduleController::index
-* @see app/Http/Controllers/Hris/ScheduleController.php:40
+* @see app/Http/Controllers/Hris/ScheduleController.php:41
 * @route '/hris/schedules'
 */
 export const index = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -182,7 +182,7 @@ index.definition = {
 
 /**
 * @see \App\Http\Controllers\Hris\ScheduleController::index
-* @see app/Http/Controllers/Hris/ScheduleController.php:40
+* @see app/Http/Controllers/Hris/ScheduleController.php:41
 * @route '/hris/schedules'
 */
 index.url = (options?: RouteQueryOptions) => {
@@ -191,7 +191,7 @@ index.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\Hris\ScheduleController::index
-* @see app/Http/Controllers/Hris/ScheduleController.php:40
+* @see app/Http/Controllers/Hris/ScheduleController.php:41
 * @route '/hris/schedules'
 */
 index.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -201,7 +201,7 @@ index.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
 
 /**
 * @see \App\Http\Controllers\Hris\ScheduleController::index
-* @see app/Http/Controllers/Hris/ScheduleController.php:40
+* @see app/Http/Controllers/Hris/ScheduleController.php:41
 * @route '/hris/schedules'
 */
 index.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -211,7 +211,7 @@ index.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
 
 /**
 * @see \App\Http\Controllers\Hris\ScheduleController::index
-* @see app/Http/Controllers/Hris/ScheduleController.php:40
+* @see app/Http/Controllers/Hris/ScheduleController.php:41
 * @route '/hris/schedules'
 */
 const indexForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -221,7 +221,7 @@ const indexForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => (
 
 /**
 * @see \App\Http\Controllers\Hris\ScheduleController::index
-* @see app/Http/Controllers/Hris/ScheduleController.php:40
+* @see app/Http/Controllers/Hris/ScheduleController.php:41
 * @route '/hris/schedules'
 */
 indexForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -231,7 +231,7 @@ indexForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
 
 /**
 * @see \App\Http\Controllers\Hris\ScheduleController::index
-* @see app/Http/Controllers/Hris/ScheduleController.php:40
+* @see app/Http/Controllers/Hris/ScheduleController.php:41
 * @route '/hris/schedules'
 */
 indexForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -248,7 +248,7 @@ index.form = indexForm
 
 /**
 * @see \App\Http\Controllers\Hris\ScheduleController::store
-* @see app/Http/Controllers/Hris/ScheduleController.php:87
+* @see app/Http/Controllers/Hris/ScheduleController.php:88
 * @route '/hris/schedules'
 */
 export const store = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -263,7 +263,7 @@ store.definition = {
 
 /**
 * @see \App\Http\Controllers\Hris\ScheduleController::store
-* @see app/Http/Controllers/Hris/ScheduleController.php:87
+* @see app/Http/Controllers/Hris/ScheduleController.php:88
 * @route '/hris/schedules'
 */
 store.url = (options?: RouteQueryOptions) => {
@@ -272,7 +272,7 @@ store.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\Hris\ScheduleController::store
-* @see app/Http/Controllers/Hris/ScheduleController.php:87
+* @see app/Http/Controllers/Hris/ScheduleController.php:88
 * @route '/hris/schedules'
 */
 store.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -282,7 +282,7 @@ store.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
 
 /**
 * @see \App\Http\Controllers\Hris\ScheduleController::store
-* @see app/Http/Controllers/Hris/ScheduleController.php:87
+* @see app/Http/Controllers/Hris/ScheduleController.php:88
 * @route '/hris/schedules'
 */
 const storeForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -292,7 +292,7 @@ const storeForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => 
 
 /**
 * @see \App\Http\Controllers\Hris\ScheduleController::store
-* @see app/Http/Controllers/Hris/ScheduleController.php:87
+* @see app/Http/Controllers/Hris/ScheduleController.php:88
 * @route '/hris/schedules'
 */
 storeForm.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -304,7 +304,7 @@ store.form = storeForm
 
 /**
 * @see \App\Http\Controllers\Hris\ScheduleController::destroySchedule
-* @see app/Http/Controllers/Hris/ScheduleController.php:322
+* @see app/Http/Controllers/Hris/ScheduleController.php:323
 * @route '/hris/schedules/{employeeSchedule}'
 */
 export const destroySchedule = (args: { employeeSchedule: number | { id: number } } | [employeeSchedule: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
@@ -319,7 +319,7 @@ destroySchedule.definition = {
 
 /**
 * @see \App\Http\Controllers\Hris\ScheduleController::destroySchedule
-* @see app/Http/Controllers/Hris/ScheduleController.php:322
+* @see app/Http/Controllers/Hris/ScheduleController.php:323
 * @route '/hris/schedules/{employeeSchedule}'
 */
 destroySchedule.url = (args: { employeeSchedule: number | { id: number } } | [employeeSchedule: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -352,7 +352,7 @@ destroySchedule.url = (args: { employeeSchedule: number | { id: number } } | [em
 
 /**
 * @see \App\Http\Controllers\Hris\ScheduleController::destroySchedule
-* @see app/Http/Controllers/Hris/ScheduleController.php:322
+* @see app/Http/Controllers/Hris/ScheduleController.php:323
 * @route '/hris/schedules/{employeeSchedule}'
 */
 destroySchedule.delete = (args: { employeeSchedule: number | { id: number } } | [employeeSchedule: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
@@ -362,7 +362,7 @@ destroySchedule.delete = (args: { employeeSchedule: number | { id: number } } | 
 
 /**
 * @see \App\Http\Controllers\Hris\ScheduleController::destroySchedule
-* @see app/Http/Controllers/Hris/ScheduleController.php:322
+* @see app/Http/Controllers/Hris/ScheduleController.php:323
 * @route '/hris/schedules/{employeeSchedule}'
 */
 const destroyScheduleForm = (args: { employeeSchedule: number | { id: number } } | [employeeSchedule: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -377,7 +377,7 @@ const destroyScheduleForm = (args: { employeeSchedule: number | { id: number } }
 
 /**
 * @see \App\Http\Controllers\Hris\ScheduleController::destroySchedule
-* @see app/Http/Controllers/Hris/ScheduleController.php:322
+* @see app/Http/Controllers/Hris/ScheduleController.php:323
 * @route '/hris/schedules/{employeeSchedule}'
 */
 destroyScheduleForm.delete = (args: { employeeSchedule: number | { id: number } } | [employeeSchedule: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -394,7 +394,7 @@ destroySchedule.form = destroyScheduleForm
 
 /**
 * @see \App\Http\Controllers\Hris\ScheduleController::syncHolidays
-* @see app/Http/Controllers/Hris/ScheduleController.php:332
+* @see app/Http/Controllers/Hris/ScheduleController.php:333
 * @route '/hris/schedules/holidays/sync'
 */
 export const syncHolidays = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -409,7 +409,7 @@ syncHolidays.definition = {
 
 /**
 * @see \App\Http\Controllers\Hris\ScheduleController::syncHolidays
-* @see app/Http/Controllers/Hris/ScheduleController.php:332
+* @see app/Http/Controllers/Hris/ScheduleController.php:333
 * @route '/hris/schedules/holidays/sync'
 */
 syncHolidays.url = (options?: RouteQueryOptions) => {
@@ -418,7 +418,7 @@ syncHolidays.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\Hris\ScheduleController::syncHolidays
-* @see app/Http/Controllers/Hris/ScheduleController.php:332
+* @see app/Http/Controllers/Hris/ScheduleController.php:333
 * @route '/hris/schedules/holidays/sync'
 */
 syncHolidays.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -428,7 +428,7 @@ syncHolidays.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
 
 /**
 * @see \App\Http\Controllers\Hris\ScheduleController::syncHolidays
-* @see app/Http/Controllers/Hris/ScheduleController.php:332
+* @see app/Http/Controllers/Hris/ScheduleController.php:333
 * @route '/hris/schedules/holidays/sync'
 */
 const syncHolidaysForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -438,7 +438,7 @@ const syncHolidaysForm = (options?: RouteQueryOptions): RouteFormDefinition<'pos
 
 /**
 * @see \App\Http\Controllers\Hris\ScheduleController::syncHolidays
-* @see app/Http/Controllers/Hris/ScheduleController.php:332
+* @see app/Http/Controllers/Hris/ScheduleController.php:333
 * @route '/hris/schedules/holidays/sync'
 */
 syncHolidaysForm.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -450,7 +450,7 @@ syncHolidays.form = syncHolidaysForm
 
 /**
 * @see \App\Http\Controllers\Hris\ScheduleController::latestHolidays
-* @see app/Http/Controllers/Hris/ScheduleController.php:466
+* @see app/Http/Controllers/Hris/ScheduleController.php:467
 * @route '/hris/schedules/holidays/latest'
 */
 export const latestHolidays = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -465,7 +465,7 @@ latestHolidays.definition = {
 
 /**
 * @see \App\Http\Controllers\Hris\ScheduleController::latestHolidays
-* @see app/Http/Controllers/Hris/ScheduleController.php:466
+* @see app/Http/Controllers/Hris/ScheduleController.php:467
 * @route '/hris/schedules/holidays/latest'
 */
 latestHolidays.url = (options?: RouteQueryOptions) => {
@@ -474,7 +474,7 @@ latestHolidays.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\Hris\ScheduleController::latestHolidays
-* @see app/Http/Controllers/Hris/ScheduleController.php:466
+* @see app/Http/Controllers/Hris/ScheduleController.php:467
 * @route '/hris/schedules/holidays/latest'
 */
 latestHolidays.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -484,7 +484,7 @@ latestHolidays.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
 
 /**
 * @see \App\Http\Controllers\Hris\ScheduleController::latestHolidays
-* @see app/Http/Controllers/Hris/ScheduleController.php:466
+* @see app/Http/Controllers/Hris/ScheduleController.php:467
 * @route '/hris/schedules/holidays/latest'
 */
 latestHolidays.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -494,7 +494,7 @@ latestHolidays.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => 
 
 /**
 * @see \App\Http\Controllers\Hris\ScheduleController::latestHolidays
-* @see app/Http/Controllers/Hris/ScheduleController.php:466
+* @see app/Http/Controllers/Hris/ScheduleController.php:467
 * @route '/hris/schedules/holidays/latest'
 */
 const latestHolidaysForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -504,7 +504,7 @@ const latestHolidaysForm = (options?: RouteQueryOptions): RouteFormDefinition<'g
 
 /**
 * @see \App\Http\Controllers\Hris\ScheduleController::latestHolidays
-* @see app/Http/Controllers/Hris/ScheduleController.php:466
+* @see app/Http/Controllers/Hris/ScheduleController.php:467
 * @route '/hris/schedules/holidays/latest'
 */
 latestHolidaysForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -514,7 +514,7 @@ latestHolidaysForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get
 
 /**
 * @see \App\Http\Controllers\Hris\ScheduleController::latestHolidays
-* @see app/Http/Controllers/Hris/ScheduleController.php:466
+* @see app/Http/Controllers/Hris/ScheduleController.php:467
 * @route '/hris/schedules/holidays/latest'
 */
 latestHolidaysForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -531,7 +531,7 @@ latestHolidays.form = latestHolidaysForm
 
 /**
 * @see \App\Http\Controllers\Hris\ScheduleController::yearHolidays
-* @see app/Http/Controllers/Hris/ScheduleController.php:480
+* @see app/Http/Controllers/Hris/ScheduleController.php:481
 * @route '/hris/schedules/holidays/{year}/year'
 */
 export const yearHolidays = (args: { year: string | number } | [year: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -546,7 +546,7 @@ yearHolidays.definition = {
 
 /**
 * @see \App\Http\Controllers\Hris\ScheduleController::yearHolidays
-* @see app/Http/Controllers/Hris/ScheduleController.php:480
+* @see app/Http/Controllers/Hris/ScheduleController.php:481
 * @route '/hris/schedules/holidays/{year}/year'
 */
 yearHolidays.url = (args: { year: string | number } | [year: string | number ] | string | number, options?: RouteQueryOptions) => {
@@ -573,7 +573,7 @@ yearHolidays.url = (args: { year: string | number } | [year: string | number ] |
 
 /**
 * @see \App\Http\Controllers\Hris\ScheduleController::yearHolidays
-* @see app/Http/Controllers/Hris/ScheduleController.php:480
+* @see app/Http/Controllers/Hris/ScheduleController.php:481
 * @route '/hris/schedules/holidays/{year}/year'
 */
 yearHolidays.get = (args: { year: string | number } | [year: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -583,7 +583,7 @@ yearHolidays.get = (args: { year: string | number } | [year: string | number ] |
 
 /**
 * @see \App\Http\Controllers\Hris\ScheduleController::yearHolidays
-* @see app/Http/Controllers/Hris/ScheduleController.php:480
+* @see app/Http/Controllers/Hris/ScheduleController.php:481
 * @route '/hris/schedules/holidays/{year}/year'
 */
 yearHolidays.head = (args: { year: string | number } | [year: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -593,7 +593,7 @@ yearHolidays.head = (args: { year: string | number } | [year: string | number ] 
 
 /**
 * @see \App\Http\Controllers\Hris\ScheduleController::yearHolidays
-* @see app/Http/Controllers/Hris/ScheduleController.php:480
+* @see app/Http/Controllers/Hris/ScheduleController.php:481
 * @route '/hris/schedules/holidays/{year}/year'
 */
 const yearHolidaysForm = (args: { year: string | number } | [year: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -603,7 +603,7 @@ const yearHolidaysForm = (args: { year: string | number } | [year: string | numb
 
 /**
 * @see \App\Http\Controllers\Hris\ScheduleController::yearHolidays
-* @see app/Http/Controllers/Hris/ScheduleController.php:480
+* @see app/Http/Controllers/Hris/ScheduleController.php:481
 * @route '/hris/schedules/holidays/{year}/year'
 */
 yearHolidaysForm.get = (args: { year: string | number } | [year: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -613,7 +613,7 @@ yearHolidaysForm.get = (args: { year: string | number } | [year: string | number
 
 /**
 * @see \App\Http\Controllers\Hris\ScheduleController::yearHolidays
-* @see app/Http/Controllers/Hris/ScheduleController.php:480
+* @see app/Http/Controllers/Hris/ScheduleController.php:481
 * @route '/hris/schedules/holidays/{year}/year'
 */
 yearHolidaysForm.head = (args: { year: string | number } | [year: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -630,7 +630,7 @@ yearHolidays.form = yearHolidaysForm
 
 /**
 * @see \App\Http\Controllers\Hris\ScheduleController::storeHoliday
-* @see app/Http/Controllers/Hris/ScheduleController.php:497
+* @see app/Http/Controllers/Hris/ScheduleController.php:498
 * @route '/hris/schedules/holidays'
 */
 export const storeHoliday = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -645,7 +645,7 @@ storeHoliday.definition = {
 
 /**
 * @see \App\Http\Controllers\Hris\ScheduleController::storeHoliday
-* @see app/Http/Controllers/Hris/ScheduleController.php:497
+* @see app/Http/Controllers/Hris/ScheduleController.php:498
 * @route '/hris/schedules/holidays'
 */
 storeHoliday.url = (options?: RouteQueryOptions) => {
@@ -654,7 +654,7 @@ storeHoliday.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\Hris\ScheduleController::storeHoliday
-* @see app/Http/Controllers/Hris/ScheduleController.php:497
+* @see app/Http/Controllers/Hris/ScheduleController.php:498
 * @route '/hris/schedules/holidays'
 */
 storeHoliday.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -664,7 +664,7 @@ storeHoliday.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
 
 /**
 * @see \App\Http\Controllers\Hris\ScheduleController::storeHoliday
-* @see app/Http/Controllers/Hris/ScheduleController.php:497
+* @see app/Http/Controllers/Hris/ScheduleController.php:498
 * @route '/hris/schedules/holidays'
 */
 const storeHolidayForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -674,7 +674,7 @@ const storeHolidayForm = (options?: RouteQueryOptions): RouteFormDefinition<'pos
 
 /**
 * @see \App\Http\Controllers\Hris\ScheduleController::storeHoliday
-* @see app/Http/Controllers/Hris/ScheduleController.php:497
+* @see app/Http/Controllers/Hris/ScheduleController.php:498
 * @route '/hris/schedules/holidays'
 */
 storeHolidayForm.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -686,7 +686,7 @@ storeHoliday.form = storeHolidayForm
 
 /**
 * @see \App\Http\Controllers\Hris\ScheduleController::updateHoliday
-* @see app/Http/Controllers/Hris/ScheduleController.php:578
+* @see app/Http/Controllers/Hris/ScheduleController.php:579
 * @route '/hris/schedules/holidays/{publicHoliday}'
 */
 export const updateHoliday = (args: { publicHoliday: number | { id: number } } | [publicHoliday: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'patch'> => ({
@@ -701,7 +701,7 @@ updateHoliday.definition = {
 
 /**
 * @see \App\Http\Controllers\Hris\ScheduleController::updateHoliday
-* @see app/Http/Controllers/Hris/ScheduleController.php:578
+* @see app/Http/Controllers/Hris/ScheduleController.php:579
 * @route '/hris/schedules/holidays/{publicHoliday}'
 */
 updateHoliday.url = (args: { publicHoliday: number | { id: number } } | [publicHoliday: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -734,7 +734,7 @@ updateHoliday.url = (args: { publicHoliday: number | { id: number } } | [publicH
 
 /**
 * @see \App\Http\Controllers\Hris\ScheduleController::updateHoliday
-* @see app/Http/Controllers/Hris/ScheduleController.php:578
+* @see app/Http/Controllers/Hris/ScheduleController.php:579
 * @route '/hris/schedules/holidays/{publicHoliday}'
 */
 updateHoliday.patch = (args: { publicHoliday: number | { id: number } } | [publicHoliday: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'patch'> => ({
@@ -744,7 +744,7 @@ updateHoliday.patch = (args: { publicHoliday: number | { id: number } } | [publi
 
 /**
 * @see \App\Http\Controllers\Hris\ScheduleController::updateHoliday
-* @see app/Http/Controllers/Hris/ScheduleController.php:578
+* @see app/Http/Controllers/Hris/ScheduleController.php:579
 * @route '/hris/schedules/holidays/{publicHoliday}'
 */
 const updateHolidayForm = (args: { publicHoliday: number | { id: number } } | [publicHoliday: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -759,7 +759,7 @@ const updateHolidayForm = (args: { publicHoliday: number | { id: number } } | [p
 
 /**
 * @see \App\Http\Controllers\Hris\ScheduleController::updateHoliday
-* @see app/Http/Controllers/Hris/ScheduleController.php:578
+* @see app/Http/Controllers/Hris/ScheduleController.php:579
 * @route '/hris/schedules/holidays/{publicHoliday}'
 */
 updateHolidayForm.patch = (args: { publicHoliday: number | { id: number } } | [publicHoliday: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -776,7 +776,7 @@ updateHoliday.form = updateHolidayForm
 
 /**
 * @see \App\Http\Controllers\Hris\ScheduleController::destroyHoliday
-* @see app/Http/Controllers/Hris/ScheduleController.php:597
+* @see app/Http/Controllers/Hris/ScheduleController.php:598
 * @route '/hris/schedules/holidays/{publicHoliday}'
 */
 export const destroyHoliday = (args: { publicHoliday: number | { id: number } } | [publicHoliday: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
@@ -791,7 +791,7 @@ destroyHoliday.definition = {
 
 /**
 * @see \App\Http\Controllers\Hris\ScheduleController::destroyHoliday
-* @see app/Http/Controllers/Hris/ScheduleController.php:597
+* @see app/Http/Controllers/Hris/ScheduleController.php:598
 * @route '/hris/schedules/holidays/{publicHoliday}'
 */
 destroyHoliday.url = (args: { publicHoliday: number | { id: number } } | [publicHoliday: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -824,7 +824,7 @@ destroyHoliday.url = (args: { publicHoliday: number | { id: number } } | [public
 
 /**
 * @see \App\Http\Controllers\Hris\ScheduleController::destroyHoliday
-* @see app/Http/Controllers/Hris/ScheduleController.php:597
+* @see app/Http/Controllers/Hris/ScheduleController.php:598
 * @route '/hris/schedules/holidays/{publicHoliday}'
 */
 destroyHoliday.delete = (args: { publicHoliday: number | { id: number } } | [publicHoliday: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
@@ -834,7 +834,7 @@ destroyHoliday.delete = (args: { publicHoliday: number | { id: number } } | [pub
 
 /**
 * @see \App\Http\Controllers\Hris\ScheduleController::destroyHoliday
-* @see app/Http/Controllers/Hris/ScheduleController.php:597
+* @see app/Http/Controllers/Hris/ScheduleController.php:598
 * @route '/hris/schedules/holidays/{publicHoliday}'
 */
 const destroyHolidayForm = (args: { publicHoliday: number | { id: number } } | [publicHoliday: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -849,7 +849,7 @@ const destroyHolidayForm = (args: { publicHoliday: number | { id: number } } | [
 
 /**
 * @see \App\Http\Controllers\Hris\ScheduleController::destroyHoliday
-* @see app/Http/Controllers/Hris/ScheduleController.php:597
+* @see app/Http/Controllers/Hris/ScheduleController.php:598
 * @route '/hris/schedules/holidays/{publicHoliday}'
 */
 destroyHolidayForm.delete = (args: { publicHoliday: number | { id: number } } | [publicHoliday: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -866,7 +866,7 @@ destroyHoliday.form = destroyHolidayForm
 
 /**
 * @see \App\Http\Controllers\Hris\ScheduleController::storeShift
-* @see app/Http/Controllers/Hris/ScheduleController.php:248
+* @see app/Http/Controllers/Hris/ScheduleController.php:249
 * @route '/hris/schedules/shifts'
 */
 export const storeShift = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -881,7 +881,7 @@ storeShift.definition = {
 
 /**
 * @see \App\Http\Controllers\Hris\ScheduleController::storeShift
-* @see app/Http/Controllers/Hris/ScheduleController.php:248
+* @see app/Http/Controllers/Hris/ScheduleController.php:249
 * @route '/hris/schedules/shifts'
 */
 storeShift.url = (options?: RouteQueryOptions) => {
@@ -890,7 +890,7 @@ storeShift.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\Hris\ScheduleController::storeShift
-* @see app/Http/Controllers/Hris/ScheduleController.php:248
+* @see app/Http/Controllers/Hris/ScheduleController.php:249
 * @route '/hris/schedules/shifts'
 */
 storeShift.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -900,7 +900,7 @@ storeShift.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
 
 /**
 * @see \App\Http\Controllers\Hris\ScheduleController::storeShift
-* @see app/Http/Controllers/Hris/ScheduleController.php:248
+* @see app/Http/Controllers/Hris/ScheduleController.php:249
 * @route '/hris/schedules/shifts'
 */
 const storeShiftForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -910,7 +910,7 @@ const storeShiftForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'
 
 /**
 * @see \App\Http\Controllers\Hris\ScheduleController::storeShift
-* @see app/Http/Controllers/Hris/ScheduleController.php:248
+* @see app/Http/Controllers/Hris/ScheduleController.php:249
 * @route '/hris/schedules/shifts'
 */
 storeShiftForm.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -922,7 +922,7 @@ storeShift.form = storeShiftForm
 
 /**
 * @see \App\Http\Controllers\Hris\ScheduleController::updateShift
-* @see app/Http/Controllers/Hris/ScheduleController.php:280
+* @see app/Http/Controllers/Hris/ScheduleController.php:281
 * @route '/hris/schedules/shifts/{workShift}'
 */
 export const updateShift = (args: { workShift: number | { id: number } } | [workShift: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'put'> => ({
@@ -937,7 +937,7 @@ updateShift.definition = {
 
 /**
 * @see \App\Http\Controllers\Hris\ScheduleController::updateShift
-* @see app/Http/Controllers/Hris/ScheduleController.php:280
+* @see app/Http/Controllers/Hris/ScheduleController.php:281
 * @route '/hris/schedules/shifts/{workShift}'
 */
 updateShift.url = (args: { workShift: number | { id: number } } | [workShift: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -970,7 +970,7 @@ updateShift.url = (args: { workShift: number | { id: number } } | [workShift: nu
 
 /**
 * @see \App\Http\Controllers\Hris\ScheduleController::updateShift
-* @see app/Http/Controllers/Hris/ScheduleController.php:280
+* @see app/Http/Controllers/Hris/ScheduleController.php:281
 * @route '/hris/schedules/shifts/{workShift}'
 */
 updateShift.put = (args: { workShift: number | { id: number } } | [workShift: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'put'> => ({
@@ -980,7 +980,7 @@ updateShift.put = (args: { workShift: number | { id: number } } | [workShift: nu
 
 /**
 * @see \App\Http\Controllers\Hris\ScheduleController::updateShift
-* @see app/Http/Controllers/Hris/ScheduleController.php:280
+* @see app/Http/Controllers/Hris/ScheduleController.php:281
 * @route '/hris/schedules/shifts/{workShift}'
 */
 const updateShiftForm = (args: { workShift: number | { id: number } } | [workShift: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -995,7 +995,7 @@ const updateShiftForm = (args: { workShift: number | { id: number } } | [workShi
 
 /**
 * @see \App\Http\Controllers\Hris\ScheduleController::updateShift
-* @see app/Http/Controllers/Hris/ScheduleController.php:280
+* @see app/Http/Controllers/Hris/ScheduleController.php:281
 * @route '/hris/schedules/shifts/{workShift}'
 */
 updateShiftForm.put = (args: { workShift: number | { id: number } } | [workShift: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -1012,7 +1012,7 @@ updateShift.form = updateShiftForm
 
 /**
 * @see \App\Http\Controllers\Hris\ScheduleController::destroyShift
-* @see app/Http/Controllers/Hris/ScheduleController.php:304
+* @see app/Http/Controllers/Hris/ScheduleController.php:305
 * @route '/hris/schedules/shifts/{workShift}'
 */
 export const destroyShift = (args: { workShift: number | { id: number } } | [workShift: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
@@ -1027,7 +1027,7 @@ destroyShift.definition = {
 
 /**
 * @see \App\Http\Controllers\Hris\ScheduleController::destroyShift
-* @see app/Http/Controllers/Hris/ScheduleController.php:304
+* @see app/Http/Controllers/Hris/ScheduleController.php:305
 * @route '/hris/schedules/shifts/{workShift}'
 */
 destroyShift.url = (args: { workShift: number | { id: number } } | [workShift: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -1060,7 +1060,7 @@ destroyShift.url = (args: { workShift: number | { id: number } } | [workShift: n
 
 /**
 * @see \App\Http\Controllers\Hris\ScheduleController::destroyShift
-* @see app/Http/Controllers/Hris/ScheduleController.php:304
+* @see app/Http/Controllers/Hris/ScheduleController.php:305
 * @route '/hris/schedules/shifts/{workShift}'
 */
 destroyShift.delete = (args: { workShift: number | { id: number } } | [workShift: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
@@ -1070,7 +1070,7 @@ destroyShift.delete = (args: { workShift: number | { id: number } } | [workShift
 
 /**
 * @see \App\Http\Controllers\Hris\ScheduleController::destroyShift
-* @see app/Http/Controllers/Hris/ScheduleController.php:304
+* @see app/Http/Controllers/Hris/ScheduleController.php:305
 * @route '/hris/schedules/shifts/{workShift}'
 */
 const destroyShiftForm = (args: { workShift: number | { id: number } } | [workShift: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -1085,7 +1085,7 @@ const destroyShiftForm = (args: { workShift: number | { id: number } } | [workSh
 
 /**
 * @see \App\Http\Controllers\Hris\ScheduleController::destroyShift
-* @see app/Http/Controllers/Hris/ScheduleController.php:304
+* @see app/Http/Controllers/Hris/ScheduleController.php:305
 * @route '/hris/schedules/shifts/{workShift}'
 */
 destroyShiftForm.delete = (args: { workShift: number | { id: number } } | [workShift: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -1102,7 +1102,7 @@ destroyShift.form = destroyShiftForm
 
 /**
 * @see \App\Http\Controllers\Hris\ScheduleController::roster
-* @see app/Http/Controllers/Hris/ScheduleController.php:136
+* @see app/Http/Controllers/Hris/ScheduleController.php:137
 * @route '/hris/schedules/roster'
 */
 export const roster = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -1117,7 +1117,7 @@ roster.definition = {
 
 /**
 * @see \App\Http\Controllers\Hris\ScheduleController::roster
-* @see app/Http/Controllers/Hris/ScheduleController.php:136
+* @see app/Http/Controllers/Hris/ScheduleController.php:137
 * @route '/hris/schedules/roster'
 */
 roster.url = (options?: RouteQueryOptions) => {
@@ -1126,7 +1126,7 @@ roster.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\Hris\ScheduleController::roster
-* @see app/Http/Controllers/Hris/ScheduleController.php:136
+* @see app/Http/Controllers/Hris/ScheduleController.php:137
 * @route '/hris/schedules/roster'
 */
 roster.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -1136,7 +1136,7 @@ roster.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
 
 /**
 * @see \App\Http\Controllers\Hris\ScheduleController::roster
-* @see app/Http/Controllers/Hris/ScheduleController.php:136
+* @see app/Http/Controllers/Hris/ScheduleController.php:137
 * @route '/hris/schedules/roster'
 */
 const rosterForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -1146,7 +1146,7 @@ const rosterForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> =>
 
 /**
 * @see \App\Http\Controllers\Hris\ScheduleController::roster
-* @see app/Http/Controllers/Hris/ScheduleController.php:136
+* @see app/Http/Controllers/Hris/ScheduleController.php:137
 * @route '/hris/schedules/roster'
 */
 rosterForm.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -1157,8 +1157,89 @@ rosterForm.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => 
 roster.form = rosterForm
 
 /**
+* @see \App\Http\Controllers\Hris\ScheduleController::exportMethod
+* @see app/Http/Controllers/Hris/ScheduleController.php:768
+* @route '/hris/schedules/export'
+*/
+export const exportMethod = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
+    url: exportMethod.url(options),
+    method: 'get',
+})
+
+exportMethod.definition = {
+    methods: ["get","head"],
+    url: '/hris/schedules/export',
+} satisfies RouteDefinition<["get","head"]>
+
+/**
+* @see \App\Http\Controllers\Hris\ScheduleController::exportMethod
+* @see app/Http/Controllers/Hris/ScheduleController.php:768
+* @route '/hris/schedules/export'
+*/
+exportMethod.url = (options?: RouteQueryOptions) => {
+    return exportMethod.definition.url + queryParams(options)
+}
+
+/**
+* @see \App\Http\Controllers\Hris\ScheduleController::exportMethod
+* @see app/Http/Controllers/Hris/ScheduleController.php:768
+* @route '/hris/schedules/export'
+*/
+exportMethod.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
+    url: exportMethod.url(options),
+    method: 'get',
+})
+
+/**
+* @see \App\Http\Controllers\Hris\ScheduleController::exportMethod
+* @see app/Http/Controllers/Hris/ScheduleController.php:768
+* @route '/hris/schedules/export'
+*/
+exportMethod.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
+    url: exportMethod.url(options),
+    method: 'head',
+})
+
+/**
+* @see \App\Http\Controllers\Hris\ScheduleController::exportMethod
+* @see app/Http/Controllers/Hris/ScheduleController.php:768
+* @route '/hris/schedules/export'
+*/
+const exportMethodForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: exportMethod.url(options),
+    method: 'get',
+})
+
+/**
+* @see \App\Http\Controllers\Hris\ScheduleController::exportMethod
+* @see app/Http/Controllers/Hris/ScheduleController.php:768
+* @route '/hris/schedules/export'
+*/
+exportMethodForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: exportMethod.url(options),
+    method: 'get',
+})
+
+/**
+* @see \App\Http\Controllers\Hris\ScheduleController::exportMethod
+* @see app/Http/Controllers/Hris/ScheduleController.php:768
+* @route '/hris/schedules/export'
+*/
+exportMethodForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: exportMethod.url({
+        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+            _method: 'HEAD',
+            ...(options?.query ?? options?.mergeQuery ?? {}),
+        }
+    }),
+    method: 'get',
+})
+
+exportMethod.form = exportMethodForm
+
+/**
 * @see \App\Http\Controllers\Hris\ScheduleController::importTemplate
-* @see app/Http/Controllers/Hris/ScheduleController.php:767
+* @see app/Http/Controllers/Hris/ScheduleController.php:896
 * @route '/hris/schedules/import/template'
 */
 export const importTemplate = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -1173,7 +1254,7 @@ importTemplate.definition = {
 
 /**
 * @see \App\Http\Controllers\Hris\ScheduleController::importTemplate
-* @see app/Http/Controllers/Hris/ScheduleController.php:767
+* @see app/Http/Controllers/Hris/ScheduleController.php:896
 * @route '/hris/schedules/import/template'
 */
 importTemplate.url = (options?: RouteQueryOptions) => {
@@ -1182,7 +1263,7 @@ importTemplate.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\Hris\ScheduleController::importTemplate
-* @see app/Http/Controllers/Hris/ScheduleController.php:767
+* @see app/Http/Controllers/Hris/ScheduleController.php:896
 * @route '/hris/schedules/import/template'
 */
 importTemplate.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -1192,7 +1273,7 @@ importTemplate.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
 
 /**
 * @see \App\Http\Controllers\Hris\ScheduleController::importTemplate
-* @see app/Http/Controllers/Hris/ScheduleController.php:767
+* @see app/Http/Controllers/Hris/ScheduleController.php:896
 * @route '/hris/schedules/import/template'
 */
 importTemplate.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -1202,7 +1283,7 @@ importTemplate.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => 
 
 /**
 * @see \App\Http\Controllers\Hris\ScheduleController::importTemplate
-* @see app/Http/Controllers/Hris/ScheduleController.php:767
+* @see app/Http/Controllers/Hris/ScheduleController.php:896
 * @route '/hris/schedules/import/template'
 */
 const importTemplateForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -1212,7 +1293,7 @@ const importTemplateForm = (options?: RouteQueryOptions): RouteFormDefinition<'g
 
 /**
 * @see \App\Http\Controllers\Hris\ScheduleController::importTemplate
-* @see app/Http/Controllers/Hris/ScheduleController.php:767
+* @see app/Http/Controllers/Hris/ScheduleController.php:896
 * @route '/hris/schedules/import/template'
 */
 importTemplateForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -1222,7 +1303,7 @@ importTemplateForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get
 
 /**
 * @see \App\Http\Controllers\Hris\ScheduleController::importTemplate
-* @see app/Http/Controllers/Hris/ScheduleController.php:767
+* @see app/Http/Controllers/Hris/ScheduleController.php:896
 * @route '/hris/schedules/import/template'
 */
 importTemplateForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -1239,7 +1320,7 @@ importTemplate.form = importTemplateForm
 
 /**
 * @see \App\Http\Controllers\Hris\ScheduleController::importMethod
-* @see app/Http/Controllers/Hris/ScheduleController.php:942
+* @see app/Http/Controllers/Hris/ScheduleController.php:1084
 * @route '/hris/schedules/import'
 */
 export const importMethod = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -1254,7 +1335,7 @@ importMethod.definition = {
 
 /**
 * @see \App\Http\Controllers\Hris\ScheduleController::importMethod
-* @see app/Http/Controllers/Hris/ScheduleController.php:942
+* @see app/Http/Controllers/Hris/ScheduleController.php:1084
 * @route '/hris/schedules/import'
 */
 importMethod.url = (options?: RouteQueryOptions) => {
@@ -1263,7 +1344,7 @@ importMethod.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\Hris\ScheduleController::importMethod
-* @see app/Http/Controllers/Hris/ScheduleController.php:942
+* @see app/Http/Controllers/Hris/ScheduleController.php:1084
 * @route '/hris/schedules/import'
 */
 importMethod.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -1273,7 +1354,7 @@ importMethod.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
 
 /**
 * @see \App\Http\Controllers\Hris\ScheduleController::importMethod
-* @see app/Http/Controllers/Hris/ScheduleController.php:942
+* @see app/Http/Controllers/Hris/ScheduleController.php:1084
 * @route '/hris/schedules/import'
 */
 const importMethodForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -1283,7 +1364,7 @@ const importMethodForm = (options?: RouteQueryOptions): RouteFormDefinition<'pos
 
 /**
 * @see \App\Http\Controllers\Hris\ScheduleController::importMethod
-* @see app/Http/Controllers/Hris/ScheduleController.php:942
+* @see app/Http/Controllers/Hris/ScheduleController.php:1084
 * @route '/hris/schedules/import'
 */
 importMethodForm.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -1293,6 +1374,6 @@ importMethodForm.post = (options?: RouteQueryOptions): RouteFormDefinition<'post
 
 importMethod.form = importMethodForm
 
-const ScheduleController = { checkHoliday, index, store, destroySchedule, syncHolidays, latestHolidays, yearHolidays, storeHoliday, updateHoliday, destroyHoliday, storeShift, updateShift, destroyShift, roster, importTemplate, importMethod, import: importMethod }
+const ScheduleController = { checkHoliday, index, store, destroySchedule, syncHolidays, latestHolidays, yearHolidays, storeHoliday, updateHoliday, destroyHoliday, storeShift, updateShift, destroyShift, roster, exportMethod, importTemplate, importMethod, export: exportMethod, import: importMethod }
 
 export default ScheduleController

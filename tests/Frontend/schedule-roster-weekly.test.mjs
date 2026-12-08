@@ -34,3 +34,10 @@ test('schedule view and period tabs render icons only with concise labels', () =
     assert.match(source, /title="Tampilkan filter"/);
     assert.match(source, /title="Reset filter"/);
 });
+
+test('schedule action bar includes light-blue import, green export, and light-purple roster buttons', () => {
+    assert.match(source, /bg-sky-50[\s\S]{0,360}Import Jadwal/);
+    assert.match(source, /bg-emerald-600[\s\S]{0,360}Export Jadwal/);
+    assert.match(source, /\/hris\/schedules\/export\?month=/);
+    assert.match(source, /bg-purple-50[\s\S]{0,360}Roster Otomatis/);
+});

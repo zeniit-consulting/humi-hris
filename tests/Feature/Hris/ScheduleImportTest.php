@@ -636,5 +636,58 @@ class ScheduleImportTest extends TestCase
 
         @unlink($tempPath);
     }
+
+    public function test_admin_can_export_monthly_schedules_as_xlsx(): void
+    {
+        $user = User::factory()->create(['email_verified_at' => now()]);
+
+        CompanySetting::query()->create([
+            'user_id' => $user->id,
+            'name' => 'PT Ekspor Jadwal',
+        ]);
+
+        $employee = Employee::factory()->create([
+            'user_id' => $user->id,
+            'employee_code' => 'EMP-EXP-01',
+            'first_name' => 'Rina',
+            'last_name' => 'Wijaya',
+            'is_active' => true,
+            'employment_status' => 'active',
+        ]);
+
+        EmployeeSchedule::query()->create([
+            'user_id' => $user->id,
+            'employee_id' => $employee->id,
+            'work_date' => '2026-12-07',
+            'shift_code' => '0817',
+            'start_time' => '08:00:00',
+            'end_time' => '17:00:00',
+            'is_day_off' => false,
+        ]);
+
+        $response = $this->actingAs($user)
+            ->get(route('hris.schedules.export', ['month' => '2026-12']));
+
+        $response->assertOk();
+        $this->assertStringContainsString(
+            'Jadwal_Kerja_2026-12.xlsx',
+            (string) $response->headers->get('content-disposition'),
+        );
+
+        $tempPath = tempnam(sys_get_temp_dir(), 'sch_exp_');
+        file_put_contents($tempPath, $response->streamedContent());
+
+        $spreadsheet = IOFactory::load($tempPath);
+        $sheet = $spreadsheet->getActiveSheet();
+
+        $this->assertSame('EMP-EXP-01', (string) $sheet->getCell('A3')->getValue());
+        $this->assertSame('Rina Wijaya', (string) $sheet->getCell('B3')->getValue());
+        // Day 7 is column D (day 1) + 6 = J
+        $this->assertSame('0817', (string) $sheet->getCell('J3')->getValue());
+        // Day 1 has no schedule -> OFF
+        $this->assertSame('OFF', (string) $sheet->getCell('D3')->getValue());
+
+        @unlink($tempPath);
+    }
 }
 

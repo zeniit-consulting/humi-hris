@@ -1,7 +1,7 @@
 import { Head, router, useForm, usePage } from '@inertiajs/react';
 import {
     CalendarDays,
-    Filter,
+    ChevronRight,
     HandCoins,
     Pencil,
     Plus,
@@ -317,7 +317,13 @@ export default function KasbonPage() {
                         </div>
                     </CardHeader>
                     <CardContent className="space-y-4">
-                        <div className="flex flex-wrap items-end gap-3">
+                        <form
+                            onSubmit={(event) => {
+                                event.preventDefault();
+                                applyPeriodFilter();
+                            }}
+                            className="flex flex-wrap items-end gap-2"
+                        >
                             <div className="grid w-[220px] shrink-0 gap-2">
                                 <Label htmlFor="period">Periode</Label>
                                 <div className="relative">
@@ -329,20 +335,27 @@ export default function KasbonPage() {
                                         onChange={(event) =>
                                             setPeriodState(event.target.value)
                                         }
+                                        onKeyDown={(event) => {
+                                            if (event.key === 'Enter') {
+                                                event.preventDefault();
+                                                applyPeriodFilter();
+                                            }
+                                        }}
                                         className="pl-9"
                                     />
                                 </div>
                             </div>
                             <Button
-                                type="button"
+                                type="submit"
+                                size="icon"
                                 variant="outline"
-                                onClick={applyPeriodFilter}
-                                className="whitespace-nowrap"
+                                className="size-9 shrink-0"
+                                title="Terapkan periode"
+                                aria-label="Terapkan periode"
                             >
-                                <Filter className="size-4" />
-                                Terapkan Periode
+                                <ChevronRight className="size-4" />
                             </Button>
-                        </div>
+                        </form>
 
                         <div className="rounded-lg border">
                             <div className="flex flex-wrap items-center justify-between gap-2 border-b px-3 py-2 text-sm">

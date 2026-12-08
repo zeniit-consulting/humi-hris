@@ -11,12 +11,7 @@ import {
     ZoomIn,
     ZoomOut,
     RotateCcw,
-    ChevronDown,
-    ChevronUp,
-    ShieldAlert,
-    Eye,
     EyeOff,
-    Check,
     AlertCircle,
     Layers,
     UserMinus,
@@ -132,25 +127,15 @@ const initials = (name: string) =>
 function OrgPersonCard({
     node,
     isHighlighted = false,
-    collapsed = false,
-    onToggleCollapse,
-    hasChildren = false,
-    childrenCount = 0,
 }: {
     node: OrgNode;
     isHighlighted?: boolean;
-    collapsed?: boolean;
-    onToggleCollapse?: () => void;
-    hasChildren?: boolean;
-    childrenCount?: number;
 }) {
-    const isExecutive = node.position_level <= 1;
     const isManager = node.position_level === 2;
     const employees = node.employees ?? [];
     const employeeCount = employees.length;
     const isVacant = node.is_vacant || employeeCount === 0;
     const isInactive = !node.is_position_active;
-    const [showAllEmployees, setShowAllEmployees] = useState(false);
 
     // Accent themes based on hierarchy level
     const headerBg = isInactive
@@ -181,41 +166,32 @@ function OrgPersonCard({
         <div
             className={`group relative flex w-[230px] flex-col overflow-hidden rounded-xl border transition-all duration-200 ${cardBorder}`}
         >
-            {/* Card Header: Position Title & Badges */}
-            <div className={`px-3 py-2 ${headerBg}`}>
-                <div className="flex items-center justify-between gap-1.5 text-[10px]">
-                    <span className="font-mono font-bold tracking-wider uppercase opacity-90">
-                        {node.position_code}
-                    </span>
-                    <div className="flex items-center gap-1">
-                        {isInactive ? (
-                            <Badge
-                                variant="outline"
-                                className="border-red-400 bg-red-100 text-[9px] font-semibold text-red-700 dark:bg-red-950 dark:text-red-300"
-                            >
-                                Nonaktif
-                            </Badge>
-                        ) : isVacant ? (
-                            <Badge
-                                variant="outline"
-                                className="border-amber-400 bg-amber-100 text-[9px] font-semibold text-amber-800 dark:bg-amber-900/60 dark:text-amber-200"
-                            >
-                                Lowong
-                            </Badge>
-                        ) : (
-                            <Badge
-                                variant="secondary"
-                                className="bg-white/20 text-[9px] font-semibold text-inherit backdrop-blur-xs"
-                            >
-                                Lvl {node.position_level}
-                            </Badge>
-                        )}
-                    </div>
+            {/* Card Header: Position Title & Status */}
+            <div className={`px-3 py-2.5 ${headerBg}`}>
+                <div className="flex items-start justify-between gap-1.5">
+                    <h4 className="line-clamp-2 text-xs font-bold leading-tight tracking-wide">
+                        {node.position_name ?? node.position_level_label}
+                    </h4>
+                    {(isInactive || isVacant) && (
+                        <div className="shrink-0">
+                            {isInactive ? (
+                                <Badge
+                                    variant="outline"
+                                    className="border-red-400 bg-red-100 text-[9px] font-semibold text-red-700 dark:bg-red-950 dark:text-red-300"
+                                >
+                                    Nonaktif
+                                </Badge>
+                            ) : (
+                                <Badge
+                                    variant="outline"
+                                    className="border-amber-400 bg-amber-100 text-[9px] font-semibold text-amber-800 dark:bg-amber-900/60 dark:text-amber-200"
+                                >
+                                    Lowong
+                                </Badge>
+                            )}
+                        </div>
+                    )}
                 </div>
-
-                <h4 className="mt-1 line-clamp-2 text-xs font-bold leading-tight tracking-wide">
-                    {node.position_name ?? node.position_level_label}
-                </h4>
 
                 {node.division_name && (
                     <p className="mt-0.5 truncate text-[10px] font-medium opacity-85">
@@ -282,103 +258,52 @@ function OrgPersonCard({
                             </div>
                         </div>
 
-                        {/* Multiple Employees Indicator */}
+                        {/* Additional Employees in Same Position */}
                         {employeeCount > 1 && (
-                            <div className="mt-1 pt-1 border-t border-slate-100 dark:border-slate-800">
-                                <button
-                                    type="button"
-                                    onClick={() =>
-                                        setShowAllEmployees(!showAllEmployees)
-                                    }
-                                    className="flex w-full items-center justify-between text-[10px] font-medium text-indigo-600 hover:text-indigo-700 dark:text-indigo-400"
-                                >
-                                    <span>
-                                        +{employeeCount - 1} karyawan lainnya
-                                    </span>
-                                    {showAllEmployees ? (
-                                        <ChevronUp className="size-3" />
-                                    ) : (
-                                        <ChevronDown className="size-3" />
-                                    )}
-                                </button>
-
-                                {showAllEmployees && (
-                                    <div className="mt-1.5 max-h-32 space-y-1.5 overflow-y-auto pr-1">
-                                        {employees.slice(1).map((emp) => (
-                                            <div
-                                                key={emp.id}
-                                                className="flex items-center gap-2 rounded bg-slate-50 p-1 dark:bg-slate-800/60"
-                                            >
-                                                <Avatar className="size-6 border">
-                                                    {emp.face_photo_url && (
-                                                        <AvatarImage
-                                                            src={
-                                                                emp.face_photo_url
-                                                            }
-                                                            alt={emp.full_name}
-                                                        />
-                                                    )}
-                                                    <AvatarFallback className="text-[9px]">
-                                                        {initials(
-                                                            emp.full_name,
-                                                        )}
-                                                    </AvatarFallback>
-                                                </Avatar>
-                                                <div className="min-w-0 flex-1">
-                                                    <p className="truncate text-[10px] font-medium">
-                                                        {emp.full_name}
-                                                    </p>
-                                                    <div className="flex items-center gap-1">
-                                                        <p className="font-mono text-[8px] text-slate-400">
-                                                            {emp.employee_code}
-                                                        </p>
-                                                        {emp.sub_company_name && (
-                                                            <span
-                                                                className="max-w-[80px] truncate text-[8px] text-sky-600 dark:text-sky-400"
-                                                                title={emp.sub_company_name}
-                                                            >
-                                                                • {emp.sub_company_name}
-                                                            </span>
-                                                        )}
-                                                    </div>
-                                                </div>
+                            <div className="mt-1.5 max-h-48 space-y-1.5 overflow-y-auto border-t border-slate-100 pt-1.5 pr-1 dark:border-slate-800">
+                                {employees.slice(1).map((emp) => (
+                                    <div
+                                        key={emp.id}
+                                        className="flex items-center gap-2 rounded bg-slate-50 p-1 dark:bg-slate-800/60"
+                                    >
+                                        <Avatar className="size-6 border">
+                                            {emp.face_photo_url && (
+                                                <AvatarImage
+                                                    src={emp.face_photo_url}
+                                                    alt={emp.full_name}
+                                                />
+                                            )}
+                                            <AvatarFallback className="text-[9px]">
+                                                {initials(emp.full_name)}
+                                            </AvatarFallback>
+                                        </Avatar>
+                                        <div className="min-w-0 flex-1">
+                                            <p className="truncate text-[10px] font-medium">
+                                                {emp.full_name}
+                                            </p>
+                                            <div className="flex items-center gap-1">
+                                                <p className="font-mono text-[8px] text-slate-400">
+                                                    {emp.employee_code}
+                                                </p>
+                                                {emp.sub_company_name && (
+                                                    <span
+                                                        className="max-w-[80px] truncate text-[8px] text-sky-600 dark:text-sky-400"
+                                                        title={
+                                                            emp.sub_company_name
+                                                        }
+                                                    >
+                                                        • {emp.sub_company_name}
+                                                    </span>
+                                                )}
                                             </div>
-                                        ))}
+                                        </div>
                                     </div>
-                                )}
+                                ))}
                             </div>
                         )}
                     </div>
                 )}
             </div>
-
-            {/* Collapse/Expand Toggle Button at bottom of card */}
-            {hasChildren && (
-                <div className="flex justify-center border-t border-slate-100 bg-slate-50/70 p-1 dark:border-slate-800 dark:bg-slate-800/40">
-                    <button
-                        type="button"
-                        onClick={onToggleCollapse}
-                        className="inline-flex items-center gap-1 rounded px-2 py-0.5 text-[10px] font-medium text-slate-600 transition-colors hover:bg-slate-200/70 dark:text-slate-400 dark:hover:bg-slate-700"
-                        title={
-                            collapsed
-                                ? 'Buka bawahan'
-                                : 'Sembunyikan bawahan'
-                        }
-                    >
-                        {collapsed ? (
-                            <>
-                                <ChevronDown className="size-3 text-indigo-600" />
-                                <span>{childrenCount} bawahan ditutup</span>
-                            </>
-                        ) : (
-                            <>
-                                <ChevronUp className="size-3" />
-                                <span>{childrenCount} bawahan</span>
-                            </>
-                        )}
-                    </button>
-                </div>
-            )}
         </div>
     );
 }
@@ -386,21 +311,16 @@ function OrgPersonCard({
 function OrgTreeNode({
     node,
     isRoot = false,
-    collapsedIds,
-    toggleCollapse,
     searchQuery,
     showVacant,
     showInactive,
 }: {
     node: OrgNode;
     isRoot?: boolean;
-    collapsedIds: Set<number>;
-    toggleCollapse: (id: number) => void;
     searchQuery: string;
     showVacant: boolean;
     showInactive: boolean;
 }) {
-    const isCollapsed = collapsedIds.has(node.id);
 
     // Filter children based on visibility toggles
     const visibleChildren = useMemo(() => {
@@ -442,17 +362,10 @@ function OrgTreeNode({
             )}
 
             {/* The Node Card */}
-            <OrgPersonCard
-                node={node}
-                isHighlighted={isHighlighted}
-                collapsed={isCollapsed}
-                onToggleCollapse={() => toggleCollapse(node.id)}
-                hasChildren={hasChildren}
-                childrenCount={visibleChildren.length}
-            />
+            <OrgPersonCard node={node} isHighlighted={isHighlighted} />
 
             {/* Subordinates & Connector Lines */}
-            {hasChildren && !isCollapsed && (
+            {hasChildren && (
                 <div className="relative flex flex-col items-center">
                     {/* Vertical stem line going down from current card */}
                     <div
@@ -485,8 +398,6 @@ function OrgTreeNode({
 
                                     <OrgTreeNode
                                         node={child}
-                                        collapsedIds={collapsedIds}
-                                        toggleCollapse={toggleCollapse}
                                         searchQuery={searchQuery}
                                         showVacant={showVacant}
                                         showInactive={showInactive}
@@ -515,7 +426,6 @@ export default function OrganizationChartPage({
     const [showInactive, setShowInactive] = useState(true);
     const [zoom, setZoom] = useState(1);
     const [isFullscreen, setIsFullscreen] = useState(false);
-    const [collapsedIds, setCollapsedIds] = useState<Set<number>>(new Set());
 
     // Exclusion Management Modal State
     const [exclusionModalOpen, setExclusionModalOpen] = useState(false);
@@ -536,36 +446,6 @@ export default function OrganizationChartPage({
     });
 
     const containerRef = useRef<HTMLDivElement>(null);
-
-    const toggleCollapse = (id: number) => {
-        setCollapsedIds((prev) => {
-            const next = new Set(prev);
-            if (next.has(id)) {
-                next.delete(id);
-            } else {
-                next.add(id);
-            }
-            return next;
-        });
-    };
-
-    const expandAll = () => {
-        setCollapsedIds(new Set());
-    };
-
-    const collapseAll = () => {
-        const allIds = new Set<number>();
-        const walk = (nodes: OrgNode[]) => {
-            for (const n of nodes) {
-                if (n.children && n.children.length > 0) {
-                    allIds.add(n.id);
-                    walk(n.children);
-                }
-            }
-        };
-        walk(chart);
-        setCollapsedIds(allIds);
-    };
 
     // Filter chart by division tab & search if requested
     const filteredChart = useMemo(() => {
@@ -977,28 +857,6 @@ export default function OrganizationChartPage({
 
                             <div className="h-4 w-px bg-slate-200 dark:bg-slate-700" />
 
-                            {/* Expand / Collapse All */}
-                            <Button
-                                type="button"
-                                size="sm"
-                                variant="outline"
-                                onClick={
-                                    collapsedIds.size > 0
-                                        ? expandAll
-                                        : collapseAll
-                                }
-                                className="h-7 px-2 text-xs"
-                                title={
-                                    collapsedIds.size > 0
-                                        ? 'Buka Semua Cabang'
-                                        : 'Tutup Semua Cabang'
-                                }
-                            >
-                                {collapsedIds.size > 0
-                                    ? 'Buka Semua'
-                                    : 'Tutup Semua'}
-                            </Button>
-
                             {/* Zoom controls */}
                             <div className="flex items-center rounded-md border border-slate-200 bg-slate-50 dark:border-slate-800 dark:bg-slate-900">
                                 <Button
@@ -1097,8 +955,6 @@ export default function OrganizationChartPage({
                                             key={node.id}
                                             node={node}
                                             isRoot
-                                            collapsedIds={collapsedIds}
-                                            toggleCollapse={toggleCollapse}
                                             searchQuery={searchQuery}
                                             showVacant={showVacant}
                                             showInactive={showInactive}

@@ -1006,15 +1006,29 @@ export default function SchedulePage() {
                         type="button"
                         size="sm"
                         variant="outline"
+                        className="border-sky-200 bg-sky-50 text-sky-700 hover:bg-sky-100 hover:text-sky-800 dark:border-sky-900 dark:bg-sky-950/40 dark:text-sky-300 dark:hover:bg-sky-900/60"
                         onClick={() => setImportDialogOpen(true)}
                     >
                         <Upload className="size-4" />
                         Import Jadwal
                     </Button>
                     <Button
+                        size="sm"
+                        asChild
+                        className="bg-emerald-600 text-white hover:bg-emerald-700 dark:bg-emerald-600 dark:hover:bg-emerald-500"
+                    >
+                        <a
+                            href={`/hris/schedules/export?month=${encodeURIComponent(filterState.month || '')}`}
+                        >
+                            <Download className="size-4" />
+                            Export Jadwal
+                        </a>
+                    </Button>
+                    <Button
                         type="button"
                         size="sm"
                         variant="outline"
+                        className="border-purple-200 bg-purple-50 text-purple-700 hover:bg-purple-100 hover:text-purple-800 dark:border-purple-900 dark:bg-purple-950/40 dark:text-purple-300 dark:hover:bg-purple-900/60"
                         onClick={openRosterDialog}
                     >
                         <WandSparkles className="size-4" />
