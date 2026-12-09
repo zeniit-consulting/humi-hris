@@ -1498,6 +1498,98 @@ class WorkforceModulesTest extends TestCase
             );
     }
 
+    public function test_attendance_tables_and_horizontal_schedule_matrix_display_shift_name_instead_of_shift_code(): void
+    {
+        $this->withoutVite();
+
+        $user = User::factory()->create([
+            'email_verified_at' => now(),
+        ]);
+
+        $employee = Employee::factory()->create([
+            'user_id' => $user->id,
+            'is_active' => true,
+        ]);
+
+        $oldShift = WorkShift::query()->updateOrCreate(
+            ['user_id' => $user->id, 'code' => '0817'],
+            [
+                'name' => 'Shift Lama',
+                'start_time' => '08:00',
+                'end_time' => '17:00',
+                'is_day_off' => false,
+                'late_tolerance_minutes' => 15,
+            ],
+        );
+
+        WorkShift::query()->updateOrCreate(
+            ['user_id' => $user->id, 'code' => '0918'],
+            [
+                'name' => 'Shift Reguler',
+                'start_time' => '09:00',
+                'end_time' => '17:00',
+                'is_day_off' => false,
+                'late_tolerance_minutes' => 15,
+            ],
+        );
+
+        \App\Models\EmployeeSchedule::query()->create([
+            'user_id' => $user->id,
+            'employee_id' => $employee->id,
+            'work_date' => '2026-12-09',
+            'shift_code' => '0918',
+            'start_time' => '09:00',
+            'end_time' => '17:00',
+            'is_day_off' => false,
+        ]);
+
+        \App\Models\EmployeeSchedule::query()->create([
+            'user_id' => $user->id,
+            'employee_id' => $employee->id,
+            'work_date' => '2026-12-10',
+            'shift_code' => '0918',
+            'start_time' => '09:00',
+            'end_time' => '17:00',
+            'is_day_off' => false,
+        ]);
+
+        EmployeeAttendance::query()->create([
+            'user_id' => $user->id,
+            'employee_id' => $employee->id,
+            'shift_id' => $oldShift->id,
+            'attendance_date' => '2026-12-09',
+            'status' => 'present',
+            'check_in_at' => '2026-12-09 09:00:00',
+            'check_out_at' => '2026-12-09 17:00:00',
+        ]);
+
+        $this->actingAs($user)
+            ->get(route('hris.attendances.index', [
+                'start_date' => '2026-12-09',
+                'end_date' => '2026-12-10',
+                'horizontal_range' => 'this_month',
+            ]))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('attendances.data.0.shift_name', 'Shift Reguler')
+                ->where('horizontalView.rows.0.days.2026-12-09.shift_code', '0918')
+                ->where('horizontalView.rows.0.days.2026-12-09.shift_name', 'Shift Reguler')
+                ->where('horizontalView.rows.0.days.2026-12-10.shift_code', '0918')
+                ->where('horizontalView.rows.0.days.2026-12-10.shift_name', 'Shift Reguler')
+            );
+
+        $this->actingAs($user)
+            ->get(route('hris.attendances.monthly.show', [
+                'employee' => $employee->id,
+                'period' => '2026-12',
+            ]))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('attendances.8.shift_name', 'Shift Reguler')
+                ->where('attendances.9.shift_name', 'Shift Reguler')
+            );
+    }
+
     private function seedWorkShifts(User $user): void
     {
         foreach ([

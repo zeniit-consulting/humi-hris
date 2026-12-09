@@ -191,13 +191,17 @@ class OvertimeController extends Controller
             return 0;
         }
 
-        $start = Carbon::createFromFormat('H:i', $startTime);
-        $end = Carbon::createFromFormat('H:i', $endTime);
+        $start = Carbon::createFromFormat('!H:i', $startTime);
+        $end = Carbon::createFromFormat('!H:i', $endTime);
 
-        if ($end->lessThanOrEqualTo($start)) {
+        if ($end->equalTo($start)) {
             throw ValidationException::withMessages([
                 'end_time' => 'Jam selesai harus lebih besar dari jam mulai.',
             ]);
+        }
+
+        if ($end->lessThan($start)) {
+            $end->addDay();
         }
 
         $minutes = $start->diffInMinutes($end) - $breakMinutes;

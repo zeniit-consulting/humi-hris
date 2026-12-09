@@ -1,3 +1,4 @@
+import * as DialogPrimitive from '@radix-ui/react-dialog';
 import {
     Camera,
     CheckCircle2,
@@ -7,9 +8,10 @@ import {
     XCircle,
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { MapboxLocationMap } from '@/components/mapbox-location-map';
+import { formatAttendanceTime } from '@/lib/attendance-timezone';
 import { advanceBlinkChallenge, createBlinkChallenge } from '@/lib/blink-liveness';
 import type { BlinkChallenge } from '@/lib/blink-liveness';
-import { MapboxLocationMap } from '@/components/mapbox-location-map';
 import {
     notifyPortal,
     notifyPortalAfterRedirect,
@@ -60,6 +62,7 @@ type PortalSummary = {
         mode: 'onsite' | 'wfa';
         radius_meters: number;
         require_face_recognition?: boolean;
+        require_attendance_photo?: boolean;
         primary_location: {
             name: string;
             address: string | null;
@@ -108,6 +111,16 @@ type Coordinates = {
 };
 
 type AttendanceMode = 'clock-in' | 'clock-out';
+
+type OvertimeDetection = {
+    excess_minutes: number;
+    shift_name: string;
+    shift_end_at: string;
+    check_out_at: string;
+    timezone: string;
+    existing_overtime_id: number | null;
+    form_url: string;
+};
 
 const geolocationOptions: PositionOptions = {
     enableHighAccuracy: true,
@@ -160,19 +173,19 @@ export function PortalAttendanceLocationPage({
     const [isLocating, setIsLocating] = useState(false);
     const [isTrackingLocation, setIsTrackingLocation] = useState(false);
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const [overtimeDetection, setOvertimeDetection] = useState<OvertimeDetection | null>(null);
     const locationWatchId = useRef<number | null>(null);
     const hasStartedLocationCheckRef = useRef(false);
+    const actionButtonRef = useRef<HTMLButtonElement | null>(null);
 
-    // Face Recognition Verification Modal & State
+    const requiresFaceRecognition = !!portal?.attendance_policy.require_face_recognition;
+    const requiresPhoto = !!portal?.attendance_policy.require_attendance_photo;
     const [isFaceModalOpen, setIsFaceModalOpen] = useState(false);
     const [isCameraActive, setIsCameraActive] = useState(false);
-    const [isScanningFace, setIsScanningFace] = useState(false);
     const [faceDetectionStatus, setFaceDetectionStatus] = useState<
         'idle' | 'detecting' | 'matched' | 'mismatched' | 'no_face' | 'error'
     >('idle');
     const [faceStatusMessage, setFaceStatusMessage] = useState<string>('');
-    const [capturedPhotoBase64, setCapturedPhotoBase64] = useState<string | null>(null);
-    const [similarityScore, setSimilarityScore] = useState<number | null>(null);
 
     const videoRef = useRef<HTMLVideoElement | null>(null);
     const streamRef = useRef<MediaStream | null>(null);
@@ -306,6 +319,8 @@ export function PortalAttendanceLocationPage({
               ? mode === 'clock-out'
                   ? 'Verifikasi Wajah & Clock Out'
                   : 'Verifikasi Wajah & Clock In'
+              : requiresPhoto
+                ? 'Buka Kamera untuk Absen'
               : mode === 'clock-out'
                 ? 'Clock Out'
                 : 'Clock In';
@@ -373,19 +388,24 @@ export function PortalAttendanceLocationPage({
         const session = cameraSessionRef.current;
         try {
             isCapturingRef.current = false;
-            setSimilarityScore(null);
             setFaceDetectionStatus('detecting');
-            setFaceStatusMessage('Memulai kamera & memuat model AI...');
-            setIsCameraActive(true);
+            setFaceStatusMessage(requiresFaceRecognition ? 'Memulai kamera & memuat model AI...' : 'Membuka kamera perangkat...');
 
-            const { loadFaceRecognitionModels } = await import('@/lib/face-recognition');
-            const [, challengeResponse] = await Promise.all([
-                loadFaceRecognitionModels(),
-                requestApi<{ token: string; target_blinks: number }>(
-                    '/portal/api/attendances/liveness-challenge',
-                    'POST',
-                ),
-            ]);
+            if (!navigator.mediaDevices?.getUserMedia) {
+                throw new Error('Kamera tidak tersedia. Gunakan HTTPS dan izinkan akses kamera pada browser.');
+            }
+
+            let challenge: { token: string; target_blinks: number } | null = null;
+            if (requiresFaceRecognition) {
+                const { loadFaceRecognitionModels } = await import('@/lib/face-recognition');
+                const [, response] = await Promise.all([
+                    loadFaceRecognitionModels(),
+                    requestApi<{ token: string; target_blinks: number }>(
+                        '/portal/api/attendances/liveness-challenge', 'POST',
+                    ),
+                ]);
+                challenge = response.data;
+            }
             if (session !== cameraSessionRef.current) return;
 
             const stream = await navigator.mediaDevices.getUserMedia({
@@ -400,10 +420,17 @@ export function PortalAttendanceLocationPage({
             videoRef.current.srcObject = stream;
             await videoRef.current.play();
             if (session !== cameraSessionRef.current) return;
+            setIsCameraActive(true);
 
-            livenessTokenRef.current = challengeResponse.data.token;
+            if (!challenge) {
+                setFaceDetectionStatus('idle');
+                setFaceStatusMessage('Kamera siap. Pastikan wajah terlihat jelas lalu ambil foto.');
+                return;
+            }
+
+            livenessTokenRef.current = challenge.token;
             blinkChallengeRef.current = createBlinkChallenge(
-                challengeResponse.data.target_blinks,
+                challenge.target_blinks,
                 performance.now(),
             );
             setFaceStatusMessage('Hadap kamera dan buka kedua mata untuk memulai.');
@@ -469,7 +496,6 @@ export function PortalAttendanceLocationPage({
                 if (next.phase === 'passed') {
                     setFaceDetectionStatus('matched');
                     setFaceStatusMessage('Kedipan terverifikasi. Mengambil foto absensi...');
-                    setSimilarityScore(master?.length && match ? match.similarityPercent : null);
                     captureSnapshotAndSubmit(
                         master?.length && match ? match.similarityPercent / 100 : null,
                         frame,
@@ -531,7 +557,6 @@ export function PortalAttendanceLocationPage({
             scanIntervalRef.current = null;
         }
 
-        setCapturedPhotoBase64(snapshot.base64);
         stopCamera();
 
         // Submit attendance with face photo payload
@@ -542,6 +567,18 @@ export function PortalAttendanceLocationPage({
             livenessToken,
             faceDescriptor,
         );
+    };
+
+    const capturePhotoAndSubmit = () => {
+        if (!isCameraActive || !canSubmit || isSubmittingRef.current || isCapturingRef.current) return;
+        const snapshot = captureValidVideoSnapshot(videoRef.current, { mirror: true, quality: 0.85 });
+        if (!snapshot) {
+            setFaceStatusMessage('Foto belum jelas atau terlalu gelap. Perbaiki pencahayaan lalu coba lagi.');
+            return;
+        }
+        isCapturingRef.current = true;
+        stopCamera();
+        void executeAttendanceSubmit(snapshot.base64, null);
     };
 
     const handleActionClick = () => {
@@ -556,14 +593,12 @@ export function PortalAttendanceLocationPage({
 
         if (!canSubmit) return;
 
-        // If face recognition is enabled or employee has master face enrolled, open face scan modal
-        if (portal?.attendance_policy.require_face_recognition) {
+        if (requiresFaceRecognition || requiresPhoto) {
             setIsFaceModalOpen(true);
             void startCamera();
             return;
         }
 
-        // Direct submit if face recognition is not required
         void executeAttendanceSubmit(null, null);
     };
 
@@ -574,6 +609,7 @@ export function PortalAttendanceLocationPage({
         livenessToken: string | null = null,
         faceDescriptor: number[] | null = null,
     ) => {
+        if (requiresPhoto && !photoBase64) return;
         if (portal?.attendance_policy.require_face_recognition && (
             !photoBase64 ||
             !livenessToken ||
@@ -592,6 +628,7 @@ export function PortalAttendanceLocationPage({
         setIsSubmitting(true);
 
         try {
+            let detectedOvertime: OvertimeDetection | null = null;
             const livenessPayload = portal?.attendance_policy.require_face_recognition
                 ? {
                       liveness_token: livenessToken,
@@ -620,7 +657,7 @@ export function PortalAttendanceLocationPage({
                     return;
                 }
 
-                await requestApi(
+                const response = await requestApi<{ overtime_detection?: OvertimeDetection | null }>(
                     `/portal/api/attendances/${openAttendance.id}`,
                     'PUT',
                     {
@@ -641,6 +678,7 @@ export function PortalAttendanceLocationPage({
                         notes: openAttendance.notes,
                     },
                 );
+                detectedOvertime = response.data.overtime_detection ?? null;
             } else {
                 await requestApi('/portal/api/attendances', 'POST', {
                     employee_id: portal.employee.id,
@@ -657,6 +695,11 @@ export function PortalAttendanceLocationPage({
             }
 
             setIsFaceModalOpen(false);
+            if (detectedOvertime) {
+                setIsSubmitting(false);
+                setOvertimeDetection(detectedOvertime);
+                return;
+            }
             notifyPortalAfterRedirect(
                 'success',
                 mode === 'clock-out'
@@ -821,6 +864,7 @@ export function PortalAttendanceLocationPage({
                         </div>
 
                         <button
+                            ref={actionButtonRef}
                             type="button"
                             onClick={handleActionClick}
                             disabled={
@@ -839,37 +883,80 @@ export function PortalAttendanceLocationPage({
                                 <LoaderCircle className="size-4 animate-spin motion-reduce:animate-none" />
                             ) : portal?.attendance_policy.require_face_recognition ? (
                                 <ScanFace className="size-4 mr-1.5" />
+                            ) : requiresPhoto ? (
+                                <Camera className="size-4 mr-1.5" />
                             ) : null}
                             {actionButtonText}
                         </button>
                     </div>
                 </div>
 
-                {/* Face Recognition Modal */}
+                {overtimeDetection && (
+                    <DialogPrimitive.Root open onOpenChange={(open) => {
+                        if (!open) window.location.href = '/portal';
+                    }}>
+                        <DialogPrimitive.Portal>
+                            <DialogPrimitive.Overlay className="fixed inset-0 z-[1000] bg-slate-950/70" />
+                            <DialogPrimitive.Content className="fixed left-1/2 top-1/2 z-[1001] w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 -translate-y-1/2 space-y-4 rounded-2xl border bg-white p-6 text-slate-900">
+                                <DialogPrimitive.Title className="text-lg font-bold">Terdeteksi Lembur</DialogPrimitive.Title>
+                                <DialogPrimitive.Description className="text-sm leading-6 text-slate-600">
+                                    Shift {overtimeDetection.shift_name} berakhir pukul {formatAttendanceTime(overtimeDetection.shift_end_at, overtimeDetection.timezone)}.
+                                    {' '}Anda absen pulang {overtimeDetection.excess_minutes} menit setelah akhir shift. Absensi pulang sudah tersimpan.
+                                </DialogPrimitive.Description>
+                                <p className="text-sm text-slate-600">
+                                    {overtimeDetection.existing_overtime_id
+                                        ? 'Pengajuan lembur untuk tanggal ini sudah tersedia. Anda dapat melihat statusnya.'
+                                        : 'Ajukan lembur dengan tanggal dan jam yang sudah terisi. Lengkapi alasan sebelum mengirim pengajuan.'}
+                                </p>
+                                <a href={overtimeDetection.form_url} className="portal-primary-bg portal-focus-ring inline-flex min-h-11 w-full items-center justify-center rounded-lg px-4 text-sm font-semibold">
+                                    {overtimeDetection.existing_overtime_id ? 'Lihat Pengajuan Lembur' : 'Ajukan Lembur'}
+                                </a>
+                                <button type="button" onClick={() => { window.location.href = '/portal'; }} className="portal-focus-ring min-h-11 w-full rounded-lg border border-slate-300 px-4 text-sm font-semibold">
+                                    Selesai
+                                </button>
+                            </DialogPrimitive.Content>
+                        </DialogPrimitive.Portal>
+                    </DialogPrimitive.Root>
+                )}
+
                 {isFaceModalOpen && (
-                    <div className="fixed inset-0 z-[1000] flex items-center justify-center bg-slate-950/80 backdrop-blur-md p-4">
+                    <DialogPrimitive.Root open onOpenChange={(open) => {
+                        if (!open && !isSubmittingRef.current) {
+                            stopCamera();
+                            setIsFaceModalOpen(false);
+                        }
+                    }}>
+                    <DialogPrimitive.Portal>
+                    <DialogPrimitive.Overlay className="fixed inset-0 z-[1000] bg-slate-950/80 backdrop-blur-md" />
+                    <DialogPrimitive.Content
+                        aria-describedby={undefined}
+                        onEscapeKeyDown={(event) => { if (isSubmittingRef.current) event.preventDefault(); }}
+                        onInteractOutside={(event) => { if (isSubmittingRef.current) event.preventDefault(); }}
+                        onCloseAutoFocus={(event) => { event.preventDefault(); actionButtonRef.current?.focus(); }}
+                        className="fixed left-1/2 top-1/2 z-[1001] max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 -translate-y-1/2 overflow-y-auto"
+                    >
                         <div className="w-full max-w-sm overflow-hidden rounded-2xl bg-white shadow-2xl border border-slate-100 flex flex-col items-center p-6 text-center">
                             <div className="flex items-center justify-between w-full mb-3">
                                 <div className="flex items-center gap-2">
-                                    <ScanFace className="size-5 text-indigo-600" />
-                                    <h3 className="font-bold text-slate-900 text-base">
-                                        Verifikasi Wajah & Kedip
-                                    </h3>
+                                    {requiresFaceRecognition ? <ScanFace className="size-5 text-indigo-600" /> : <Camera className="size-5 text-indigo-600" />}
+                                    <DialogPrimitive.Title className="font-bold text-slate-900 text-base">
+                                        {requiresFaceRecognition ? 'Verifikasi Wajah & Kedip' : 'Foto Absensi'}
+                                    </DialogPrimitive.Title>
                                 </div>
                                 <button
                                     type="button"
+                                    disabled={isSubmitting}
                                     onClick={() => {
                                         stopCamera();
                                         setIsFaceModalOpen(false);
                                     }}
-                                    className="text-slate-400 hover:text-slate-600 text-xs font-semibold p-1"
+                                    className="portal-focus-ring min-h-11 px-2 text-slate-600 hover:text-slate-900 text-xs font-semibold"
                                 >
                                     Batal
                                 </button>
                             </div>
 
-                            {/* Camera Viewport with circular scan guide */}
-                            <div className="relative size-60 rounded-full overflow-hidden border-4 border-dashed border-indigo-500 shadow-inner bg-slate-900 flex items-center justify-center my-3">
+                            <div className={`relative overflow-hidden bg-slate-900 flex items-center justify-center my-3 ${requiresFaceRecognition ? 'size-60 rounded-full border-4 border-dashed border-indigo-500' : 'aspect-[4/3] w-full rounded-lg'}`}>
                                 <video
                                     ref={videoRef}
                                     playsInline
@@ -913,10 +1000,24 @@ export function PortalAttendanceLocationPage({
                                 >
                                     {faceStatusMessage || 'Memindai wajah...'}
                                 </p>
-                                <p className="text-xs text-slate-400 mt-0.5">
-                                    Arahkan kamera ke wajah tanpa masker
+                                <p className="text-xs text-slate-600 mt-0.5">
+                                    {requiresPhoto
+                                        ? 'Lokasi dan waktu server akan ditambahkan pada foto yang disimpan.'
+                                        : 'Arahkan kamera ke wajah tanpa masker'}
                                 </p>
                             </div>
+
+                            {!requiresFaceRecognition && faceDetectionStatus !== 'error' && (
+                                <button
+                                    type="button"
+                                    onClick={capturePhotoAndSubmit}
+                                    disabled={!isCameraActive || isSubmitting || !canSubmit}
+                                    className="portal-focus-ring mt-3 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+                                >
+                                    {isSubmitting ? <LoaderCircle className="size-4 animate-spin" /> : <Camera className="size-4" />}
+                                    {isSubmitting ? 'Menyimpan absensi...' : 'Ambil Foto & Simpan Absensi'}
+                                </button>
+                            )}
 
                             {faceDetectionStatus === 'error' && (
                                 <button
@@ -929,7 +1030,9 @@ export function PortalAttendanceLocationPage({
                                 </button>
                             )}
                         </div>
-                    </div>
+                    </DialogPrimitive.Content>
+                    </DialogPrimitive.Portal>
+                    </DialogPrimitive.Root>
                 )}
             </section>
         </PortalShell>

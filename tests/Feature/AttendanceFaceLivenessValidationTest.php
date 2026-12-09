@@ -14,6 +14,12 @@ class AttendanceFaceLivenessValidationTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Storage::fake('r2');
+    }
+
     private function createPortalUserWithPolicy(bool $requireFaceRecognition, ?array $faceEmbedding = null): array
     {
         $admin = User::factory()->create(['role' => 'admin']);

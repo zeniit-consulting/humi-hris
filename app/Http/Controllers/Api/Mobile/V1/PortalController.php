@@ -449,6 +449,7 @@ class PortalController extends Controller
                 'active_timezone' => $timezone,
                 'radius_meters' => (int) ($companySetting?->attendance_radius_meters ?? 100),
                 'require_face_recognition' => (bool) ($companySetting?->require_face_recognition ?? false),
+                'require_attendance_photo' => (bool) ($companySetting?->require_attendance_photo ?? false),
                 'primary_location' => $companySetting?->location_latitude !== null && $companySetting?->location_longitude !== null ? [
                     'name' => $companySetting->location_name ?: 'Lokasi utama',
                     'address' => $companySetting->location_address,
@@ -506,7 +507,7 @@ class PortalController extends Controller
                 'approvals' => $hasApprovalLine ? route('portal.approvals') : null,
                 'profile' => route('portal.profile'),
                 'dashboard' => route('portal.index'),
-                ]),
+            ]),
         ]);
     }
 

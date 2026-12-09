@@ -10,6 +10,7 @@ use App\Models\Employee;
 use App\Models\EmployeeAttendance;
 use App\Models\EmployeeSchedule;
 use App\Models\LeaveRequest;
+use App\Models\WorkShift;
 use App\Services\AttendanceStatusService;
 use App\Services\MissingCheckoutLeaveSyncService;
 use App\Services\WorkHourQuotaService;
@@ -18,6 +19,7 @@ use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
@@ -117,6 +119,8 @@ class AttendanceController extends Controller
             ->unique()
             ->values();
 
+        $shiftLookup = $this->shiftLookup((int) $ownerId);
+
         $shiftByEmployee = $employeeIds->isEmpty()
             ? collect()
             : EmployeeSchedule::query()
@@ -125,7 +129,7 @@ class AttendanceController extends Controller
                 ->get()
                 ->groupBy(fn (EmployeeSchedule $s) => $s->employee_id.'_'.$s->work_date->toDateString());
 
-        $attendances = $attendancesPaginator->through(function (EmployeeAttendance $attendance) use ($shiftByEmployee, $quotaByAttendanceId) {
+        $attendances = $attendancesPaginator->through(function (EmployeeAttendance $attendance) use ($shiftByEmployee, $quotaByAttendanceId, $shiftLookup) {
             $dateStr = $attendance->attendance_date?->format('Y-m-d') ?? '';
             $shiftSchedule = $shiftByEmployee->get($attendance->employee_id.'_'.$dateStr)?->first();
 
@@ -137,7 +141,7 @@ class AttendanceController extends Controller
                     : '-',
                 'attendance_date' => $dateStr,
                 'timezone' => $this->validTimezone($attendance->timezone),
-                'shift_name' => (string) ($shiftSchedule?->shift_code ?? 'OFF'),
+                'shift_name' => $this->resolveShiftName($shiftSchedule?->shift_code, $shiftLookup, $attendance->shift_id),
                 'status' => $attendance->status,
                 'is_backup' => (bool) ($attendance->is_backup ?? false),
                 'backup_for_employee' => $attendance->backupForEmployee ? [
@@ -326,7 +330,7 @@ class AttendanceController extends Controller
             $curr = $curr->addDay();
         }
 
-        $horizontalRows = $allEmployees->map(function (Employee $emp) use ($hDates, $allAttendances, $allSchedules, $leavesByEmployeeDate) {
+        $horizontalRows = $allEmployees->map(function (Employee $emp) use ($hDates, $allAttendances, $allSchedules, $leavesByEmployeeDate, $shiftLookup) {
             $days = [];
             $summary = [
                 'present' => 0,
@@ -395,12 +399,20 @@ class AttendanceController extends Controller
                 };
 
                 $cellShiftCode = $shiftCode ?: ($status === 'on_leave' ? 'CUTI' : ($status === 'off' ? 'OFF' : ($sched ? 'REG' : '-')));
+                $cellShiftName = $shiftCode
+                    ? $this->resolveShiftName($shiftCode, $shiftLookup)
+                    : ($status === 'on_leave'
+                        ? 'Cuti'
+                        : ($status === 'off'
+                            ? $this->resolveShiftName('OFF', $shiftLookup, defaultLabel: 'OFF')
+                            : ($sched ? 'Reguler' : '-')));
 
                 $checkInStr = $att?->check_in_at ? Carbon::parse($att->check_in_at)->format('H:i') : null;
                 $checkOutStr = $att?->check_out_at ? Carbon::parse($att->check_out_at)->format('H:i') : null;
 
                 $days[$dateKey] = [
                     'shift_code' => $cellShiftCode,
+                    'shift_name' => $cellShiftName,
                     'status' => $status,
                     'status_label' => $statusLabel,
                     'check_in' => $checkInStr,
@@ -470,6 +482,7 @@ class AttendanceController extends Controller
         $period = $validated['period'] ?? today()->format('Y-m');
         $start = Carbon::createFromFormat('Y-m-d', $period.'-01')->startOfMonth();
         $end = $start->copy()->endOfMonth();
+        $shiftLookup = $this->shiftLookup((int) $employee->user_id);
 
         $attendanceByDate = EmployeeAttendance::query()
             ->with(['shift:id,code,name,start_time,end_time,is_day_off', 'backupForEmployee:id,employee_code,first_name,last_name', 'backupByEmployee:id,employee_code,first_name,last_name'])
@@ -535,10 +548,13 @@ class AttendanceController extends Controller
                     'id' => $attendance->id,
                     'attendance_date' => $dateKey,
                     'timezone' => $this->validTimezone($attendance->timezone),
-                    'shift_name' => $attendance->shift?->name
-                        ?? $attendance->shift?->code
-                        ?? $sched?->shift_code
-                        ?? ($status === 'on_leave' ? ($sched?->shift_code ?? 'Cuti') : 'OFF'),
+                    'shift_name' => $this->resolveShiftName(
+                        $sched?->shift_code,
+                        $shiftLookup,
+                        $attendance->shift_id,
+                        $attendance->shift,
+                        $status === 'on_leave' ? 'Cuti' : 'OFF',
+                    ),
                     'status' => $status,
                     'is_backup' => (bool) ($attendance->is_backup ?? false),
                     'backup_for_employee' => $attendance->backupForEmployee ? [
@@ -585,7 +601,11 @@ class AttendanceController extends Controller
                     'id' => null,
                     'attendance_date' => $dateKey,
                     'timezone' => $employee->timezone,
-                    'shift_name' => $sched?->shift_code ?? ($leave ? 'Cuti' : 'OFF'),
+                    'shift_name' => $this->resolveShiftName(
+                        $sched?->shift_code,
+                        $shiftLookup,
+                        defaultLabel: $leave ? 'Cuti' : 'OFF',
+                    ),
                     'status' => $status,
                     'late_minutes' => null,
                     'late_level' => null,
@@ -1217,5 +1237,87 @@ class AttendanceController extends Controller
                 ? Carbon::parse($value)->setTimezone(config('app.timezone'))->format('Y-m-d H:i:s')
                 : Carbon::parse($value, $timezone)->setTimezone(config('app.timezone'))->format('Y-m-d H:i:s');
         }
+    }
+
+    /**
+     * Build shift lookup maps keyed by code and ID for an owner.
+     *
+     * @return array{by_code: Collection<string, string>, by_id: Collection<int, string>}
+     */
+    private function shiftLookup(int $ownerId): array
+    {
+        $shifts = WorkShift::query()
+            ->where('user_id', $ownerId)
+            ->get(['id', 'code', 'name']);
+
+        $byCode = $shifts->mapWithKeys(function (WorkShift $shift): array {
+            $name = trim((string) $shift->name);
+
+            return [(string) $shift->code => $name !== '' ? $name : (string) $shift->code];
+        });
+
+        $byId = $shifts->mapWithKeys(function (WorkShift $shift): array {
+            $name = trim((string) $shift->name);
+
+            return [(int) $shift->id => $name !== '' ? $name : (string) $shift->code];
+        });
+
+        return [
+            'by_code' => $byCode,
+            'by_id' => $byId,
+        ];
+    }
+
+    /**
+     * Resolve display shift name from schedule shift_code with WorkShift fallbacks.
+     *
+     * @param  array{by_code: Collection<string, string>, by_id: Collection<int, string>}  $shiftLookup
+     */
+    private function resolveShiftName(
+        ?string $shiftCode,
+        array $shiftLookup,
+        ?int $shiftId = null,
+        ?WorkShift $fallbackShift = null,
+        string $defaultLabel = 'OFF',
+    ): string {
+        $byCode = $shiftLookup['by_code'];
+        $byId = $shiftLookup['by_id'];
+
+        $normalizedCode = $shiftCode !== null ? trim($shiftCode) : '';
+        if ($normalizedCode !== '') {
+            $mapped = $byCode->get($normalizedCode);
+            if ($mapped !== null && trim((string) $mapped) !== '') {
+                return (string) $mapped;
+            }
+
+            if ($fallbackShift !== null && (string) $fallbackShift->code === $normalizedCode && trim((string) $fallbackShift->name) !== '') {
+                return (string) $fallbackShift->name;
+            }
+
+            return $normalizedCode;
+        }
+
+        if ($shiftId !== null && $byId->has($shiftId)) {
+            $mappedById = $byId->get($shiftId);
+            if ($mappedById !== null && trim((string) $mappedById) !== '') {
+                return (string) $mappedById;
+            }
+        }
+
+        if ($fallbackShift !== null) {
+            if (trim((string) $fallbackShift->name) !== '') {
+                return (string) $fallbackShift->name;
+            }
+            if (trim((string) $fallbackShift->code) !== '') {
+                return (string) $fallbackShift->code;
+            }
+        }
+
+        $mappedDefault = $byCode->get($defaultLabel);
+        if ($mappedDefault !== null && trim((string) $mappedDefault) !== '') {
+            return (string) $mappedDefault;
+        }
+
+        return $defaultLabel;
     }
 }

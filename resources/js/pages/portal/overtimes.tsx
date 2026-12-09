@@ -1,5 +1,5 @@
 import { TimerReset } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import {
     chips,
@@ -47,24 +47,41 @@ type OvertimePayload = {
 };
 
 export default function PortalOvertimesPage({ pageTitle }: Props) {
+    const [attendanceContext] = useState(() => {
+        const query = new URLSearchParams(typeof window === 'undefined' ? '' : window.location.search);
+        const validDate = (value: string | null) => value && /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : '';
+        const validTime = (value: string | null) => value && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value) ? value : '';
+        return {
+            linked: Number(query.get('from_attendance')) > 0,
+            history: query.get('view') === 'history',
+            work_date: validDate(query.get('work_date') ?? query.get('date')),
+            start_time: validTime(query.get('start_time')),
+            end_time: validTime(query.get('end_time')),
+        };
+    });
     const [portal, setPortal] = useState<PortalSummary | null>(null);
     const [items, setItems] = useState<OvertimePayload['items']>([]);
+    const [isLoading, setIsLoading] = useState(true);
+    const [isSubmitting, setIsSubmitting] = useState(false);
     const [form, setForm] = useState({
-        work_date: '',
+        work_date: attendanceContext.linked ? attendanceContext.work_date : '',
         is_event: false,
         event_name: '',
-        start_time: '',
-        end_time: '',
+        start_time: attendanceContext.linked ? attendanceContext.start_time : '',
+        end_time: attendanceContext.linked ? attendanceContext.end_time : '',
         break_minutes: '0',
         reason: '',
     });
 
-    const loadData = async () => {
+    const loadData = useCallback(async () => {
+        setIsLoading(true);
         try {
             const [portalResponse, overtimeResponse] = await Promise.all([
                 requestApi<PortalSummary>('/portal/api/summary'),
                 requestApi<OvertimePayload>(
-                    '/portal/api/overtimes?scope=all&per_page=20',
+                    attendanceContext.work_date
+                        ? `/portal/api/overtimes?scope=day&date=${attendanceContext.work_date}&per_page=100`
+                        : '/portal/api/overtimes?scope=all&per_page=20',
                 ),
             ]);
 
@@ -80,22 +97,32 @@ export default function PortalOvertimesPage({ pageTitle }: Props) {
                       )
                     : 'Data lembur tidak bisa dimuat.',
             );
+        } finally {
+            setIsLoading(false);
         }
-    };
+    }, [attendanceContext.work_date]);
 
     useEffect(() => {
         loadData();
-    }, []);
+    }, [loadData]);
 
     const overtimeEvents = portal?.overtime_events ?? [];
+    const existingAttendanceOvertime = attendanceContext.linked && !form.is_event
+        ? items.find((item) => item.work_date === form.work_date && !item.is_event && ['pending', 'approved'].includes(item.status))
+        : null;
 
     const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
 
-        if (!portal?.employee) {
+        if (!portal?.employee || isSubmitting || isLoading) {
+            return;
+        }
+        if (existingAttendanceOvertime) {
+            notifyPortal('info', 'Pengajuan lembur untuk tanggal ini sudah tersedia. Silakan lihat riwayat lembur.');
             return;
         }
 
+        setIsSubmitting(true);
         try {
             await requestApi('/portal/api/overtimes', 'POST', {
                 employee_id: portal.employee.id,
@@ -130,6 +157,8 @@ export default function PortalOvertimesPage({ pageTitle }: Props) {
                       )
                     : 'Pengajuan lembur gagal.',
             );
+        } finally {
+            setIsSubmitting(false);
         }
     };
 
@@ -148,7 +177,7 @@ export default function PortalOvertimesPage({ pageTitle }: Props) {
                 }
             }
         >
-            <section className="rounded-[16px] bg-white px-5 py-5 shadow-[0_16px_42px_rgba(15,23,42,0.07)]">
+            {!attendanceContext.history && <section className="rounded-[16px] bg-white px-5 py-5 shadow-[0_16px_42px_rgba(15,23,42,0.07)]">
                 <div className="flex items-center gap-3">
                     <span className="portal-primary-soft inline-flex size-11 items-center justify-center rounded-lg">
                         <TimerReset className="size-5" />
@@ -163,6 +192,11 @@ export default function PortalOvertimesPage({ pageTitle }: Props) {
                     </div>
                 </div>
 
+                {attendanceContext.linked && <p className="mt-4 rounded-lg border border-stone-200 bg-stone-50 p-3 text-sm text-slate-700">
+                    {existingAttendanceOvertime
+                        ? 'Pengajuan lembur untuk tanggal ini sudah tersedia. Lihat statusnya pada riwayat di bawah.'
+                        : 'Tanggal dan jam diisi dari absensi pulang. Periksa durasi, isi waktu istirahat bila ada, dan lengkapi alasan lembur sebelum mengirim.'}
+                </p>}
                 <form onSubmit={handleSubmit} className="mt-5 space-y-3">
                     {/* Event Overtime Toggle */}
                     <div className="rounded-[10px] border border-stone-200 bg-stone-50 p-3 space-y-2">
@@ -245,6 +279,9 @@ export default function PortalOvertimesPage({ pageTitle }: Props) {
                             required
                         />
                     </div>
+                    {form.start_time && form.end_time && form.end_time < form.start_time && (
+                        <p className="text-xs text-slate-600">Jam selesai dihitung pada hari berikutnya.</p>
+                    )}
                     <input
                         type="number"
                         min="0"
@@ -272,12 +309,13 @@ export default function PortalOvertimesPage({ pageTitle }: Props) {
                     />
                     <button
                         type="submit"
-                        className="portal-primary-bg inline-flex h-12 w-full items-center justify-center rounded-[9px] text-sm font-semibold"
+                        disabled={isSubmitting || isLoading || !!existingAttendanceOvertime}
+                        className="portal-primary-bg inline-flex h-12 w-full items-center justify-center rounded-[9px] text-sm font-semibold disabled:opacity-50"
                     >
-                        Kirim pengajuan lembur
+                        {isSubmitting ? 'Mengirim pengajuan...' : 'Kirim pengajuan lembur'}
                     </button>
                 </form>
-            </section>
+            </section>}
 
             <section className="mt-5 rounded-[16px] bg-white px-5 py-5 shadow-[0_16px_42px_rgba(15,23,42,0.07)]">
                 <p className="text-xs tracking-[0.22em] text-slate-500 uppercase">

@@ -6,7 +6,6 @@ use App\Models\CompanySetting;
 use App\Models\Employee;
 use App\Models\EmployeeAttendance;
 use App\Models\User;
-use App\Models\WorkShift;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -16,6 +15,12 @@ use Tests\TestCase;
 class DuplicateAttendanceAndBlankPhotoTest extends TestCase
 {
     use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Storage::fake('r2');
+    }
 
     private function generatePhotoBase64(bool $blank = false): string
     {
@@ -433,4 +438,3 @@ class DuplicateAttendanceAndBlankPhotoTest extends TestCase
         $this->assertNotNull($attendance->check_out_photo_url);
     }
 }
-

@@ -186,9 +186,11 @@
       "method": "GET",
       "path": "/portal/attendance-policy",
       "auth_required": true,
-      "description": "Mengambil mode WFA/onsite dan lokasi kantor yang berlaku untuk karyawan yang sedang login, termasuk koordinat dan radius.",
+      "description": "Mengambil mode WFA/onsite, lokasi kantor, radius, dan kebijakan foto. Jika require_attendance_photo aktif, setelah lokasi terverifikasi buka kamera langsung tanpa pilihan galeri untuk absen masuk dan pulang. Server menempelkan lokasi, GPS, dan waktu server pada foto sebelum penyimpanan. Jika require_face_recognition juga aktif, verifikasi wajah dan liveness tetap wajib.",
       "response_data": {
         "mode": "onsite",
+        "require_attendance_photo": false,
+        "require_face_recognition": false,
         "employee": {
           "id": 25,
           "employee_code": "EMP001",
@@ -278,9 +280,11 @@
         "check_in_at": "2026-07-29T08:00:00+08:00",
         "check_in_latitude": -8.6505,
         "check_in_longitude": 115.2167,
+        "check_in_photo": null,
         "check_out_at": null,
         "check_out_latitude": null,
         "check_out_longitude": null,
+        "check_out_photo": null,
         "notes": "Clock in dari aplikasi mobile"
       },
       "required_fields": ["employee_id", "attendance_date", "status"],
@@ -288,6 +292,7 @@
         "status": ["present", "late", "on_leave", "absent"],
         "check_in_latitude": "-90 sampai 90",
         "check_in_longitude": "-180 sampai 180",
+        "check_in_photo": "Data URL JPEG/PNG/WebP dari kamera. Wajib untuk karyawan jika require_attendance_photo atau require_face_recognition aktif. GPS juga wajib jika require_attendance_photo aktif. Data URL maksimum 12 MiB; gambar maksimum 12 megapiksel.",
         "notes": "maksimum 255 karakter"
       }
     },
@@ -299,7 +304,7 @@
       "path_parameters": {
         "employeeAttendance": "ID presensi atau parameter model EmployeeAttendance"
       },
-      "body": "Gunakan struktur body yang sama seperti Buat presensi."
+      "body": "Gunakan struktur body yang sama seperti Buat presensi. Saat clock out, kirim check_out_photo berupa Data URL JPEG/PNG/WebP dari kamera serta check_out_latitude dan check_out_longitude jika require_attendance_photo aktif. Foto masuk tidak menggantikan foto pulang."
     },
     {
       "name": "Hapus presensi",

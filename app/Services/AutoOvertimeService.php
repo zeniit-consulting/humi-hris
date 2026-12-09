@@ -14,6 +14,59 @@ class AutoOvertimeService
 {
     public const string AUTO_OVERTIME_REASON_PREFIX = 'Otomatis dari kelebihan jam absensi pulang';
 
+    public function detectOvertime(EmployeeAttendance $attendance, int $ownerId, ?string $timezone = null): ?array
+    {
+        if (! $attendance->check_out_at || ! $attendance->attendance_date) {
+            return null;
+        }
+
+        $timezone = $this->resolveTimezone($attendance, $timezone);
+        $shift = $this->resolveShift($attendance, $ownerId);
+        if (! $shift || $shift->is_day_off || empty($shift->end_time)) {
+            return null;
+        }
+
+        $date = $attendance->attendance_date->toDateString();
+        $shiftEnd = Carbon::parse($date.' '.$shift->end_time, $timezone);
+        if (! empty($shift->start_time) && $shift->end_time < $shift->start_time) {
+            $shiftEnd->addDay();
+        }
+        $checkOut = Carbon::parse($attendance->check_out_at, config('app.timezone'))->setTimezone($timezone);
+        if ($checkOut->lte($shiftEnd)) {
+            return null;
+        }
+        $minutes = (int) $shiftEnd->diffInMinutes($checkOut);
+        if ($minutes < 1) {
+            return null;
+        }
+
+        $existing = OvertimeRequest::query()
+            ->where('user_id', $ownerId)
+            ->where('employee_id', $attendance->employee_id)
+            ->whereDate('work_date', $date)
+            ->where('is_event', false)
+            ->whereIn('status', ['pending', 'approved'])
+            ->latest('id')->first();
+        $parameters = $existing
+            ? ['date' => $date, 'view' => 'history']
+            : [
+                'from_attendance' => $attendance->id,
+                'work_date' => $date,
+                'start_time' => $shiftEnd->format('H:i'),
+                'end_time' => $checkOut->format('H:i'),
+            ];
+
+        return [
+            'excess_minutes' => $minutes,
+            'shift_name' => $shift->name ?: $shift->code,
+            'shift_end_at' => $shiftEnd->toIso8601String(),
+            'check_out_at' => $checkOut->toIso8601String(),
+            'timezone' => $timezone,
+            'existing_overtime_id' => $existing?->id,
+            'form_url' => route('portal.overtimes', $parameters, false),
+        ];
+    }
+
     public function syncFromAttendance(EmployeeAttendance $attendance, int $ownerId, ?string $timezone = null): ?OvertimeRequest
     {
         if (empty($attendance->check_out_at) || empty($attendance->employee_id) || empty($attendance->attendance_date)) {

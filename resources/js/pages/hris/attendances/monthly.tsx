@@ -12,6 +12,7 @@ import {
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import ActionIconButton from '@/components/action-icon-button';
+import { AttendanceLocationMap } from '@/components/attendance-location-map';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -534,7 +535,7 @@ export default function MonthlyAttendancePage() {
                     }
                 }}
             >
-                <DialogContent className="sm:max-w-2xl">
+                <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-2xl">
                     <DialogHeader>
                         <DialogTitle className="flex items-center gap-2">
                             <Camera className="size-5 text-primary" />
@@ -702,71 +703,7 @@ export default function MonthlyAttendancePage() {
                                 </div>
                             )}
 
-                            {/* Lokasi Presensi GPS */}
-                            {(selectedPhotoRecord.check_in_latitude !== null ||
-                                selectedPhotoRecord.check_out_latitude !== null) && (
-                                <div className="space-y-2 rounded-lg border bg-muted/20 p-3">
-                                    <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
-                                        <MapPin className="size-3.5 text-primary" />
-                                        Lokasi Presensi GPS Karyawan
-                                    </div>
-                                    <div className="grid gap-3 sm:grid-cols-2 text-xs">
-                                        {/* Clock in location */}
-                                        <div className="rounded border bg-card p-2.5">
-                                            <div className="flex items-center justify-between">
-                                                <span className="font-medium text-emerald-700 dark:text-emerald-400 flex items-center gap-1">
-                                                    <MapPin className="size-3 text-emerald-600" />
-                                                    Lokasi Masuk (Check-In)
-                                                </span>
-                                                {selectedPhotoRecord.check_in_latitude !== null &&
-                                                    selectedPhotoRecord.check_in_longitude !== null && (
-                                                        <a
-                                                            href={`https://www.google.com/maps?q=${selectedPhotoRecord.check_in_latitude},${selectedPhotoRecord.check_in_longitude}`}
-                                                            target="_blank"
-                                                            rel="noopener noreferrer"
-                                                            className="text-primary hover:underline flex items-center gap-0.5 text-[11px]"
-                                                        >
-                                                            Google Maps <ExternalLink className="size-2.5" />
-                                                        </a>
-                                                    )}
-                                            </div>
-                                            <p className="mt-1 font-mono text-muted-foreground text-[11px]">
-                                                {selectedPhotoRecord.check_in_latitude !== null &&
-                                                selectedPhotoRecord.check_in_longitude !== null
-                                                    ? `${selectedPhotoRecord.check_in_latitude}, ${selectedPhotoRecord.check_in_longitude}`
-                                                    : 'Tidak ada data koordinat'}
-                                            </p>
-                                        </div>
-
-                                        {/* Clock out location */}
-                                        <div className="rounded border bg-card p-2.5">
-                                            <div className="flex items-center justify-between">
-                                                <span className="font-medium text-rose-700 dark:text-rose-400 flex items-center gap-1">
-                                                    <MapPin className="size-3 text-rose-600" />
-                                                    Lokasi Pulang (Check-Out)
-                                                </span>
-                                                {selectedPhotoRecord.check_out_latitude !== null &&
-                                                    selectedPhotoRecord.check_out_longitude !== null && (
-                                                        <a
-                                                            href={`https://www.google.com/maps?q=${selectedPhotoRecord.check_out_latitude},${selectedPhotoRecord.check_out_longitude}`}
-                                                            target="_blank"
-                                                            rel="noopener noreferrer"
-                                                            className="text-primary hover:underline flex items-center gap-0.5 text-[11px]"
-                                                        >
-                                                            Google Maps <ExternalLink className="size-2.5" />
-                                                        </a>
-                                                    )}
-                                            </div>
-                                            <p className="mt-1 font-mono text-muted-foreground text-[11px]">
-                                                {selectedPhotoRecord.check_out_latitude !== null &&
-                                                selectedPhotoRecord.check_out_longitude !== null
-                                                    ? `${selectedPhotoRecord.check_out_latitude}, ${selectedPhotoRecord.check_out_longitude}`
-                                                    : 'Tidak ada data koordinat'}
-                                            </p>
-                                        </div>
-                                    </div>
-                                </div>
-                            )}
+                            <AttendanceLocationMap record={selectedPhotoRecord} />
 
                             <div className="flex justify-end pt-2">
                                 <Button

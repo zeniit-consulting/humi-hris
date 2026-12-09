@@ -15,7 +15,6 @@ import type {
 } from '@/components/hris/minute-penalty-rule-section';
 import InputError from '@/components/input-error';
 import { SettingsSectionNav } from '@/components/settings/settings-section-nav';
-import { describeCutoffDay } from '@/lib/payroll-cutoff';
 import { Button } from '@/components/ui/button';
 import { DateRangePicker } from '@/components/ui/date-range-picker';
 import {
@@ -30,6 +29,7 @@ import { Label } from '@/components/ui/label';
 import SearchableSelect from '@/components/ui/searchable-select';
 import AppLayout from '@/layouts/app-layout';
 import SettingsLayout from '@/layouts/settings/layout';
+import { describeCutoffDay } from '@/lib/payroll-cutoff';
 import { edit } from '@/routes/profile';
 import type { BreadcrumbItem } from '@/types';
 
@@ -43,6 +43,7 @@ export type EmployeeOption = {
 type Settings = {
     missing_clock_out_request_days: number;
     require_face_recognition?: boolean;
+    require_attendance_photo?: boolean;
     backup_attendance_enabled?: boolean;
     break_tracking_enabled?: boolean;
     attendance_revision_cutoff_day: string;
@@ -94,6 +95,7 @@ export default function AttendanceSettings({
     const form = useForm<Settings>({
         missing_clock_out_request_days: settings.missing_clock_out_request_days ?? 2,
         require_face_recognition: settings.require_face_recognition ?? false,
+        require_attendance_photo: settings.require_attendance_photo ?? false,
         backup_attendance_enabled: settings.backup_attendance_enabled ?? false,
         break_tracking_enabled: settings.break_tracking_enabled ?? false,
         attendance_revision_cutoff_day: settings.attendance_revision_cutoff_day ?? 'end_of_month',
@@ -445,6 +447,30 @@ export default function AttendanceSettings({
                                         </div>
                                     </label>
                                 </div>
+                            </div>
+
+                            <div className="rounded-lg border p-4">
+                                <label className="flex items-start gap-3 cursor-pointer">
+                                    <input
+                                        type="checkbox"
+                                        className="mt-1 size-4 rounded border-gray-300 text-primary focus:ring-primary"
+                                        checked={form.data.require_attendance_photo}
+                                        onChange={(e) =>
+                                            form.setData('require_attendance_photo', e.target.checked)
+                                        }
+                                    />
+                                    <div className="space-y-1">
+                                        <span className="text-sm font-medium leading-none">
+                                            Wajib foto saat absen
+                                        </span>
+                                        <p className="text-xs text-muted-foreground">
+                                            Setelah lokasi terverifikasi, karyawan wajib mengambil foto langsung dari kamera saat absen masuk dan pulang. Foto disimpan dengan label lokasi, koordinat GPS, dan waktu server. Tidak tersedia pilihan galeri.
+                                        </p>
+                                    </div>
+                                </label>
+                                {form.errors.require_attendance_photo && (
+                                    <p className="mt-2 text-sm text-destructive">{form.errors.require_attendance_photo}</p>
+                                )}
                             </div>
 
                             <div className="rounded-lg border p-4">

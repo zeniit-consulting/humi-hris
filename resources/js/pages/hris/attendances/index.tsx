@@ -1,7 +1,6 @@
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import {
     ArrowDownWideNarrow,
-    CalendarDays,
     CalendarRange,
     Camera,
     ChevronDown,
@@ -23,15 +22,9 @@ import {
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import ActionIconButton from '@/components/action-icon-button';
-import {
-    AttendanceHorizontalMatrix,
-    type HorizontalViewData,
-} from '@/components/attendance-horizontal-matrix';
-import {
-    Collapsible,
-    CollapsibleContent,
-    CollapsibleTrigger,
-} from '@/components/ui/collapsible';
+import { AttendanceHorizontalMatrix } from '@/components/attendance-horizontal-matrix';
+import type { HorizontalViewData } from '@/components/attendance-horizontal-matrix';
+import { AttendanceLocationMap } from '@/components/attendance-location-map';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -43,6 +36,12 @@ import {
     CardTitle,
 } from '@/components/ui/card';
 import {
+    Collapsible,
+    CollapsibleContent,
+    CollapsibleTrigger,
+} from '@/components/ui/collapsible';
+import { DateRangePicker } from '@/components/ui/date-range-picker';
+import {
     Dialog,
     DialogContent,
     DialogDescription,
@@ -50,11 +49,9 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
-import { DateRangePicker } from '@/components/ui/date-range-picker';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import SearchableSelect from '@/components/ui/searchable-select';
-import { SimplePagination } from '@/components/ui/simple-pagination';
 import {
     Select,
     SelectContent,
@@ -62,6 +59,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
+import { SimplePagination } from '@/components/ui/simple-pagination';
 import { Textarea } from '@/components/ui/textarea';
 import AppLayout from '@/layouts/app-layout';
 import {
@@ -1252,7 +1250,7 @@ export default function AttendancePage() {
                     }
                 }}
             >
-                <DialogContent className="sm:max-w-lg">
+                <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
                     <DialogHeader>
                         <DialogTitle>Detail Kehadiran</DialogTitle>
                         <DialogDescription>
@@ -1362,69 +1360,7 @@ export default function AttendancePage() {
                                 </div>
                             )}
 
-                            {/* Lokasi Presensi GPS */}
-                            {(detailRecord.check_in_latitude !== null ||
-                                detailRecord.check_out_latitude !== null) && (
-                                <div className="mt-2 space-y-2 rounded-lg border bg-muted/20 p-3">
-                                    <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
-                                        <MapPin className="size-3.5 text-primary" />
-                                        Lokasi Presensi GPS Karyawan
-                                    </div>
-                                    <div className="grid gap-2 sm:grid-cols-2 text-xs">
-                                        <div className="rounded border bg-card p-2.5">
-                                            <div className="flex items-center justify-between">
-                                                <span className="font-medium text-emerald-700 dark:text-emerald-400 flex items-center gap-1">
-                                                    <MapPin className="size-3 text-emerald-600" />
-                                                    Lokasi Masuk
-                                                </span>
-                                                {detailRecord.check_in_latitude !== null &&
-                                                    detailRecord.check_in_longitude !== null && (
-                                                        <a
-                                                            href={`https://www.google.com/maps?q=${detailRecord.check_in_latitude},${detailRecord.check_in_longitude}`}
-                                                            target="_blank"
-                                                            rel="noopener noreferrer"
-                                                            className="text-primary hover:underline flex items-center gap-0.5 text-[11px]"
-                                                        >
-                                                            Google Maps <ExternalLink className="size-2.5" />
-                                                        </a>
-                                                    )}
-                                            </div>
-                                            <p className="mt-1 font-mono text-muted-foreground text-[11px]">
-                                                {detailRecord.check_in_latitude !== null &&
-                                                detailRecord.check_in_longitude !== null
-                                                    ? `${detailRecord.check_in_latitude}, ${detailRecord.check_in_longitude}`
-                                                    : 'Tidak ada data koordinat'}
-                                            </p>
-                                        </div>
-
-                                        <div className="rounded border bg-card p-2.5">
-                                            <div className="flex items-center justify-between">
-                                                <span className="font-medium text-rose-700 dark:text-rose-400 flex items-center gap-1">
-                                                    <MapPin className="size-3 text-rose-600" />
-                                                    Lokasi Pulang
-                                                </span>
-                                                {detailRecord.check_out_latitude !== null &&
-                                                    detailRecord.check_out_longitude !== null && (
-                                                        <a
-                                                            href={`https://www.google.com/maps?q=${detailRecord.check_out_latitude},${detailRecord.check_out_longitude}`}
-                                                            target="_blank"
-                                                            rel="noopener noreferrer"
-                                                            className="text-primary hover:underline flex items-center gap-0.5 text-[11px]"
-                                                        >
-                                                            Google Maps <ExternalLink className="size-2.5" />
-                                                        </a>
-                                                    )}
-                                            </div>
-                                            <p className="mt-1 font-mono text-muted-foreground text-[11px]">
-                                                {detailRecord.check_out_latitude !== null &&
-                                                detailRecord.check_out_longitude !== null
-                                                    ? `${detailRecord.check_out_latitude}, ${detailRecord.check_out_longitude}`
-                                                    : 'Tidak ada data koordinat'}
-                                            </p>
-                                        </div>
-                                    </div>
-                                </div>
-                            )}
+                            <AttendanceLocationMap record={detailRecord} />
 
                             {/* Foto Kehadiran Section in Detail */}
                             <div className="mt-2 rounded-lg border bg-muted/30 p-3">
@@ -1547,7 +1483,7 @@ export default function AttendancePage() {
                     }
                 }}
             >
-                <DialogContent className="sm:max-w-2xl">
+                <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-2xl">
                     <DialogHeader>
                         <DialogTitle className="flex items-center gap-2">
                             <Camera className="size-5 text-primary" />
@@ -1808,71 +1744,7 @@ export default function AttendancePage() {
                                 }}
                             />
 
-                            {/* Lokasi Presensi GPS */}
-                            {(selectedPhotoRecord.check_in_latitude !== null ||
-                                selectedPhotoRecord.check_out_latitude !== null) && (
-                                <div className="space-y-2 rounded-lg border bg-muted/20 p-3">
-                                    <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
-                                        <MapPin className="size-3.5 text-primary" />
-                                        Lokasi Presensi GPS Karyawan
-                                    </div>
-                                    <div className="grid gap-3 sm:grid-cols-2 text-xs">
-                                        {/* Clock in location */}
-                                        <div className="rounded border bg-card p-2.5">
-                                            <div className="flex items-center justify-between">
-                                                <span className="font-medium text-emerald-700 dark:text-emerald-400 flex items-center gap-1">
-                                                    <MapPin className="size-3 text-emerald-600" />
-                                                    Lokasi Masuk (Check-In)
-                                                </span>
-                                                {selectedPhotoRecord.check_in_latitude !== null &&
-                                                    selectedPhotoRecord.check_in_longitude !== null && (
-                                                        <a
-                                                            href={`https://www.google.com/maps?q=${selectedPhotoRecord.check_in_latitude},${selectedPhotoRecord.check_in_longitude}`}
-                                                            target="_blank"
-                                                            rel="noopener noreferrer"
-                                                            className="text-primary hover:underline flex items-center gap-0.5 text-[11px]"
-                                                        >
-                                                            Google Maps <ExternalLink className="size-2.5" />
-                                                        </a>
-                                                    )}
-                                            </div>
-                                            <p className="mt-1 font-mono text-muted-foreground text-[11px]">
-                                                {selectedPhotoRecord.check_in_latitude !== null &&
-                                                selectedPhotoRecord.check_in_longitude !== null
-                                                    ? `${selectedPhotoRecord.check_in_latitude}, ${selectedPhotoRecord.check_in_longitude}`
-                                                    : 'Tidak ada data koordinat'}
-                                            </p>
-                                        </div>
-
-                                        {/* Clock out location */}
-                                        <div className="rounded border bg-card p-2.5">
-                                            <div className="flex items-center justify-between">
-                                                <span className="font-medium text-rose-700 dark:text-rose-400 flex items-center gap-1">
-                                                    <MapPin className="size-3 text-rose-600" />
-                                                    Lokasi Pulang (Check-Out)
-                                                </span>
-                                                {selectedPhotoRecord.check_out_latitude !== null &&
-                                                    selectedPhotoRecord.check_out_longitude !== null && (
-                                                        <a
-                                                            href={`https://www.google.com/maps?q=${selectedPhotoRecord.check_out_latitude},${selectedPhotoRecord.check_out_longitude}`}
-                                                            target="_blank"
-                                                            rel="noopener noreferrer"
-                                                            className="text-primary hover:underline flex items-center gap-0.5 text-[11px]"
-                                                        >
-                                                            Google Maps <ExternalLink className="size-2.5" />
-                                                        </a>
-                                                    )}
-                                            </div>
-                                            <p className="mt-1 font-mono text-muted-foreground text-[11px]">
-                                                {selectedPhotoRecord.check_out_latitude !== null &&
-                                                selectedPhotoRecord.check_out_longitude !== null
-                                                    ? `${selectedPhotoRecord.check_out_latitude}, ${selectedPhotoRecord.check_out_longitude}`
-                                                    : 'Tidak ada data koordinat'}
-                                            </p>
-                                        </div>
-                                    </div>
-                                </div>
-                            )}
+                            <AttendanceLocationMap record={selectedPhotoRecord} />
 
                             <div className="flex justify-end pt-2">
                                 <Button

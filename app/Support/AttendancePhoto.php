@@ -2,7 +2,11 @@
 
 namespace App\Support;
 
+use Exception;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
+use RuntimeException;
 
 class AttendancePhoto
 {
@@ -13,7 +17,7 @@ class AttendancePhoto
      */
     public static function validate(string $base64Data): array
     {
-        if (empty($base64Data) || ! str_starts_with($base64Data, 'data:image/')) {
+        if (strlen($base64Data) > 12 * 1024 * 1024 || ! preg_match('#^data:image/(jpeg|jpg|png|webp);base64,#', $base64Data)) {
             return [
                 'valid' => false,
                 'error' => 'Format foto tidak valid.',
@@ -34,9 +38,6 @@ class AttendancePhoto
             ];
         }
 
-        $mime = str_replace('data:', '', $parts[0]);
-        $typeAux = explode('image/', $parts[0]);
-        $ext = $typeAux[1] ?? 'jpg';
         $binary = base64_decode($parts[1], true);
 
         if ($binary === false || strlen($binary) < 500) {
@@ -50,7 +51,8 @@ class AttendancePhoto
         }
 
         $imageInfo = @getimagesizefromstring($binary);
-        if (! $imageInfo || $imageInfo[0] < 50 || $imageInfo[1] < 50) {
+        if (! $imageInfo || $imageInfo[0] < 50 || $imageInfo[1] < 50 || $imageInfo[0] * $imageInfo[1] > 12000000
+            || ! in_array($imageInfo['mime'] ?? '', ['image/jpeg', 'image/png', 'image/webp'], true)) {
             return [
                 'valid' => false,
                 'error' => 'Dimensi gambar tidak valid atau gambar rusak.',
@@ -75,8 +77,12 @@ class AttendancePhoto
             'valid' => true,
             'error' => null,
             'binary' => $binary,
-            'mime' => $mime,
-            'ext' => $ext,
+            'mime' => $imageInfo['mime'],
+            'ext' => match ($imageInfo['mime']) {
+                'image/png' => 'png',
+                'image/webp' => 'webp',
+                default => 'jpg',
+            },
         ];
     }
 
@@ -132,20 +138,71 @@ class AttendancePhoto
         return $avgLum < 8 || ($maxLum - $minLum < 3 && ($avgLum < 15 || $avgLum > 240));
     }
 
-    /**
-     * Store validated photo to R2 or public disk and return public URL.
-     */
-    public static function storePhoto(string $binary, string $prefix, int $employeeId, string $ext = 'jpg'): ?string
+    public static function withLabel(string $binary, array $lines): string
     {
-        $filename = 'attendances/'.$prefix.'_'.$employeeId.'_'.time().'.'.$ext;
-
-        if (R2Storage::isConfigured()) {
-            R2Storage::disk()->put($filename, $binary);
-
-            return R2Storage::url($filename);
+        if (! extension_loaded('gd')) {
+            throw ValidationException::withMessages(['photo' => 'Server belum mendukung label foto. Hubungi administrator.']);
+        }
+        $source = @imagecreatefromstring($binary);
+        if (! $source) {
+            throw ValidationException::withMessages(['photo' => 'Foto tidak dapat diproses. Ambil ulang foto.']);
         }
 
-        Storage::disk('public')->put($filename, $binary);
+        $scale = min(1, 1280 / max(imagesx($source), imagesy($source)));
+        $photoWidth = max(1, (int) round(imagesx($source) * $scale));
+        $height = max(1, (int) round(imagesy($source) * $scale));
+        $width = max(640, $photoWidth);
+        $font = 4;
+        $lineHeight = 22;
+        $textLines = [];
+        $characters = (int) floor(($width - 32) / imagefontwidth($font));
+        foreach ($lines as $line) {
+            $text = iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', $line);
+            array_push($textLines, ...explode("\n", wordwrap($text === false ? $line : $text, $characters, "\n", true)));
+        }
+        $labelHeight = count($textLines) * $lineHeight + 24;
+        $image = imagecreatetruecolor($width, $height + $labelHeight);
+        imagefill($image, 0, 0, imagecolorallocate($image, 20, 25, 30));
+        imagecopyresampled($image, $source, (int) (($width - $photoWidth) / 2), 0, 0, 0, $photoWidth, $height, imagesx($source), imagesy($source));
+        $white = imagecolorallocate($image, 255, 255, 255);
+        foreach ($textLines as $index => $line) {
+            imagestring($image, $font, 16, $height + 12 + $index * $lineHeight, $line, $white);
+        }
+        ob_start();
+        imagejpeg($image, null, 88);
+        $result = ob_get_clean();
+        imagedestroy($source);
+        imagedestroy($image);
+
+        return $result;
+    }
+
+    public static function storePhoto(string $binary, string $prefix, int $employeeId, string $ext = 'jpg'): ?string
+    {
+        $filename = 'attendances/'.$prefix.'_'.$employeeId.'_'.\Illuminate\Support\Str::uuid().'.'.$ext;
+
+        if (R2Storage::isConfigured()) {
+            try {
+                if (R2Storage::disk()->put($filename, $binary)) {
+                    return R2Storage::url($filename);
+                }
+
+                Log::warning('attendance.photo.r2_write_failed', [
+                    'employee_id' => $employeeId,
+                    'fallback_disk' => 'public',
+                ]);
+            } catch (Exception $error) {
+                Log::warning('attendance.photo.r2_write_failed', [
+                    'employee_id' => $employeeId,
+                    'fallback_disk' => 'public',
+                    'exception_class' => $error::class,
+                ]);
+            }
+        }
+
+        if (! Storage::disk('public')->put($filename, $binary)) {
+            throw new RuntimeException('Foto absensi gagal disimpan. Silakan coba lagi.');
+        }
 
         return Storage::disk('public')->url($filename);
     }

@@ -240,7 +240,7 @@ class AttendanceController extends Controller
 
         $lockKey = "att_store_{$validated['employee_id']}_{$validated['attendance_date']}";
 
-        return Cache::lock($lockKey, 10)->block(5, function () use ($request, $validated, $user, $employee, $timezone, $statusService): JsonResponse {
+        return Cache::lock($lockKey, 10)->block(5, function () use ($validated, $user, $employee, $timezone, $statusService): JsonResponse {
             $existingAttendance = EmployeeAttendance::query()
                 ->where('employee_id', $validated['employee_id'])
                 ->whereDate('attendance_date', $validated['attendance_date'])
@@ -271,7 +271,7 @@ class AttendanceController extends Controller
                     return $this->error($photoResult['error'] ?? 'Foto presensi tidak valid atau blank.', 422);
                 }
                 $checkInPhotoUrl = AttendancePhoto::storePhoto(
-                    $photoResult['binary'],
+                    $this->labelAttendancePhoto($user, $employee, $validated, 'check_in', $photoResult, $timezone),
                     'in',
                     (int) $validated['employee_id'],
                     $photoResult['ext'] ?? 'jpg'
@@ -365,7 +365,7 @@ class AttendanceController extends Controller
                 return $this->error($photoResult['error'] ?? 'Foto presensi pulang tidak valid atau blank.', 422);
             }
             $validated['check_out_photo_url'] = AttendancePhoto::storePhoto(
-                $photoResult['binary'],
+                $this->labelAttendancePhoto($user, $employee, $validated, 'check_out', $photoResult, $timezone),
                 'out',
                 (int) $employee->id,
                 $photoResult['ext'] ?? 'jpg'
@@ -423,7 +423,12 @@ class AttendanceController extends Controller
 
         $employeeAttendance->refresh()->load(['employee:id,employee_code,first_name,last_name', 'shift:id,code,name,start_time,end_time,is_day_off,late_tolerance_minutes']);
 
-        return $this->success($this->payload($employeeAttendance, $timezone), 'Absensi berhasil diperbarui.');
+        return $this->success([
+            ...$this->payload($employeeAttendance, $timezone),
+            'overtime_detection' => $this->isSelfServiceUser($user)
+                ? app(AutoOvertimeService::class)->detectOvertime($employeeAttendance, $user->accountOwnerId(), $timezone)
+                : null,
+        ], 'Absensi berhasil diperbarui.');
     }
 
     public function destroy(Request $request, EmployeeAttendance $employeeAttendance): JsonResponse
@@ -841,6 +846,8 @@ class AttendanceController extends Controller
 
         return [
             'mode' => $isWfa ? 'wfa' : 'onsite',
+            'require_attendance_photo' => (bool) ($setting?->require_attendance_photo ?? false),
+            'require_face_recognition' => (bool) ($setting?->require_face_recognition ?? false),
             'break_tracking_enabled' => (bool) ($setting?->break_tracking_enabled ?? false),
             'employee' => [
                 'id' => $employee->id,
@@ -944,6 +951,37 @@ class AttendanceController extends Controller
             ->value('require_face_recognition');
     }
 
+    private function requiresAttendancePhoto(User $user): bool
+    {
+        return (bool) CompanySetting::query()
+            ->where('user_id', $user->accountOwnerId())
+            ->value('require_attendance_photo');
+    }
+
+    private function labelAttendancePhoto(User $user, Employee $employee, array $validated, string $prefix, array &$photo, string $timezone): string
+    {
+        if (! $this->isSelfServiceUser($user) || ! $this->requiresAttendancePhoto($user)) {
+            return $photo['binary'];
+        }
+
+        $latitude = (float) $validated[$prefix.'_latitude'];
+        $longitude = (float) $validated[$prefix.'_longitude'];
+        $location = $this->attendanceLocationsForEmployee($user, $employee)
+            ->filter(fn (array $location): bool => $this->calculateDistanceMeters(
+                $latitude, $longitude, (float) $location['latitude'], (float) $location['longitude'],
+            ) <= (int) $location['radius_meters'])
+            ->sortBy(fn (array $location): float => $this->calculateDistanceMeters(
+                $latitude, $longitude, (float) $location['latitude'], (float) $location['longitude'],
+            ))->first();
+        $photo['ext'] = 'jpg';
+
+        return AttendancePhoto::withLabel($photo['binary'], [
+            ($prefix === 'check_in' ? 'Absen masuk' : 'Absen pulang').' | '.now($timezone)->format('Y-m-d H:i:s').' '.$timezone,
+            'Lokasi: '.($location['name'] ?? 'WFA'),
+            sprintf('GPS: %.6f, %.6f', $latitude, $longitude),
+        ]);
+    }
+
     private function livenessCacheKey(int $userId, string $token): string
     {
         return "att_liveness:{$userId}:{$token}";
@@ -960,7 +998,21 @@ class AttendanceController extends Controller
         string $photoField,
         ?array &$photoResult = null,
     ): ?JsonResponse {
-        if (! $this->isSelfServiceUser($user) || ! $this->requiresFaceRecognition($user)) {
+        if (! $this->isSelfServiceUser($user)) {
+            return null;
+        }
+
+        if ($this->requiresAttendancePhoto($user)) {
+            if (empty($validated[$photoField])) {
+                return $this->error('Foto wajib diambil dari kamera untuk absensi.', 422);
+            }
+            $prefix = str_replace('_photo', '', $photoField);
+            if (! isset($validated[$prefix.'_latitude'], $validated[$prefix.'_longitude'])) {
+                return $this->error('Lokasi GPS wajib terdeteksi sebelum mengambil foto absensi.', 422);
+            }
+        }
+
+        if (! $this->requiresFaceRecognition($user)) {
             return null;
         }
 

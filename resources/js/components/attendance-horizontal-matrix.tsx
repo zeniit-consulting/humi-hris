@@ -13,6 +13,7 @@ export type HorizontalMatrixDate = {
 
 export type HorizontalMatrixCell = {
     shift_code: string;
+    shift_name?: string;
     status: 'present' | 'late' | 'on_leave' | 'absent' | 'missing' | 'off' | 'scheduled' | 'wfa';
     status_label: string;
     check_in?: string | null;
@@ -128,7 +129,7 @@ export function AttendanceHorizontalMatrix({
                             {hoveredCell.employeeName} ({hoveredCell.date}):
                         </span>
                         <span className="font-medium mr-1.5">{hoveredCell.cell.status_label}</span>
-                        <span className="text-muted-foreground mr-1.5">· Kode: {hoveredCell.cell.shift_code}</span>
+                        <span className="text-muted-foreground mr-1.5">· Shift: {hoveredCell.cell.shift_name || hoveredCell.cell.shift_code}</span>
                         {hoveredCell.cell.check_in && (
                             <span className="text-foreground">
                                 · Jam: {hoveredCell.cell.check_in}
@@ -202,9 +203,11 @@ export function AttendanceHorizontalMatrix({
                                 {dates.map((d) => {
                                     const cell = row.days[d.date] ?? {
                                         shift_code: '-',
+                                        shift_name: '-',
                                         status: 'scheduled',
                                         status_label: 'Terjadwal',
                                     };
+                                    const shiftDisplay = cell.shift_name || cell.shift_code;
 
                                     return (
                                         <td
@@ -229,12 +232,12 @@ export function AttendanceHorizontalMatrix({
                                                 onMouseLeave={() => setHoveredCell(null)}
                                             >
                                                 <div
-                                                    title={`${row.employee_name} (${d.day_name}, ${d.day_num} ${d.month_short}): ${cell.status_label} | Jadwal: ${cell.shift_code}${cell.check_in ? ` | Masuk: ${cell.check_in}` : ''}${cell.check_out ? ` | Pulang: ${cell.check_out}` : ''}`}
-                                                    className={`flex size-7.5 items-center justify-center rounded border font-mono text-[11px] font-bold transition-all cursor-pointer select-none ${getStatusBadgeStyle(
+                                                    title={`${row.employee_name} (${d.day_name}, ${d.day_num} ${d.month_short}): ${cell.status_label} | Jadwal: ${shiftDisplay}${cell.check_in ? ` | Masuk: ${cell.check_in}` : ''}${cell.check_out ? ` | Pulang: ${cell.check_out}` : ''}`}
+                                                    className={`flex min-w-7.5 h-7.5 px-1.5 whitespace-nowrap items-center justify-center rounded border font-mono text-[11px] font-bold transition-all cursor-pointer select-none ${getStatusBadgeStyle(
                                                         cell.status,
                                                     )}`}
                                                 >
-                                                    {cell.shift_code}
+                                                    {shiftDisplay}
                                                 </div>
                                             </div>
                                         </td>

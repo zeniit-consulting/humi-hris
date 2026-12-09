@@ -3,9 +3,6 @@
 namespace App\Models;
 
 use App\Models\Concerns\BelongsToAccount;
-use App\Models\Employee;
-use App\Models\EmployeeSchedule;
-use App\Models\User;
 use Carbon\Carbon;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -42,6 +39,7 @@ class CompanySetting extends Model
         'location_longitude',
         'attendance_radius_meters',
         'require_face_recognition',
+        'require_attendance_photo',
         'late_penalty_enabled',
         'late_tolerance_minutes',
         'late_penalty_type',
@@ -116,6 +114,7 @@ class CompanySetting extends Model
             'location_longitude' => 'decimal:7',
             'attendance_radius_meters' => 'integer',
             'require_face_recognition' => 'boolean',
+            'require_attendance_photo' => 'boolean',
             'late_penalty_enabled' => 'boolean',
             'late_tolerance_minutes' => 'integer',
             'late_penalty_tiers' => 'array',

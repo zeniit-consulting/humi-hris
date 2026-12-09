@@ -21,6 +21,7 @@ class AttendanceSettingUpdateRequest extends FormRequest
             'weekly_work_hour_quota' => ['nullable', 'numeric', 'min:1', 'max:168'],
             'work_hour_quota_rounding' => ['nullable', 'string', 'in:none,30_minutes,60_minutes'],
             'require_face_recognition' => ['nullable', 'boolean'],
+            'require_attendance_photo' => ['sometimes', 'boolean'],
             'backup_attendance_enabled' => ['nullable', 'boolean'],
             'break_tracking_enabled' => ['nullable', 'boolean'],
             'attendance_revision_cutoff_day' => [

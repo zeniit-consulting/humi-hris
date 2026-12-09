@@ -536,7 +536,7 @@ export const store = {
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\AttendanceController::breakStart
-* @see app/Http/Controllers/Api/Mobile/V1/AttendanceController.php:440
+* @see app/Http/Controllers/Api/Mobile/V1/AttendanceController.php:445
 * @route '/api/mobile/v1/attendances/{employeeAttendance}/break-start'
 */
 const breakStart8a83ec7ddcde90f328ef70356ca5bc0a = (args: { employeeAttendance: number | { id: number } } | [employeeAttendance: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -551,7 +551,7 @@ breakStart8a83ec7ddcde90f328ef70356ca5bc0a.definition = {
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\AttendanceController::breakStart
-* @see app/Http/Controllers/Api/Mobile/V1/AttendanceController.php:440
+* @see app/Http/Controllers/Api/Mobile/V1/AttendanceController.php:445
 * @route '/api/mobile/v1/attendances/{employeeAttendance}/break-start'
 */
 breakStart8a83ec7ddcde90f328ef70356ca5bc0a.url = (args: { employeeAttendance: number | { id: number } } | [employeeAttendance: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -584,7 +584,7 @@ breakStart8a83ec7ddcde90f328ef70356ca5bc0a.url = (args: { employeeAttendance: nu
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\AttendanceController::breakStart
-* @see app/Http/Controllers/Api/Mobile/V1/AttendanceController.php:440
+* @see app/Http/Controllers/Api/Mobile/V1/AttendanceController.php:445
 * @route '/api/mobile/v1/attendances/{employeeAttendance}/break-start'
 */
 breakStart8a83ec7ddcde90f328ef70356ca5bc0a.post = (args: { employeeAttendance: number | { id: number } } | [employeeAttendance: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -594,7 +594,7 @@ breakStart8a83ec7ddcde90f328ef70356ca5bc0a.post = (args: { employeeAttendance: n
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\AttendanceController::breakStart
-* @see app/Http/Controllers/Api/Mobile/V1/AttendanceController.php:440
+* @see app/Http/Controllers/Api/Mobile/V1/AttendanceController.php:445
 * @route '/api/mobile/v1/attendances/{employeeAttendance}/break-start'
 */
 const breakStart8a83ec7ddcde90f328ef70356ca5bc0aForm = (args: { employeeAttendance: number | { id: number } } | [employeeAttendance: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -604,7 +604,7 @@ const breakStart8a83ec7ddcde90f328ef70356ca5bc0aForm = (args: { employeeAttendan
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\AttendanceController::breakStart
-* @see app/Http/Controllers/Api/Mobile/V1/AttendanceController.php:440
+* @see app/Http/Controllers/Api/Mobile/V1/AttendanceController.php:445
 * @route '/api/mobile/v1/attendances/{employeeAttendance}/break-start'
 */
 breakStart8a83ec7ddcde90f328ef70356ca5bc0aForm.post = (args: { employeeAttendance: number | { id: number } } | [employeeAttendance: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -615,7 +615,7 @@ breakStart8a83ec7ddcde90f328ef70356ca5bc0aForm.post = (args: { employeeAttendanc
 breakStart8a83ec7ddcde90f328ef70356ca5bc0a.form = breakStart8a83ec7ddcde90f328ef70356ca5bc0aForm
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\AttendanceController::breakStart
-* @see app/Http/Controllers/Api/Mobile/V1/AttendanceController.php:440
+* @see app/Http/Controllers/Api/Mobile/V1/AttendanceController.php:445
 * @route '/portal/api/attendances/{employeeAttendance}/break-start'
 */
 const breakStart32f0587208f2e3333340d10c824ebe8a = (args: { employeeAttendance: number | { id: number } } | [employeeAttendance: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -630,7 +630,7 @@ breakStart32f0587208f2e3333340d10c824ebe8a.definition = {
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\AttendanceController::breakStart
-* @see app/Http/Controllers/Api/Mobile/V1/AttendanceController.php:440
+* @see app/Http/Controllers/Api/Mobile/V1/AttendanceController.php:445
 * @route '/portal/api/attendances/{employeeAttendance}/break-start'
 */
 breakStart32f0587208f2e3333340d10c824ebe8a.url = (args: { employeeAttendance: number | { id: number } } | [employeeAttendance: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -663,7 +663,7 @@ breakStart32f0587208f2e3333340d10c824ebe8a.url = (args: { employeeAttendance: nu
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\AttendanceController::breakStart
-* @see app/Http/Controllers/Api/Mobile/V1/AttendanceController.php:440
+* @see app/Http/Controllers/Api/Mobile/V1/AttendanceController.php:445
 * @route '/portal/api/attendances/{employeeAttendance}/break-start'
 */
 breakStart32f0587208f2e3333340d10c824ebe8a.post = (args: { employeeAttendance: number | { id: number } } | [employeeAttendance: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -673,7 +673,7 @@ breakStart32f0587208f2e3333340d10c824ebe8a.post = (args: { employeeAttendance: n
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\AttendanceController::breakStart
-* @see app/Http/Controllers/Api/Mobile/V1/AttendanceController.php:440
+* @see app/Http/Controllers/Api/Mobile/V1/AttendanceController.php:445
 * @route '/portal/api/attendances/{employeeAttendance}/break-start'
 */
 const breakStart32f0587208f2e3333340d10c824ebe8aForm = (args: { employeeAttendance: number | { id: number } } | [employeeAttendance: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -683,7 +683,7 @@ const breakStart32f0587208f2e3333340d10c824ebe8aForm = (args: { employeeAttendan
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\AttendanceController::breakStart
-* @see app/Http/Controllers/Api/Mobile/V1/AttendanceController.php:440
+* @see app/Http/Controllers/Api/Mobile/V1/AttendanceController.php:445
 * @route '/portal/api/attendances/{employeeAttendance}/break-start'
 */
 breakStart32f0587208f2e3333340d10c824ebe8aForm.post = (args: { employeeAttendance: number | { id: number } } | [employeeAttendance: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -700,7 +700,7 @@ export const breakStart = {
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\AttendanceController::breakEnd
-* @see app/Http/Controllers/Api/Mobile/V1/AttendanceController.php:445
+* @see app/Http/Controllers/Api/Mobile/V1/AttendanceController.php:450
 * @route '/api/mobile/v1/attendances/{employeeAttendance}/break-end'
 */
 const breakEnd608c3c9cd393533fdd1dd9254bbe31bd = (args: { employeeAttendance: number | { id: number } } | [employeeAttendance: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -715,7 +715,7 @@ breakEnd608c3c9cd393533fdd1dd9254bbe31bd.definition = {
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\AttendanceController::breakEnd
-* @see app/Http/Controllers/Api/Mobile/V1/AttendanceController.php:445
+* @see app/Http/Controllers/Api/Mobile/V1/AttendanceController.php:450
 * @route '/api/mobile/v1/attendances/{employeeAttendance}/break-end'
 */
 breakEnd608c3c9cd393533fdd1dd9254bbe31bd.url = (args: { employeeAttendance: number | { id: number } } | [employeeAttendance: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -748,7 +748,7 @@ breakEnd608c3c9cd393533fdd1dd9254bbe31bd.url = (args: { employeeAttendance: numb
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\AttendanceController::breakEnd
-* @see app/Http/Controllers/Api/Mobile/V1/AttendanceController.php:445
+* @see app/Http/Controllers/Api/Mobile/V1/AttendanceController.php:450
 * @route '/api/mobile/v1/attendances/{employeeAttendance}/break-end'
 */
 breakEnd608c3c9cd393533fdd1dd9254bbe31bd.post = (args: { employeeAttendance: number | { id: number } } | [employeeAttendance: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -758,7 +758,7 @@ breakEnd608c3c9cd393533fdd1dd9254bbe31bd.post = (args: { employeeAttendance: num
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\AttendanceController::breakEnd
-* @see app/Http/Controllers/Api/Mobile/V1/AttendanceController.php:445
+* @see app/Http/Controllers/Api/Mobile/V1/AttendanceController.php:450
 * @route '/api/mobile/v1/attendances/{employeeAttendance}/break-end'
 */
 const breakEnd608c3c9cd393533fdd1dd9254bbe31bdForm = (args: { employeeAttendance: number | { id: number } } | [employeeAttendance: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -768,7 +768,7 @@ const breakEnd608c3c9cd393533fdd1dd9254bbe31bdForm = (args: { employeeAttendance
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\AttendanceController::breakEnd
-* @see app/Http/Controllers/Api/Mobile/V1/AttendanceController.php:445
+* @see app/Http/Controllers/Api/Mobile/V1/AttendanceController.php:450
 * @route '/api/mobile/v1/attendances/{employeeAttendance}/break-end'
 */
 breakEnd608c3c9cd393533fdd1dd9254bbe31bdForm.post = (args: { employeeAttendance: number | { id: number } } | [employeeAttendance: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -779,7 +779,7 @@ breakEnd608c3c9cd393533fdd1dd9254bbe31bdForm.post = (args: { employeeAttendance:
 breakEnd608c3c9cd393533fdd1dd9254bbe31bd.form = breakEnd608c3c9cd393533fdd1dd9254bbe31bdForm
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\AttendanceController::breakEnd
-* @see app/Http/Controllers/Api/Mobile/V1/AttendanceController.php:445
+* @see app/Http/Controllers/Api/Mobile/V1/AttendanceController.php:450
 * @route '/portal/api/attendances/{employeeAttendance}/break-end'
 */
 const breakEnd51715d0a2671e6187fdf2835efd304cc = (args: { employeeAttendance: number | { id: number } } | [employeeAttendance: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -794,7 +794,7 @@ breakEnd51715d0a2671e6187fdf2835efd304cc.definition = {
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\AttendanceController::breakEnd
-* @see app/Http/Controllers/Api/Mobile/V1/AttendanceController.php:445
+* @see app/Http/Controllers/Api/Mobile/V1/AttendanceController.php:450
 * @route '/portal/api/attendances/{employeeAttendance}/break-end'
 */
 breakEnd51715d0a2671e6187fdf2835efd304cc.url = (args: { employeeAttendance: number | { id: number } } | [employeeAttendance: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -827,7 +827,7 @@ breakEnd51715d0a2671e6187fdf2835efd304cc.url = (args: { employeeAttendance: numb
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\AttendanceController::breakEnd
-* @see app/Http/Controllers/Api/Mobile/V1/AttendanceController.php:445
+* @see app/Http/Controllers/Api/Mobile/V1/AttendanceController.php:450
 * @route '/portal/api/attendances/{employeeAttendance}/break-end'
 */
 breakEnd51715d0a2671e6187fdf2835efd304cc.post = (args: { employeeAttendance: number | { id: number } } | [employeeAttendance: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -837,7 +837,7 @@ breakEnd51715d0a2671e6187fdf2835efd304cc.post = (args: { employeeAttendance: num
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\AttendanceController::breakEnd
-* @see app/Http/Controllers/Api/Mobile/V1/AttendanceController.php:445
+* @see app/Http/Controllers/Api/Mobile/V1/AttendanceController.php:450
 * @route '/portal/api/attendances/{employeeAttendance}/break-end'
 */
 const breakEnd51715d0a2671e6187fdf2835efd304ccForm = (args: { employeeAttendance: number | { id: number } } | [employeeAttendance: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -847,7 +847,7 @@ const breakEnd51715d0a2671e6187fdf2835efd304ccForm = (args: { employeeAttendance
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\AttendanceController::breakEnd
-* @see app/Http/Controllers/Api/Mobile/V1/AttendanceController.php:445
+* @see app/Http/Controllers/Api/Mobile/V1/AttendanceController.php:450
 * @route '/portal/api/attendances/{employeeAttendance}/break-end'
 */
 breakEnd51715d0a2671e6187fdf2835efd304ccForm.post = (args: { employeeAttendance: number | { id: number } } | [employeeAttendance: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -1048,7 +1048,7 @@ export const update = {
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\AttendanceController::destroy
-* @see app/Http/Controllers/Api/Mobile/V1/AttendanceController.php:429
+* @see app/Http/Controllers/Api/Mobile/V1/AttendanceController.php:434
 * @route '/api/mobile/v1/attendances/{employeeAttendance}'
 */
 const destroy6847ebaffc100b9132c30c491935b11e = (args: { employeeAttendance: number | { id: number } } | [employeeAttendance: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
@@ -1063,7 +1063,7 @@ destroy6847ebaffc100b9132c30c491935b11e.definition = {
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\AttendanceController::destroy
-* @see app/Http/Controllers/Api/Mobile/V1/AttendanceController.php:429
+* @see app/Http/Controllers/Api/Mobile/V1/AttendanceController.php:434
 * @route '/api/mobile/v1/attendances/{employeeAttendance}'
 */
 destroy6847ebaffc100b9132c30c491935b11e.url = (args: { employeeAttendance: number | { id: number } } | [employeeAttendance: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -1096,7 +1096,7 @@ destroy6847ebaffc100b9132c30c491935b11e.url = (args: { employeeAttendance: numbe
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\AttendanceController::destroy
-* @see app/Http/Controllers/Api/Mobile/V1/AttendanceController.php:429
+* @see app/Http/Controllers/Api/Mobile/V1/AttendanceController.php:434
 * @route '/api/mobile/v1/attendances/{employeeAttendance}'
 */
 destroy6847ebaffc100b9132c30c491935b11e.delete = (args: { employeeAttendance: number | { id: number } } | [employeeAttendance: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
@@ -1106,7 +1106,7 @@ destroy6847ebaffc100b9132c30c491935b11e.delete = (args: { employeeAttendance: nu
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\AttendanceController::destroy
-* @see app/Http/Controllers/Api/Mobile/V1/AttendanceController.php:429
+* @see app/Http/Controllers/Api/Mobile/V1/AttendanceController.php:434
 * @route '/api/mobile/v1/attendances/{employeeAttendance}'
 */
 const destroy6847ebaffc100b9132c30c491935b11eForm = (args: { employeeAttendance: number | { id: number } } | [employeeAttendance: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -1121,7 +1121,7 @@ const destroy6847ebaffc100b9132c30c491935b11eForm = (args: { employeeAttendance:
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\AttendanceController::destroy
-* @see app/Http/Controllers/Api/Mobile/V1/AttendanceController.php:429
+* @see app/Http/Controllers/Api/Mobile/V1/AttendanceController.php:434
 * @route '/api/mobile/v1/attendances/{employeeAttendance}'
 */
 destroy6847ebaffc100b9132c30c491935b11eForm.delete = (args: { employeeAttendance: number | { id: number } } | [employeeAttendance: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -1137,7 +1137,7 @@ destroy6847ebaffc100b9132c30c491935b11eForm.delete = (args: { employeeAttendance
 destroy6847ebaffc100b9132c30c491935b11e.form = destroy6847ebaffc100b9132c30c491935b11eForm
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\AttendanceController::destroy
-* @see app/Http/Controllers/Api/Mobile/V1/AttendanceController.php:429
+* @see app/Http/Controllers/Api/Mobile/V1/AttendanceController.php:434
 * @route '/portal/api/attendances/{employeeAttendance}'
 */
 const destroy769c0a171c4e53a258dea5bb54a48795 = (args: { employeeAttendance: number | { id: number } } | [employeeAttendance: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
@@ -1152,7 +1152,7 @@ destroy769c0a171c4e53a258dea5bb54a48795.definition = {
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\AttendanceController::destroy
-* @see app/Http/Controllers/Api/Mobile/V1/AttendanceController.php:429
+* @see app/Http/Controllers/Api/Mobile/V1/AttendanceController.php:434
 * @route '/portal/api/attendances/{employeeAttendance}'
 */
 destroy769c0a171c4e53a258dea5bb54a48795.url = (args: { employeeAttendance: number | { id: number } } | [employeeAttendance: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -1185,7 +1185,7 @@ destroy769c0a171c4e53a258dea5bb54a48795.url = (args: { employeeAttendance: numbe
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\AttendanceController::destroy
-* @see app/Http/Controllers/Api/Mobile/V1/AttendanceController.php:429
+* @see app/Http/Controllers/Api/Mobile/V1/AttendanceController.php:434
 * @route '/portal/api/attendances/{employeeAttendance}'
 */
 destroy769c0a171c4e53a258dea5bb54a48795.delete = (args: { employeeAttendance: number | { id: number } } | [employeeAttendance: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
@@ -1195,7 +1195,7 @@ destroy769c0a171c4e53a258dea5bb54a48795.delete = (args: { employeeAttendance: nu
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\AttendanceController::destroy
-* @see app/Http/Controllers/Api/Mobile/V1/AttendanceController.php:429
+* @see app/Http/Controllers/Api/Mobile/V1/AttendanceController.php:434
 * @route '/portal/api/attendances/{employeeAttendance}'
 */
 const destroy769c0a171c4e53a258dea5bb54a48795Form = (args: { employeeAttendance: number | { id: number } } | [employeeAttendance: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -1210,7 +1210,7 @@ const destroy769c0a171c4e53a258dea5bb54a48795Form = (args: { employeeAttendance:
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\AttendanceController::destroy
-* @see app/Http/Controllers/Api/Mobile/V1/AttendanceController.php:429
+* @see app/Http/Controllers/Api/Mobile/V1/AttendanceController.php:434
 * @route '/portal/api/attendances/{employeeAttendance}'
 */
 destroy769c0a171c4e53a258dea5bb54a48795Form.delete = (args: { employeeAttendance: number | { id: number } } | [employeeAttendance: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
