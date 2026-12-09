@@ -186,7 +186,9 @@ type PageProps = {
     statusOptions: string[];
     horizontalView?: HorizontalViewData;
     breakTrackingEnabled?: boolean;
+    workHourQuotaEnabled?: boolean;
     weeklyWorkHourQuota?: number;
+    workHourQuotaRounding?: 'none' | '30_minutes' | '60_minutes';
 };
 
 const breadcrumbs: BreadcrumbItem[] = [
@@ -245,7 +247,9 @@ export default function AttendancePage() {
         statusOptions,
         horizontalView,
         breakTrackingEnabled = false,
+        workHourQuotaEnabled = true,
         weeklyWorkHourQuota = 40,
+        workHourQuotaRounding = '30_minutes',
     } = usePage<PageProps>().props;
 
     const [filterState, setFilterState] = useState<Filters>(filters);
@@ -308,7 +312,9 @@ export default function AttendancePage() {
     const [quotaDialogOpen, setQuotaDialogOpen] = useState(false);
     const quotaForm = useForm({
         employee_id: '',
+        work_hour_quota_enabled: workHourQuotaEnabled,
         weekly_work_hour_quota: String(weeklyWorkHourQuota),
+        work_hour_quota_rounding: workHourQuotaRounding,
     });
     const inPhotoInputRef = useRef<HTMLInputElement | null>(null);
     const outPhotoInputRef = useRef<HTMLInputElement | null>(null);
@@ -544,13 +550,17 @@ export default function AttendancePage() {
                         onClick={() => {
                             quotaForm.setData({
                                 employee_id: '',
+                                work_hour_quota_enabled: workHourQuotaEnabled,
                                 weekly_work_hour_quota: String(weeklyWorkHourQuota),
+                                work_hour_quota_rounding: workHourQuotaRounding,
                             });
                             setQuotaDialogOpen(true);
                         }}
                     >
                         <Clock className="size-4" />
-                        Kuota: {weeklyWorkHourQuota} jam/mgg
+                        {workHourQuotaEnabled
+                            ? `Kuota: ${weeklyWorkHourQuota} jam/mgg`
+                            : 'Kuota: Nonaktif'}
                     </Button>
                     <Button size="sm" onClick={openCreateDialog}>
                         <Plus className="size-4" />
@@ -928,7 +938,9 @@ export default function AttendancePage() {
                                                 <ArrowDownWideNarrow className="size-3.5" />
                                             </Button>
                                         </th>
-                                        <th className="px-3 py-2">Kuota Jam Kerja</th>
+                                        {workHourQuotaEnabled && (
+                                            <th className="px-3 py-2">Kuota Jam Kerja</th>
+                                        )}
                                         <th className="px-3 py-2">Aksi</th>
                                     </tr>
                                 </thead>
@@ -936,7 +948,7 @@ export default function AttendancePage() {
                                     {attendances.data.length === 0 && (
                                         <tr>
                                             <td
-                                                colSpan={8}
+                                                colSpan={workHourQuotaEnabled ? 8 : 7}
                                                 className="px-3 py-6 text-center text-muted-foreground"
                                             >
                                                 Belum ada data kehadiran.
@@ -1127,35 +1139,37 @@ export default function AttendancePage() {
                                                     )}
                                                 </div>
                                             </td>
-                                            <td className="px-3 py-3 whitespace-nowrap">
-                                                {row.work_hour_quota ? (
-                                                    <div className="flex flex-col gap-1">
-                                                        <div className="text-xs font-semibold text-foreground">
-                                                            {row.work_hour_quota.worked_label} / {row.work_hour_quota.quota_label}
+                                            {workHourQuotaEnabled && (
+                                                <td className="px-3 py-3 whitespace-nowrap">
+                                                    {row.work_hour_quota ? (
+                                                        <div className="flex flex-col gap-1">
+                                                            <div className="text-xs font-semibold text-foreground">
+                                                                {row.work_hour_quota.worked_label} / {row.work_hour_quota.quota_label}
+                                                            </div>
+                                                            <div className="text-[11px] text-muted-foreground">
+                                                                Sisa {row.work_hour_quota.remaining_label}
+                                                            </div>
+                                                            {row.work_hour_quota.compensation_minutes < 0 ? (
+                                                                <span className="inline-block w-fit rounded bg-rose-100 px-1.5 py-0.5 text-[10px] font-semibold text-rose-700 dark:bg-rose-900/40 dark:text-rose-300">
+                                                                    Kurang {row.work_hour_quota.compensation_label.slice(1)} (ganti jam)
+                                                                </span>
+                                                            ) : row.work_hour_quota.compensation_minutes > 0 ? (
+                                                                <span className="inline-block w-fit rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300">
+                                                                    Kredit {row.work_hour_quota.compensation_label} (pulang awal)
+                                                                </span>
+                                                            ) : (
+                                                                <span className="inline-block w-fit rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                                                                    {row.work_hour_quota.remaining_minutes === 0
+                                                                        ? 'Kuota terpenuhi'
+                                                                        : 'Sesuai jadwal'}
+                                                                </span>
+                                                            )}
                                                         </div>
-                                                        <div className="text-[11px] text-muted-foreground">
-                                                            Sisa {row.work_hour_quota.remaining_label}
-                                                        </div>
-                                                        {row.work_hour_quota.compensation_minutes < 0 ? (
-                                                            <span className="inline-block w-fit rounded bg-rose-100 px-1.5 py-0.5 text-[10px] font-semibold text-rose-700 dark:bg-rose-900/40 dark:text-rose-300">
-                                                                Kurang {row.work_hour_quota.compensation_label.slice(1)} (ganti jam)
-                                                            </span>
-                                                        ) : row.work_hour_quota.compensation_minutes > 0 ? (
-                                                            <span className="inline-block w-fit rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300">
-                                                                Kredit {row.work_hour_quota.compensation_label} (pulang awal)
-                                                            </span>
-                                                        ) : (
-                                                            <span className="inline-block w-fit rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-700 dark:bg-slate-800 dark:text-slate-300">
-                                                                {row.work_hour_quota.remaining_minutes === 0
-                                                                    ? 'Kuota terpenuhi'
-                                                                    : 'Sesuai jadwal'}
-                                                            </span>
-                                                        )}
-                                                    </div>
-                                                ) : (
-                                                    <span className="text-xs text-muted-foreground">-</span>
-                                                )}
-                                            </td>
+                                                    ) : (
+                                                        <span className="text-xs text-muted-foreground">-</span>
+                                                    )}
+                                                </td>
+                                            )}
                                             <td className="px-3 py-3">
                                                 <div className="flex gap-1.5">
                                                     <ActionIconButton
@@ -1315,7 +1329,7 @@ export default function AttendancePage() {
                             </p>
                             <p>Catatan: {detailRecord.notes ?? '-'}</p>
 
-                            {detailRecord.work_hour_quota && (
+                            {workHourQuotaEnabled && detailRecord.work_hour_quota && (
                                 <div className="mt-1 space-y-1.5 rounded-lg border bg-muted/30 p-3 text-xs">
                                     <div className="font-semibold text-foreground">
                                         Kuota Jam Kerja ({detailRecord.work_hour_quota.week_start} s/d {detailRecord.work_hour_quota.week_end})
@@ -2203,39 +2217,96 @@ export default function AttendancePage() {
                                     );
                                     quotaForm.setData({
                                         employee_id: value,
+                                        work_hour_quota_enabled: quotaForm.data.work_hour_quota_enabled,
                                         weekly_work_hour_quota: value
                                             ? String(
                                                   selectedEmp?.weekly_work_hour_quota ??
                                                       weeklyWorkHourQuota,
                                               )
                                             : String(weeklyWorkHourQuota),
+                                        work_hour_quota_rounding: quotaForm.data.work_hour_quota_rounding,
                                     });
                                 }}
                                 placeholder="Default Perusahaan"
                             />
                         </div>
-                        <div className="grid gap-2">
-                            <Label htmlFor="quota_hours_input">
-                                Kuota Jam Kerja (Jam / Minggu)
-                            </Label>
-                            <Input
-                                id="quota_hours_input"
-                                type="number"
-                                step="0.5"
-                                min="1"
-                                max="168"
-                                value={quotaForm.data.weekly_work_hour_quota}
-                                onChange={(event) =>
-                                    quotaForm.setData(
-                                        'weekly_work_hour_quota',
-                                        event.target.value,
-                                    )
-                                }
-                            />
-                            <InputError
-                                message={quotaForm.errors.weekly_work_hour_quota}
-                            />
-                        </div>
+                        {quotaForm.data.employee_id === '' && (
+                            <div className="space-y-3 rounded-lg border bg-muted/30 p-3">
+                                <label className="flex cursor-pointer items-start gap-2.5">
+                                    <input
+                                        type="checkbox"
+                                        checked={Boolean(quotaForm.data.work_hour_quota_enabled)}
+                                        onChange={(event) =>
+                                            quotaForm.setData(
+                                                'work_hour_quota_enabled',
+                                                event.target.checked,
+                                            )
+                                        }
+                                        className="mt-0.5 size-4 rounded border-input accent-primary"
+                                    />
+                                    <span className="text-xs">
+                                        <span className="block font-medium text-foreground">
+                                            Aktifkan Kuota Jam Kerja
+                                        </span>
+                                        <span className="text-muted-foreground">
+                                            Nonaktifkan bila perusahaan tidak menggunakan perhitungan kuota jam kerja.
+                                        </span>
+                                    </span>
+                                </label>
+                                {quotaForm.data.work_hour_quota_enabled && (
+                                    <div className="grid gap-1.5">
+                                        <Label htmlFor="quota_rounding_modal">
+                                            Metode Pembulatan
+                                        </Label>
+                                        <select
+                                            id="quota_rounding_modal"
+                                            className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm focus:ring-1 focus:ring-primary"
+                                            value={quotaForm.data.work_hour_quota_rounding}
+                                            onChange={(event) =>
+                                                quotaForm.setData(
+                                                    'work_hour_quota_rounding',
+                                                    event.target.value as 'none' | '30_minutes' | '60_minutes',
+                                                )
+                                            }
+                                        >
+                                            <option value="30_minutes">
+                                                Pembulatan 30 Menit
+                                            </option>
+                                            <option value="60_minutes">
+                                                Pembulatan Per Jam (60 Menit)
+                                            </option>
+                                            <option value="none">
+                                                Tanpa Pembulatan (Menit Riil)
+                                            </option>
+                                        </select>
+                                    </div>
+                                )}
+                            </div>
+                        )}
+                        {(quotaForm.data.employee_id !== '' || quotaForm.data.work_hour_quota_enabled) && (
+                            <div className="grid gap-2">
+                                <Label htmlFor="quota_hours_input">
+                                    Kuota Jam Kerja (Jam / Minggu)
+                                </Label>
+                                <Input
+                                    id="quota_hours_input"
+                                    type="number"
+                                    step="0.5"
+                                    min="1"
+                                    max="168"
+                                    value={quotaForm.data.weekly_work_hour_quota}
+                                    onChange={(event) =>
+                                        quotaForm.setData(
+                                            'weekly_work_hour_quota',
+                                            event.target.value,
+                                        )
+                                    }
+                                />
+                                <InputError
+                                    message={quotaForm.errors.weekly_work_hour_quota}
+                                />
+                            </div>
+                        )}
                         <DialogFooter className="flex flex-wrap justify-between gap-2">
                             {quotaForm.data.employee_id !== '' ? (
                                 <Button

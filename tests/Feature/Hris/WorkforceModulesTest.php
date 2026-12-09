@@ -1363,6 +1363,141 @@ class WorkforceModulesTest extends TestCase
             );
     }
 
+    public function test_work_hour_quota_supports_enable_toggle_and_30m_or_hourly_rounding(): void
+    {
+        $user = User::factory()->create([
+            'email_verified_at' => now(),
+        ]);
+
+        // Reject invalid rounding mode
+        $this->actingAs($user)
+            ->patch(route('settings.attendance.update'), [
+                'missing_clock_out_request_days' => 2,
+                'attendance_revision_cutoff_day' => 'end_of_month',
+                'work_hour_quota_enabled' => true,
+                'weekly_work_hour_quota' => 40,
+                'work_hour_quota_rounding' => 'invalid_mode',
+            ])
+            ->assertSessionHasErrors('work_hour_quota_rounding');
+
+        $shift = WorkShift::query()->firstOrCreate(
+            ['user_id' => $user->id, 'code' => '0918'],
+            [
+                'name' => 'Shift Pagi',
+                'start_time' => '09:00:00',
+                'end_time' => '17:00:00',
+                'is_day_off' => false,
+                'late_tolerance_minutes' => 15,
+            ],
+        );
+        $shift->update([
+            'name' => 'Shift Pagi',
+            'start_time' => '09:00:00',
+            'end_time' => '17:00:00',
+        ]);
+
+        $employee = Employee::factory()->create([
+            'user_id' => $user->id,
+            'timezone' => 'Asia/Jakarta',
+        ]);
+
+        foreach (['2026-06-08', '2026-06-09'] as $date) {
+            \App\Models\EmployeeSchedule::query()->create([
+                'user_id' => $user->id,
+                'employee_id' => $employee->id,
+                'work_date' => $date,
+                'shift_code' => '0918',
+                'start_time' => '09:00',
+                'end_time' => '17:00',
+                'is_day_off' => false,
+            ]);
+        }
+
+        // Mon 2026-06-08: 18m late (09:18 - 17:00 WIB = 02:18 - 10:00 UTC) -> raw -18m
+        $monAtt = EmployeeAttendance::factory()->create([
+            'user_id' => $user->id,
+            'employee_id' => $employee->id,
+            'shift_id' => $shift->id,
+            'attendance_date' => '2026-06-08',
+            'timezone' => 'Asia/Jakarta',
+            'status' => 'late',
+            'late_minutes' => 18,
+            'check_in_at' => '2026-06-08 02:18:00',
+            'check_out_at' => '2026-06-08 10:00:00',
+        ]);
+
+        // Tue 2026-06-09: 75m overtime (09:00 - 18:15 WIB = 02:00 - 11:15 UTC) -> raw +75m
+        $tueAtt = EmployeeAttendance::factory()->create([
+            'user_id' => $user->id,
+            'employee_id' => $employee->id,
+            'shift_id' => $shift->id,
+            'attendance_date' => '2026-06-09',
+            'timezone' => 'Asia/Jakarta',
+            'status' => 'present',
+            'check_in_at' => '2026-06-09 02:00:00',
+            'check_out_at' => '2026-06-09 11:15:00',
+        ]);
+
+        // 1. 30-minute rounding: Mon -18m -> -30m, Tue +75m -> +60m => net +30m
+        $this->actingAs($user)
+            ->patch(route('settings.attendance.update'), [
+                'missing_clock_out_request_days' => 2,
+                'attendance_revision_cutoff_day' => 'end_of_month',
+                'work_hour_quota_enabled' => true,
+                'weekly_work_hour_quota' => 40,
+                'work_hour_quota_rounding' => '30_minutes',
+            ])
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $quotaService = app(\App\Services\WorkHourQuotaService::class);
+        $rounded30 = $quotaService->summarizeForAttendances($user->id, collect([$monAtt, $tueAtt]));
+        $this->assertSame(-30, $rounded30[$monAtt->id]['day_delta_minutes']);
+        $this->assertSame(60, $rounded30[$tueAtt->id]['day_delta_minutes']);
+        $this->assertSame(30, $rounded30[$monAtt->id]['compensation_minutes']);
+
+        // 2. Per-hour (60-minute) rounding: Mon -18m -> -60m, Tue +75m -> +60m => net 0m
+        $this->actingAs($user)
+            ->patch(route('settings.attendance.update'), [
+                'missing_clock_out_request_days' => 2,
+                'attendance_revision_cutoff_day' => 'end_of_month',
+                'work_hour_quota_enabled' => true,
+                'weekly_work_hour_quota' => 40,
+                'work_hour_quota_rounding' => '60_minutes',
+            ])
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $rounded60 = $quotaService->summarizeForAttendances($user->id, collect([$monAtt, $tueAtt]));
+        $this->assertSame(-60, $rounded60[$monAtt->id]['day_delta_minutes']);
+        $this->assertSame(60, $rounded60[$tueAtt->id]['day_delta_minutes']);
+        $this->assertSame(0, $rounded60[$monAtt->id]['compensation_minutes']);
+
+        // 3. Disable work hour quota -> hidden/null on attendance index
+        $this->actingAs($user)
+            ->patch(route('settings.attendance.update'), [
+                'missing_clock_out_request_days' => 2,
+                'attendance_revision_cutoff_day' => 'end_of_month',
+                'work_hour_quota_enabled' => false,
+                'weekly_work_hour_quota' => 40,
+                'work_hour_quota_rounding' => '60_minutes',
+            ])
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $this->actingAs($user)
+            ->get(route('hris.attendances.index', [
+                'start_date' => '2026-06-08',
+                'end_date' => '2026-06-09',
+            ]))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('hris/attendances/index')
+                ->where('workHourQuotaEnabled', false)
+                ->where('attendances.data.0.work_hour_quota', null)
+            );
+    }
+
     private function seedWorkShifts(User $user): void
     {
         foreach ([

@@ -252,7 +252,9 @@
                 <th style="width: 17%;">Nama Karyawan</th>
                 <th style="width: 8%;">Status</th>
                 <th style="width: 11%;">Keterlambatan</th>
-                <th style="width: 13%;">Kuota Jam Kerja</th>
+                @if ($workHourQuotaEnabled ?? true)
+                    <th style="width: 13%;">Kuota Jam Kerja</th>
+                @endif
                 <th style="width: 8%;">Check-In</th>
                 <th style="width: 8%;">Check-Out</th>
                 <th style="width: 7%;">Zona Waktu</th>
@@ -272,7 +274,9 @@
                         </span>
                     </td>
                     <td>{{ $row['late_info'] }}</td>
-                    <td>{{ $row['quota_summary'] ?? '-' }}</td>
+                    @if ($workHourQuotaEnabled ?? true)
+                        <td>{{ $row['quota_summary'] ?? '-' }}</td>
+                    @endif
                     <td class="center">{{ $row['check_in'] ?? '-' }}</td>
                     <td class="center">{{ $row['check_out'] ?? '-' }}</td>
                     <td class="center">{{ $row['timezone'] }}</td>
@@ -280,7 +284,7 @@
                 </tr>
             @empty
                 <tr>
-                    <td colspan="11" class="center" style="color: #64748b; padding: 18px;">
+                    <td colspan="{{ ($workHourQuotaEnabled ?? true) ? 11 : 10 }}" class="center" style="color: #64748b; padding: 18px;">
                         Tidak ada data kehadiran untuk rentang filter ini.
                     </td>
                 </tr>

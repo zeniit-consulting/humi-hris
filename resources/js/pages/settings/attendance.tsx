@@ -74,7 +74,9 @@ type Settings = {
     late_half_day_deduct_leave?: boolean;
     unrecorded_cutoff_penalty_enabled?: boolean;
     active_working_days?: number;
+    work_hour_quota_enabled?: boolean;
     weekly_work_hour_quota?: number;
+    work_hour_quota_rounding?: 'none' | '30_minutes' | '60_minutes';
 };
 
 const breadcrumbs: BreadcrumbItem[] = [
@@ -127,7 +129,9 @@ export default function AttendanceSettings({
         late_half_day_penalty_type: settings.late_half_day_penalty_type ?? 'prorate_half_day',
         late_half_day_deduct_leave: settings.late_half_day_deduct_leave ?? false,
         active_working_days: settings.active_working_days ?? 22,
+        work_hour_quota_enabled: settings.work_hour_quota_enabled ?? true,
         weekly_work_hour_quota: settings.weekly_work_hour_quota ?? 40,
+        work_hour_quota_rounding: settings.work_hour_quota_rounding ?? '30_minutes',
     });
 
     const [syncLatenessOpen, setSyncLatenessOpen] = useState(false);
@@ -296,31 +300,90 @@ export default function AttendanceSettings({
                                     />
                                 </div>
 
-                                <div className="grid gap-2 min-w-0 w-full">
-                                    <Label htmlFor="weekly_work_hour_quota" className="font-medium truncate">
-                                        Kuota Jam Kerja Mingguan (Jam)
-                                    </Label>
-                                    <Input
-                                        id="weekly_work_hour_quota"
-                                        type="number"
-                                        step="0.5"
-                                        min="1"
-                                        max="168"
-                                        className="w-full"
-                                        value={form.data.weekly_work_hour_quota ?? 40}
-                                        onChange={(event) =>
-                                            form.setData(
-                                                'weekly_work_hour_quota',
-                                                Number(event.target.value),
-                                            )
-                                        }
-                                    />
-                                    <p className="text-xs text-muted-foreground">
-                                        Default 40 jam/minggu. Telat atau pulang awal menambah kekurangan jam, lembur menambah kredit potongan jam kerja yang bisa dicicil.
-                                    </p>
-                                    <InputError
-                                        message={form.errors.weekly_work_hour_quota}
-                                    />
+                                <div className="sm:col-span-2 rounded-lg border border-blue-200/80 bg-blue-50/40 dark:border-blue-900/50 dark:bg-blue-950/20 p-4 space-y-4">
+                                    <label className="flex items-start gap-3 cursor-pointer">
+                                        <input
+                                            id="work_hour_quota_enabled"
+                                            type="checkbox"
+                                            className="mt-1 size-4 rounded border-gray-300 text-primary focus:ring-primary"
+                                            checked={Boolean(form.data.work_hour_quota_enabled)}
+                                            onChange={(event) =>
+                                                form.setData(
+                                                    'work_hour_quota_enabled',
+                                                    event.target.checked,
+                                                )
+                                            }
+                                        />
+                                        <div className="space-y-1">
+                                            <span className="text-sm font-medium leading-none">
+                                                Gunakan Kuota Jam Kerja Mingguan
+                                            </span>
+                                            <p className="text-xs text-muted-foreground">
+                                                Jika aktif, kolom Kuota Jam Kerja ditampilkan pada data kehadiran. Telat atau pulang awal menambah kekurangan jam kerja yang harus diganti, sedangkan lembur memberi kredit pulang lebih awal (bisa dicicil).
+                                            </p>
+                                        </div>
+                                    </label>
+
+                                    {form.data.work_hour_quota_enabled && (
+                                        <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 pt-1">
+                                            <div className="grid gap-2 min-w-0 w-full">
+                                                <Label htmlFor="weekly_work_hour_quota" className="font-medium truncate">
+                                                    Kuota Jam Kerja Mingguan (Jam)
+                                                </Label>
+                                                <Input
+                                                    id="weekly_work_hour_quota"
+                                                    type="number"
+                                                    step="0.5"
+                                                    min="1"
+                                                    max="168"
+                                                    className="w-full bg-background"
+                                                    value={form.data.weekly_work_hour_quota ?? 40}
+                                                    onChange={(event) =>
+                                                        form.setData(
+                                                            'weekly_work_hour_quota',
+                                                            Number(event.target.value),
+                                                        )
+                                                    }
+                                                />
+                                                <InputError
+                                                    message={form.errors.weekly_work_hour_quota}
+                                                />
+                                            </div>
+
+                                            <div className="grid gap-2 min-w-0 w-full">
+                                                <Label htmlFor="work_hour_quota_rounding" className="font-medium truncate">
+                                                    Metode Pembulatan Kuota Jam Kerja
+                                                </Label>
+                                                <select
+                                                    id="work_hour_quota_rounding"
+                                                    className="h-9 w-full min-w-0 max-w-full rounded-md border border-input bg-background px-3 text-sm focus:ring-1 focus:ring-primary truncate"
+                                                    value={form.data.work_hour_quota_rounding ?? '30_minutes'}
+                                                    onChange={(event) =>
+                                                        form.setData(
+                                                            'work_hour_quota_rounding',
+                                                            event.target.value as 'none' | '30_minutes' | '60_minutes',
+                                                        )
+                                                    }
+                                                >
+                                                    <option value="30_minutes">
+                                                        Pembulatan 30 Menit
+                                                    </option>
+                                                    <option value="60_minutes">
+                                                        Pembulatan Per Jam (60 Menit)
+                                                    </option>
+                                                    <option value="none">
+                                                        Tanpa Pembulatan (Menit Riil)
+                                                    </option>
+                                                </select>
+                                                <p className="text-[11px] text-muted-foreground">
+                                                    Kekurangan (telat/pulang awal) dibulatkan ke atas per blok, sedangkan kelebihan (lembur) dibulatkan ke bawah per blok.
+                                                </p>
+                                                <InputError
+                                                    message={form.errors.work_hour_quota_rounding}
+                                                />
+                                            </div>
+                                        </div>
+                                    )}
                                 </div>
 
                                 <div className="grid gap-2 min-w-0 w-full">

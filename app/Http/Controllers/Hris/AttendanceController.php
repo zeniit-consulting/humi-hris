@@ -102,11 +102,15 @@ class AttendanceController extends Controller
             ->withQueryString();
 
         $companySetting = CompanySetting::query()->where('user_id', $ownerId)->first();
-        $quotaByAttendanceId = app(WorkHourQuotaService::class)->summarizeForAttendances(
-            $ownerId,
-            collect($attendancesPaginator->items()),
-            $companySetting,
-        );
+        $workHourQuotaEnabled = (bool) ($companySetting?->work_hour_quota_enabled ?? true);
+        $workHourQuotaRounding = (string) ($companySetting?->work_hour_quota_rounding ?? WorkHourQuotaService::DEFAULT_ROUNDING_MODE);
+        $quotaByAttendanceId = $workHourQuotaEnabled
+            ? app(WorkHourQuotaService::class)->summarizeForAttendances(
+                $ownerId,
+                collect($attendancesPaginator->items()),
+                $companySetting,
+            )
+            : [];
 
         $employeeIds = collect($attendancesPaginator->items())
             ->pluck('employee_id')
@@ -446,7 +450,9 @@ class AttendanceController extends Controller
             ],
             'statusOptions' => ['present', 'late', 'on_leave', 'wfa', 'absent'],
             'breakTrackingEnabled' => (bool) ($companySetting?->break_tracking_enabled ?? false),
+            'workHourQuotaEnabled' => $workHourQuotaEnabled,
             'weeklyWorkHourQuota' => (float) ($companySetting?->weekly_work_hour_quota ?? WorkHourQuotaService::DEFAULT_WEEKLY_QUOTA_HOURS),
+            'workHourQuotaRounding' => $workHourQuotaRounding,
         ]);
     }
 
@@ -903,7 +909,10 @@ class AttendanceController extends Controller
         $company = CompanySetting::query()
             ->where('user_id', $ownerId)
             ->first();
-        $quotaByAttendanceId = app(WorkHourQuotaService::class)->summarizeForAttendances($ownerId, $rows, $company);
+        $workHourQuotaEnabled = (bool) ($company?->work_hour_quota_enabled ?? true);
+        $quotaByAttendanceId = $workHourQuotaEnabled
+            ? app(WorkHourQuotaService::class)->summarizeForAttendances($ownerId, $rows, $company)
+            : [];
         $timezone = $this->deviceTimezone($request);
         $timezoneAbbr = $this->formatTimezoneAbbr($timezone);
 
@@ -978,6 +987,7 @@ class AttendanceController extends Controller
                 'statusFilterLabel' => $filters['status'] !== '' ? ($statusLabels[$filters['status']] ?? $filters['status']) : 'Semua',
                 'timezoneAbbr' => $timezoneAbbr,
                 'summary' => $summary,
+                'workHourQuotaEnabled' => $workHourQuotaEnabled,
                 'rows' => $mappedRows,
                 'generatedAt' => now()->setTimezone($timezone)->locale('id')->translatedFormat('d F Y H:i'),
             ])
@@ -987,7 +997,7 @@ class AttendanceController extends Controller
 
         $fileName = 'attendances_'.now()->format('Ymd_His').'.xls';
 
-        return response()->streamDownload(function () use ($rows, $companyName, $companyDetails, $filters, $timezone, $timezoneAbbr, $statusLabels, $dateRangeLabel, $quotaByAttendanceId): void {
+        return response()->streamDownload(function () use ($rows, $companyName, $companyDetails, $filters, $timezone, $timezoneAbbr, $statusLabels, $dateRangeLabel, $quotaByAttendanceId, $workHourQuotaEnabled): void {
             $escape = fn (mixed $value): string => e((string) ($value ?? ''));
             $generatedAt = now()->setTimezone($timezone)->format('Y-m-d H:i:s');
 
@@ -1015,27 +1025,35 @@ class AttendanceController extends Controller
             echo '</table>';
             echo '<table>';
             echo '<thead><tr>';
-            foreach (['Tanggal', 'Kode Pegawai', 'Nama Pegawai', 'Status', 'Keterlambatan', 'Kuota Jam Kerja', 'Check In', 'Mulai Istirahat', 'Selesai Istirahat', 'Check Out', 'Zona Waktu', 'Catatan'] as $heading) {
+            $headings = ['Tanggal', 'Kode Pegawai', 'Nama Pegawai', 'Status', 'Keterlambatan'];
+            if ($workHourQuotaEnabled) {
+                $headings[] = 'Kuota Jam Kerja';
+            }
+            array_push($headings, 'Check In', 'Mulai Istirahat', 'Selesai Istirahat', 'Check Out', 'Zona Waktu', 'Catatan');
+            foreach ($headings as $heading) {
                 echo '<th>'.$escape($heading).'</th>';
             }
             echo '</tr></thead><tbody>';
 
             if ($rows->isEmpty()) {
-                echo '<tr><td colspan="12">Tidak ada data kehadiran.</td></tr>';
+                $colCount = $workHourQuotaEnabled ? 12 : 11;
+                echo '<tr><td colspan="'.$colCount.'">Tidak ada data kehadiran.</td></tr>';
             }
 
             foreach ($rows as $row) {
-                $quota = $quotaByAttendanceId[$row->id] ?? null;
-                $quotaText = $quota
-                    ? "{$quota['worked_label']} / {$quota['quota_label']} (Sisa {$quota['remaining_label']}, {$quota['compensation_label']})"
-                    : '-';
                 echo '<tr>';
                 echo '<td>'.$escape($row->attendance_date?->format('Y-m-d')).'</td>';
                 echo '<td>'.$escape($row->employee?->employee_code).'</td>';
                 echo '<td>'.$escape($row->employee?->full_name).'</td>';
                 echo '<td>'.$escape($statusLabels[$row->status] ?? $row->status).'</td>';
                 echo '<td>'.$escape($row->late_minutes !== null && $row->late_minutes > 0 ? $this->formatLateDuration($row->late_minutes) : '-').'</td>';
-                echo '<td>'.$escape($quotaText).'</td>';
+                if ($workHourQuotaEnabled) {
+                    $quota = $quotaByAttendanceId[$row->id] ?? null;
+                    $quotaText = $quota
+                        ? "{$quota['worked_label']} / {$quota['quota_label']} (Sisa {$quota['remaining_label']}, {$quota['compensation_label']})"
+                        : '-';
+                    echo '<td>'.$escape($quotaText).'</td>';
+                }
                 $rowTimezone = $this->validTimezone($row->timezone) ?? $timezone;
                 echo '<td>'.$escape($this->localExportTime($row->check_in_at, $rowTimezone)).'</td>';
                 echo '<td>'.$escape($this->localExportTime($row->break_start_at, $rowTimezone)).'</td>';
@@ -1060,7 +1078,9 @@ class AttendanceController extends Controller
 
         $validated = $request->validate([
             'employee_id' => ['nullable', 'integer', Rule::exists('employees', 'id')->where('user_id', $ownerId)],
+            'work_hour_quota_enabled' => ['nullable', 'boolean'],
             'weekly_work_hour_quota' => ['nullable', 'numeric', 'min:1', 'max:168'],
+            'work_hour_quota_rounding' => ['nullable', 'string', 'in:none,30_minutes,60_minutes'],
         ]);
 
         if (! empty($validated['employee_id'])) {
@@ -1076,21 +1096,34 @@ class AttendanceController extends Controller
             return back()->with('success', 'Kuota jam kerja karyawan berhasil diperbarui.');
         }
 
-        if ($validated['weekly_work_hour_quota'] === null) {
+        $setting = CompanySetting::query()->firstOrCreate(
+            ['user_id' => $ownerId],
+            ['name' => 'Perusahaan'],
+        );
+
+        $enabled = array_key_exists('work_hour_quota_enabled', $validated)
+            ? (bool) $validated['work_hour_quota_enabled']
+            : (bool) ($setting->work_hour_quota_enabled ?? true);
+
+        if ($enabled && ($validated['weekly_work_hour_quota'] ?? null) === null) {
             return back()->withErrors([
                 'weekly_work_hour_quota' => 'Kuota jam kerja mingguan perusahaan wajib diisi.',
             ]);
         }
 
-        CompanySetting::query()->updateOrCreate(
-            ['user_id' => $ownerId],
-            [
-                'name' => CompanySetting::query()->where('user_id', $ownerId)->value('name') ?: 'Perusahaan',
-                'weekly_work_hour_quota' => round((float) $validated['weekly_work_hour_quota'], 2),
-            ],
-        );
+        $updatePayload = [
+            'work_hour_quota_enabled' => $enabled,
+        ];
+        if (($validated['weekly_work_hour_quota'] ?? null) !== null) {
+            $updatePayload['weekly_work_hour_quota'] = round((float) $validated['weekly_work_hour_quota'], 2);
+        }
+        if (! empty($validated['work_hour_quota_rounding'])) {
+            $updatePayload['work_hour_quota_rounding'] = $validated['work_hour_quota_rounding'];
+        }
 
-        return back()->with('success', 'Kuota jam kerja mingguan berhasil diperbarui.');
+        $setting->update($updatePayload);
+
+        return back()->with('success', 'Pengaturan kuota jam kerja berhasil diperbarui.');
     }
 
     private function formatTimezoneAbbr(?string $timezone): string

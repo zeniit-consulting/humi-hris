@@ -17,7 +17,9 @@ class AttendanceSettingUpdateRequest extends FormRequest
     {
         return [
             'missing_clock_out_request_days' => ['required', 'integer', 'min:0', 'max:31'],
+            'work_hour_quota_enabled' => ['nullable', 'boolean'],
             'weekly_work_hour_quota' => ['nullable', 'numeric', 'min:1', 'max:168'],
+            'work_hour_quota_rounding' => ['nullable', 'string', 'in:none,30_minutes,60_minutes'],
             'require_face_recognition' => ['nullable', 'boolean'],
             'backup_attendance_enabled' => ['nullable', 'boolean'],
             'break_tracking_enabled' => ['nullable', 'boolean'],

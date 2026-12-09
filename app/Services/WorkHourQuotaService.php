@@ -15,6 +15,8 @@ class WorkHourQuotaService
 {
     public const float DEFAULT_WEEKLY_QUOTA_HOURS = 40.0;
 
+    public const string DEFAULT_ROUNDING_MODE = '30_minutes';
+
     /**
      * Compute weekly work-hour quota summaries keyed by attendance ID.
      *
@@ -35,6 +37,7 @@ class WorkHourQuotaService
      *     remaining_label: string,
      *     compensation_label: string,
      *     day_delta_label: string,
+     *     rounding_mode: string,
      *     status: string,
      * }>
      */
@@ -48,6 +51,13 @@ class WorkHourQuotaService
         }
 
         $setting ??= CompanySetting::query()->where('user_id', $ownerId)->first();
+        if ($setting !== null && $setting->work_hour_quota_enabled === false) {
+            return [];
+        }
+
+        $roundingMode = in_array($setting?->work_hour_quota_rounding, ['none', '30_minutes', '60_minutes'], true)
+            ? (string) $setting->work_hour_quota_rounding
+            : self::DEFAULT_ROUNDING_MODE;
         $defaultQuotaHours = (float) ($setting?->weekly_work_hour_quota ?? self::DEFAULT_WEEKLY_QUOTA_HOURS);
         if ($defaultQuotaHours <= 0) {
             $defaultQuotaHours = self::DEFAULT_WEEKLY_QUOTA_HOURS;
@@ -208,11 +218,12 @@ class WorkHourQuotaService
                     $rawWorked += ($approvedOtMinutes - $rawExtra);
                 }
 
-                $workedMinutes = $rawWorked;
-                $deltaMinutes = $workedMinutes - $expectedMinutes;
+                $rawDelta = $rawWorked - $expectedMinutes;
+                $deltaMinutes = self::roundDeltaMinutes($rawDelta, $roundingMode);
+                $workedMinutes = max(0, $expectedMinutes + $deltaMinutes);
             } elseif ($approvedOtMinutes > 0) {
-                $workedMinutes = $approvedOtMinutes;
-                $deltaMinutes = $workedMinutes - $expectedMinutes;
+                $deltaMinutes = self::roundDeltaMinutes($approvedOtMinutes - $expectedMinutes, $roundingMode);
+                $workedMinutes = max(0, $expectedMinutes + $deltaMinutes);
             }
 
             $dayMetricsByAttId[$att->id] = [
@@ -280,11 +291,27 @@ class WorkHourQuotaService
                 'remaining_label' => self::formatMinutes($remainingMinutes),
                 'compensation_label' => self::formatSignedMinutes($compensationMinutes),
                 'day_delta_label' => self::formatSignedMinutes($dayMetric['delta_minutes']),
+                'rounding_mode' => $roundingMode,
                 'status' => $status,
             ];
         }
 
         return $result;
+    }
+
+    public static function roundDeltaMinutes(int $deltaMinutes, string $roundingMode): int
+    {
+        if ($deltaMinutes === 0 || $roundingMode === 'none') {
+            return $deltaMinutes;
+        }
+
+        $step = $roundingMode === '60_minutes' ? 60 : 30;
+
+        if ($deltaMinutes < 0) {
+            return -(int) (ceil(abs($deltaMinutes) / $step) * $step);
+        }
+
+        return (int) (floor($deltaMinutes / $step) * $step);
     }
 
     public static function formatMinutes(int $minutes): string

@@ -77,7 +77,9 @@ class AttendanceSettingController extends Controller
                 'late_half_day_deduct_leave' => (bool) ($setting->late_half_day_deduct_leave ?? false),
                 'unrecorded_cutoff_penalty_enabled' => (bool) ($setting->unrecorded_cutoff_penalty_enabled ?? false),
                 'active_working_days' => (int) ($setting->active_working_days ?? 22),
+                'work_hour_quota_enabled' => (bool) ($setting->work_hour_quota_enabled ?? true),
                 'weekly_work_hour_quota' => (float) ($setting->weekly_work_hour_quota ?? 40),
+                'work_hour_quota_rounding' => (string) ($setting->work_hour_quota_rounding ?? '30_minutes'),
             ],
         ]);
     }
@@ -95,6 +97,10 @@ class AttendanceSettingController extends Controller
 
         if ($request->has('break_tracking_enabled')) {
             $validated['break_tracking_enabled'] = $request->boolean('break_tracking_enabled');
+        }
+
+        if ($request->has('work_hour_quota_enabled')) {
+            $validated['work_hour_quota_enabled'] = $request->boolean('work_hour_quota_enabled');
         }
 
         if ($request->has('early_leave_penalty_enabled')) {
