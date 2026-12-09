@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Hris;
 
+use App\Models\WorkShift;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -21,11 +22,42 @@ class StoreScheduleRosterRequest extends FormRequest
      */
     protected function prepareForValidation(): void
     {
+        $ownerId = $this->user()?->accountOwnerId();
+        $codeByToken = [];
+
+        if ($ownerId) {
+            WorkShift::query()
+                ->where('user_id', $ownerId)
+                ->get(['code', 'name'])
+                ->each(function (WorkShift $shift) use (&$codeByToken): void {
+                    $code = (string) $shift->code;
+                    $codeByToken[mb_strtolower(trim($code))] = $code;
+                    if (! empty($shift->name)) {
+                        $codeByToken[mb_strtolower(trim((string) $shift->name))] = $code;
+                    }
+                });
+        }
+
+        $resolveShiftCode = static function (mixed $item) use ($codeByToken): mixed {
+            if (! is_string($item)) {
+                return $item;
+            }
+
+            $trimmed = trim($item);
+            if ($trimmed === '') {
+                return '';
+            }
+
+            $lower = mb_strtolower($trimmed);
+
+            return $codeByToken[$lower] ?? strtoupper($trimmed);
+        };
+
         $payload = [];
 
         if ($this->has('pattern') && is_array($this->input('pattern'))) {
             $payload['pattern'] = array_values(array_filter(array_map(
-                fn ($item) => is_string($item) ? strtoupper(trim($item)) : $item,
+                $resolveShiftCode,
                 $this->input('pattern')
             ), fn ($item) => $item !== '' && $item !== null));
         }
@@ -33,7 +65,7 @@ class StoreScheduleRosterRequest extends FormRequest
         if ($this->has('weekly_pattern') && is_array($this->input('weekly_pattern'))) {
             $payload['weekly_pattern'] = collect($this->input('weekly_pattern'))
                 ->mapWithKeys(fn ($code, $day) => [
-                    (string) $day => is_string($code) ? strtoupper(trim($code)) : $code,
+                    (string) $day => $resolveShiftCode($code),
                 ])
                 ->filter(fn ($code) => $code !== '' && $code !== null)
                 ->all();
@@ -123,12 +155,12 @@ class StoreScheduleRosterRequest extends FormRequest
             'end_date.date' => 'Format tanggal selesai tidak valid.',
             'end_date.after_or_equal' => 'Tanggal selesai harus sama atau setelah tanggal mulai.',
             'pattern.required' => 'Pola shift wajib diisi.',
-            'pattern.min' => 'Pola shift minimal harus memiliki 1 kode shift.',
-            'pattern.*.required' => 'Kode shift wajib diisi.',
-            'pattern.*.exists' => 'Kode shift :input tidak valid atau tidak ditemukan.',
+            'pattern.min' => 'Pola shift minimal harus memiliki 1 shift.',
+            'pattern.*.required' => 'Shift wajib diisi.',
+            'pattern.*.exists' => 'Shift :input tidak valid atau tidak ditemukan.',
             'weekly_pattern.required' => 'Pilih jadwal shift mingguan terlebih dahulu.',
             'weekly_pattern.*.required' => 'Setiap hari pada pola mingguan wajib memiliki shift.',
-            'weekly_pattern.*.exists' => 'Kode shift :input pada pola mingguan tidak valid.',
+            'weekly_pattern.*.exists' => 'Shift :input pada pola mingguan tidak valid.',
         ];
     }
 }

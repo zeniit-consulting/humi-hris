@@ -1303,6 +1303,66 @@ class WorkforceModulesTest extends TestCase
             );
     }
 
+    public function test_schedule_menu_displays_and_accepts_shift_name_instead_of_shift_code(): void
+    {
+        $user = User::factory()->create([
+            'email_verified_at' => now(),
+        ]);
+
+        $shift = WorkShift::query()->firstOrCreate(
+            ['user_id' => $user->id, 'code' => '0918'],
+            [
+                'name' => 'Shift Reguler',
+                'start_time' => '09:00:00',
+                'end_time' => '17:00:00',
+                'is_day_off' => false,
+                'late_tolerance_minutes' => 15,
+            ],
+        );
+        $shift->update(['name' => 'Shift Reguler']);
+
+        $employee = Employee::factory()->create([
+            'user_id' => $user->id,
+            'is_active' => true,
+            'employment_status' => 'active',
+        ]);
+
+        // Roster accepts shift name as well as shift code
+        $this->actingAs($user)
+            ->post(route('hris.schedules.roster'), [
+                'apply_scope' => 'single',
+                'employee_id' => $employee->id,
+                'pattern_mode' => 'weekly',
+                'weekly_pattern' => [
+                    '1' => 'Shift Reguler',
+                    '2' => 'Shift Reguler',
+                    '3' => 'Shift Reguler',
+                    '4' => 'Shift Reguler',
+                    '5' => 'Shift Reguler',
+                    '6' => 'OFF',
+                    '7' => 'OFF',
+                ],
+                'start_date' => '2026-06-08',
+                'end_date' => '2026-06-08',
+            ])
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $this->actingAs($user)
+            ->get(route('hris.schedules.index', [
+                'month' => '2026-06',
+                'employee_id' => $employee->id,
+            ]))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('hris/schedules/index')
+                ->where('scheduleDays.7.shift_code', '0918')
+                ->where('scheduleDays.7.shift_name', 'Shift Reguler')
+                ->where('monthlyMatrix.rows.0.schedules.2026-06-08.shift_code', '0918')
+                ->where('monthlyMatrix.rows.0.schedules.2026-06-08.shift_name', 'Shift Reguler')
+            );
+    }
+
     private function seedWorkShifts(User $user): void
     {
         foreach ([

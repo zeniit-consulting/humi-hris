@@ -67,6 +67,7 @@ type ScheduleDay = {
     date: string;
     label: string;
     shift_code: string;
+    shift_name?: string;
     start_time: string | null;
     end_time: string | null;
     is_day_off: boolean;
@@ -118,6 +119,7 @@ type MonthlyMatrixDay = {
 type MonthlyMatrixSchedule = {
     id: number | null;
     shift_code: string;
+    shift_name?: string;
     start_time: string | null;
     end_time: string | null;
     is_day_off: boolean;
@@ -466,8 +468,8 @@ export default function SchedulePage() {
         () =>
             shifts.map((shift) => ({
                 value: shift.code,
-                label: `${shift.code} - ${formatShiftTime(shift)}`,
-                keywords: `${shift.name} ${shift.start_time ?? ''} ${shift.end_time ?? ''}`,
+                label: `${shift.name || shift.code} - ${formatShiftTime(shift)}`,
+                keywords: `${shift.name} ${shift.code} ${shift.start_time ?? ''} ${shift.end_time ?? ''}`,
             })),
         [shifts],
     );
@@ -500,7 +502,7 @@ export default function SchedulePage() {
         () =>
             shifts
                 .slice(0, 4)
-                .map((shift) => shift.code)
+                .map((shift) => shift.name || shift.code)
                 .join(',') || '0817,0918,1701,OFF',
         [shifts],
     );
@@ -1481,6 +1483,10 @@ export default function SchedulePage() {
                                                             {displayedMatrixDays.map((day) => {
                                                                 const sched = row.schedules?.[day.date];
                                                                 const shiftCode = sched?.shift_code || 'OFF';
+                                                                const shiftName =
+                                                                    sched?.shift_name ||
+                                                                    shiftLookup.get(shiftCode)?.name ||
+                                                                    shiftCode;
                                                                 const isOff = sched?.is_day_off || shiftCode === 'OFF';
                                                                 const isWfa = Boolean(sched?.is_wfa) || shiftCode.includes('WFA');
                                                                 const isDayOffCol = day.is_sunday || day.is_holiday;
@@ -1494,19 +1500,19 @@ export default function SchedulePage() {
                                                                                 ? 'bg-rose-500/5 dark:bg-rose-950/20'
                                                                                 : '',
                                                                         )}
-                                                                        title={`${row.employee_name} (${day.date})\nShift: ${shiftCode}${sched?.start_time ? ` (${sched.start_time} - ${sched.end_time})` : ''}${isWfa ? '\nStatus: WFA (Bebas Absensi)' : ''}${sched?.notes ? `\nCatatan: ${sched.notes}` : ''}`}
+                                                                        title={`${row.employee_name} (${day.date})\nShift: ${shiftName}${sched?.start_time ? ` (${sched.start_time} - ${sched.end_time})` : ''}${isWfa ? '\nStatus: WFA (Bebas Absensi)' : ''}${sched?.notes ? `\nCatatan: ${sched.notes}` : ''}`}
                                                                     >
                                                                         {isOff ? (
                                                                             <span className="inline-block rounded px-1 py-0.5 text-[9px] font-medium text-muted-foreground/60 bg-muted/40">
-                                                                                OFF
+                                                                                {shiftName}
                                                                             </span>
                                                                         ) : isWfa ? (
                                                                             <span className="inline-block rounded px-1 py-0.5 text-[10px] font-bold text-indigo-700 bg-indigo-50 border border-indigo-200 dark:bg-indigo-950/60 dark:text-indigo-300 dark:border-indigo-800 hover:bg-indigo-100 cursor-default">
-                                                                                {shiftCode}
+                                                                                {shiftName}
                                                                             </span>
                                                                         ) : (
                                                                             <span className="inline-block rounded px-1 py-0.5 text-[10px] font-bold text-primary bg-primary/10 border border-primary/20 hover:bg-primary/20 cursor-default">
-                                                                                {shiftCode}
+                                                                                {shiftName}
                                                                             </span>
                                                                         )}
                                                                     </td>
@@ -1530,7 +1536,7 @@ export default function SchedulePage() {
                                             className="inline-flex items-center gap-1 rounded bg-muted px-2 py-0.5 text-[11px]"
                                         >
                                             <span className="font-bold text-foreground">
-                                                {shift.code}
+                                                {shift.name || shift.code}
                                             </span>
                                             :{' '}
                                             {shift.is_day_off
@@ -1548,7 +1554,7 @@ export default function SchedulePage() {
                                     <thead>
                                         <tr className="border-b text-left">
                                             <th className="px-2 py-2">Tanggal</th>
-                                            <th className="px-2 py-2">Kode Shift</th>
+                                            <th className="px-2 py-2">Nama Shift</th>
                                             <th className="px-2 py-2">Jam Masuk</th>
                                             <th className="px-2 py-2">Jam Pulang</th>
                                             <th className="px-2 py-2">Status</th>
@@ -1579,7 +1585,7 @@ export default function SchedulePage() {
                                                             updateRowShift(row.date, value)
                                                         }
                                                         placeholder="Pilih shift"
-                                                        searchPlaceholder="Cari kode shift..."
+                                                        searchPlaceholder="Cari nama shift..."
                                                         options={shiftOptions}
                                                         className="min-w-[220px]"
                                                     />
@@ -1668,8 +1674,7 @@ export default function SchedulePage() {
                         <table className="w-full min-w-[760px] text-sm">
                             <thead>
                                 <tr className="border-b text-left">
-                                    <th className="px-2 py-2">Kode</th>
-                                    <th className="px-2 py-2">Nama</th>
+                                    <th className="px-2 py-2">Nama Shift</th>
                                     <th className="px-2 py-2">Jam Kerja</th>
                                     <th className="px-2 py-2">Status</th>
                                     <th className="px-2 py-2">Aksi</th>
@@ -1679,10 +1684,7 @@ export default function SchedulePage() {
                                 {shifts.map((shift) => (
                                     <tr key={shift.id} className="border-b">
                                         <td className="px-2 py-2 font-medium">
-                                            {shift.code}
-                                        </td>
-                                        <td className="px-2 py-2">
-                                            {shift.name}
+                                            {shift.name || shift.code}
                                         </td>
                                         <td className="px-2 py-2">
                                             <div>
@@ -1866,17 +1868,6 @@ export default function SchedulePage() {
                         </div>
 
                         <div className="grid gap-2 md:col-span-2">
-                            <Label htmlFor="shift_preview_code">
-                                {editingShift
-                                    ? 'Kode Shift'
-                                    : 'Preview Kode Shift'}
-                            </Label>
-                            <Input
-                                id="shift_preview_code"
-                                value={editingShift?.code ?? shiftPreviewCode}
-                                readOnly
-                                className="font-medium"
-                            />
                             {formatShiftDurationLabel(
                                 shiftForm.data.start_time,
                                 shiftForm.data.end_time,
@@ -1938,7 +1929,7 @@ export default function SchedulePage() {
                         </p>
                         <p className="mt-1 text-muted-foreground">
                             {deletingSchedule
-                                ? `${deletingSchedule.shift_code} - ${
+                                ? `${shiftLookup.get(deletingSchedule.shift_code)?.name || deletingSchedule.shift_code} - ${
                                       deletingSchedule.is_day_off
                                           ? 'Day Off'
                                           : `${deletingSchedule.start_time} - ${deletingSchedule.end_time}`
@@ -2026,7 +2017,7 @@ export default function SchedulePage() {
                     <DialogHeader>
                         <DialogTitle>Roster Shift Otomatis</DialogTitle>
                         <DialogDescription>
-                            Generate jadwal berdasarkan pola kode shift. Contoh:{' '}
+                            Generate jadwal berdasarkan pola nama shift. Contoh:{' '}
                             `{rosterPatternPlaceholder}`.
                         </DialogDescription>
                     </DialogHeader>
@@ -2320,7 +2311,7 @@ export default function SchedulePage() {
                                                                 key={shift.code}
                                                                 value={shift.code}
                                                             >
-                                                                {shift.code}
+                                                                {shift.name || shift.code}
                                                                 {dLabel
                                                                     ? ` · ${dLabel}`
                                                                     : ' · Libur'}
@@ -2388,7 +2379,7 @@ export default function SchedulePage() {
                                 />
                                 <p className="text-xs text-muted-foreground">
                                     Shift tersedia:{' '}
-                                    {shifts.map((shift) => shift.code).join(', ')}
+                                    {shifts.map((shift) => shift.name || shift.code).join(', ')}
                                 </p>
                                 <InputError
                                     message={
@@ -2522,7 +2513,7 @@ export default function SchedulePage() {
                         </div>
 
                         <div className="grid gap-2">
-                            <Label htmlFor="quick_shift_code">Kode Shift</Label>
+                            <Label htmlFor="quick_shift_code">Nama Shift</Label>
                             <SearchableSelect
                                 id="quick_shift_code"
                                 value={quickScheduleForm.data.shift_code}
@@ -2621,7 +2612,7 @@ export default function SchedulePage() {
                         <DialogTitle>Import Jadwal</DialogTitle>
                         <DialogDescription>
                             Download template dan isi jadwal karyawan untuk
-                            bulan {filterState.month}. Pastikan kode shift sesuai dengan daftar shift yang tersedia.
+                            bulan {filterState.month}. Pastikan nama shift sesuai dengan daftar shift yang tersedia.
                         </DialogDescription>
                     </DialogHeader>
                     <form onSubmit={submitImport} className="grid gap-4 py-4">
