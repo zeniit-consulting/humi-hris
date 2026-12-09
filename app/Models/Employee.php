@@ -74,6 +74,7 @@ class Employee extends Model
         'salary_type',
         'daily_wage',
         'service_fee_points',
+        'weekly_work_hour_quota',
         'address',
         'domicile_address',
         'family_card_number',
@@ -135,6 +136,7 @@ class Employee extends Model
     {
         return [
             'birth_date' => 'date',
+            'weekly_work_hour_quota' => 'float',
             'children_count' => 'integer',
             'hire_date' => 'date',
             'contract_duration_months' => 'integer',

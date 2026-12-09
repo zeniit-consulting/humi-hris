@@ -43,6 +43,7 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import AppLayout from '@/layouts/app-layout';
+import { formatWholeDays } from '@/lib/utils';
 import { index as leavesIndex } from '@/routes/hris/leaves';
 import type { BreadcrumbItem } from '@/types';
 
@@ -466,7 +467,7 @@ export default function LeavePage() {
                                                 {row.end_date}
                                             </td>
                                             <td className="px-3 py-3">
-                                                {row.total_days} hari
+                                                {formatWholeDays(row.total_days)} hari
                                             </td>
                                             <td className="px-3 py-3">
                                                 <Badge
@@ -556,7 +557,7 @@ export default function LeavePage() {
                                     detailRow.leave_type}
                             </p>
                             <p>Status: {statusLabelMap[detailRow.status]}</p>
-                            <p>Total hari: {detailRow.total_days}</p>
+                            <p>Total hari: {formatWholeDays(detailRow.total_days)}</p>
                             <p>Alasan: {detailRow.reason ?? '-'}</p>
                             {detailRow.rejection_reason && (
                                 <p>Alasan penolakan: {detailRow.rejection_reason}</p>

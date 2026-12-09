@@ -47,6 +47,10 @@ type Settings = {
     break_tracking_enabled?: boolean;
     attendance_revision_cutoff_day: string;
     payroll_cutoff_day?: string;
+    payroll_cutoff_anchor_date?: string | null;
+    payroll_cutoff_working_days?: number;
+    payroll_cutoff_workweek?: '5_days' | '6_days';
+    payroll_cutoff_skip_holidays?: boolean;
     late_penalty_enabled?: boolean;
     late_tolerance_minutes: number;
     late_penalty_type: 'tiered' | 'progressive';
@@ -70,6 +74,7 @@ type Settings = {
     late_half_day_deduct_leave?: boolean;
     unrecorded_cutoff_penalty_enabled?: boolean;
     active_working_days?: number;
+    weekly_work_hour_quota?: number;
 };
 
 const breadcrumbs: BreadcrumbItem[] = [
@@ -122,6 +127,7 @@ export default function AttendanceSettings({
         late_half_day_penalty_type: settings.late_half_day_penalty_type ?? 'prorate_half_day',
         late_half_day_deduct_leave: settings.late_half_day_deduct_leave ?? false,
         active_working_days: settings.active_working_days ?? 22,
+        weekly_work_hour_quota: settings.weekly_work_hour_quota ?? 40,
     });
 
     const [syncLatenessOpen, setSyncLatenessOpen] = useState(false);
@@ -291,13 +297,49 @@ export default function AttendanceSettings({
                                 </div>
 
                                 <div className="grid gap-2 min-w-0 w-full">
+                                    <Label htmlFor="weekly_work_hour_quota" className="font-medium truncate">
+                                        Kuota Jam Kerja Mingguan (Jam)
+                                    </Label>
+                                    <Input
+                                        id="weekly_work_hour_quota"
+                                        type="number"
+                                        step="0.5"
+                                        min="1"
+                                        max="168"
+                                        className="w-full"
+                                        value={form.data.weekly_work_hour_quota ?? 40}
+                                        onChange={(event) =>
+                                            form.setData(
+                                                'weekly_work_hour_quota',
+                                                Number(event.target.value),
+                                            )
+                                        }
+                                    />
+                                    <p className="text-xs text-muted-foreground">
+                                        Default 40 jam/minggu. Telat atau pulang awal menambah kekurangan jam, lembur menambah kredit potongan jam kerja yang bisa dicicil.
+                                    </p>
+                                    <InputError
+                                        message={form.errors.weekly_work_hour_quota}
+                                    />
+                                </div>
+
+                                <div className="grid gap-2 min-w-0 w-full">
                                     <Label className="font-medium text-slate-800 dark:text-slate-200 truncate">
                                         Siklus Cut-off Terintegrasi (Payroll &amp; Absensi)
                                     </Label>
                                     <div className="rounded-lg border bg-blue-50/50 dark:bg-blue-950/20 border-blue-200 dark:border-blue-900/50 p-3 text-xs space-y-1.5 w-full min-w-0">
                                         <div className="flex items-center justify-between gap-2">
                                             <span className="font-semibold text-blue-900 dark:text-blue-200 truncate">
-                                                {describeCutoffDay(form.data.attendance_revision_cutoff_day).shortLabel}
+                                                {describeCutoffDay(
+                                                    form.data.attendance_revision_cutoff_day,
+                                                    undefined,
+                                                    {
+                                                        anchorDate: form.data.payroll_cutoff_anchor_date,
+                                                        workingDays: form.data.payroll_cutoff_working_days,
+                                                        workweek: form.data.payroll_cutoff_workweek,
+                                                        skipHolidays: form.data.payroll_cutoff_skip_holidays,
+                                                    },
+                                                ).shortLabel}
                                             </span>
                                             <Link
                                                 href="/settings/payroll"

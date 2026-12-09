@@ -42,6 +42,10 @@ class AttendanceSettingController extends Controller
                 'break_tracking_enabled' => (bool) ($setting->break_tracking_enabled ?? false),
                 'attendance_revision_cutoff_day' => $cutoffDay,
                 'payroll_cutoff_day' => $cutoffDay,
+                'payroll_cutoff_anchor_date' => $setting->payroll_cutoff_anchor_date?->toDateString(),
+                'payroll_cutoff_working_days' => (int) ($setting->payroll_cutoff_working_days ?? $setting->active_working_days ?? 22),
+                'payroll_cutoff_workweek' => (string) ($setting->payroll_cutoff_workweek ?? ($setting->working_days_type === '6_days' ? '6_days' : '5_days')),
+                'payroll_cutoff_skip_holidays' => (bool) ($setting->payroll_cutoff_skip_holidays ?? true),
                 'late_penalty_enabled' => (bool) ($setting->late_penalty_enabled ?? false),
                 'late_tolerance_minutes' => (int) ($setting->late_tolerance_minutes ?? 15),
                 'late_penalty_type' => $setting->late_penalty_type ?? 'tiered',
@@ -73,6 +77,7 @@ class AttendanceSettingController extends Controller
                 'late_half_day_deduct_leave' => (bool) ($setting->late_half_day_deduct_leave ?? false),
                 'unrecorded_cutoff_penalty_enabled' => (bool) ($setting->unrecorded_cutoff_penalty_enabled ?? false),
                 'active_working_days' => (int) ($setting->active_working_days ?? 22),
+                'weekly_work_hour_quota' => (float) ($setting->weekly_work_hour_quota ?? 40),
             ],
         ]);
     }

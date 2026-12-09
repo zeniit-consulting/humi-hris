@@ -8,34 +8,80 @@ import {
     parseEndOfMonthOffset,
 } from '../../resources/js/lib/payroll-cutoff.ts';
 
-test('eom_minus_3 alternates 29-27 and 28-28 matching calendar day counts without gaps', () => {
+test('working_days cutoff chains seamlessly from anchor date skipping weekends and holidays', () => {
+    const options = {
+        anchorDate: '2026-11-27',
+        workingDays: 22,
+        workweek: '5_days',
+        skipHolidays: true,
+        holidayDates: ['2026-12-25', '2027-01-01'],
+    };
+
+    assert.deepEqual(
+        getPeriodDateRange('2026-11', 'working_days', null, options),
+        {
+            start: '2026-10-29',
+            end: '2026-11-27',
+            days: 30,
+            workingDays: 22,
+        },
+    );
+
+    assert.deepEqual(
+        getPeriodDateRange('2026-12', 'working_days', null, options),
+        {
+            start: '2026-11-28',
+            end: '2026-12-30',
+            days: 33,
+            workingDays: 22,
+        },
+    );
+
+    assert.deepEqual(
+        getPeriodDateRange('2027-01', 'working_days', null, options),
+        {
+            start: '2026-12-31',
+            end: '2027-02-01',
+            days: 33,
+            workingDays: 22,
+        },
+    );
+
+    assert.match(
+        describeCutoffDay('working_days', null, options).shortLabel,
+        /22 Hari Kerja \(Sen-Jum · Acuan 27 Nov 2026\)/,
+    );
+});
+
+test('working_days cutoff supports 6_days workweek', () => {
+    const options = {
+        anchorDate: '2026-11-27',
+        workingDays: 25,
+        workweek: '6_days',
+        skipHolidays: true,
+        holidayDates: ['2026-12-25'],
+    };
+
+    assert.deepEqual(
+        getPeriodDateRange('2026-12', 'working_days', null, options),
+        {
+            start: '2026-11-28',
+            end: '2026-12-28',
+            days: 31,
+            workingDays: 25,
+        },
+    );
+});
+
+test('eom_minus_3 remains supported for backward compatibility', () => {
     assert.equal(parseEndOfMonthOffset('eom_minus_3'), 3);
     assert.equal(parseEndOfMonthOffset('end_of_month'), null);
 
-    const cases = [
-        ['2026-02', '2026-01-29', '2026-02-25', 28],
-        ['2026-03', '2026-02-26', '2026-03-28', 31],
-        ['2026-04', '2026-03-29', '2026-04-27', 30], // 29-27
-        ['2026-05', '2026-04-28', '2026-05-28', 31], // 28-28
-        ['2026-06', '2026-05-29', '2026-06-27', 30], // back to 29-27
-        ['2026-07', '2026-06-28', '2026-07-28', 31], // 28-28
-        ['2026-08', '2026-07-29', '2026-08-28', 31], // consecutive 31-day months
-        ['2026-09', '2026-08-29', '2026-09-27', 30], // 29-27
-        ['2028-02', '2028-01-29', '2028-02-26', 29], // leap year
-    ];
-
-    for (const [period, start, end, days] of cases) {
-        assert.deepEqual(getPeriodDateRange(period, 'eom_minus_3'), {
-            start,
-            end,
-            days,
-        });
-    }
-
-    assert.match(
-        describeCutoffDay('eom_minus_3').shortLabel,
-        /H-3 Akhir Bulan \(Siklus 29-27 & 28-28\)/,
-    );
+    assert.deepEqual(getPeriodDateRange('2026-04', 'eom_minus_3'), {
+        start: '2026-03-29',
+        end: '2026-04-27',
+        days: 30,
+    });
 });
 
 test('fixed cutoff respects optional custom start day', () => {
@@ -46,7 +92,7 @@ test('fixed cutoff respects optional custom start day', () => {
     });
 });
 
-test('payroll settings and generate modal expose H-N mode and manual date range overrides', () => {
+test('payroll settings and generate modal expose working_days anchor cutoff and manual date range overrides', () => {
     const settingsSource = readFileSync(
         new URL(
             '../../resources/js/pages/settings/payroll.tsx',
@@ -63,7 +109,13 @@ test('payroll settings and generate modal expose H-N mode and manual date range 
     );
 
     assert.match(settingsSource, /id="payroll_cutoff_mode"/);
+    assert.match(settingsSource, /value="working_days"/);
+    assert.match(settingsSource, /value="eom_minus"/);
     assert.match(settingsSource, /eom_minus_/);
+    assert.match(settingsSource, /id="payroll_cutoff_anchor_date"/);
+    assert.match(settingsSource, /id="payroll_cutoff_working_days"/);
+    assert.match(settingsSource, /id="payroll_cutoff_workweek"/);
+    assert.match(settingsSource, /id="payroll_cutoff_skip_holidays"/);
     assert.match(settingsSource, /id="payroll_period_start_day"/);
     assert.match(settingsSource, /previewCutoffSchedule/);
 

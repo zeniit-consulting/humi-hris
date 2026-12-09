@@ -12,6 +12,7 @@ use App\Models\EmployeeSchedule;
 use App\Models\PublicHoliday;
 use App\Models\ShiftChangeRequest;
 use App\Models\WorkShift;
+use App\Services\AutoOvertimeService;
 use App\Services\HolidayApiService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -126,6 +127,13 @@ class ScheduleController extends Controller
                 ['employee_id', 'work_date'],
                 ['shift_code', 'start_time', 'end_time', 'is_day_off', 'is_wfa', 'notes', 'updated_at']
             );
+
+            app(AutoOvertimeService::class)->syncForScheduleDates(
+                $ownerId,
+                [(int) $validated['employee_id']],
+                $monthStart->toDateString(),
+                $monthEnd->toDateString(),
+            );
         }
 
         return back();
@@ -195,6 +203,13 @@ class ScheduleController extends Controller
                     ['user_id', 'shift_code', 'start_time', 'end_time', 'is_day_off', 'is_wfa', 'notes', 'updated_at']
                 );
             }
+
+            app(AutoOvertimeService::class)->syncForScheduleDates(
+                $ownerId,
+                $employeeIds,
+                $start->toDateString(),
+                $end->toDateString(),
+            );
         }
 
         return back()->with('success', 'Jadwal roster berhasil diterapkan.');
@@ -298,6 +313,18 @@ class ScheduleController extends Controller
             'is_wfa' => $isWfa,
             'late_tolerance_minutes' => $validated['late_tolerance_minutes'] ?? 15,
         ]);
+
+        EmployeeSchedule::query()
+            ->where('user_id', $ownerId)
+            ->where('shift_code', $workShift->code)
+            ->update([
+                'start_time' => $workShift->start_time,
+                'end_time' => $workShift->end_time,
+                'is_day_off' => false,
+                'is_wfa' => $isWfa,
+            ]);
+
+        app(AutoOvertimeService::class)->syncForShift($workShift, $ownerId);
 
         return back()->with('success', 'Data shift berhasil diperbarui.');
     }
@@ -1303,6 +1330,13 @@ class ScheduleController extends Controller
                 ['shift_code', 'start_time', 'end_time', 'is_day_off', 'is_wfa', 'notes', 'updated_at']
             );
         }
+
+        app(AutoOvertimeService::class)->syncForScheduleDates(
+            $ownerId,
+            array_values(array_unique(array_map('intval', array_column($rows, 'employee_id')))),
+            $start->toDateString(),
+            $end->toDateString(),
+        );
 
         return back()->with('success', sprintf('Berhasil mengimpor %d jadwal karyawan untuk bulan %s.', count($rows), $month));
     }

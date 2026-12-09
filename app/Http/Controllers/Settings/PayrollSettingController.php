@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Settings;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\PayrollSettingUpdateRequest;
 use App\Models\CompanySetting;
+use App\Support\PayrollCutoffPeriod;
 use App\Support\TieredMinuteCalculator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -56,11 +57,16 @@ class PayrollSettingController extends Controller
 
         return Inertia::render($component, [
             'positions' => $positions,
+            'publicHolidayDates' => PayrollCutoffPeriod::publicHolidayDatesForSetting($setting),
             'settings' => [
                 'active_working_days' => $setting->active_working_days ?? 22,
                 'working_days_type' => (string) ($setting->working_days_type ?? 'fixed'),
                 'payroll_cutoff_day' => (string) ($setting->payroll_cutoff_day ?? 'end_of_month'),
                 'payroll_period_start_day' => $setting->payroll_period_start_day ? (string) $setting->payroll_period_start_day : null,
+                'payroll_cutoff_anchor_date' => $setting->payroll_cutoff_anchor_date?->toDateString(),
+                'payroll_cutoff_working_days' => (int) ($setting->payroll_cutoff_working_days ?? $setting->active_working_days ?? PayrollCutoffPeriod::DEFAULT_WORKING_DAYS),
+                'payroll_cutoff_workweek' => (string) ($setting->payroll_cutoff_workweek ?? ($setting->working_days_type === '6_days' ? '6_days' : PayrollCutoffPeriod::DEFAULT_WORKWEEK)),
+                'payroll_cutoff_skip_holidays' => (bool) ($setting->payroll_cutoff_skip_holidays ?? true),
                 'auto_deduct_leave_for_missing_checkout' => (bool) ($setting->auto_deduct_leave_for_missing_checkout ?? false),
                 'overtime_calculation_mode' => $setting->overtime_calculation_mode ?? 'hourly',
                 'overtime_rate_type' => $setting->overtime_rate_type ?? 'formula',
@@ -104,9 +110,15 @@ class PayrollSettingController extends Controller
 
             if (
                 $validated['payroll_cutoff_day'] === 'end_of_month'
-                || \App\Support\PayrollCutoffPeriod::parseEndOfMonthOffset($validated['payroll_cutoff_day']) !== null
+                || PayrollCutoffPeriod::isWorkingDaysMode($validated['payroll_cutoff_day'])
+                || PayrollCutoffPeriod::parseEndOfMonthOffset($validated['payroll_cutoff_day']) !== null
             ) {
                 $validated['payroll_period_start_day'] = null;
+            }
+
+            if (PayrollCutoffPeriod::isWorkingDaysMode($validated['payroll_cutoff_day'])) {
+                $validated['payroll_cutoff_workweek'] = $validated['payroll_cutoff_workweek'] ?? PayrollCutoffPeriod::DEFAULT_WORKWEEK;
+                $validated['payroll_cutoff_skip_holidays'] = (bool) ($validated['payroll_cutoff_skip_holidays'] ?? true);
             }
         }
 

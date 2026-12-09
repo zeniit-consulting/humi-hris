@@ -1835,10 +1835,9 @@ class DashboardController extends Controller
     {
         $setting = CompanySetting::query()->where('user_id', $ownerId)->first();
 
-        return \App\Support\PayrollCutoffPeriod::resolvePeriodDates(
+        return \App\Support\PayrollCutoffPeriod::resolvePeriodDatesForSetting(
             $period,
-            $setting?->payroll_cutoff_day,
-            $setting?->payroll_period_start_day,
+            $setting,
         );
     }
 

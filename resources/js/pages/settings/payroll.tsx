@@ -33,6 +33,10 @@ type Settings = {
     working_days_type?: 'fixed' | '5_days' | '6_days' | 'shift_count';
     payroll_cutoff_day?: string;
     payroll_period_start_day?: string | null;
+    payroll_cutoff_anchor_date?: string | null;
+    payroll_cutoff_working_days?: number;
+    payroll_cutoff_workweek?: '5_days' | '6_days';
+    payroll_cutoff_skip_holidays?: boolean;
     auto_deduct_leave_for_missing_checkout: boolean;
     overtime_calculation_mode: 'hourly' | 'threshold_daily' | 'minute_tiered';
     overtime_rate_type: 'formula' | 'fixed' | 'minute_tiered';
@@ -70,15 +74,26 @@ const breadcrumbs: BreadcrumbItem[] = [
 export default function PayrollSettings({
     settings,
     positions = [],
+    publicHolidayDates = [],
 }: {
     settings: Settings;
     positions?: PositionOption[];
+    publicHolidayDates?: string[];
 }) {
+    const defaultAnchorDate = (() => {
+        const now = new Date();
+        const prev = new Date(Date.UTC(now.getFullYear(), now.getMonth() - 1, 27));
+        return `${prev.getUTCFullYear()}-${String(prev.getUTCMonth() + 1).padStart(2, '0')}-${String(prev.getUTCDate()).padStart(2, '0')}`;
+    })();
     const form = useForm({
         ...settings,
         working_days_type: settings.working_days_type ?? 'fixed',
         payroll_cutoff_day: settings.payroll_cutoff_day ?? 'end_of_month',
         payroll_period_start_day: settings.payroll_period_start_day ?? '',
+        payroll_cutoff_anchor_date: settings.payroll_cutoff_anchor_date ?? defaultAnchorDate,
+        payroll_cutoff_working_days: settings.payroll_cutoff_working_days ?? settings.active_working_days ?? 22,
+        payroll_cutoff_workweek: settings.payroll_cutoff_workweek ?? '5_days',
+        payroll_cutoff_skip_holidays: settings.payroll_cutoff_skip_holidays ?? true,
         overtime_events: (settings.overtime_events ?? []).map((e) => ({
             code: e.code ?? '',
             name: e.name ?? '',
@@ -157,14 +172,24 @@ export default function PayrollSettings({
                             <div className="grid gap-5 grid-cols-1 md:grid-cols-2">
                                 {(() => {
                                     const eomOffset = parseEndOfMonthOffset(form.data.payroll_cutoff_day);
-                                    const cutoffMode = eomOffset !== null
-                                        ? 'eom_minus'
-                                        : form.data.payroll_cutoff_day === 'end_of_month' || !form.data.payroll_cutoff_day
-                                            ? 'end_of_month'
-                                            : 'fixed';
+                                    const cutoffMode = form.data.payroll_cutoff_day === 'working_days'
+                                        ? 'working_days'
+                                        : eomOffset !== null
+                                            ? 'eom_minus'
+                                            : form.data.payroll_cutoff_day === 'end_of_month' || !form.data.payroll_cutoff_day
+                                                ? 'end_of_month'
+                                                : 'fixed';
+                                    const workingDaysOptions = {
+                                        anchorDate: form.data.payroll_cutoff_anchor_date,
+                                        workingDays: form.data.payroll_cutoff_working_days,
+                                        workweek: form.data.payroll_cutoff_workweek,
+                                        skipHolidays: form.data.payroll_cutoff_skip_holidays,
+                                        holidayDates: publicHolidayDates,
+                                    };
                                     const cutoffSummary = describeCutoffDay(
                                         form.data.payroll_cutoff_day,
                                         form.data.payroll_period_start_day,
+                                        workingDaysOptions,
                                     );
                                     const now = new Date();
                                     const startYm = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
@@ -173,6 +198,7 @@ export default function PayrollSettings({
                                         form.data.payroll_period_start_day,
                                         startYm,
                                         6,
+                                        workingDaysOptions,
                                     );
 
                                     return (
@@ -202,11 +228,22 @@ export default function PayrollSettings({
                                                                         : 'eom_minus_3',
                                                                 payroll_period_start_day: '',
                                                             }));
+                                                        } else if (mode === 'working_days') {
+                                                            form.setData((prev) => ({
+                                                                ...prev,
+                                                                payroll_cutoff_day: 'working_days',
+                                                                payroll_period_start_day: '',
+                                                                payroll_cutoff_anchor_date:
+                                                                    prev.payroll_cutoff_anchor_date || defaultAnchorDate,
+                                                                payroll_cutoff_working_days:
+                                                                    prev.payroll_cutoff_working_days || prev.active_working_days || 22,
+                                                            }));
                                                         } else {
                                                             form.setData((prev) => ({
                                                                 ...prev,
                                                                 payroll_cutoff_day:
                                                                     prev.payroll_cutoff_day !== 'end_of_month' &&
+                                                                    prev.payroll_cutoff_day !== 'working_days' &&
                                                                     parseEndOfMonthOffset(prev.payroll_cutoff_day) === null
                                                                         ? prev.payroll_cutoff_day
                                                                         : '25',
@@ -216,6 +253,9 @@ export default function PayrollSettings({
                                                 >
                                                     <option value="end_of_month">
                                                         Akhir Bulan (Tgl 1 s/d Akhir Bulan)
+                                                    </option>
+                                                    <option value="working_days">
+                                                        Jumlah Hari Kerja Tetap (Dari Tanggal Cut-off Acuan)
                                                     </option>
                                                     <option value="eom_minus">
                                                         Dinamis Sesuai Hari Kalender (H-N Akhir Bulan, mis. 29-27 / 28-28)
@@ -263,9 +303,112 @@ export default function PayrollSettings({
                                                         })}
                                                     </select>
                                                     <p className="text-xs text-muted-foreground">
-                                                        Contoh H-3: bulan 30 hari berakhir tgl 27 (mulai 29) & bulan 31 hari berakhir tgl 28 (mulai 28/29), tanpa tanggal terlewat atau ganda.
+                                                        Contoh H-3: bulan 30 hari berakhir tgl 27 (mulai 29) &amp; bulan 31 hari berakhir tgl 28 (mulai 28/29), tanpa tanggal terlewat atau ganda.
                                                     </p>
                                                 </div>
+                                            )}
+
+                                            {cutoffMode === 'working_days' && (
+                                                <>
+                                                    <div className="space-y-2 min-w-0 w-full">
+                                                        <Label htmlFor="payroll_cutoff_anchor_date">
+                                                            Tanggal Cut-off Acuan (Stop Absensi Terakhir)
+                                                        </Label>
+                                                        <Input
+                                                            id="payroll_cutoff_anchor_date"
+                                                            type="date"
+                                                            className="w-full"
+                                                            value={form.data.payroll_cutoff_anchor_date ?? ''}
+                                                            onChange={(event) =>
+                                                                form.setData(
+                                                                    'payroll_cutoff_anchor_date',
+                                                                    event.target.value,
+                                                                )
+                                                            }
+                                                        />
+                                                        <p className="text-xs text-muted-foreground">
+                                                            Misal pilih 27 Nov 2026: periode Des 2026 otomatis dimulai 28 Nov 2026 dan dihitung sebanyak target hari kerja.
+                                                        </p>
+                                                        <InputError
+                                                            message={form.errors.payroll_cutoff_anchor_date}
+                                                        />
+                                                    </div>
+
+                                                    <div className="space-y-2 min-w-0 w-full">
+                                                        <Label htmlFor="payroll_cutoff_working_days">
+                                                            Target Hari Kerja per Periode
+                                                        </Label>
+                                                        <div className="relative">
+                                                            <Input
+                                                                id="payroll_cutoff_working_days"
+                                                                type="number"
+                                                                min="1"
+                                                                max="31"
+                                                                className="w-full pr-20"
+                                                                value={form.data.payroll_cutoff_working_days ?? 22}
+                                                                onChange={(event) =>
+                                                                    form.setData(
+                                                                        'payroll_cutoff_working_days',
+                                                                        Number(event.target.value),
+                                                                    )
+                                                                }
+                                                            />
+                                                            <span className="pointer-events-none absolute right-3 top-2.5 text-xs text-muted-foreground font-medium">
+                                                                hari kerja
+                                                            </span>
+                                                        </div>
+                                                        <p className="text-xs text-muted-foreground">
+                                                            Jumlah hari kerja aktif yang selalu tetap di setiap bulan (akhir pekan &amp; libur dilewati).
+                                                        </p>
+                                                        <InputError
+                                                            message={form.errors.payroll_cutoff_working_days}
+                                                        />
+                                                    </div>
+
+                                                    <div className="space-y-2 min-w-0 w-full">
+                                                        <Label htmlFor="payroll_cutoff_workweek">
+                                                            Pola Hari Kerja Cut-off
+                                                        </Label>
+                                                        <select
+                                                            id="payroll_cutoff_workweek"
+                                                            className="h-9 w-full min-w-0 max-w-full rounded-md border border-input bg-background px-3 text-sm focus:ring-1 focus:ring-primary truncate"
+                                                            value={form.data.payroll_cutoff_workweek ?? '5_days'}
+                                                            onChange={(event) =>
+                                                                form.setData(
+                                                                    'payroll_cutoff_workweek',
+                                                                    event.target.value as '5_days' | '6_days',
+                                                                )
+                                                            }
+                                                        >
+                                                            <option value="5_days">
+                                                                5 Hari Kerja (Senin - Jumat)
+                                                            </option>
+                                                            <option value="6_days">
+                                                                6 Hari Kerja (Senin - Sabtu)
+                                                            </option>
+                                                        </select>
+                                                        <label className="mt-2 flex cursor-pointer items-center gap-2 text-xs text-muted-foreground">
+                                                            <input
+                                                                id="payroll_cutoff_skip_holidays"
+                                                                type="checkbox"
+                                                                checked={Boolean(form.data.payroll_cutoff_skip_holidays)}
+                                                                onChange={(event) =>
+                                                                    form.setData(
+                                                                        'payroll_cutoff_skip_holidays',
+                                                                        event.target.checked,
+                                                                    )
+                                                                }
+                                                                className="size-4 rounded border-input accent-primary"
+                                                            />
+                                                            <span>
+                                                                Lewati hari libur nasional/kalender kerja saat menghitung hari kerja
+                                                            </span>
+                                                        </label>
+                                                        <InputError
+                                                            message={form.errors.payroll_cutoff_workweek}
+                                                        />
+                                                    </div>
+                                                </>
                                             )}
 
                                             {cutoffMode === 'fixed' && (
@@ -358,7 +501,9 @@ export default function PayrollSettings({
                                                                 </p>
                                                             </div>
                                                             <span className="rounded bg-blue-100 dark:bg-blue-900/60 px-1.5 py-0.5 text-[10px] font-semibold text-blue-800 dark:text-blue-200 shrink-0">
-                                                                {row.days} hr
+                                                                {row.workingDays
+                                                                    ? `${row.workingDays} hk · ${row.days} hr`
+                                                                    : `${row.days} hr`}
                                                             </span>
                                                         </div>
                                                     ))}

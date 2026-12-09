@@ -69,4 +69,40 @@ class MissingClockOutRequestPolicyTest extends TestCase
             $policy->deadlineFor($setting, Carbon::parse('2026-05-29', 'Asia/Makassar'))->toDateString(),
         );
     }
+
+    public function test_working_days_anchor_cutoff_rolls_dates_after_anchor_to_next_working_days_cycle(): void
+    {
+        $owner = User::factory()->create();
+        $setting = CompanySetting::query()->create([
+            'user_id' => $owner->id,
+            'name' => 'Humi',
+            'missing_clock_out_request_days' => 40,
+            'attendance_revision_cutoff_day' => 'working_days',
+            'payroll_cutoff_day' => 'working_days',
+            'payroll_cutoff_anchor_date' => '2026-11-27',
+            'payroll_cutoff_working_days' => 22,
+            'payroll_cutoff_workweek' => '5_days',
+            'payroll_cutoff_skip_holidays' => true,
+        ]);
+
+        \App\Models\PublicHoliday::query()->create([
+            'user_id' => $owner->id,
+            'date' => '2026-12-25',
+            'name' => 'Hari Raya Natal',
+            'holiday_type' => 'national',
+            'is_national_holiday' => true,
+        ]);
+
+        $policy = app(MissingClockOutRequestPolicy::class);
+
+        $this->assertSame(
+            '2026-11-27',
+            $policy->deadlineFor($setting, Carbon::parse('2026-11-25', 'Asia/Makassar'))->toDateString(),
+        );
+
+        $this->assertSame(
+            '2026-12-30',
+            $policy->deadlineFor($setting, Carbon::parse('2026-11-28', 'Asia/Makassar'))->toDateString(),
+        );
+    }
 }

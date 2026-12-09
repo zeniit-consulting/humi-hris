@@ -1,7 +1,7 @@
 import { queryParams, type RouteQueryOptions, type RouteDefinition, type RouteFormDefinition, applyUrlDefaults } from './../../../wayfinder'
 /**
 * @see \App\Http\Controllers\Hris\OvertimeController::index
-* @see app/Http/Controllers/Hris/OvertimeController.php:109
+* @see app/Http/Controllers/Hris/OvertimeController.php:121
 * @route '/hris/overtime-approvals'
 */
 export const index = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -16,7 +16,7 @@ index.definition = {
 
 /**
 * @see \App\Http\Controllers\Hris\OvertimeController::index
-* @see app/Http/Controllers/Hris/OvertimeController.php:109
+* @see app/Http/Controllers/Hris/OvertimeController.php:121
 * @route '/hris/overtime-approvals'
 */
 index.url = (options?: RouteQueryOptions) => {
@@ -25,7 +25,7 @@ index.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\Hris\OvertimeController::index
-* @see app/Http/Controllers/Hris/OvertimeController.php:109
+* @see app/Http/Controllers/Hris/OvertimeController.php:121
 * @route '/hris/overtime-approvals'
 */
 index.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -35,7 +35,7 @@ index.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
 
 /**
 * @see \App\Http\Controllers\Hris\OvertimeController::index
-* @see app/Http/Controllers/Hris/OvertimeController.php:109
+* @see app/Http/Controllers/Hris/OvertimeController.php:121
 * @route '/hris/overtime-approvals'
 */
 index.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -45,7 +45,7 @@ index.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
 
 /**
 * @see \App\Http\Controllers\Hris\OvertimeController::index
-* @see app/Http/Controllers/Hris/OvertimeController.php:109
+* @see app/Http/Controllers/Hris/OvertimeController.php:121
 * @route '/hris/overtime-approvals'
 */
 const indexForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -55,7 +55,7 @@ const indexForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => (
 
 /**
 * @see \App\Http\Controllers\Hris\OvertimeController::index
-* @see app/Http/Controllers/Hris/OvertimeController.php:109
+* @see app/Http/Controllers/Hris/OvertimeController.php:121
 * @route '/hris/overtime-approvals'
 */
 indexForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -65,7 +65,7 @@ indexForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
 
 /**
 * @see \App\Http\Controllers\Hris\OvertimeController::index
-* @see app/Http/Controllers/Hris/OvertimeController.php:109
+* @see app/Http/Controllers/Hris/OvertimeController.php:121
 * @route '/hris/overtime-approvals'
 */
 indexForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -82,7 +82,7 @@ index.form = indexForm
 
 /**
 * @see \App\Http\Controllers\Hris\OvertimeController::bulkApprove
-* @see app/Http/Controllers/Hris/OvertimeController.php:232
+* @see app/Http/Controllers/Hris/OvertimeController.php:252
 * @route '/hris/overtime-approvals/bulk-approve'
 */
 export const bulkApprove = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -97,7 +97,7 @@ bulkApprove.definition = {
 
 /**
 * @see \App\Http\Controllers\Hris\OvertimeController::bulkApprove
-* @see app/Http/Controllers/Hris/OvertimeController.php:232
+* @see app/Http/Controllers/Hris/OvertimeController.php:252
 * @route '/hris/overtime-approvals/bulk-approve'
 */
 bulkApprove.url = (options?: RouteQueryOptions) => {
@@ -106,7 +106,7 @@ bulkApprove.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\Hris\OvertimeController::bulkApprove
-* @see app/Http/Controllers/Hris/OvertimeController.php:232
+* @see app/Http/Controllers/Hris/OvertimeController.php:252
 * @route '/hris/overtime-approvals/bulk-approve'
 */
 bulkApprove.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -116,7 +116,7 @@ bulkApprove.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
 
 /**
 * @see \App\Http\Controllers\Hris\OvertimeController::bulkApprove
-* @see app/Http/Controllers/Hris/OvertimeController.php:232
+* @see app/Http/Controllers/Hris/OvertimeController.php:252
 * @route '/hris/overtime-approvals/bulk-approve'
 */
 const bulkApproveForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -126,7 +126,7 @@ const bulkApproveForm = (options?: RouteQueryOptions): RouteFormDefinition<'post
 
 /**
 * @see \App\Http\Controllers\Hris\OvertimeController::bulkApprove
-* @see app/Http/Controllers/Hris/OvertimeController.php:232
+* @see app/Http/Controllers/Hris/OvertimeController.php:252
 * @route '/hris/overtime-approvals/bulk-approve'
 */
 bulkApproveForm.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -138,7 +138,7 @@ bulkApprove.form = bulkApproveForm
 
 /**
 * @see \App\Http\Controllers\Hris\OvertimeController::bulkReject
-* @see app/Http/Controllers/Hris/OvertimeController.php:272
+* @see app/Http/Controllers/Hris/OvertimeController.php:292
 * @route '/hris/overtime-approvals/bulk-reject'
 */
 export const bulkReject = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -153,7 +153,7 @@ bulkReject.definition = {
 
 /**
 * @see \App\Http\Controllers\Hris\OvertimeController::bulkReject
-* @see app/Http/Controllers/Hris/OvertimeController.php:272
+* @see app/Http/Controllers/Hris/OvertimeController.php:292
 * @route '/hris/overtime-approvals/bulk-reject'
 */
 bulkReject.url = (options?: RouteQueryOptions) => {
@@ -162,7 +162,7 @@ bulkReject.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\Hris\OvertimeController::bulkReject
-* @see app/Http/Controllers/Hris/OvertimeController.php:272
+* @see app/Http/Controllers/Hris/OvertimeController.php:292
 * @route '/hris/overtime-approvals/bulk-reject'
 */
 bulkReject.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -172,7 +172,7 @@ bulkReject.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
 
 /**
 * @see \App\Http\Controllers\Hris\OvertimeController::bulkReject
-* @see app/Http/Controllers/Hris/OvertimeController.php:272
+* @see app/Http/Controllers/Hris/OvertimeController.php:292
 * @route '/hris/overtime-approvals/bulk-reject'
 */
 const bulkRejectForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -182,7 +182,7 @@ const bulkRejectForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'
 
 /**
 * @see \App\Http\Controllers\Hris\OvertimeController::bulkReject
-* @see app/Http/Controllers/Hris/OvertimeController.php:272
+* @see app/Http/Controllers/Hris/OvertimeController.php:292
 * @route '/hris/overtime-approvals/bulk-reject'
 */
 bulkRejectForm.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -194,7 +194,7 @@ bulkReject.form = bulkRejectForm
 
 /**
 * @see \App\Http\Controllers\Hris\OvertimeController::approve
-* @see app/Http/Controllers/Hris/OvertimeController.php:197
+* @see app/Http/Controllers/Hris/OvertimeController.php:217
 * @route '/hris/overtime-approvals/{overtime}/approve'
 */
 export const approve = (args: { overtime: number | { id: number } } | [overtime: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -209,7 +209,7 @@ approve.definition = {
 
 /**
 * @see \App\Http\Controllers\Hris\OvertimeController::approve
-* @see app/Http/Controllers/Hris/OvertimeController.php:197
+* @see app/Http/Controllers/Hris/OvertimeController.php:217
 * @route '/hris/overtime-approvals/{overtime}/approve'
 */
 approve.url = (args: { overtime: number | { id: number } } | [overtime: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -242,7 +242,7 @@ approve.url = (args: { overtime: number | { id: number } } | [overtime: number |
 
 /**
 * @see \App\Http\Controllers\Hris\OvertimeController::approve
-* @see app/Http/Controllers/Hris/OvertimeController.php:197
+* @see app/Http/Controllers/Hris/OvertimeController.php:217
 * @route '/hris/overtime-approvals/{overtime}/approve'
 */
 approve.post = (args: { overtime: number | { id: number } } | [overtime: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -252,7 +252,7 @@ approve.post = (args: { overtime: number | { id: number } } | [overtime: number 
 
 /**
 * @see \App\Http\Controllers\Hris\OvertimeController::approve
-* @see app/Http/Controllers/Hris/OvertimeController.php:197
+* @see app/Http/Controllers/Hris/OvertimeController.php:217
 * @route '/hris/overtime-approvals/{overtime}/approve'
 */
 const approveForm = (args: { overtime: number | { id: number } } | [overtime: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -262,7 +262,7 @@ const approveForm = (args: { overtime: number | { id: number } } | [overtime: nu
 
 /**
 * @see \App\Http\Controllers\Hris\OvertimeController::approve
-* @see app/Http/Controllers/Hris/OvertimeController.php:197
+* @see app/Http/Controllers/Hris/OvertimeController.php:217
 * @route '/hris/overtime-approvals/{overtime}/approve'
 */
 approveForm.post = (args: { overtime: number | { id: number } } | [overtime: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -274,7 +274,7 @@ approve.form = approveForm
 
 /**
 * @see \App\Http\Controllers\Hris\OvertimeController::reject
-* @see app/Http/Controllers/Hris/OvertimeController.php:216
+* @see app/Http/Controllers/Hris/OvertimeController.php:236
 * @route '/hris/overtime-approvals/{overtime}/reject'
 */
 export const reject = (args: { overtime: number | { id: number } } | [overtime: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -289,7 +289,7 @@ reject.definition = {
 
 /**
 * @see \App\Http\Controllers\Hris\OvertimeController::reject
-* @see app/Http/Controllers/Hris/OvertimeController.php:216
+* @see app/Http/Controllers/Hris/OvertimeController.php:236
 * @route '/hris/overtime-approvals/{overtime}/reject'
 */
 reject.url = (args: { overtime: number | { id: number } } | [overtime: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -322,7 +322,7 @@ reject.url = (args: { overtime: number | { id: number } } | [overtime: number | 
 
 /**
 * @see \App\Http\Controllers\Hris\OvertimeController::reject
-* @see app/Http/Controllers/Hris/OvertimeController.php:216
+* @see app/Http/Controllers/Hris/OvertimeController.php:236
 * @route '/hris/overtime-approvals/{overtime}/reject'
 */
 reject.post = (args: { overtime: number | { id: number } } | [overtime: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -332,7 +332,7 @@ reject.post = (args: { overtime: number | { id: number } } | [overtime: number |
 
 /**
 * @see \App\Http\Controllers\Hris\OvertimeController::reject
-* @see app/Http/Controllers/Hris/OvertimeController.php:216
+* @see app/Http/Controllers/Hris/OvertimeController.php:236
 * @route '/hris/overtime-approvals/{overtime}/reject'
 */
 const rejectForm = (args: { overtime: number | { id: number } } | [overtime: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -342,7 +342,7 @@ const rejectForm = (args: { overtime: number | { id: number } } | [overtime: num
 
 /**
 * @see \App\Http\Controllers\Hris\OvertimeController::reject
-* @see app/Http/Controllers/Hris/OvertimeController.php:216
+* @see app/Http/Controllers/Hris/OvertimeController.php:236
 * @route '/hris/overtime-approvals/{overtime}/reject'
 */
 rejectForm.post = (args: { overtime: number | { id: number } } | [overtime: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({

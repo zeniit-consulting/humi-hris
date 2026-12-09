@@ -8,6 +8,7 @@ use App\Models\EmployeeSchedule;
 use App\Models\ShiftChangeRequest;
 use App\Models\WorkShift;
 use App\Services\ApprovalWorkflowService;
+use App\Services\AutoOvertimeService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -126,6 +127,14 @@ class ShiftChangeApprovalController extends Controller
                 ],
             );
 
+            $requestedDate = $shiftChangeRequest->requested_date->toDateString();
+            app(AutoOvertimeService::class)->syncForScheduleDates(
+                $ownerId,
+                [(int) $shiftChangeRequest->employee_id],
+                $requestedDate,
+                $requestedDate,
+            );
+
             $shiftChangeRequest->update([
                 'status' => 'approved',
                 'approved_by' => $request->user()->id,
@@ -193,6 +202,14 @@ class ShiftChangeApprovalController extends Controller
                             'is_wfa' => (bool) $shift->is_wfa,
                             'notes' => 'Disetujui dari request perubahan jadwal #'.$item->id,
                         ],
+                    );
+
+                    $requestedDate = $item->requested_date->toDateString();
+                    app(AutoOvertimeService::class)->syncForScheduleDates(
+                        $ownerId,
+                        [(int) $item->employee_id],
+                        $requestedDate,
+                        $requestedDate,
                     );
 
                     $item->update([

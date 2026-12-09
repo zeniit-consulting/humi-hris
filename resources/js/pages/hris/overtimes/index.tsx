@@ -77,6 +77,7 @@ type OvertimeRow = {
     employee_id: number;
     employee_label: string;
     work_date: string;
+    shift_name: string | null;
     is_event: boolean;
     event_name: string | null;
     event_nominal: number | string | null;
@@ -475,6 +476,7 @@ export default function OvertimePage() {
                                     <tr className="border-b text-left">
                                         <th className="px-3 py-2">Karyawan</th>
                                         <th className="px-3 py-2">Tanggal</th>
+                                        <th className="px-3 py-2">Shift</th>
                                         <th className="px-3 py-2">Tipe / Event</th>
                                         <th className="px-3 py-2">Jam</th>
                                         <th className="px-3 py-2">Break</th>
@@ -488,7 +490,7 @@ export default function OvertimePage() {
                                     {overtimes.data.length === 0 && (
                                         <tr>
                                             <td
-                                                colSpan={9}
+                                                colSpan={10}
                                                 className="px-3 py-6 text-center text-muted-foreground"
                                             >
                                                 Belum ada data lembur.
@@ -505,6 +507,15 @@ export default function OvertimePage() {
                                             </td>
                                             <td className="px-3 py-3">
                                                 {row.work_date}
+                                            </td>
+                                            <td className="px-3 py-3">
+                                                {row.shift_name ? (
+                                                    <Badge variant="outline">
+                                                        {row.shift_name}
+                                                    </Badge>
+                                                ) : (
+                                                    <span className="text-xs text-muted-foreground">-</span>
+                                                )}
                                             </td>
                                             <td className="px-3 py-3">
                                                 {row.is_event ? (
@@ -601,6 +612,7 @@ export default function OvertimePage() {
                         <div className="grid gap-2 text-sm">
                             <p><strong>Karyawan:</strong> {detailRow.employee_label}</p>
                             <p><strong>Tanggal:</strong> {detailRow.work_date}</p>
+                            <p><strong>Shift:</strong> {detailRow.shift_name ?? '-'}</p>
                             <p><strong>Tipe:</strong> {detailRow.is_event ? `Event (${detailRow.event_name})` : 'Reguler'}</p>
                             {detailRow.is_event && detailRow.event_nominal !== null && (
                                 <p><strong>Nominal Upah:</strong> Rp {Number(detailRow.event_nominal).toLocaleString('id-ID')}</p>

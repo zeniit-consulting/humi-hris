@@ -54,6 +54,7 @@ type OvertimeRow = {
     division_name: string | null;
     position_name: string | null;
     work_date: string;
+    shift_name: string | null;
     start_time: string;
     end_time: string;
     break_minutes: number;
@@ -494,8 +495,15 @@ export default function OvertimeApprovalPage() {
                                                         .join(' • ') || '-'}
                                                 </div>
                                             </td>
-                                            <td className="px-3 py-3 font-medium">
-                                                {formatLongDate(row.work_date)}
+                                             <td className="px-3 py-3 font-medium">
+                                                <div>{formatLongDate(row.work_date)}</div>
+                                                {row.shift_name && (
+                                                    <div className="mt-1">
+                                                        <Badge variant="outline" className="text-[11px]">
+                                                            {row.shift_name}
+                                                        </Badge>
+                                                    </div>
+                                                )}
                                             </td>
                                             <td className="px-3 py-3">
                                                 {row.start_time} -{' '}
@@ -659,6 +667,9 @@ export default function OvertimeApprovalPage() {
                         <div className="space-y-3 text-sm">
                             <p>
                                 <strong>Tanggal:</strong> {formatLongDate(detailRow.work_date)}
+                            </p>
+                            <p>
+                                <strong>Shift:</strong> {detailRow.shift_name ?? '-'}
                             </p>
                             <p>
                                 <strong>Jam:</strong> {detailRow.start_time} -{' '}

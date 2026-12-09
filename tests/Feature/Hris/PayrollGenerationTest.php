@@ -2931,4 +2931,72 @@ class PayrollGenerationTest extends TestCase
         $this->assertSame('2026-05-28', $customRun->period_start->toDateString());
         $this->assertSame('2026-06-26', $customRun->period_end->toDateString());
     }
+
+    public function test_working_days_anchor_cutoff_chains_without_gaps_and_skips_weekends_and_holidays(): void
+    {
+        $user = User::factory()->create(['email_verified_at' => now()]);
+        $setting = CompanySetting::query()->create([
+            'user_id' => $user->id,
+            'name' => 'Test Corp',
+            'active_working_days' => 22,
+            'payroll_cutoff_day' => 'working_days',
+            'attendance_revision_cutoff_day' => 'working_days',
+            'payroll_cutoff_anchor_date' => '2026-11-27',
+            'payroll_cutoff_working_days' => 22,
+            'payroll_cutoff_workweek' => '5_days',
+            'payroll_cutoff_skip_holidays' => true,
+        ]);
+
+        \App\Models\PublicHoliday::query()->create([
+            'user_id' => $user->id,
+            'date' => '2026-12-25',
+            'name' => 'Hari Raya Natal',
+            'holiday_type' => 'national',
+            'is_national_holiday' => true,
+        ]);
+        \App\Models\PublicHoliday::query()->create([
+            'user_id' => $user->id,
+            'date' => '2027-01-01',
+            'name' => 'Tahun Baru',
+            'holiday_type' => 'national',
+            'is_national_holiday' => true,
+        ]);
+
+        $service = app(\App\Services\PayrollGenerationService::class);
+
+        // Anchor month (2026-11): 22 working days ending 2026-11-27 -> starts 2026-10-29
+        [$novStart, $novEnd] = $service->calculatePeriodDates('2026-11', $setting);
+        $this->assertSame('2026-10-29', $novStart->toDateString());
+        $this->assertSame('2026-11-27', $novEnd->toDateString());
+
+        // Previous month (2026-10): ends 2026-10-28, 22 working days backwards -> 2026-09-29
+        [$octStart, $octEnd] = $service->calculatePeriodDates('2026-10', $setting);
+        $this->assertSame('2026-09-29', $octStart->toDateString());
+        $this->assertSame('2026-10-28', $octEnd->toDateString());
+
+        // Next month (2026-12): starts 2026-11-28, skips weekends + Dec 25 -> 22 working days ends 2026-12-30
+        [$decStart, $decEnd] = $service->calculatePeriodDates('2026-12', $setting);
+        $this->assertSame('2026-11-28', $decStart->toDateString());
+        $this->assertSame('2026-12-30', $decEnd->toDateString());
+
+        // Jan 2027: starts 2026-12-31, skips Jan 1 + weekends -> 22 working days ends 2027-02-01
+        [$janStart, $janEnd] = $service->calculatePeriodDates('2027-01', $setting);
+        $this->assertSame('2026-12-31', $janStart->toDateString());
+        $this->assertSame('2027-02-01', $janEnd->toDateString());
+
+        Employee::factory()->create([
+            'user_id' => $user->id,
+            'base_salary' => 5_000_000,
+            'is_active' => true,
+            'employment_status' => 'active',
+        ]);
+
+        $this->actingAs($user)
+            ->post(route('hris.payrolls.generate'), ['period' => '2026-12'])
+            ->assertRedirect();
+
+        $run = PayrollRun::query()->where('user_id', $user->id)->where('period', '2026-12')->firstOrFail();
+        $this->assertSame('2026-11-28', $run->period_start->toDateString());
+        $this->assertSame('2026-12-30', $run->period_end->toDateString());
+    }
 }

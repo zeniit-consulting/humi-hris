@@ -92,6 +92,26 @@ type Paginator<T> = {
 type EmployeeOption = {
     id: number;
     label: string;
+    weekly_work_hour_quota?: number | null;
+};
+
+type WorkHourQuotaSummary = {
+    week_start: string;
+    week_end: string;
+    quota_hours: number;
+    quota_minutes: number;
+    worked_minutes: number;
+    remaining_minutes: number;
+    compensation_minutes: number;
+    day_worked_minutes: number;
+    day_expected_minutes: number;
+    day_delta_minutes: number;
+    worked_label: string;
+    quota_label: string;
+    remaining_label: string;
+    compensation_label: string;
+    day_delta_label: string;
+    status: 'deficit' | 'surplus' | 'fulfilled' | 'balanced';
 };
 
 type AttendanceRecord = {
@@ -127,6 +147,7 @@ type AttendanceRecord = {
     face_similarity_score?: number | null;
     has_photo?: boolean;
     notes: string | null;
+    work_hour_quota?: WorkHourQuotaSummary | null;
 };
 
 type AttendanceFormData = {
@@ -165,6 +186,7 @@ type PageProps = {
     statusOptions: string[];
     horizontalView?: HorizontalViewData;
     breakTrackingEnabled?: boolean;
+    weeklyWorkHourQuota?: number;
 };
 
 const breadcrumbs: BreadcrumbItem[] = [
@@ -223,6 +245,7 @@ export default function AttendancePage() {
         statusOptions,
         horizontalView,
         breakTrackingEnabled = false,
+        weeklyWorkHourQuota = 40,
     } = usePage<PageProps>().props;
 
     const [filterState, setFilterState] = useState<Filters>(filters);
@@ -282,6 +305,11 @@ export default function AttendancePage() {
     );
     const [isDeleting, setIsDeleting] = useState(false);
     const [isUploadingPhoto, setIsUploadingPhoto] = useState(false);
+    const [quotaDialogOpen, setQuotaDialogOpen] = useState(false);
+    const quotaForm = useForm({
+        employee_id: '',
+        weekly_work_hour_quota: String(weeklyWorkHourQuota),
+    });
     const inPhotoInputRef = useRef<HTMLInputElement | null>(null);
     const outPhotoInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -509,6 +537,20 @@ export default function AttendancePage() {
                     >
                         <RotateCcw className="size-4" />
                         Sync Lupa Pulang
+                    </Button>
+                    <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => {
+                            quotaForm.setData({
+                                employee_id: '',
+                                weekly_work_hour_quota: String(weeklyWorkHourQuota),
+                            });
+                            setQuotaDialogOpen(true);
+                        }}
+                    >
+                        <Clock className="size-4" />
+                        Kuota: {weeklyWorkHourQuota} jam/mgg
                     </Button>
                     <Button size="sm" onClick={openCreateDialog}>
                         <Plus className="size-4" />
@@ -886,6 +928,7 @@ export default function AttendancePage() {
                                                 <ArrowDownWideNarrow className="size-3.5" />
                                             </Button>
                                         </th>
+                                        <th className="px-3 py-2">Kuota Jam Kerja</th>
                                         <th className="px-3 py-2">Aksi</th>
                                     </tr>
                                 </thead>
@@ -893,7 +936,7 @@ export default function AttendancePage() {
                                     {attendances.data.length === 0 && (
                                         <tr>
                                             <td
-                                                colSpan={7}
+                                                colSpan={8}
                                                 className="px-3 py-6 text-center text-muted-foreground"
                                             >
                                                 Belum ada data kehadiran.
@@ -1084,6 +1127,35 @@ export default function AttendancePage() {
                                                     )}
                                                 </div>
                                             </td>
+                                            <td className="px-3 py-3 whitespace-nowrap">
+                                                {row.work_hour_quota ? (
+                                                    <div className="flex flex-col gap-1">
+                                                        <div className="text-xs font-semibold text-foreground">
+                                                            {row.work_hour_quota.worked_label} / {row.work_hour_quota.quota_label}
+                                                        </div>
+                                                        <div className="text-[11px] text-muted-foreground">
+                                                            Sisa {row.work_hour_quota.remaining_label}
+                                                        </div>
+                                                        {row.work_hour_quota.compensation_minutes < 0 ? (
+                                                            <span className="inline-block w-fit rounded bg-rose-100 px-1.5 py-0.5 text-[10px] font-semibold text-rose-700 dark:bg-rose-900/40 dark:text-rose-300">
+                                                                Kurang {row.work_hour_quota.compensation_label.slice(1)} (ganti jam)
+                                                            </span>
+                                                        ) : row.work_hour_quota.compensation_minutes > 0 ? (
+                                                            <span className="inline-block w-fit rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300">
+                                                                Kredit {row.work_hour_quota.compensation_label} (pulang awal)
+                                                            </span>
+                                                        ) : (
+                                                            <span className="inline-block w-fit rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                                                                {row.work_hour_quota.remaining_minutes === 0
+                                                                    ? 'Kuota terpenuhi'
+                                                                    : 'Sesuai jadwal'}
+                                                            </span>
+                                                        )}
+                                                    </div>
+                                                ) : (
+                                                    <span className="text-xs text-muted-foreground">-</span>
+                                                )}
+                                            </td>
                                             <td className="px-3 py-3">
                                                 <div className="flex gap-1.5">
                                                     <ActionIconButton
@@ -1129,7 +1201,7 @@ export default function AttendancePage() {
                                                             router.get(
                                                                 monthlyAttendanceUrl(
                                                                     row.employee_id,
-                                                                    row.attendance_date.slice(
+                                                                    (row.attendance_date ?? '').slice(
                                                                         0,
                                                                         7,
                                                                     ),
@@ -1242,6 +1314,39 @@ export default function AttendancePage() {
                                     : `Mengikuti perangkat admin (${timezoneLabel(null)})`}
                             </p>
                             <p>Catatan: {detailRecord.notes ?? '-'}</p>
+
+                            {detailRecord.work_hour_quota && (
+                                <div className="mt-1 space-y-1.5 rounded-lg border bg-muted/30 p-3 text-xs">
+                                    <div className="font-semibold text-foreground">
+                                        Kuota Jam Kerja ({detailRecord.work_hour_quota.week_start} s/d {detailRecord.work_hour_quota.week_end})
+                                    </div>
+                                    <div className="grid grid-cols-2 gap-1.5">
+                                        <p>
+                                            Target Mingguan:{' '}
+                                            <strong>{detailRecord.work_hour_quota.quota_label}</strong>
+                                        </p>
+                                        <p>
+                                            Terpenuhi:{' '}
+                                            <strong>{detailRecord.work_hour_quota.worked_label}</strong>
+                                        </p>
+                                        <p>
+                                            Sisa Kuota:{' '}
+                                            <strong>{detailRecord.work_hour_quota.remaining_label}</strong>
+                                        </p>
+                                        <p>
+                                            Selisih Hari Ini:{' '}
+                                            <strong>{detailRecord.work_hour_quota.day_delta_label}</strong>
+                                        </p>
+                                    </div>
+                                    <p className="pt-0.5 text-muted-foreground">
+                                        {detailRecord.work_hour_quota.compensation_minutes < 0
+                                            ? `Kekurangan ${detailRecord.work_hour_quota.compensation_label.slice(1)}: wajib diganti dengan tambahan jam kerja.`
+                                            : detailRecord.work_hour_quota.compensation_minutes > 0
+                                              ? `Kredit ${detailRecord.work_hour_quota.compensation_label}: dapat dipakai sebagai potongan kerja / pulang lebih awal (bisa dicicil).`
+                                              : 'Saldo kompensasi jam kerja minggu ini seimbang (0m).'}
+                                    </p>
+                                </div>
+                            )}
 
                             {/* Lokasi Presensi GPS */}
                             {(detailRecord.check_in_latitude !== null ||
@@ -2052,6 +2157,124 @@ export default function AttendancePage() {
                             {isDeleting ? 'Menghapus...' : 'Hapus Kehadiran'}
                         </Button>
                     </DialogFooter>
+                </DialogContent>
+            </Dialog>
+
+            {/* Dialog Atur Kuota Jam Kerja Mingguan */}
+            <Dialog open={quotaDialogOpen} onOpenChange={setQuotaDialogOpen}>
+                <DialogContent className="sm:max-w-md">
+                    <DialogHeader>
+                        <DialogTitle>Atur Kuota Jam Kerja Mingguan</DialogTitle>
+                        <DialogDescription>
+                            Tentukan target jam kerja mingguan (mis. 40 jam/minggu). Telat atau pulang awal menambah jam ganti, sedangkan lembur memberi kredit pulang lebih awal (bisa dicicil).
+                        </DialogDescription>
+                    </DialogHeader>
+                    <form
+                        className="space-y-4"
+                        onSubmit={(event) => {
+                            event.preventDefault();
+                            quotaForm.patch('/hris/attendances/work-hour-quota', {
+                                preserveScroll: true,
+                                onSuccess: () => setQuotaDialogOpen(false),
+                            });
+                        }}
+                    >
+                        <div className="grid gap-2">
+                            <Label htmlFor="quota_employee_scope">Cakupan Pengaturan</Label>
+                            <SearchableSelect
+                                options={[
+                                    {
+                                        value: '',
+                                        label: `Default Perusahaan (${weeklyWorkHourQuota} jam/minggu)`,
+                                    },
+                                    ...employees.map((employee) => ({
+                                        value: String(employee.id),
+                                        label:
+                                            employee.weekly_work_hour_quota !== null &&
+                                            employee.weekly_work_hour_quota !== undefined
+                                                ? `${employee.label} (${employee.weekly_work_hour_quota} jam/mgg)`
+                                                : employee.label,
+                                    })),
+                                ]}
+                                value={quotaForm.data.employee_id}
+                                onValueChange={(value) => {
+                                    const selectedEmp = employees.find(
+                                        (emp) => String(emp.id) === value,
+                                    );
+                                    quotaForm.setData({
+                                        employee_id: value,
+                                        weekly_work_hour_quota: value
+                                            ? String(
+                                                  selectedEmp?.weekly_work_hour_quota ??
+                                                      weeklyWorkHourQuota,
+                                              )
+                                            : String(weeklyWorkHourQuota),
+                                    });
+                                }}
+                                placeholder="Default Perusahaan"
+                            />
+                        </div>
+                        <div className="grid gap-2">
+                            <Label htmlFor="quota_hours_input">
+                                Kuota Jam Kerja (Jam / Minggu)
+                            </Label>
+                            <Input
+                                id="quota_hours_input"
+                                type="number"
+                                step="0.5"
+                                min="1"
+                                max="168"
+                                value={quotaForm.data.weekly_work_hour_quota}
+                                onChange={(event) =>
+                                    quotaForm.setData(
+                                        'weekly_work_hour_quota',
+                                        event.target.value,
+                                    )
+                                }
+                            />
+                            <InputError
+                                message={quotaForm.errors.weekly_work_hour_quota}
+                            />
+                        </div>
+                        <DialogFooter className="flex flex-wrap justify-between gap-2">
+                            {quotaForm.data.employee_id !== '' ? (
+                                <Button
+                                    type="button"
+                                    variant="ghost"
+                                    disabled={quotaForm.processing}
+                                    onClick={() => {
+                                        router.patch(
+                                            '/hris/attendances/work-hour-quota',
+                                            {
+                                                employee_id: quotaForm.data.employee_id,
+                                                weekly_work_hour_quota: null,
+                                            },
+                                            {
+                                                preserveScroll: true,
+                                                onSuccess: () => setQuotaDialogOpen(false),
+                                            },
+                                        );
+                                    }}
+                                >
+                                    Reset ke Default
+                                </Button>
+                            ) : (
+                                <span />
+                            )}
+                            <div className="flex gap-2">
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    onClick={() => setQuotaDialogOpen(false)}
+                                >
+                                    Batal
+                                </Button>
+                                <Button type="submit" disabled={quotaForm.processing}>
+                                    Simpan Kuota
+                                </Button>
+                            </div>
+                        </DialogFooter>
+                    </form>
                 </DialogContent>
             </Dialog>
 

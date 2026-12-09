@@ -605,7 +605,10 @@ class AttendanceController extends Controller
         if ($scheduledShiftCode) {
             return WorkShift::query()
                 ->where('user_id', $ownerId)
-                ->where('code', $scheduledShiftCode)
+                ->where(function ($query) use ($scheduledShiftCode): void {
+                    $query->where('code', $scheduledShiftCode)
+                        ->orWhere('name', $scheduledShiftCode);
+                })
                 ->value('id');
         }
 

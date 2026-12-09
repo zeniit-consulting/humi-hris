@@ -6,11 +6,15 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Hris\StoreOvertimeRequest;
 use App\Http\Requests\Hris\UpdateOvertimeRequest;
 use App\Models\Employee;
+use App\Models\EmployeeAttendance;
+use App\Models\EmployeeSchedule;
 use App\Models\OvertimeRequest;
+use App\Models\WorkShift;
 use App\Services\ApprovalWorkflowService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -51,7 +55,7 @@ class OvertimeController extends Controller
             'per_page' => $perPage,
         ];
 
-        $overtimes = OvertimeRequest::query()
+        $overtimesPaginator = OvertimeRequest::query()
             ->with('employee:id,employee_code,first_name,last_name')
             ->when($filters['status'] !== '', fn ($query) => $query->where('status', $filters['status']))
             ->when($filters['employee_id'] !== '', fn ($query) => $query->where('employee_id', $filters['employee_id']))
@@ -60,14 +64,21 @@ class OvertimeController extends Controller
             })
             ->orderByDesc('work_date')
             ->paginate($perPage)
-            ->withQueryString()
-            ->through(fn (OvertimeRequest $overtime) => [
+            ->withQueryString();
+
+        $shiftMeta = $this->resolveShiftMetadataForOvertimes($ownerId, collect($overtimesPaginator->items()));
+
+        $overtimes = $overtimesPaginator->through(function (OvertimeRequest $overtime) use ($shiftMeta): array {
+            $meta = $shiftMeta[$overtime->id] ?? ['shift_name' => null, 'reason' => $overtime->reason];
+
+            return [
                 'id' => $overtime->id,
                 'employee_id' => $overtime->employee_id,
                 'employee_label' => $overtime->employee
                     ? $overtime->employee->employee_code.' - '.$overtime->employee->full_name
                     : '-',
                 'work_date' => $overtime->work_date->format('Y-m-d'),
+                'shift_name' => $meta['shift_name'],
                 'is_event' => $overtime->is_event,
                 'event_name' => $overtime->event_name,
                 'event_nominal' => $overtime->event_nominal,
@@ -75,10 +86,11 @@ class OvertimeController extends Controller
                 'end_time' => $this->normalizeTime($overtime->end_time),
                 'break_minutes' => $overtime->break_minutes,
                 'total_hours' => $overtime->total_hours,
-                'reason' => $overtime->reason,
+                'reason' => $meta['reason'],
                 'status' => $overtime->status,
                 'notes' => $overtime->notes,
-            ]);
+            ];
+        });
 
         $employees = Employee::query()
             ->with('position:id,code,name')
@@ -135,7 +147,7 @@ class OvertimeController extends Controller
             'end_date' => $endDate ?? '',
         ];
 
-        $overtimes = OvertimeRequest::query()
+        $overtimesPaginator = OvertimeRequest::query()
             ->with(['employee:id,employee_code,first_name,last_name,division_id,position_id', 'employee.division:id,name', 'employee.position:id,name', 'approver:id,name'])
             ->where('user_id', $ownerId)
             ->when($filters['status'] !== '', fn ($query) => $query->where('status', $filters['status']))
@@ -146,25 +158,33 @@ class OvertimeController extends Controller
             ->orderByRaw("CASE WHEN status = 'pending' THEN 0 ELSE 1 END")
             ->orderByDesc('work_date')
             ->paginate(15)
-            ->withQueryString()
-            ->through(fn (OvertimeRequest $overtime) => [
+            ->withQueryString();
+
+        $shiftMeta = $this->resolveShiftMetadataForOvertimes($ownerId, collect($overtimesPaginator->items()));
+
+        $overtimes = $overtimesPaginator->through(function (OvertimeRequest $overtime) use ($shiftMeta): array {
+            $meta = $shiftMeta[$overtime->id] ?? ['shift_name' => null, 'reason' => $overtime->reason];
+
+            return [
                 'id' => $overtime->id,
                 'employee_id' => $overtime->employee_id,
                 'employee_label' => $overtime->employee ? $overtime->employee->employee_code.' - '.$overtime->employee->full_name : '-',
                 'division_name' => $overtime->employee?->division?->name,
                 'position_name' => $overtime->employee?->position?->name,
                 'work_date' => $overtime->work_date->format('Y-m-d'),
+                'shift_name' => $meta['shift_name'],
                 'start_time' => $this->normalizeTime($overtime->start_time),
                 'end_time' => $this->normalizeTime($overtime->end_time),
                 'break_minutes' => $overtime->break_minutes,
                 'total_hours' => $overtime->total_hours,
-                'reason' => $overtime->reason,
+                'reason' => $meta['reason'],
                 'status' => $overtime->status,
                 'approved_by' => $overtime->approver?->name,
                 'approved_at' => $overtime->approved_at?->toIso8601String(),
                 'notes' => $overtime->notes,
                 'created_at' => $overtime->created_at?->toIso8601String(),
-            ]);
+            ];
+        });
 
         $employees = Employee::query()
             ->where('user_id', $ownerId)
@@ -444,15 +464,17 @@ class OvertimeController extends Controller
             ->orderByDesc('work_date')
             ->get();
 
+        $shiftMeta = $this->resolveShiftMetadataForOvertimes($ownerId, $rows);
         $fileName = 'overtimes_'.now()->format('Ymd_His').'.xls';
 
-        return response()->streamDownload(function () use ($rows): void {
+        return response()->streamDownload(function () use ($rows, $shiftMeta): void {
             $out = fopen('php://output', 'wb');
 
             fputcsv($out, [
                 'Tanggal',
                 'Kode Pegawai',
                 'Nama Pegawai',
+                'Shift',
                 'Jam Mulai',
                 'Jam Selesai',
                 'Break (menit)',
@@ -462,16 +484,19 @@ class OvertimeController extends Controller
             ], "\t");
 
             foreach ($rows as $row) {
+                $meta = $shiftMeta[$row->id] ?? ['shift_name' => null, 'reason' => $row->reason];
+
                 fputcsv($out, [
                     $row->work_date?->format('Y-m-d'),
                     $row->employee?->employee_code,
                     $row->employee?->full_name,
+                    $meta['shift_name'] ?? '-',
                     $row->start_time,
                     $row->end_time,
                     $row->break_minutes,
                     $row->total_hours,
                     $row->status,
-                    $row->reason,
+                    $meta['reason'],
                 ], "\t");
             }
 
@@ -520,5 +545,104 @@ class OvertimeController extends Controller
         }
 
         return Carbon::parse($time)->format('H:i');
+    }
+
+    /**
+     * Resolve display shift names (WorkShift.name rather than code) and normalized reasons for overtime rows.
+     *
+     * @param  Collection<int, OvertimeRequest>  $overtimes
+     * @return array<int, array{shift_name: ?string, reason: ?string}>
+     */
+    private function resolveShiftMetadataForOvertimes(int $ownerId, Collection $overtimes): array
+    {
+        if ($overtimes->isEmpty()) {
+            return [];
+        }
+
+        $shifts = WorkShift::query()
+            ->where('user_id', $ownerId)
+            ->get(['id', 'code', 'name']);
+
+        $shiftById = $shifts->keyBy('id');
+        $shiftByCode = $shifts->keyBy('code');
+
+        $employeeIds = $overtimes->pluck('employee_id')->filter()->unique()->values();
+        $dates = $overtimes
+            ->map(static fn (OvertimeRequest $row): ?string => $row->work_date?->format('Y-m-d'))
+            ->filter()
+            ->unique()
+            ->values();
+
+        $schedulesByKey = ($employeeIds->isEmpty() || $dates->isEmpty())
+            ? collect()
+            : EmployeeSchedule::query()
+                ->where('user_id', $ownerId)
+                ->whereIn('employee_id', $employeeIds)
+                ->whereIn('work_date', $dates)
+                ->get(['employee_id', 'work_date', 'shift_code'])
+                ->keyBy(static fn (EmployeeSchedule $s): string => $s->employee_id.'_'.$s->work_date->toDateString());
+
+        $attendancesByKey = ($employeeIds->isEmpty() || $dates->isEmpty())
+            ? collect()
+            : EmployeeAttendance::query()
+                ->where('user_id', $ownerId)
+                ->whereIn('employee_id', $employeeIds)
+                ->whereIn('attendance_date', $dates)
+                ->get(['employee_id', 'attendance_date', 'shift_id'])
+                ->keyBy(static fn (EmployeeAttendance $a): string => $a->employee_id.'_'.$a->attendance_date->toDateString());
+
+        $resolved = [];
+        foreach ($overtimes as $overtime) {
+            $dateStr = $overtime->work_date?->format('Y-m-d');
+            $key = $dateStr ? $overtime->employee_id.'_'.$dateStr : null;
+
+            $shiftName = null;
+            if ($key !== null) {
+                $schedule = $schedulesByKey->get($key);
+                if ($schedule && ! empty($schedule->shift_code)) {
+                    $shift = $shiftByCode->get($schedule->shift_code);
+                    $shiftName = $shift ? ($shift->name ?: $shift->code) : $schedule->shift_code;
+                } else {
+                    $attendance = $attendancesByKey->get($key);
+                    if ($attendance && ! empty($attendance->shift_id)) {
+                        $shift = $shiftById->get($attendance->shift_id);
+                        if ($shift) {
+                            $shiftName = $shift->name ?: $shift->code;
+                        }
+                    }
+                }
+            }
+
+            $reason = $overtime->reason;
+            if (is_string($reason) && preg_match('/\(Shift:\s*([^)]+)\)/', $reason, $matches)) {
+                $reasonToken = trim($matches[1]);
+                $matchedShift = $shiftByCode->get($reasonToken);
+                if ($matchedShift && ! empty($matchedShift->name)) {
+                    $shiftName ??= $matchedShift->name;
+                    $reason = preg_replace(
+                        '/\(Shift:\s*[^)]+\)/',
+                        '(Shift: '.$matchedShift->name.')',
+                        $reason,
+                        1,
+                    );
+                } elseif ($shiftName !== null) {
+                    $reason = preg_replace(
+                        '/\(Shift:\s*[^)]+\)/',
+                        '(Shift: '.$shiftName.')',
+                        $reason,
+                        1,
+                    );
+                } else {
+                    $shiftName = $reasonToken;
+                }
+            }
+
+            $resolved[$overtime->id] = [
+                'shift_name' => $shiftName,
+                'reason' => $reason,
+            ];
+        }
+
+        return $resolved;
     }
 }

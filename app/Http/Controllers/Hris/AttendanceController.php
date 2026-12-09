@@ -12,6 +12,7 @@ use App\Models\EmployeeSchedule;
 use App\Models\LeaveRequest;
 use App\Services\AttendanceStatusService;
 use App\Services\MissingCheckoutLeaveSyncService;
+use App\Services\WorkHourQuotaService;
 use App\Support\AttendancePhoto;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\RedirectResponse;
@@ -41,7 +42,7 @@ class AttendanceController extends Controller
             'employee_id' => ['nullable', 'integer', Rule::exists('employees', 'id')->where('user_id', $ownerId)],
             'sort_by' => ['nullable', 'in:employee,attendance_date,check_in_at,check_out_at'],
             'sort_dir' => ['nullable', 'in:asc,desc'],
-            'per_page' => ['nullable', 'in:10,25,50'],
+            'per_page' => ['nullable', Rule::in([10, 25, 50, '10', '25', '50'])],
             'range' => ['nullable', 'in:today,this_week,this_month'],
             'horizontal_range' => ['nullable', 'in:this_week,this_month,custom'],
         ]);
@@ -100,6 +101,13 @@ class AttendanceController extends Controller
             ->paginate($perPage)
             ->withQueryString();
 
+        $companySetting = CompanySetting::query()->where('user_id', $ownerId)->first();
+        $quotaByAttendanceId = app(WorkHourQuotaService::class)->summarizeForAttendances(
+            $ownerId,
+            collect($attendancesPaginator->items()),
+            $companySetting,
+        );
+
         $employeeIds = collect($attendancesPaginator->items())
             ->pluck('employee_id')
             ->unique()
@@ -113,8 +121,8 @@ class AttendanceController extends Controller
                 ->get()
                 ->groupBy(fn (EmployeeSchedule $s) => $s->employee_id.'_'.$s->work_date->toDateString());
 
-        $attendances = $attendancesPaginator->through(function (EmployeeAttendance $attendance) use ($shiftByEmployee) {
-            $dateStr = $attendance->attendance_date->format('Y-m-d');
+        $attendances = $attendancesPaginator->through(function (EmployeeAttendance $attendance) use ($shiftByEmployee, $quotaByAttendanceId) {
+            $dateStr = $attendance->attendance_date?->format('Y-m-d') ?? '';
             $shiftSchedule = $shiftByEmployee->get($attendance->employee_id.'_'.$dateStr)?->first();
 
             return [
@@ -124,7 +132,7 @@ class AttendanceController extends Controller
                     ? $attendance->employee->employee_code.' - '.$attendance->employee->full_name
                     : '-',
                 'attendance_date' => $dateStr,
-                'timezone' => $attendance->timezone,
+                'timezone' => $this->validTimezone($attendance->timezone),
                 'shift_name' => (string) ($shiftSchedule?->shift_code ?? 'OFF'),
                 'status' => $attendance->status,
                 'is_backup' => (bool) ($attendance->is_backup ?? false),
@@ -160,6 +168,7 @@ class AttendanceController extends Controller
                 'face_similarity_score' => $attendance->face_similarity_score !== null ? (float) $attendance->face_similarity_score : null,
                 'has_photo' => ! empty($attendance->check_in_photo_url) || ! empty($attendance->check_out_photo_url),
                 'notes' => $attendance->notes,
+                'work_hour_quota' => $quotaByAttendanceId[$attendance->id] ?? null,
             ];
         });
 
@@ -426,6 +435,7 @@ class AttendanceController extends Controller
             'employees' => $employees->map(fn (Employee $employee) => [
                 'id' => $employee->id,
                 'label' => $employee->employee_code.' - '.$employee->full_name,
+                'weekly_work_hour_quota' => $employee->weekly_work_hour_quota !== null ? (float) $employee->weekly_work_hour_quota : null,
             ]),
             'filters' => $filters,
             'todaySummary' => [
@@ -435,7 +445,8 @@ class AttendanceController extends Controller
                 'absent' => (int) ($todaySummaryRows['absent'] ?? $todayFallbackAbsent),
             ],
             'statusOptions' => ['present', 'late', 'on_leave', 'wfa', 'absent'],
-            'breakTrackingEnabled' => (bool) (CompanySetting::query()->where('user_id', $ownerId)->value('break_tracking_enabled') ?? false),
+            'breakTrackingEnabled' => (bool) ($companySetting?->break_tracking_enabled ?? false),
+            'weeklyWorkHourQuota' => (float) ($companySetting?->weekly_work_hour_quota ?? WorkHourQuotaService::DEFAULT_WEEKLY_QUOTA_HOURS),
         ]);
     }
 
@@ -517,7 +528,7 @@ class AttendanceController extends Controller
                 $rows->push([
                     'id' => $attendance->id,
                     'attendance_date' => $dateKey,
-                    'timezone' => $attendance->timezone,
+                    'timezone' => $this->validTimezone($attendance->timezone),
                     'shift_name' => $attendance->shift?->name
                         ?? $attendance->shift?->code
                         ?? $sched?->shift_code
@@ -892,6 +903,7 @@ class AttendanceController extends Controller
         $company = CompanySetting::query()
             ->where('user_id', $ownerId)
             ->first();
+        $quotaByAttendanceId = app(WorkHourQuotaService::class)->summarizeForAttendances($ownerId, $rows, $company);
         $timezone = $this->deviceTimezone($request);
         $timezoneAbbr = $this->formatTimezoneAbbr($timezone);
 
@@ -919,12 +931,16 @@ class AttendanceController extends Controller
                 $companyLogoSrc = 'data:image/png;base64,'.base64_encode($logoData);
             }
 
-            $mappedRows = $rows->map(function (EmployeeAttendance $row) use ($statusLabels, $timezone) {
+            $mappedRows = $rows->map(function (EmployeeAttendance $row) use ($statusLabels, $timezone, $quotaByAttendanceId) {
                 $rowTz = $this->validTimezone($row->timezone) ?? $timezone;
                 $rowTzAbbr = $this->formatTimezoneAbbr($rowTz);
 
                 $lateInfo = $row->late_minutes !== null && $row->late_minutes > 0
                     ? $this->formatLateDuration($row->late_minutes)
+                    : '-';
+                $quota = $quotaByAttendanceId[$row->id] ?? null;
+                $quotaSummary = $quota
+                    ? "{$quota['worked_label']} / {$quota['quota_label']} ({$quota['compensation_label']})"
                     : '-';
 
                 return [
@@ -934,6 +950,7 @@ class AttendanceController extends Controller
                     'status' => $row->status,
                     'status_label' => $statusLabels[$row->status] ?? $row->status,
                     'late_info' => $lateInfo,
+                    'quota_summary' => $quotaSummary,
                     'check_in' => $this->localExportTime($row->check_in_at, $rowTz),
                     'check_out' => $this->localExportTime($row->check_out_at, $rowTz),
                     'timezone' => $rowTzAbbr,
@@ -970,7 +987,7 @@ class AttendanceController extends Controller
 
         $fileName = 'attendances_'.now()->format('Ymd_His').'.xls';
 
-        return response()->streamDownload(function () use ($rows, $companyName, $companyDetails, $filters, $timezone, $timezoneAbbr, $statusLabels, $dateRangeLabel): void {
+        return response()->streamDownload(function () use ($rows, $companyName, $companyDetails, $filters, $timezone, $timezoneAbbr, $statusLabels, $dateRangeLabel, $quotaByAttendanceId): void {
             $escape = fn (mixed $value): string => e((string) ($value ?? ''));
             $generatedAt = now()->setTimezone($timezone)->format('Y-m-d H:i:s');
 
@@ -998,22 +1015,27 @@ class AttendanceController extends Controller
             echo '</table>';
             echo '<table>';
             echo '<thead><tr>';
-            foreach (['Tanggal', 'Kode Pegawai', 'Nama Pegawai', 'Status', 'Keterlambatan', 'Check In', 'Mulai Istirahat', 'Selesai Istirahat', 'Check Out', 'Zona Waktu', 'Catatan'] as $heading) {
+            foreach (['Tanggal', 'Kode Pegawai', 'Nama Pegawai', 'Status', 'Keterlambatan', 'Kuota Jam Kerja', 'Check In', 'Mulai Istirahat', 'Selesai Istirahat', 'Check Out', 'Zona Waktu', 'Catatan'] as $heading) {
                 echo '<th>'.$escape($heading).'</th>';
             }
             echo '</tr></thead><tbody>';
 
             if ($rows->isEmpty()) {
-                echo '<tr><td colspan="11">Tidak ada data kehadiran.</td></tr>';
+                echo '<tr><td colspan="12">Tidak ada data kehadiran.</td></tr>';
             }
 
             foreach ($rows as $row) {
+                $quota = $quotaByAttendanceId[$row->id] ?? null;
+                $quotaText = $quota
+                    ? "{$quota['worked_label']} / {$quota['quota_label']} (Sisa {$quota['remaining_label']}, {$quota['compensation_label']})"
+                    : '-';
                 echo '<tr>';
                 echo '<td>'.$escape($row->attendance_date?->format('Y-m-d')).'</td>';
                 echo '<td>'.$escape($row->employee?->employee_code).'</td>';
                 echo '<td>'.$escape($row->employee?->full_name).'</td>';
                 echo '<td>'.$escape($statusLabels[$row->status] ?? $row->status).'</td>';
                 echo '<td>'.$escape($row->late_minutes !== null && $row->late_minutes > 0 ? $this->formatLateDuration($row->late_minutes) : '-').'</td>';
+                echo '<td>'.$escape($quotaText).'</td>';
                 $rowTimezone = $this->validTimezone($row->timezone) ?? $timezone;
                 echo '<td>'.$escape($this->localExportTime($row->check_in_at, $rowTimezone)).'</td>';
                 echo '<td>'.$escape($this->localExportTime($row->break_start_at, $rowTimezone)).'</td>';
@@ -1030,6 +1052,45 @@ class AttendanceController extends Controller
         }, $fileName, [
             'Content-Type' => 'application/vnd.ms-excel; charset=UTF-8',
         ]);
+    }
+
+    public function updateWorkHourQuota(Request $request): RedirectResponse
+    {
+        $ownerId = $request->user()->accountOwnerId();
+
+        $validated = $request->validate([
+            'employee_id' => ['nullable', 'integer', Rule::exists('employees', 'id')->where('user_id', $ownerId)],
+            'weekly_work_hour_quota' => ['nullable', 'numeric', 'min:1', 'max:168'],
+        ]);
+
+        if (! empty($validated['employee_id'])) {
+            Employee::query()
+                ->where('user_id', $ownerId)
+                ->whereKey($validated['employee_id'])
+                ->update([
+                    'weekly_work_hour_quota' => $validated['weekly_work_hour_quota'] !== null
+                        ? round((float) $validated['weekly_work_hour_quota'], 2)
+                        : null,
+                ]);
+
+            return back()->with('success', 'Kuota jam kerja karyawan berhasil diperbarui.');
+        }
+
+        if ($validated['weekly_work_hour_quota'] === null) {
+            return back()->withErrors([
+                'weekly_work_hour_quota' => 'Kuota jam kerja mingguan perusahaan wajib diisi.',
+            ]);
+        }
+
+        CompanySetting::query()->updateOrCreate(
+            ['user_id' => $ownerId],
+            [
+                'name' => CompanySetting::query()->where('user_id', $ownerId)->value('name') ?: 'Perusahaan',
+                'weekly_work_hour_quota' => round((float) $validated['weekly_work_hour_quota'], 2),
+            ],
+        );
+
+        return back()->with('success', 'Kuota jam kerja mingguan berhasil diperbarui.');
     }
 
     private function formatTimezoneAbbr(?string $timezone): string
@@ -1088,8 +1149,20 @@ class AttendanceController extends Controller
 
     private function validTimezone(mixed $timezone): ?string
     {
-        return is_string($timezone) && in_array($timezone, timezone_identifiers_list(), true)
-            ? $timezone
+        if (! is_string($timezone)) {
+            return null;
+        }
+
+        $trimmed = trim($timezone);
+        $mapped = match (strtoupper($trimmed)) {
+            'WIB' => 'Asia/Jakarta',
+            'WITA' => 'Asia/Makassar',
+            'WIT' => 'Asia/Jayapura',
+            default => $trimmed,
+        };
+
+        return in_array($mapped, timezone_identifiers_list(), true)
+            ? $mapped
             : null;
     }
 

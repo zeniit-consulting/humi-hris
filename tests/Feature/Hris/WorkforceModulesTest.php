@@ -955,6 +955,354 @@ class WorkforceModulesTest extends TestCase
         ]);
     }
 
+    public function test_attendance_index_supports_per_page_25_and_50_and_normalizes_timezones(): void
+    {
+        $user = User::factory()->create([
+            'email_verified_at' => now(),
+        ]);
+
+        foreach (range(1, 30) as $i) {
+            $employee = Employee::factory()->create([
+                'user_id' => $user->id,
+                'employee_code' => 'EMP-'.str_pad((string) $i, 3, '0', STR_PAD_LEFT),
+            ]);
+
+            EmployeeAttendance::factory()->create([
+                'user_id' => $user->id,
+                'employee_id' => $employee->id,
+                'attendance_date' => '2026-06-08',
+                'timezone' => match ($i) {
+                    15 => 'WITA',
+                    20 => 'INVALID_TZ',
+                    default => 'Asia/Makassar',
+                },
+                'status' => 'present',
+                'check_in_at' => '2026-06-08 01:00:00',
+            ]);
+        }
+
+        foreach ([25, 50] as $perPage) {
+            $this->actingAs($user)
+                ->get(route('hris.attendances.index', [
+                    'date' => '2026-06-08',
+                    'start_date' => '2026-06-08',
+                    'end_date' => '2026-06-08',
+                    'status' => '',
+                    'employee_id' => '',
+                    'sort_by' => 'employee',
+                    'sort_dir' => 'asc',
+                    'per_page' => $perPage,
+                    'page' => 1,
+                ]))
+                ->assertOk()
+                ->assertInertia(fn (Assert $page) => $page
+                    ->component('hris/attendances/index')
+                    ->where('filters.per_page', $perPage)
+                    ->where('attendances.per_page', $perPage)
+                    ->has('attendances.data', $perPage === 25 ? 25 : 30)
+                    ->where('attendances.data.14.timezone', 'Asia/Makassar')
+                    ->where('attendances.data.19.timezone', null)
+                );
+        }
+    }
+
+    public function test_auto_overtime_follows_updated_shift_and_schedule_consistently_across_staff(): void
+    {
+        $user = User::factory()->create([
+            'email_verified_at' => now(),
+        ]);
+
+        \App\Models\CompanySetting::query()->create([
+            'user_id' => $user->id,
+            'name' => 'PT Overtime Test',
+            'auto_overtime_from_attendance' => true,
+            'auto_overtime_min_minutes' => 30,
+        ]);
+
+        $shift0918 = WorkShift::query()->firstOrCreate(
+            ['user_id' => $user->id, 'code' => '0918'],
+            [
+                'name' => '0918',
+                'start_time' => '09:00:00',
+                'end_time' => '18:00:00',
+                'is_day_off' => false,
+                'late_tolerance_minutes' => 15,
+            ],
+        );
+
+        $staleShift = WorkShift::query()->create([
+            'user_id' => $user->id,
+            'code' => '1019',
+            'name' => '1019',
+            'start_time' => '10:00:00',
+            'end_time' => '19:00:00',
+            'is_day_off' => false,
+            'late_tolerance_minutes' => 15,
+        ]);
+
+        $staffA = Employee::factory()->create(['user_id' => $user->id, 'timezone' => 'Asia/Makassar']);
+        $staffB = Employee::factory()->create(['user_id' => $user->id, 'timezone' => 'Asia/Makassar']);
+
+        foreach ([$staffA, $staffB] as $staff) {
+            \App\Models\EmployeeSchedule::query()->create([
+                'user_id' => $user->id,
+                'employee_id' => $staff->id,
+                'work_date' => '2026-06-08',
+                'shift_code' => '0918',
+                'start_time' => '09:00',
+                'end_time' => '18:00',
+                'is_day_off' => false,
+            ]);
+        }
+
+        // Staff A has shift_id 0918 and checked out at 20:00 WITA (12:00 UTC) -> initially 18:00 - 20:00
+        $attA = EmployeeAttendance::factory()->create([
+            'user_id' => $user->id,
+            'employee_id' => $staffA->id,
+            'shift_id' => $shift0918->id,
+            'attendance_date' => '2026-06-08',
+            'timezone' => 'WITA',
+            'status' => 'present',
+            'check_in_at' => '2026-06-08 01:00:00',
+            'check_out_at' => '2026-06-08 12:00:00',
+        ]);
+
+        // Staff B had stale shift_id 1019 and checked out at 19:00 WITA (11:00 UTC)
+        $attB = EmployeeAttendance::factory()->create([
+            'user_id' => $user->id,
+            'employee_id' => $staffB->id,
+            'shift_id' => $staleShift->id,
+            'attendance_date' => '2026-06-08',
+            'timezone' => 'Asia/Makassar',
+            'status' => 'present',
+            'check_in_at' => '2026-06-08 01:00:00',
+            'check_out_at' => '2026-06-08 11:00:00',
+        ]);
+
+        $autoOvertime = app(\App\Services\AutoOvertimeService::class);
+        $autoOvertime->syncFromAttendance($attA, $user->id);
+        $autoOvertime->syncFromAttendance($attB, $user->id);
+
+        // Staff B should follow schedule 0918 (18:00 - 19:00), not stale shift 1019
+        $this->assertDatabaseHas('overtime_requests', [
+            'employee_id' => $staffB->id,
+            'work_date' => '2026-06-08 00:00:00',
+            'start_time' => '18:00',
+            'end_time' => '19:00',
+        ]);
+
+        // Admin edits shift 0918 hours from 09:00-18:00 to 09:00-17:00
+        $this->actingAs($user)
+            ->put(route('hris.schedules.shifts.update', $shift0918), [
+                'name' => '0918',
+                'start_time' => '09:00',
+                'end_time' => '17:00',
+                'late_tolerance_minutes' => 15,
+            ])
+            ->assertRedirect();
+
+        // Both EmployeeSchedule and pending OvertimeRequests update to start at 17:00
+        $this->assertDatabaseHas('employee_schedules', [
+            'employee_id' => $staffA->id,
+            'shift_code' => '0918',
+            'end_time' => '17:00',
+        ]);
+        $this->assertDatabaseHas('overtime_requests', [
+            'employee_id' => $staffA->id,
+            'start_time' => '17:00',
+            'end_time' => '20:00',
+            'total_hours' => 3.0,
+        ]);
+        $this->assertDatabaseHas('overtime_requests', [
+            'employee_id' => $staffB->id,
+            'start_time' => '17:00',
+            'end_time' => '19:00',
+            'total_hours' => 2.0,
+        ]);
+    }
+
+    public function test_overtime_menu_displays_shift_name_instead_of_shift_code(): void
+    {
+        $user = User::factory()->create([
+            'email_verified_at' => now(),
+        ]);
+
+        $shift = WorkShift::query()->firstOrCreate(
+            ['user_id' => $user->id, 'code' => '0918'],
+            [
+                'name' => 'Shift Reguler Pagi',
+                'start_time' => '09:00:00',
+                'end_time' => '17:00:00',
+                'is_day_off' => false,
+                'late_tolerance_minutes' => 15,
+            ],
+        );
+        $shift->update(['name' => 'Shift Reguler Pagi']);
+
+        $employee = Employee::factory()->create(['user_id' => $user->id]);
+
+        \App\Models\EmployeeSchedule::query()->create([
+            'user_id' => $user->id,
+            'employee_id' => $employee->id,
+            'work_date' => '2026-06-08',
+            'shift_code' => '0918',
+            'start_time' => '09:00',
+            'end_time' => '17:00',
+            'is_day_off' => false,
+        ]);
+
+        \App\Models\OvertimeRequest::query()->create([
+            'user_id' => $user->id,
+            'employee_id' => $employee->id,
+            'work_date' => '2026-06-08',
+            'start_time' => '17:00',
+            'end_time' => '19:00',
+            'break_minutes' => 0,
+            'total_hours' => 2.0,
+            'reason' => 'Otomatis dari kelebihan jam absensi pulang (Shift: 0918)',
+            'status' => 'pending',
+            'is_event' => false,
+        ]);
+
+        $this->actingAs($user)
+            ->get(route('hris.overtimes.index', ['start_date' => '2026-06-01', 'end_date' => '2026-06-30']))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('hris/overtimes/index')
+                ->where('overtimes.data.0.shift_name', 'Shift Reguler Pagi')
+                ->where('overtimes.data.0.reason', 'Otomatis dari kelebihan jam absensi pulang (Shift: Shift Reguler Pagi)')
+            );
+
+        $this->actingAs($user)
+            ->get(route('hris.overtime-approvals.index', ['start_date' => '2026-06-01', 'end_date' => '2026-06-30']))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('hris/overtime-approvals/index')
+                ->where('overtimes.data.0.shift_name', 'Shift Reguler Pagi')
+            );
+    }
+
+    public function test_attendance_work_hour_quota_tracks_lateness_early_leave_and_overtime_credit_installments(): void
+    {
+        $user = User::factory()->create([
+            'email_verified_at' => now(),
+        ]);
+
+        $this->actingAs($user)
+            ->patch(route('hris.attendances.work-hour-quota.update'), [
+                'weekly_work_hour_quota' => 40,
+            ])
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('company_settings', [
+            'user_id' => $user->id,
+            'weekly_work_hour_quota' => 40.00,
+        ]);
+
+        $shift = WorkShift::query()->firstOrCreate(
+            ['user_id' => $user->id, 'code' => '0918'],
+            [
+                'name' => 'Shift Pagi',
+                'start_time' => '09:00:00',
+                'end_time' => '17:00:00',
+                'is_day_off' => false,
+                'late_tolerance_minutes' => 15,
+            ],
+        );
+        $shift->update([
+            'name' => 'Shift Pagi',
+            'start_time' => '09:00:00',
+            'end_time' => '17:00:00',
+        ]);
+
+        $employee = Employee::factory()->create([
+            'user_id' => $user->id,
+            'timezone' => 'Asia/Jakarta',
+        ]);
+
+        foreach (['2026-06-08', '2026-06-09', '2026-06-10', '2026-06-11'] as $date) {
+            \App\Models\EmployeeSchedule::query()->create([
+                'user_id' => $user->id,
+                'employee_id' => $employee->id,
+                'work_date' => $date,
+                'shift_code' => '0918',
+                'start_time' => '09:00',
+                'end_time' => '17:00',
+                'is_day_off' => false,
+            ]);
+        }
+
+        // Monday 2026-06-08: 2h late (11:00 - 17:00 WIB = 04:00 - 10:00 UTC) -> 6h worked (-2h)
+        $monAtt = EmployeeAttendance::factory()->create([
+            'user_id' => $user->id,
+            'employee_id' => $employee->id,
+            'shift_id' => $shift->id,
+            'attendance_date' => '2026-06-08',
+            'timezone' => 'Asia/Jakarta',
+            'status' => 'late',
+            'late_minutes' => 120,
+            'check_in_at' => '2026-06-08 04:00:00',
+            'check_out_at' => '2026-06-08 10:00:00',
+        ]);
+
+        $quotaService = app(\App\Services\WorkHourQuotaService::class);
+        $monOnly = $quotaService->summarizeForAttendances($user->id, collect([$monAtt]));
+        $this->assertSame(360, $monOnly[$monAtt->id]['worked_minutes']);
+        $this->assertSame(2040, $monOnly[$monAtt->id]['remaining_minutes']);
+        $this->assertSame(-120, $monOnly[$monAtt->id]['compensation_minutes']);
+        $this->assertSame('deficit', $monOnly[$monAtt->id]['status']);
+
+        // Tuesday 2026-06-09: 3h overtime (09:00 - 20:00 WIB = 02:00 - 13:00 UTC) -> 11h worked (+3h)
+        EmployeeAttendance::factory()->create([
+            'user_id' => $user->id,
+            'employee_id' => $employee->id,
+            'shift_id' => $shift->id,
+            'attendance_date' => '2026-06-09',
+            'timezone' => 'Asia/Jakarta',
+            'status' => 'present',
+            'check_in_at' => '2026-06-09 02:00:00',
+            'check_out_at' => '2026-06-09 13:00:00',
+        ]);
+
+        // After Mon (-2h) + Tue (+3h): net compensation is +1h credit (surplus)
+        $afterTue = $quotaService->summarizeForAttendances($user->id, collect([$monAtt]));
+        $this->assertSame(1020, $afterTue[$monAtt->id]['worked_minutes']);
+        $this->assertSame(1380, $afterTue[$monAtt->id]['remaining_minutes']);
+        $this->assertSame(60, $afterTue[$monAtt->id]['compensation_minutes']);
+        $this->assertSame('surplus', $afterTue[$monAtt->id]['status']);
+
+        // Wed & Thu: leave early 30m each day in installments (09:00 - 16:30 WIB = 02:00 - 09:30 UTC)
+        foreach (['2026-06-10', '2026-06-11'] as $date) {
+            EmployeeAttendance::factory()->create([
+                'user_id' => $user->id,
+                'employee_id' => $employee->id,
+                'shift_id' => $shift->id,
+                'attendance_date' => $date,
+                'timezone' => 'Asia/Jakarta',
+                'status' => 'present',
+                'early_leave_minutes' => 30,
+                'check_in_at' => "{$date} 02:00:00",
+                'check_out_at' => "{$date} 09:30:00",
+            ]);
+        }
+
+        $this->actingAs($user)
+            ->get(route('hris.attendances.index', [
+                'start_date' => '2026-06-08',
+                'end_date' => '2026-06-11',
+            ]))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('hris/attendances/index')
+                ->where('weeklyWorkHourQuota', 40)
+                ->where('attendances.data.0.work_hour_quota.worked_minutes', 1920)
+                ->where('attendances.data.0.work_hour_quota.remaining_minutes', 480)
+                ->where('attendances.data.0.work_hour_quota.compensation_minutes', 0)
+                ->where('attendances.data.0.work_hour_quota.status', 'balanced')
+            );
+    }
+
     private function seedWorkShifts(User $user): void
     {
         foreach ([

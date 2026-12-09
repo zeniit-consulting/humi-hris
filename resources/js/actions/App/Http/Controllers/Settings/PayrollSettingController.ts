@@ -1,7 +1,7 @@
 import { queryParams, type RouteQueryOptions, type RouteDefinition, type RouteFormDefinition } from './../../../../../wayfinder'
 /**
 * @see \App\Http\Controllers\Settings\PayrollSettingController::editOvertime
-* @see app/Http/Controllers/Settings/PayrollSettingController.php:21
+* @see app/Http/Controllers/Settings/PayrollSettingController.php:22
 * @route '/settings/overtime'
 */
 export const editOvertime = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -16,7 +16,7 @@ editOvertime.definition = {
 
 /**
 * @see \App\Http\Controllers\Settings\PayrollSettingController::editOvertime
-* @see app/Http/Controllers/Settings/PayrollSettingController.php:21
+* @see app/Http/Controllers/Settings/PayrollSettingController.php:22
 * @route '/settings/overtime'
 */
 editOvertime.url = (options?: RouteQueryOptions) => {
@@ -25,7 +25,7 @@ editOvertime.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\Settings\PayrollSettingController::editOvertime
-* @see app/Http/Controllers/Settings/PayrollSettingController.php:21
+* @see app/Http/Controllers/Settings/PayrollSettingController.php:22
 * @route '/settings/overtime'
 */
 editOvertime.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -35,7 +35,7 @@ editOvertime.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
 
 /**
 * @see \App\Http\Controllers\Settings\PayrollSettingController::editOvertime
-* @see app/Http/Controllers/Settings/PayrollSettingController.php:21
+* @see app/Http/Controllers/Settings/PayrollSettingController.php:22
 * @route '/settings/overtime'
 */
 editOvertime.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -45,7 +45,7 @@ editOvertime.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
 
 /**
 * @see \App\Http\Controllers\Settings\PayrollSettingController::editOvertime
-* @see app/Http/Controllers/Settings/PayrollSettingController.php:21
+* @see app/Http/Controllers/Settings/PayrollSettingController.php:22
 * @route '/settings/overtime'
 */
 const editOvertimeForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -55,7 +55,7 @@ const editOvertimeForm = (options?: RouteQueryOptions): RouteFormDefinition<'get
 
 /**
 * @see \App\Http\Controllers\Settings\PayrollSettingController::editOvertime
-* @see app/Http/Controllers/Settings/PayrollSettingController.php:21
+* @see app/Http/Controllers/Settings/PayrollSettingController.php:22
 * @route '/settings/overtime'
 */
 editOvertimeForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -65,7 +65,7 @@ editOvertimeForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'>
 
 /**
 * @see \App\Http\Controllers\Settings\PayrollSettingController::editOvertime
-* @see app/Http/Controllers/Settings/PayrollSettingController.php:21
+* @see app/Http/Controllers/Settings/PayrollSettingController.php:22
 * @route '/settings/overtime'
 */
 editOvertimeForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -82,7 +82,7 @@ editOvertime.form = editOvertimeForm
 
 /**
 * @see \App\Http\Controllers\Settings\PayrollSettingController::updateOvertime
-* @see app/Http/Controllers/Settings/PayrollSettingController.php:33
+* @see app/Http/Controllers/Settings/PayrollSettingController.php:34
 * @route '/settings/overtime'
 */
 export const updateOvertime = (options?: RouteQueryOptions): RouteDefinition<'patch'> => ({
@@ -97,7 +97,7 @@ updateOvertime.definition = {
 
 /**
 * @see \App\Http\Controllers\Settings\PayrollSettingController::updateOvertime
-* @see app/Http/Controllers/Settings/PayrollSettingController.php:33
+* @see app/Http/Controllers/Settings/PayrollSettingController.php:34
 * @route '/settings/overtime'
 */
 updateOvertime.url = (options?: RouteQueryOptions) => {
@@ -106,7 +106,7 @@ updateOvertime.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\Settings\PayrollSettingController::updateOvertime
-* @see app/Http/Controllers/Settings/PayrollSettingController.php:33
+* @see app/Http/Controllers/Settings/PayrollSettingController.php:34
 * @route '/settings/overtime'
 */
 updateOvertime.patch = (options?: RouteQueryOptions): RouteDefinition<'patch'> => ({
@@ -116,7 +116,7 @@ updateOvertime.patch = (options?: RouteQueryOptions): RouteDefinition<'patch'> =
 
 /**
 * @see \App\Http\Controllers\Settings\PayrollSettingController::updateOvertime
-* @see app/Http/Controllers/Settings/PayrollSettingController.php:33
+* @see app/Http/Controllers/Settings/PayrollSettingController.php:34
 * @route '/settings/overtime'
 */
 const updateOvertimeForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -131,7 +131,7 @@ const updateOvertimeForm = (options?: RouteQueryOptions): RouteFormDefinition<'p
 
 /**
 * @see \App\Http\Controllers\Settings\PayrollSettingController::updateOvertime
-* @see app/Http/Controllers/Settings/PayrollSettingController.php:33
+* @see app/Http/Controllers/Settings/PayrollSettingController.php:34
 * @route '/settings/overtime'
 */
 updateOvertimeForm.patch = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -148,7 +148,7 @@ updateOvertime.form = updateOvertimeForm
 
 /**
 * @see \App\Http\Controllers\Settings\PayrollSettingController::edit
-* @see app/Http/Controllers/Settings/PayrollSettingController.php:16
+* @see app/Http/Controllers/Settings/PayrollSettingController.php:17
 * @route '/settings/payroll'
 */
 export const edit = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -163,7 +163,7 @@ edit.definition = {
 
 /**
 * @see \App\Http\Controllers\Settings\PayrollSettingController::edit
-* @see app/Http/Controllers/Settings/PayrollSettingController.php:16
+* @see app/Http/Controllers/Settings/PayrollSettingController.php:17
 * @route '/settings/payroll'
 */
 edit.url = (options?: RouteQueryOptions) => {
@@ -172,7 +172,7 @@ edit.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\Settings\PayrollSettingController::edit
-* @see app/Http/Controllers/Settings/PayrollSettingController.php:16
+* @see app/Http/Controllers/Settings/PayrollSettingController.php:17
 * @route '/settings/payroll'
 */
 edit.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -182,7 +182,7 @@ edit.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
 
 /**
 * @see \App\Http\Controllers\Settings\PayrollSettingController::edit
-* @see app/Http/Controllers/Settings/PayrollSettingController.php:16
+* @see app/Http/Controllers/Settings/PayrollSettingController.php:17
 * @route '/settings/payroll'
 */
 edit.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -192,7 +192,7 @@ edit.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
 
 /**
 * @see \App\Http\Controllers\Settings\PayrollSettingController::edit
-* @see app/Http/Controllers/Settings/PayrollSettingController.php:16
+* @see app/Http/Controllers/Settings/PayrollSettingController.php:17
 * @route '/settings/payroll'
 */
 const editForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -202,7 +202,7 @@ const editForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
 
 /**
 * @see \App\Http\Controllers\Settings\PayrollSettingController::edit
-* @see app/Http/Controllers/Settings/PayrollSettingController.php:16
+* @see app/Http/Controllers/Settings/PayrollSettingController.php:17
 * @route '/settings/payroll'
 */
 editForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -212,7 +212,7 @@ editForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
 
 /**
 * @see \App\Http\Controllers\Settings\PayrollSettingController::edit
-* @see app/Http/Controllers/Settings/PayrollSettingController.php:16
+* @see app/Http/Controllers/Settings/PayrollSettingController.php:17
 * @route '/settings/payroll'
 */
 editForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -229,7 +229,7 @@ edit.form = editForm
 
 /**
 * @see \App\Http\Controllers\Settings\PayrollSettingController::update
-* @see app/Http/Controllers/Settings/PayrollSettingController.php:26
+* @see app/Http/Controllers/Settings/PayrollSettingController.php:27
 * @route '/settings/payroll'
 */
 export const update = (options?: RouteQueryOptions): RouteDefinition<'patch'> => ({
@@ -244,7 +244,7 @@ update.definition = {
 
 /**
 * @see \App\Http\Controllers\Settings\PayrollSettingController::update
-* @see app/Http/Controllers/Settings/PayrollSettingController.php:26
+* @see app/Http/Controllers/Settings/PayrollSettingController.php:27
 * @route '/settings/payroll'
 */
 update.url = (options?: RouteQueryOptions) => {
@@ -253,7 +253,7 @@ update.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\Settings\PayrollSettingController::update
-* @see app/Http/Controllers/Settings/PayrollSettingController.php:26
+* @see app/Http/Controllers/Settings/PayrollSettingController.php:27
 * @route '/settings/payroll'
 */
 update.patch = (options?: RouteQueryOptions): RouteDefinition<'patch'> => ({
@@ -263,7 +263,7 @@ update.patch = (options?: RouteQueryOptions): RouteDefinition<'patch'> => ({
 
 /**
 * @see \App\Http\Controllers\Settings\PayrollSettingController::update
-* @see app/Http/Controllers/Settings/PayrollSettingController.php:26
+* @see app/Http/Controllers/Settings/PayrollSettingController.php:27
 * @route '/settings/payroll'
 */
 const updateForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -278,7 +278,7 @@ const updateForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> =>
 
 /**
 * @see \App\Http\Controllers\Settings\PayrollSettingController::update
-* @see app/Http/Controllers/Settings/PayrollSettingController.php:26
+* @see app/Http/Controllers/Settings/PayrollSettingController.php:27
 * @route '/settings/payroll'
 */
 updateForm.patch = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({

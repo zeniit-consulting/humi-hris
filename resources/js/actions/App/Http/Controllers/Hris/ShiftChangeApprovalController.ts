@@ -1,7 +1,7 @@
 import { queryParams, type RouteQueryOptions, type RouteDefinition, type RouteFormDefinition, applyUrlDefaults } from './../../../../../wayfinder'
 /**
 * @see \App\Http\Controllers\Hris\ShiftChangeApprovalController::index
-* @see app/Http/Controllers/Hris/ShiftChangeApprovalController.php:21
+* @see app/Http/Controllers/Hris/ShiftChangeApprovalController.php:22
 * @route '/hris/shift-change-requests'
 */
 export const index = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -16,7 +16,7 @@ index.definition = {
 
 /**
 * @see \App\Http\Controllers\Hris\ShiftChangeApprovalController::index
-* @see app/Http/Controllers/Hris/ShiftChangeApprovalController.php:21
+* @see app/Http/Controllers/Hris/ShiftChangeApprovalController.php:22
 * @route '/hris/shift-change-requests'
 */
 index.url = (options?: RouteQueryOptions) => {
@@ -25,7 +25,7 @@ index.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\Hris\ShiftChangeApprovalController::index
-* @see app/Http/Controllers/Hris/ShiftChangeApprovalController.php:21
+* @see app/Http/Controllers/Hris/ShiftChangeApprovalController.php:22
 * @route '/hris/shift-change-requests'
 */
 index.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -35,7 +35,7 @@ index.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
 
 /**
 * @see \App\Http\Controllers\Hris\ShiftChangeApprovalController::index
-* @see app/Http/Controllers/Hris/ShiftChangeApprovalController.php:21
+* @see app/Http/Controllers/Hris/ShiftChangeApprovalController.php:22
 * @route '/hris/shift-change-requests'
 */
 index.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -45,7 +45,7 @@ index.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
 
 /**
 * @see \App\Http\Controllers\Hris\ShiftChangeApprovalController::index
-* @see app/Http/Controllers/Hris/ShiftChangeApprovalController.php:21
+* @see app/Http/Controllers/Hris/ShiftChangeApprovalController.php:22
 * @route '/hris/shift-change-requests'
 */
 const indexForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -55,7 +55,7 @@ const indexForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => (
 
 /**
 * @see \App\Http\Controllers\Hris\ShiftChangeApprovalController::index
-* @see app/Http/Controllers/Hris/ShiftChangeApprovalController.php:21
+* @see app/Http/Controllers/Hris/ShiftChangeApprovalController.php:22
 * @route '/hris/shift-change-requests'
 */
 indexForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -65,7 +65,7 @@ indexForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
 
 /**
 * @see \App\Http\Controllers\Hris\ShiftChangeApprovalController::index
-* @see app/Http/Controllers/Hris/ShiftChangeApprovalController.php:21
+* @see app/Http/Controllers/Hris/ShiftChangeApprovalController.php:22
 * @route '/hris/shift-change-requests'
 */
 indexForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -82,7 +82,7 @@ index.form = indexForm
 
 /**
 * @see \App\Http\Controllers\Hris\ShiftChangeApprovalController::bulkApprove
-* @see app/Http/Controllers/Hris/ShiftChangeApprovalController.php:154
+* @see app/Http/Controllers/Hris/ShiftChangeApprovalController.php:163
 * @route '/hris/shift-change-requests/bulk-approve'
 */
 export const bulkApprove = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -97,7 +97,7 @@ bulkApprove.definition = {
 
 /**
 * @see \App\Http\Controllers\Hris\ShiftChangeApprovalController::bulkApprove
-* @see app/Http/Controllers/Hris/ShiftChangeApprovalController.php:154
+* @see app/Http/Controllers/Hris/ShiftChangeApprovalController.php:163
 * @route '/hris/shift-change-requests/bulk-approve'
 */
 bulkApprove.url = (options?: RouteQueryOptions) => {
@@ -106,7 +106,7 @@ bulkApprove.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\Hris\ShiftChangeApprovalController::bulkApprove
-* @see app/Http/Controllers/Hris/ShiftChangeApprovalController.php:154
+* @see app/Http/Controllers/Hris/ShiftChangeApprovalController.php:163
 * @route '/hris/shift-change-requests/bulk-approve'
 */
 bulkApprove.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -116,7 +116,7 @@ bulkApprove.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
 
 /**
 * @see \App\Http\Controllers\Hris\ShiftChangeApprovalController::bulkApprove
-* @see app/Http/Controllers/Hris/ShiftChangeApprovalController.php:154
+* @see app/Http/Controllers/Hris/ShiftChangeApprovalController.php:163
 * @route '/hris/shift-change-requests/bulk-approve'
 */
 const bulkApproveForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -126,7 +126,7 @@ const bulkApproveForm = (options?: RouteQueryOptions): RouteFormDefinition<'post
 
 /**
 * @see \App\Http\Controllers\Hris\ShiftChangeApprovalController::bulkApprove
-* @see app/Http/Controllers/Hris/ShiftChangeApprovalController.php:154
+* @see app/Http/Controllers/Hris/ShiftChangeApprovalController.php:163
 * @route '/hris/shift-change-requests/bulk-approve'
 */
 bulkApproveForm.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -138,7 +138,7 @@ bulkApprove.form = bulkApproveForm
 
 /**
 * @see \App\Http\Controllers\Hris\ShiftChangeApprovalController::bulkReject
-* @see app/Http/Controllers/Hris/ShiftChangeApprovalController.php:214
+* @see app/Http/Controllers/Hris/ShiftChangeApprovalController.php:231
 * @route '/hris/shift-change-requests/bulk-reject'
 */
 export const bulkReject = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -153,7 +153,7 @@ bulkReject.definition = {
 
 /**
 * @see \App\Http\Controllers\Hris\ShiftChangeApprovalController::bulkReject
-* @see app/Http/Controllers/Hris/ShiftChangeApprovalController.php:214
+* @see app/Http/Controllers/Hris/ShiftChangeApprovalController.php:231
 * @route '/hris/shift-change-requests/bulk-reject'
 */
 bulkReject.url = (options?: RouteQueryOptions) => {
@@ -162,7 +162,7 @@ bulkReject.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\Hris\ShiftChangeApprovalController::bulkReject
-* @see app/Http/Controllers/Hris/ShiftChangeApprovalController.php:214
+* @see app/Http/Controllers/Hris/ShiftChangeApprovalController.php:231
 * @route '/hris/shift-change-requests/bulk-reject'
 */
 bulkReject.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -172,7 +172,7 @@ bulkReject.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
 
 /**
 * @see \App\Http\Controllers\Hris\ShiftChangeApprovalController::bulkReject
-* @see app/Http/Controllers/Hris/ShiftChangeApprovalController.php:214
+* @see app/Http/Controllers/Hris/ShiftChangeApprovalController.php:231
 * @route '/hris/shift-change-requests/bulk-reject'
 */
 const bulkRejectForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -182,7 +182,7 @@ const bulkRejectForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'
 
 /**
 * @see \App\Http\Controllers\Hris\ShiftChangeApprovalController::bulkReject
-* @see app/Http/Controllers/Hris/ShiftChangeApprovalController.php:214
+* @see app/Http/Controllers/Hris/ShiftChangeApprovalController.php:231
 * @route '/hris/shift-change-requests/bulk-reject'
 */
 bulkRejectForm.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -194,7 +194,7 @@ bulkReject.form = bulkRejectForm
 
 /**
 * @see \App\Http\Controllers\Hris\ShiftChangeApprovalController::approve
-* @see app/Http/Controllers/Hris/ShiftChangeApprovalController.php:100
+* @see app/Http/Controllers/Hris/ShiftChangeApprovalController.php:101
 * @route '/hris/shift-change-requests/{shiftChangeRequest}/approve'
 */
 export const approve = (args: { shiftChangeRequest: number | { id: number } } | [shiftChangeRequest: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -209,7 +209,7 @@ approve.definition = {
 
 /**
 * @see \App\Http\Controllers\Hris\ShiftChangeApprovalController::approve
-* @see app/Http/Controllers/Hris/ShiftChangeApprovalController.php:100
+* @see app/Http/Controllers/Hris/ShiftChangeApprovalController.php:101
 * @route '/hris/shift-change-requests/{shiftChangeRequest}/approve'
 */
 approve.url = (args: { shiftChangeRequest: number | { id: number } } | [shiftChangeRequest: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -242,7 +242,7 @@ approve.url = (args: { shiftChangeRequest: number | { id: number } } | [shiftCha
 
 /**
 * @see \App\Http\Controllers\Hris\ShiftChangeApprovalController::approve
-* @see app/Http/Controllers/Hris/ShiftChangeApprovalController.php:100
+* @see app/Http/Controllers/Hris/ShiftChangeApprovalController.php:101
 * @route '/hris/shift-change-requests/{shiftChangeRequest}/approve'
 */
 approve.post = (args: { shiftChangeRequest: number | { id: number } } | [shiftChangeRequest: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -252,7 +252,7 @@ approve.post = (args: { shiftChangeRequest: number | { id: number } } | [shiftCh
 
 /**
 * @see \App\Http\Controllers\Hris\ShiftChangeApprovalController::approve
-* @see app/Http/Controllers/Hris/ShiftChangeApprovalController.php:100
+* @see app/Http/Controllers/Hris/ShiftChangeApprovalController.php:101
 * @route '/hris/shift-change-requests/{shiftChangeRequest}/approve'
 */
 const approveForm = (args: { shiftChangeRequest: number | { id: number } } | [shiftChangeRequest: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -262,7 +262,7 @@ const approveForm = (args: { shiftChangeRequest: number | { id: number } } | [sh
 
 /**
 * @see \App\Http\Controllers\Hris\ShiftChangeApprovalController::approve
-* @see app/Http/Controllers/Hris/ShiftChangeApprovalController.php:100
+* @see app/Http/Controllers/Hris/ShiftChangeApprovalController.php:101
 * @route '/hris/shift-change-requests/{shiftChangeRequest}/approve'
 */
 approveForm.post = (args: { shiftChangeRequest: number | { id: number } } | [shiftChangeRequest: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -274,7 +274,7 @@ approve.form = approveForm
 
 /**
 * @see \App\Http\Controllers\Hris\ShiftChangeApprovalController::reject
-* @see app/Http/Controllers/Hris/ShiftChangeApprovalController.php:140
+* @see app/Http/Controllers/Hris/ShiftChangeApprovalController.php:149
 * @route '/hris/shift-change-requests/{shiftChangeRequest}/reject'
 */
 export const reject = (args: { shiftChangeRequest: number | { id: number } } | [shiftChangeRequest: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -289,7 +289,7 @@ reject.definition = {
 
 /**
 * @see \App\Http\Controllers\Hris\ShiftChangeApprovalController::reject
-* @see app/Http/Controllers/Hris/ShiftChangeApprovalController.php:140
+* @see app/Http/Controllers/Hris/ShiftChangeApprovalController.php:149
 * @route '/hris/shift-change-requests/{shiftChangeRequest}/reject'
 */
 reject.url = (args: { shiftChangeRequest: number | { id: number } } | [shiftChangeRequest: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -322,7 +322,7 @@ reject.url = (args: { shiftChangeRequest: number | { id: number } } | [shiftChan
 
 /**
 * @see \App\Http\Controllers\Hris\ShiftChangeApprovalController::reject
-* @see app/Http/Controllers/Hris/ShiftChangeApprovalController.php:140
+* @see app/Http/Controllers/Hris/ShiftChangeApprovalController.php:149
 * @route '/hris/shift-change-requests/{shiftChangeRequest}/reject'
 */
 reject.post = (args: { shiftChangeRequest: number | { id: number } } | [shiftChangeRequest: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -332,7 +332,7 @@ reject.post = (args: { shiftChangeRequest: number | { id: number } } | [shiftCha
 
 /**
 * @see \App\Http\Controllers\Hris\ShiftChangeApprovalController::reject
-* @see app/Http/Controllers/Hris/ShiftChangeApprovalController.php:140
+* @see app/Http/Controllers/Hris/ShiftChangeApprovalController.php:149
 * @route '/hris/shift-change-requests/{shiftChangeRequest}/reject'
 */
 const rejectForm = (args: { shiftChangeRequest: number | { id: number } } | [shiftChangeRequest: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -342,7 +342,7 @@ const rejectForm = (args: { shiftChangeRequest: number | { id: number } } | [shi
 
 /**
 * @see \App\Http\Controllers\Hris\ShiftChangeApprovalController::reject
-* @see app/Http/Controllers/Hris/ShiftChangeApprovalController.php:140
+* @see app/Http/Controllers/Hris/ShiftChangeApprovalController.php:149
 * @route '/hris/shift-change-requests/{shiftChangeRequest}/reject'
 */
 rejectForm.post = (args: { shiftChangeRequest: number | { id: number } } | [shiftChangeRequest: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({

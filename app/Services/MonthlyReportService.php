@@ -146,7 +146,7 @@ class MonthlyReportService
         $cutoffDay = (string) ($setting?->payroll_cutoff_day ?? $setting?->attendance_revision_cutoff_day ?? 'end_of_month');
         $workingDays = (int) ($setting?->active_working_days ?? 22);
 
-        $cutoffInfo = \App\Support\PayrollCutoffPeriod::describeCutoff($cutoffDay);
+        $cutoffInfo = \App\Support\PayrollCutoffPeriod::describeCutoff($cutoffDay, $setting);
 
         return [
             'company_name' => $setting?->name ?: 'Perusahaan',

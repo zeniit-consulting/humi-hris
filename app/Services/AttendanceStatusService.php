@@ -638,7 +638,7 @@ class AttendanceStatusService
                 'check_in_at' => $attendance->check_in_at,
             ], $ownerId);
 
-            $newShiftId = $attendance->shift_id ?: $shift?->id;
+            $newShiftId = $shift?->id ?: $attendance->shift_id;
 
             if (! $shift || (bool) $shift->is_day_off || empty($shift->start_time)) {
                 // Shift has no start time or is day off
@@ -673,7 +673,7 @@ class AttendanceStatusService
                     || $attendance->late_level !== $lateLevel
                     || (float) ($attendance->late_penalty ?? 0) != $penalty
                     || (bool) ($attendance->is_half_day ?? false) !== $isHalfDay
-                    || (! empty($newShiftId) && empty($attendance->shift_id));
+                    || (! empty($newShiftId) && (int) $attendance->shift_id !== (int) $newShiftId);
 
                 if ($hasChanges) {
                     $update = [
@@ -683,7 +683,7 @@ class AttendanceStatusService
                         'late_penalty' => $penalty,
                         'is_half_day' => $isHalfDay,
                     ];
-                    if (! empty($newShiftId) && empty($attendance->shift_id)) {
+                    if (! empty($newShiftId) && (int) $attendance->shift_id !== (int) $newShiftId) {
                         $update['shift_id'] = $newShiftId;
                     }
                     $attendance->updateQuietly($update);
@@ -708,7 +708,7 @@ class AttendanceStatusService
                     || $attendance->late_level !== null
                     || (float) ($attendance->late_penalty ?? 0) > 0
                     || (bool) ($attendance->is_half_day ?? false)
-                    || (! empty($newShiftId) && empty($attendance->shift_id));
+                    || (! empty($newShiftId) && (int) $attendance->shift_id !== (int) $newShiftId);
 
                 if ($hasChanges) {
                     $update = [
@@ -718,7 +718,7 @@ class AttendanceStatusService
                         'late_penalty' => 0.0,
                         'is_half_day' => false,
                     ];
-                    if (! empty($newShiftId) && empty($attendance->shift_id)) {
+                    if (! empty($newShiftId) && (int) $attendance->shift_id !== (int) $newShiftId) {
                         $update['shift_id'] = $newShiftId;
                     }
                     $attendance->updateQuietly($update);
@@ -746,6 +746,10 @@ class AttendanceStatusService
                     $result['updated']++;
                 }
             }
+
+            if (! empty($attendance->check_out_at) && (bool) ($effectiveSetting?->auto_overtime_from_attendance ?? false)) {
+                app(AutoOvertimeService::class)->syncFromAttendance($attendance, $ownerId, $timezone);
+            }
         }
 
         return $result;
@@ -764,16 +768,6 @@ class AttendanceStatusService
 
     public function resolveShift(array $data, int $ownerId, ?string $timezone = null): ?WorkShift
     {
-        if (! empty($data['shift_id'])) {
-            $shift = WorkShift::query()
-                ->where('user_id', $ownerId)
-                ->whereKey($data['shift_id'])
-                ->first();
-            if ($shift) {
-                return $shift;
-            }
-        }
-
         $schedule = null;
         if (! empty($data['employee_id']) && ! empty($data['attendance_date'])) {
             $schedule = EmployeeSchedule::query()
@@ -807,6 +801,7 @@ class AttendanceStatusService
                     ->where('user_id', $ownerId)
                     ->where('is_day_off', false)
                     ->where('start_time', $schedule->start_time)
+                    ->when(! empty($schedule->end_time), fn ($q) => $q->where('end_time', $schedule->end_time))
                     ->first();
                 if ($shiftByTime) {
                     return $shiftByTime;
@@ -838,6 +833,16 @@ class AttendanceStatusService
                     'code' => 'OFF',
                     'is_day_off' => true,
                 ]);
+            }
+        }
+
+        if (! empty($data['shift_id'])) {
+            $shift = WorkShift::query()
+                ->where('user_id', $ownerId)
+                ->whereKey($data['shift_id'])
+                ->first();
+            if ($shift) {
+                return $shift;
             }
         }
 

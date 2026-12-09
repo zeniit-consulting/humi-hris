@@ -75,3 +75,16 @@ export function formatLongDate(value: string | null | undefined): string {
     }).format(date);
 }
 
+export function formatWholeDays(value: string | number | null | undefined): number {
+    if (value === null || value === undefined || value === '') {
+        return 0;
+    }
+
+    const parsed = Number(value);
+    if (!Number.isFinite(parsed)) {
+        return 0;
+    }
+
+    return Math.round(parsed);
+}
+

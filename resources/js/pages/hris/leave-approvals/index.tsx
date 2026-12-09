@@ -36,7 +36,7 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import AppLayout from '@/layouts/app-layout';
-import { formatLongDate } from '@/lib/utils';
+import { formatLongDate, formatWholeDays } from '@/lib/utils';
 import type { BreadcrumbItem } from '@/types';
 
 type LinkItem = { url: string | null; label: string; active: boolean };
@@ -534,7 +534,7 @@ export default function LeaveApprovalPage() {
                                                         : `${formatLongDate(row.start_date)} s/d ${formatLongDate(row.end_date)}`}
                                                 </div>
                                                 <div className="text-xs text-muted-foreground">
-                                                    {row.total_days} hari
+                                                    {formatWholeDays(row.total_days)} hari
                                                 </div>
                                             </td>
                                             <td className="px-3 py-3">
@@ -659,7 +659,7 @@ export default function LeaveApprovalPage() {
                                         ? formatLongDate(approveConfirmRow.start_date)
                                         : `${formatLongDate(approveConfirmRow.start_date)} s/d ${formatLongDate(approveConfirmRow.end_date)}`}
                                 </strong>{' '}
-                                ({approveConfirmRow.total_days} hari)?
+                                ({formatWholeDays(approveConfirmRow.total_days)} hari)?
                             </p>
                             {approveConfirmRow.reason && (
                                 <p className="text-xs text-muted-foreground">
@@ -777,7 +777,7 @@ export default function LeaveApprovalPage() {
                                 {detailRow.start_date === detailRow.end_date
                                     ? formatLongDate(detailRow.start_date)
                                     : `${formatLongDate(detailRow.start_date)} s/d ${formatLongDate(detailRow.end_date)}`}{' '}
-                                ({detailRow.total_days} hari)
+                                ({formatWholeDays(detailRow.total_days)} hari)
                             </p>
                             <p>
                                 <strong>Jenis:</strong>{' '}

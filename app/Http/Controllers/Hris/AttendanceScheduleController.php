@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Hris\StoreAttendanceScheduleRequest;
 use App\Models\EmployeeSchedule;
 use App\Models\WorkShift;
+use App\Services\AutoOvertimeService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Carbon;
 
@@ -70,6 +71,13 @@ class AttendanceScheduleController extends Controller
                 $rows,
                 ['employee_id', 'work_date'],
                 ['shift_code', 'start_time', 'end_time', 'is_day_off', 'is_wfa', 'notes', 'updated_at']
+            );
+
+            app(AutoOvertimeService::class)->syncForScheduleDates(
+                $ownerId,
+                [(int) $validated['employee_id']],
+                $monthStart->toDateString(),
+                $monthEnd->toDateString(),
             );
         }
 

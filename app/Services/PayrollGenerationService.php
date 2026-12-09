@@ -24,10 +24,9 @@ class PayrollGenerationService
      */
     public function calculatePeriodDates(string $period, ?CompanySetting $setting, ?string $customStart = null, ?string $customEnd = null): array
     {
-        return PayrollCutoffPeriod::resolvePeriodDates(
+        return PayrollCutoffPeriod::resolvePeriodDatesForSetting(
             $period,
-            $setting?->payroll_cutoff_day,
-            $setting?->payroll_period_start_day,
+            $setting,
             $customStart,
             $customEnd,
         );
@@ -1276,7 +1275,9 @@ class PayrollGenerationService
         }
 
         $cutoffDay = $setting->attendance_revision_cutoff_day ?? 'end_of_month';
-        $cutoffDate = PayrollCutoffPeriod::cutoffDateForMonth($end, $cutoffDay);
+        $cutoffDate = PayrollCutoffPeriod::isWorkingDaysMode($cutoffDay)
+            ? $end->copy()->endOfDay()
+            : PayrollCutoffPeriod::cutoffDateForMonth($end, $cutoffDay, $setting);
 
         $schedules = $employee->schedules->keyBy(
             fn ($schedule): string => $schedule->work_date->toDateString()

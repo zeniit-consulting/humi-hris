@@ -199,6 +199,11 @@ class PayrollController extends Controller
             'payrollSettings' => [
                 'payroll_cutoff_day' => (string) ($companySetting?->payroll_cutoff_day ?? 'end_of_month'),
                 'payroll_period_start_day' => $companySetting?->payroll_period_start_day ? (string) $companySetting->payroll_period_start_day : null,
+                'payroll_cutoff_anchor_date' => $companySetting?->payroll_cutoff_anchor_date?->toDateString(),
+                'payroll_cutoff_working_days' => (int) ($companySetting?->payroll_cutoff_working_days ?? $companySetting?->active_working_days ?? 22),
+                'payroll_cutoff_workweek' => (string) ($companySetting?->payroll_cutoff_workweek ?? ($companySetting?->working_days_type === '6_days' ? '6_days' : '5_days')),
+                'payroll_cutoff_skip_holidays' => (bool) ($companySetting?->payroll_cutoff_skip_holidays ?? true),
+                'public_holiday_dates' => \App\Support\PayrollCutoffPeriod::publicHolidayDatesForSetting($companySetting),
             ],
             'employeeOptions' => $employeeOptions,
             'resignedEmployeeOptions' => $resignedEmployeeOptions,

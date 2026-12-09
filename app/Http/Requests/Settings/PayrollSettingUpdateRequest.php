@@ -25,6 +25,9 @@ class PayrollSettingUpdateRequest extends FormRequest
             'bpjs_jht_enabled' => $this->boolean('bpjs_jht_enabled'),
             'bpjs_jp_enabled' => $this->boolean('bpjs_jp_enabled'),
             'private_insurance_enabled' => $this->boolean('private_insurance_enabled'),
+            'payroll_cutoff_skip_holidays' => $this->has('payroll_cutoff_skip_holidays')
+                ? $this->boolean('payroll_cutoff_skip_holidays')
+                : true,
         ]);
     }
 
@@ -41,6 +44,23 @@ class PayrollSettingUpdateRequest extends FormRequest
                 'nullable',
                 Rule::in(array_map(static fn (int $day): string => (string) $day, range(1, 31))),
             ],
+            'payroll_cutoff_anchor_date' => [
+                'nullable',
+                'required_if:payroll_cutoff_day,'.PayrollCutoffPeriod::WORKING_DAYS_MODE,
+                'date',
+            ],
+            'payroll_cutoff_working_days' => [
+                'nullable',
+                'required_if:payroll_cutoff_day,'.PayrollCutoffPeriod::WORKING_DAYS_MODE,
+                'integer',
+                'min:1',
+                'max:31',
+            ],
+            'payroll_cutoff_workweek' => [
+                'nullable',
+                Rule::in(['5_days', '6_days']),
+            ],
+            'payroll_cutoff_skip_holidays' => ['nullable', 'boolean'],
             'auto_deduct_leave_for_missing_checkout' => ['required', 'boolean'],
             'overtime_calculation_mode' => ['sometimes', 'in:hourly,threshold_daily,minute_tiered'],
             'overtime_rate_type' => ['sometimes', 'in:formula,fixed,minute_tiered'],

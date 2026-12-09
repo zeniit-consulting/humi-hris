@@ -247,6 +247,11 @@ type PageProps = {
     payrollSettings?: {
         payroll_cutoff_day?: string;
         payroll_period_start_day?: string | null;
+        payroll_cutoff_anchor_date?: string | null;
+        payroll_cutoff_working_days?: number;
+        payroll_cutoff_workweek?: '5_days' | '6_days';
+        payroll_cutoff_skip_holidays?: boolean;
+        public_holiday_dates?: string[];
     };
     payrollReadiness: {
         period: string;
@@ -519,10 +524,18 @@ export default function PayrollPage() {
     const [sendingPayslipItemIds, setSendingPayslipItemIds] = useState<
         number[]
     >([]);
+    const workingDaysCutoffOptions = {
+        anchorDate: payrollSettings?.payroll_cutoff_anchor_date,
+        workingDays: payrollSettings?.payroll_cutoff_working_days,
+        workweek: payrollSettings?.payroll_cutoff_workweek,
+        skipHolidays: payrollSettings?.payroll_cutoff_skip_holidays,
+        holidayDates: payrollSettings?.public_holiday_dates,
+    };
     const initialPeriodRange = getPeriodDateRange(
         period,
         payrollSettings?.payroll_cutoff_day,
         payrollSettings?.payroll_period_start_day,
+        workingDaysCutoffOptions,
     );
     const generateForm = useForm({
         period,
@@ -791,6 +804,7 @@ export default function PayrollPage() {
             periodToUse,
             payrollSettings?.payroll_cutoff_day,
             payrollSettings?.payroll_period_start_day,
+            workingDaysCutoffOptions,
         );
         const nextSelectedIds = selectablePayrollEmployeeIds(
             filterPayrollEmployees(employeeOptions, {
@@ -3850,6 +3864,7 @@ export default function PayrollPage() {
                                                 nextPeriod,
                                                 payrollSettings?.payroll_cutoff_day,
                                                 payrollSettings?.payroll_period_start_day,
+                                                workingDaysCutoffOptions,
                                             );
                                             const nextIds = selectablePayrollEmployeeIds(
                                                 filterPayrollEmployees(employeeOptions, employeeFilters),
@@ -3873,10 +3888,12 @@ export default function PayrollPage() {
                                         periodState,
                                         payrollSettings?.payroll_cutoff_day,
                                         payrollSettings?.payroll_period_start_day,
+                                        workingDaysCutoffOptions,
                                     );
                                     const cutoffMeta = describeCutoffDay(
                                         payrollSettings?.payroll_cutoff_day,
                                         payrollSettings?.payroll_period_start_day,
+                                        workingDaysCutoffOptions,
                                     );
                                     const startValue = generateForm.data.period_start;
                                     const endValue = generateForm.data.period_end;

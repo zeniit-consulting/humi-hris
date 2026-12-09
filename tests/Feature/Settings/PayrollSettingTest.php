@@ -107,4 +107,43 @@ class PayrollSettingTest extends TestCase
             ])
             ->assertSessionHasErrors('payroll_cutoff_day');
     }
+
+    public function test_admin_can_configure_working_days_anchor_cutoff(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)
+            ->patch(route('settings.payroll.update'), [
+                'active_working_days' => 22,
+                'payroll_cutoff_day' => 'working_days',
+                'payroll_cutoff_anchor_date' => '2026-11-27',
+                'payroll_cutoff_working_days' => 22,
+                'payroll_cutoff_workweek' => '5_days',
+                'payroll_cutoff_skip_holidays' => true,
+                'auto_deduct_leave_for_missing_checkout' => false,
+            ])
+            ->assertRedirect(route('settings.payroll.edit'))
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('company_settings', [
+            'user_id' => $user->id,
+            'payroll_cutoff_day' => 'working_days',
+            'attendance_revision_cutoff_day' => 'working_days',
+            'payroll_period_start_day' => null,
+            'payroll_cutoff_working_days' => 22,
+            'payroll_cutoff_workweek' => '5_days',
+            'payroll_cutoff_skip_holidays' => true,
+        ]);
+
+        $this->actingAs($user)
+            ->patch(route('settings.payroll.update'), [
+                'active_working_days' => 22,
+                'payroll_cutoff_day' => 'working_days',
+                'auto_deduct_leave_for_missing_checkout' => false,
+            ])
+            ->assertSessionHasErrors([
+                'payroll_cutoff_anchor_date',
+                'payroll_cutoff_working_days',
+            ]);
+    }
 }

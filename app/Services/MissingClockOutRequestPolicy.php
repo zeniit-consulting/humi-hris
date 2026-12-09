@@ -20,7 +20,7 @@ class MissingClockOutRequestPolicy
             ->endOfDay();
 
         $cutoffDay = $setting->attendance_revision_cutoff_day ?? 'end_of_month';
-        $cutoffDeadline = PayrollCutoffPeriod::revisionDeadlineForDate($attendanceDate, $cutoffDay);
+        $cutoffDeadline = PayrollCutoffPeriod::revisionDeadlineForDate($attendanceDate, $cutoffDay, $setting);
 
         return $relativeDeadline->lessThanOrEqualTo($cutoffDeadline)
             ? $relativeDeadline

@@ -6,6 +6,12 @@ const indonesiaTimezoneLabels: Record<string, string> = {
     'Asia/Jayapura': 'WIT',
 };
 
+const indonesiaTimezoneAliases: Record<string, string> = {
+    WIB: 'Asia/Jakarta',
+    WITA: 'Asia/Makassar',
+    WIT: 'Asia/Jayapura',
+};
+
 export function browserTimezone(): string {
     if (typeof Intl === 'undefined') {
         return 'UTC';
@@ -14,8 +20,28 @@ export function browserTimezone(): string {
     return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
 }
 
+function isValidTimeZone(timeZone: string): boolean {
+    if (typeof Intl === 'undefined') {
+        return false;
+    }
+
+    try {
+        new Intl.DateTimeFormat('en-US', { timeZone }).format(new Date(0));
+        return true;
+    } catch {
+        return false;
+    }
+}
+
 function effectiveTimezone(timezone: string | null | undefined): string {
-    return timezone || browserTimezone();
+    const trimmed = timezone?.trim();
+    if (!trimmed) {
+        return browserTimezone();
+    }
+
+    const mapped = indonesiaTimezoneAliases[trimmed.toUpperCase()] ?? trimmed;
+
+    return isValidTimeZone(mapped) ? mapped : browserTimezone();
 }
 
 export function timezoneLabel(timezone: string | null | undefined): string {

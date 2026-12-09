@@ -10,6 +10,7 @@ import {
 import { useEffect, useRef, useState } from 'react';
 import type { ChangeEvent, FormEvent } from 'react';
 import { AttachmentPreviewDialog } from '@/components/attachment-preview-dialog';
+import { formatWholeDays } from '@/lib/utils';
 import {
     chips,
     formatDate,
@@ -425,7 +426,7 @@ export default function PortalLeavesPage({ pageTitle }: Props) {
                                         <p className="mt-1 text-sm text-slate-500">
                                             {formatDate(item.start_date)} -{' '}
                                             {formatDate(item.end_date)} ·{' '}
-                                            {item.total_days} hari
+                                            {formatWholeDays(item.total_days)} hari
                                         </p>
                                         {item.reason ? (
                                             <p className="mt-2 text-sm text-slate-600">
