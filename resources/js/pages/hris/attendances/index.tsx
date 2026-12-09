@@ -24,10 +24,6 @@ import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import ActionIconButton from '@/components/action-icon-button';
 import {
-    AttendanceChartCard,
-    type AttendancePoint,
-} from '@/components/attendance-chart-card';
-import {
     AttendanceHorizontalMatrix,
     type HorizontalViewData,
 } from '@/components/attendance-horizontal-matrix';
@@ -167,8 +163,6 @@ type PageProps = {
         absent: number;
     };
     statusOptions: string[];
-    attendanceChart?: AttendancePoint[];
-    chartRange?: string;
     horizontalView?: HorizontalViewData;
     breakTrackingEnabled?: boolean;
 };
@@ -227,8 +221,6 @@ export default function AttendancePage() {
         filters,
         todaySummary,
         statusOptions,
-        attendanceChart = [],
-        chartRange = 'this_week',
         horizontalView,
         breakTrackingEnabled = false,
     } = usePage<PageProps>().props;
@@ -262,13 +254,6 @@ export default function AttendancePage() {
         );
     };
 
-    const [showChart, setShowChart] = useState<boolean>(() => {
-        if (typeof window !== 'undefined') {
-            const saved = localStorage.getItem('hris_attendance_show_chart');
-            return saved !== null ? saved === 'true' : true;
-        }
-        return true;
-    });
     const [showFilter, setShowFilter] = useState<boolean>(() => {
         if (typeof window !== 'undefined') {
             const saved = localStorage.getItem('hris_attendance_show_filter');
@@ -276,13 +261,6 @@ export default function AttendancePage() {
         }
         return true;
     });
-
-    const handleToggleChart = (open: boolean) => {
-        setShowChart(open);
-        if (typeof window !== 'undefined') {
-            localStorage.setItem('hris_attendance_show_chart', String(open));
-        }
-    };
 
     const handleToggleFilter = (open: boolean) => {
         setShowFilter(open);
@@ -511,15 +489,6 @@ export default function AttendancePage() {
                 <div className="flex flex-wrap items-center gap-2">
                     <Button
                         size="sm"
-                        variant={showChart ? 'secondary' : 'outline'}
-                        onClick={() => handleToggleChart(!showChart)}
-                        title={showChart ? 'Sembunyikan chart riwayat' : 'Tampilkan chart riwayat'}
-                    >
-                        {showChart ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
-                        <span className="hidden sm:inline">Chart</span>
-                    </Button>
-                    <Button
-                        size="sm"
                         variant={showFilter ? 'secondary' : 'outline'}
                         onClick={() => handleToggleFilter(!showFilter)}
                         title={showFilter ? 'Sembunyikan filter data' : 'Tampilkan filter data'}
@@ -585,18 +554,6 @@ export default function AttendancePage() {
                         </CardHeader>
                     </Card>
                 </div>
-
-                {/* Chart Riwayat Kehadiran */}
-                {attendanceChart && attendanceChart.length > 0 && (
-                    <AttendanceChartCard
-                        attendanceChart={attendanceChart}
-                        activeRange={chartRange}
-                        routeUrl={attendancesIndex.url()}
-                        queryParams={filterState}
-                        open={showChart}
-                        onOpenChange={handleToggleChart}
-                    />
-                )}
 
                 <Collapsible
                     open={showFilter}
@@ -789,21 +746,23 @@ export default function AttendancePage() {
                                     type="button"
                                     size="sm"
                                     variant={viewMode === 'table' ? 'default' : 'ghost'}
-                                    className="h-7 gap-1.5 px-2.5 text-xs font-medium"
+                                    className="h-7 w-7 p-0"
                                     onClick={() => handleToggleViewMode('table')}
+                                    title="Tabel Log"
+                                    aria-label="Tabel Log"
                                 >
                                     <List className="size-3.5" />
-                                    Tabel Log
                                 </Button>
                                 <Button
                                     type="button"
                                     size="sm"
                                     variant={viewMode === 'horizontal' ? 'default' : 'ghost'}
-                                    className="h-7 gap-1.5 px-2.5 text-xs font-medium"
+                                    className="h-7 w-7 p-0"
                                     onClick={() => handleToggleViewMode('horizontal')}
+                                    title="View Horizontal"
+                                    aria-label="View Horizontal"
                                 >
                                     <CalendarRange className="size-3.5" />
-                                    View Horizontal
                                 </Button>
                             </div>
 
@@ -833,7 +792,12 @@ export default function AttendancePage() {
 
                             {viewMode === 'table' && <SimplePagination data={attendances} />}
                             <div className="flex items-center gap-1.5">
-                                <Button asChild size="sm" variant="outline" className="border-primary/20 text-primary hover:bg-primary/5">
+                                <Button
+                                    asChild
+                                    size="sm"
+                                    variant="outline"
+                                    className="border-red-200 bg-red-50 text-red-700 hover:bg-red-100 hover:text-red-800 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300 dark:hover:bg-red-900/60"
+                                >
                                     <a
                                         href={getExportUrl('pdf')}
                                         target="_blank"
@@ -844,7 +808,12 @@ export default function AttendancePage() {
                                         Export PDF
                                     </a>
                                 </Button>
-                                <Button asChild size="sm" variant="outline">
+                                <Button
+                                    asChild
+                                    size="sm"
+                                    variant="outline"
+                                    className="border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 hover:text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-300 dark:hover:bg-emerald-900/60"
+                                >
                                     <a
                                         href={getExportUrl('xls')}
                                         title="Download Laporan Spreadsheet Excel"

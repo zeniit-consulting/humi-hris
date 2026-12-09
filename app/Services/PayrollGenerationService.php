@@ -8,6 +8,7 @@ use App\Models\EmployeeAllowance;
 use App\Models\EmployeeDeduction;
 use App\Models\PayrollRun;
 use App\Models\PublicHoliday;
+use App\Support\PayrollCutoffPeriod;
 use App\Support\TieredMinuteCalculator;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -23,38 +24,13 @@ class PayrollGenerationService
      */
     public function calculatePeriodDates(string $period, ?CompanySetting $setting, ?string $customStart = null, ?string $customEnd = null): array
     {
-        if ($customStart && $customEnd) {
-            return [
-                Carbon::parse($customStart)->startOfDay(),
-                Carbon::parse($customEnd)->endOfDay(),
-            ];
-        }
-
-        $periodDate = Carbon::createFromFormat('Y-m-d', $period.'-01');
-        $cutoffDay = $setting?->payroll_cutoff_day ?? 'end_of_month';
-
-        if ($cutoffDay === 'end_of_month' || $cutoffDay === '' || ! is_numeric($cutoffDay)) {
-            return [
-                $periodDate->copy()->startOfMonth(),
-                $periodDate->copy()->endOfMonth(),
-            ];
-        }
-
-        $day = (int) $cutoffDay;
-        $end = $periodDate->copy()->day(min($day, $periodDate->daysInMonth))->endOfDay();
-
-        $prevMonth = $periodDate->copy()->subMonthNoOverflow();
-        $startDaySetting = $setting?->payroll_period_start_day;
-
-        if ($startDaySetting !== null && is_numeric($startDaySetting)) {
-            $startDay = min((int) $startDaySetting, $prevMonth->daysInMonth);
-            $start = $prevMonth->copy()->day($startDay)->startOfDay();
-        } else {
-            $prevCutoff = $prevMonth->copy()->day(min($day, $prevMonth->daysInMonth));
-            $start = $prevCutoff->copy()->addDay()->startOfDay();
-        }
-
-        return [$start, $end];
+        return PayrollCutoffPeriod::resolvePeriodDates(
+            $period,
+            $setting?->payroll_cutoff_day,
+            $setting?->payroll_period_start_day,
+            $customStart,
+            $customEnd,
+        );
     }
 
     public function generateForPeriod(
@@ -882,7 +858,7 @@ class PayrollGenerationService
 
         $recordedActiveDays = $attendanceDates->toBase()->merge($leaveDates)->unique()->count();
 
-        $isFullPeriod = $employmentStart->lte($start) && $employmentEnd->gte($end);
+        $isFullPeriod = $employmentStart->lte($start->copy()->startOfDay()) && $employmentEnd->gte($end->copy()->startOfDay());
 
         if ($isFullPeriod) {
             $payableDays = $workingDays;
@@ -1300,9 +1276,7 @@ class PayrollGenerationService
         }
 
         $cutoffDay = $setting->attendance_revision_cutoff_day ?? 'end_of_month';
-        $cutoffDate = $cutoffDay === 'end_of_month'
-            ? $end->copy()->endOfDay()
-            : $end->copy()->day(min((int) $cutoffDay, $end->daysInMonth))->endOfDay();
+        $cutoffDate = PayrollCutoffPeriod::cutoffDateForMonth($end, $cutoffDay);
 
         $schedules = $employee->schedules->keyBy(
             fn ($schedule): string => $schedule->work_date->toDateString()

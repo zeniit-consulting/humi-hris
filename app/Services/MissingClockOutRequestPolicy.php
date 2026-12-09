@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\AttendanceCorrectionRequest;
 use App\Models\CompanySetting;
 use App\Models\EmployeeAttendance;
+use App\Support\PayrollCutoffPeriod;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
 use Illuminate\Validation\ValidationException;
@@ -19,9 +20,7 @@ class MissingClockOutRequestPolicy
             ->endOfDay();
 
         $cutoffDay = $setting->attendance_revision_cutoff_day ?? 'end_of_month';
-        $cutoffDeadline = $cutoffDay === 'end_of_month'
-            ? $attendanceDate->copy()->endOfMonth()->endOfDay()
-            : $attendanceDate->copy()->day((int) $cutoffDay)->endOfDay();
+        $cutoffDeadline = PayrollCutoffPeriod::revisionDeadlineForDate($attendanceDate, $cutoffDay);
 
         return $relativeDeadline->lessThanOrEqualTo($cutoffDeadline)
             ? $relativeDeadline

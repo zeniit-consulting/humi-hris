@@ -244,6 +244,7 @@ type SopSummary = {
     working_days: number;
     cutoff: {
         day: string;
+        short_label?: string;
         label: string;
         description: string;
     };
@@ -587,7 +588,10 @@ export default function ReportPage() {
                                         <div className="flex justify-between items-start gap-2">
                                             <span className="text-muted-foreground">Siklus Cut-off:</span>
                                             <span className="font-medium text-right text-blue-600 dark:text-blue-400">
-                                                {sopSummary.cutoff.day === 'end_of_month' ? 'Akhir Bulan' : `Tanggal ${sopSummary.cutoff.day}`}
+                                                {sopSummary.cutoff.short_label ??
+                                                    (sopSummary.cutoff.day === 'end_of_month'
+                                                        ? 'Akhir Bulan'
+                                                        : `Tanggal ${sopSummary.cutoff.day}`)}
                                             </span>
                                         </div>
                                         <div className="flex justify-between items-start gap-2">

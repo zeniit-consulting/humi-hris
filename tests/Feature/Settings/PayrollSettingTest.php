@@ -77,4 +77,34 @@ class PayrollSettingTest extends TestCase
             ])
             ->assertSessionHasErrors('working_days_type');
     }
+
+    public function test_admin_can_configure_dynamic_end_of_month_offset_cutoff(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)
+            ->patch(route('settings.payroll.update'), [
+                'active_working_days' => 22,
+                'payroll_cutoff_day' => 'eom_minus_3',
+                'payroll_period_start_day' => '25',
+                'auto_deduct_leave_for_missing_checkout' => false,
+            ])
+            ->assertRedirect(route('settings.payroll.edit'))
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('company_settings', [
+            'user_id' => $user->id,
+            'payroll_cutoff_day' => 'eom_minus_3',
+            'attendance_revision_cutoff_day' => 'eom_minus_3',
+            'payroll_period_start_day' => null,
+        ]);
+
+        $this->actingAs($user)
+            ->patch(route('settings.payroll.update'), [
+                'active_working_days' => 22,
+                'payroll_cutoff_day' => 'eom_minus_16',
+                'auto_deduct_leave_for_missing_checkout' => false,
+            ])
+            ->assertSessionHasErrors('payroll_cutoff_day');
+    }
 }

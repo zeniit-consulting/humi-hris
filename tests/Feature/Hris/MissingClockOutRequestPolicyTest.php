@@ -44,4 +44,29 @@ class MissingClockOutRequestPolicyTest extends TestCase
 
         $this->assertSame('2028-02-29', $deadline->toDateString());
     }
+
+    public function test_eom_minus_offset_cutoff_rolls_dates_after_cutoff_to_next_cycle(): void
+    {
+        $owner = User::factory()->create();
+        $setting = CompanySetting::query()->create([
+            'user_id' => $owner->id,
+            'name' => 'Humi',
+            'missing_clock_out_request_days' => 10,
+            'attendance_revision_cutoff_day' => 'eom_minus_3',
+        ]);
+
+        $policy = app(MissingClockOutRequestPolicy::class);
+
+        // 2026-05-25 is within May's cutoff (2026-05-28)
+        $this->assertSame(
+            '2026-05-28',
+            $policy->deadlineFor($setting, Carbon::parse('2026-05-25', 'Asia/Makassar'))->toDateString(),
+        );
+
+        // 2026-05-29 belongs to June's cycle (closes 2026-06-27), capped at H+10 -> 2026-06-08
+        $this->assertSame(
+            '2026-06-08',
+            $policy->deadlineFor($setting, Carbon::parse('2026-05-29', 'Asia/Makassar'))->toDateString(),
+        );
+    }
 }

@@ -1834,30 +1834,12 @@ class DashboardController extends Controller
     private function resolvePeriodDates(int $ownerId, string $period): array
     {
         $setting = CompanySetting::query()->where('user_id', $ownerId)->first();
-        $cutoffDay = $setting?->payroll_cutoff_day ?? 'end_of_month';
-        $periodDate = Carbon::createFromFormat('Y-m-d', $period.'-01');
 
-        if ($cutoffDay === 'end_of_month' || $cutoffDay === '' || ! is_numeric($cutoffDay)) {
-            return [
-                $periodDate->copy()->startOfMonth(),
-                $periodDate->copy()->endOfMonth(),
-            ];
-        }
-
-        $day = (int) $cutoffDay;
-        $end = $periodDate->copy()->day(min($day, $periodDate->daysInMonth))->endOfDay();
-        $prevMonth = $periodDate->copy()->subMonthNoOverflow();
-        $startDaySetting = $setting?->payroll_period_start_day;
-
-        if ($startDaySetting !== null && is_numeric($startDaySetting)) {
-            $startDay = min((int) $startDaySetting, $prevMonth->daysInMonth);
-            $start = $prevMonth->copy()->day($startDay)->startOfDay();
-        } else {
-            $prevCutoff = $prevMonth->copy()->day(min($day, $prevMonth->daysInMonth));
-            $start = $prevCutoff->copy()->addDay()->startOfDay();
-        }
-
-        return [$start, $end];
+        return \App\Support\PayrollCutoffPeriod::resolvePeriodDates(
+            $period,
+            $setting?->payroll_cutoff_day,
+            $setting?->payroll_period_start_day,
+        );
     }
 
     /**

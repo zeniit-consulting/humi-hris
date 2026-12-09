@@ -2,7 +2,8 @@
 
 namespace Tests\Feature\Hris;
 
-use App\Jobs\SendPayslipToWhatsApp;
+use App\Jobs\SendPayslipToEmail;
+use App\Mail\PayslipMail;
 use App\Models\CompanySetting;
 use App\Models\Employee;
 use App\Models\EmployeeAllowance;
@@ -18,6 +19,7 @@ use App\Models\User;
 use App\Services\PayrollGenerationService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
@@ -975,7 +977,7 @@ class PayrollGenerationTest extends TestCase
             $employee = Employee::factory()->create([
                 'user_id' => $user->id,
                 'employee_code' => 'EMP-'.str_pad((string) $number, 3, '0', STR_PAD_LEFT),
-                'phone' => '0812345678'.str_pad((string) $number, 2, '0', STR_PAD_LEFT),
+                'email' => "emp{$number}@example.com",
             ]);
 
             return PayrollItem::query()->create([
@@ -1000,10 +1002,10 @@ class PayrollGenerationTest extends TestCase
         $this->actingAs($user)
             ->post(route('hris.payrolls.send-payslips', $run))
             ->assertRedirect()
-            ->assertSessionHas('success', 'Payslip masuk queue untuk 11 karyawan. 0 dilewati karena nomor WhatsApp tidak valid.');
+            ->assertSessionHas('success', 'Payslip masuk queue pengiriman email untuk 11 karyawan. 0 dilewati karena alamat email tidak valid.');
 
-        Queue::assertPushed(SendPayslipToWhatsApp::class, 11);
-        Queue::assertPushed(SendPayslipToWhatsApp::class, function (SendPayslipToWhatsApp $job) use ($items, $user): bool {
+        Queue::assertPushed(SendPayslipToEmail::class, 11);
+        Queue::assertPushed(SendPayslipToEmail::class, function (SendPayslipToEmail $job) use ($items, $user): bool {
             return $job->payrollItemId === $items->last()->id
                 && $job->ownerId === $user->id
                 && $job->delay !== null
@@ -1011,9 +1013,10 @@ class PayrollGenerationTest extends TestCase
         });
     }
 
-    public function test_single_employee_payslip_can_be_queued_for_whatsapp(): void
+    public function test_single_employee_payslip_can_be_queued_for_email(): void
     {
         Queue::fake();
+        Mail::fake();
 
         $user = User::factory()->create([
             'email_verified_at' => now(),
@@ -1021,7 +1024,7 @@ class PayrollGenerationTest extends TestCase
 
         $employee = Employee::factory()->create([
             'user_id' => $user->id,
-            'phone' => '081234567890',
+            'email' => 'karyawan@example.com',
         ]);
 
         $run = PayrollRun::factory()->create([
@@ -1044,15 +1047,23 @@ class PayrollGenerationTest extends TestCase
         $this->actingAs($user)
             ->post(route('hris.payrolls.items.send-payslip', [$run, $item]))
             ->assertRedirect()
-            ->assertSessionHas('success', 'Payslip karyawan masuk queue pengiriman WhatsApp.');
+            ->assertSessionHas('success', 'Payslip karyawan masuk queue pengiriman email.');
 
-        Queue::assertPushed(SendPayslipToWhatsApp::class, function (SendPayslipToWhatsApp $job) use ($item, $user): bool {
+        Queue::assertPushed(SendPayslipToEmail::class, function (SendPayslipToEmail $job) use ($item, $user): bool {
             return $job->payrollItemId === $item->id
                 && $job->ownerId === $user->id;
         });
+
+        app()->call([new SendPayslipToEmail($item->id, $user->id), 'handle']);
+
+        Mail::assertSent(PayslipMail::class, function (PayslipMail $mail) use ($employee): bool {
+            return $mail->hasTo($employee->email)
+                && count($mail->attachments()) === 1
+                && str_ends_with($mail->filename, '.pdf');
+        });
     }
 
-    public function test_unsaved_payroll_payslips_cannot_be_sent_to_whatsapp(): void
+    public function test_unsaved_payroll_payslips_cannot_be_sent_to_email(): void
     {
         Queue::fake();
 
@@ -1069,7 +1080,7 @@ class PayrollGenerationTest extends TestCase
         $this->actingAs($user)
             ->post(route('hris.payrolls.send-payslips', $run))
             ->assertRedirect()
-            ->assertSessionHas('error', 'Simpan payroll terlebih dahulu sebelum mengirim payslip ke WhatsApp.');
+            ->assertSessionHas('error', 'Simpan atau rilis payroll terlebih dahulu sebelum mengirim payslip via email.');
 
         Queue::assertNothingPushed();
     }
@@ -2855,5 +2866,69 @@ class PayrollGenerationTest extends TestCase
             'bpjs_total_employee' => 0.00,
             'net_salary' => 10000000.00,
         ]);
+    }
+
+    public function test_dynamic_h_minus_3_cutoff_follows_calendar_days_and_supports_custom_override(): void
+    {
+        $service = app(\App\Services\PayrollGenerationService::class);
+        $setting = new CompanySetting([
+            'payroll_cutoff_day' => 'eom_minus_3',
+            'payroll_period_start_day' => null,
+        ]);
+
+        $expectedCycles = [
+            '2026-02' => ['2026-01-29', '2026-02-25', 28],
+            '2026-03' => ['2026-02-26', '2026-03-28', 31],
+            '2026-04' => ['2026-03-29', '2026-04-27', 30], // 29-27
+            '2026-05' => ['2026-04-28', '2026-05-28', 31], // 28-28
+            '2026-06' => ['2026-05-29', '2026-06-27', 30], // back to 29-27
+            '2026-07' => ['2026-06-28', '2026-07-28', 31], // 28-28
+            '2026-08' => ['2026-07-29', '2026-08-28', 31], // consecutive 31-day month
+            '2026-09' => ['2026-08-29', '2026-09-27', 30], // back to 29-27
+            '2028-02' => ['2028-01-29', '2028-02-26', 29], // leap year Feb
+        ];
+
+        foreach ($expectedCycles as $period => [$expectedStart, $expectedEnd, $expectedDays]) {
+            [$start, $end] = $service->calculatePeriodDates($period, $setting);
+            $this->assertSame($expectedStart, $start->toDateString(), "Mismatch start for {$period}");
+            $this->assertSame($expectedEnd, $end->toDateString(), "Mismatch end for {$period}");
+            $this->assertSame($expectedDays, (int) ($start->diffInDays($end->copy()->startOfDay()) + 1), "Mismatch length for {$period}");
+        }
+
+        $user = User::factory()->create(['email_verified_at' => now()]);
+        CompanySetting::query()->updateOrCreate(
+            ['user_id' => $user->id],
+            [
+                'active_working_days' => 22,
+                'payroll_cutoff_day' => 'eom_minus_3',
+                'attendance_revision_cutoff_day' => 'eom_minus_3',
+            ]
+        );
+        Employee::factory()->create([
+            'user_id' => $user->id,
+            'base_salary' => 5_000_000,
+            'is_active' => true,
+            'employment_status' => 'active',
+        ]);
+
+        $this->actingAs($user)
+            ->post(route('hris.payrolls.generate'), ['period' => '2026-05'])
+            ->assertRedirect();
+
+        $generated = PayrollRun::query()->where('user_id', $user->id)->where('period', '2026-05')->firstOrFail();
+        $this->assertSame('2026-04-28', $generated->period_start->toDateString());
+        $this->assertSame('2026-05-28', $generated->period_end->toDateString());
+
+        $this->actingAs($user)
+            ->post(route('hris.payrolls.generate'), [
+                'period' => '2026-06',
+                'period_start' => '2026-05-28',
+                'period_end' => '2026-06-26',
+            ])
+            ->assertRedirect();
+
+        $customRun = PayrollRun::query()->where('user_id', $user->id)->where('period', '2026-06')->firstOrFail();
+        $this->assertSame('2026-05-28', $customRun->period_start->toDateString());
+        $this->assertSame('2026-06-26', $customRun->period_end->toDateString());
     }
 }

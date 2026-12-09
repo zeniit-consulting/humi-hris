@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Settings;
 
+use App\Support\PayrollCutoffPeriod;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -21,10 +22,7 @@ class AttendanceSettingUpdateRequest extends FormRequest
             'break_tracking_enabled' => ['nullable', 'boolean'],
             'attendance_revision_cutoff_day' => [
                 'required',
-                Rule::in([
-                    'end_of_month',
-                    ...array_map(static fn (int $day): string => (string) $day, range(1, 28)),
-                ]),
+                Rule::in(PayrollCutoffPeriod::validCutoffValues()),
             ],
             'late_penalty_enabled' => ['nullable', 'boolean'],
             'late_tolerance_minutes' => ['nullable', 'integer', 'min:0', 'max:480'],

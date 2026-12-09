@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Settings;
 
+use App\Support\PayrollCutoffPeriod;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -34,10 +35,7 @@ class PayrollSettingUpdateRequest extends FormRequest
             'working_days_type' => ['nullable', 'string', 'in:fixed,5_days,6_days,shift_count'],
             'payroll_cutoff_day' => [
                 'nullable',
-                Rule::in([
-                    'end_of_month',
-                    ...array_map(static fn (int $day): string => (string) $day, range(1, 28)),
-                ]),
+                Rule::in(PayrollCutoffPeriod::validCutoffValues()),
             ],
             'payroll_period_start_day' => [
                 'nullable',

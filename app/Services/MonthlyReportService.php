@@ -146,14 +146,15 @@ class MonthlyReportService
         $cutoffDay = (string) ($setting?->payroll_cutoff_day ?? $setting?->attendance_revision_cutoff_day ?? 'end_of_month');
         $workingDays = (int) ($setting?->active_working_days ?? 22);
 
+        $cutoffInfo = \App\Support\PayrollCutoffPeriod::describeCutoff($cutoffDay);
+
         return [
             'company_name' => $setting?->name ?: 'Perusahaan',
             'working_days' => $workingDays,
             'cutoff' => [
-                'day' => $cutoffDay,
-                'label' => $cutoffDay === 'end_of_month'
-                    ? 'Akhir Bulan (Tanggal 1 s/d Akhir Bulan)'
-                    : "Tanggal {$cutoffDay} (Tgl " . ((int) $cutoffDay + 1) . " bulan lalu s/d Tgl {$cutoffDay} bulan berjalan)",
+                'day' => $cutoffInfo['day'],
+                'short_label' => $cutoffInfo['short_label'],
+                'label' => $cutoffInfo['label'],
                 'description' => 'Batas penutupan rekapitulasi absensi, perhitungan denda, dan akumulasi lembur untuk periode penggajian.',
             ],
             'attendance' => [

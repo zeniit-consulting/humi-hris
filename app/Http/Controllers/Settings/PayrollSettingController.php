@@ -101,6 +101,13 @@ class PayrollSettingController extends Controller
         $validated = $request->validated();
         if (isset($validated['payroll_cutoff_day'])) {
             $validated['attendance_revision_cutoff_day'] = $validated['payroll_cutoff_day'];
+
+            if (
+                $validated['payroll_cutoff_day'] === 'end_of_month'
+                || \App\Support\PayrollCutoffPeriod::parseEndOfMonthOffset($validated['payroll_cutoff_day']) !== null
+            ) {
+                $validated['payroll_period_start_day'] = null;
+            }
         }
 
         if (isset($validated['overtime_minute_tiers']) && is_array($validated['overtime_minute_tiers'])) {

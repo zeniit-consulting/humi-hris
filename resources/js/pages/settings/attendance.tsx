@@ -15,6 +15,7 @@ import type {
 } from '@/components/hris/minute-penalty-rule-section';
 import InputError from '@/components/input-error';
 import { SettingsSectionNav } from '@/components/settings/settings-section-nav';
+import { describeCutoffDay } from '@/lib/payroll-cutoff';
 import { Button } from '@/components/ui/button';
 import { DateRangePicker } from '@/components/ui/date-range-picker';
 import {
@@ -296,9 +297,7 @@ export default function AttendanceSettings({
                                     <div className="rounded-lg border bg-blue-50/50 dark:bg-blue-950/20 border-blue-200 dark:border-blue-900/50 p-3 text-xs space-y-1.5 w-full min-w-0">
                                         <div className="flex items-center justify-between gap-2">
                                             <span className="font-semibold text-blue-900 dark:text-blue-200 truncate">
-                                                {form.data.attendance_revision_cutoff_day === 'end_of_month'
-                                                    ? 'Akhir Bulan (Tgl 1 s/d Akhir Bulan)'
-                                                    : `Tanggal ${form.data.attendance_revision_cutoff_day} Setiap Bulan`}
+                                                {describeCutoffDay(form.data.attendance_revision_cutoff_day).shortLabel}
                                             </span>
                                             <Link
                                                 href="/settings/payroll"

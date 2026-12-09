@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Hris;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Hris\GeneratePayrollRequest;
-use App\Jobs\SendPayslipToWhatsApp;
+use App\Jobs\SendPayslipToEmail;
 use App\Models\CompanySetting;
 use App\Models\Employee;
 use App\Models\PayrollItem;
@@ -14,7 +14,6 @@ use App\Services\PayrollAdjustmentService;
 use App\Services\PayrollGenerationService;
 use App\Services\PayrollReadinessService;
 use App\Services\PayslipPdfService;
-use App\Support\WhatsAppPhone;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -277,9 +276,8 @@ class PayrollController extends Controller
                         'sub_company_label' => $item->employee?->subCompany
                             ? $item->employee->subCompany->code.' - '.$item->employee->subCompany->name
                             : 'Internal',
-                        'can_send_payslip' => $item->employee?->phone
-                            ? WhatsAppPhone::isValid($item->employee->phone)
-                            : false,
+                        'can_send_payslip' => filled($item->employee?->email)
+                            && filter_var(trim((string) $item->employee->email), FILTER_VALIDATE_EMAIL) !== false,
                         'base_salary' => $item->base_salary,
                         'allowances_total' => $item->allowances_total,
                         'fixed_allowances_total' => round($fixedAllowancesTotal, 2),
@@ -1738,7 +1736,7 @@ class PayrollController extends Controller
     public function sendPayslips(PayrollRun $payrollRun, Request $request): RedirectResponse
     {
         if (! $payrollRun->is_saved && ! $payrollRun->isReleased()) {
-            return back()->with('error', 'Simpan payroll terlebih dahulu sebelum mengirim payslip ke WhatsApp.');
+            return back()->with('error', 'Simpan atau rilis payroll terlebih dahulu sebelum mengirim payslip via email.');
         }
 
         $payrollRun->loadMissing([
@@ -1756,22 +1754,22 @@ class PayrollController extends Controller
         $skipped = 0;
 
         foreach ($payrollRun->items as $item) {
-            $employee = $item->employee;
+            $email = trim((string) ($item->employee?->email ?? ''));
 
-            if (! $employee || ! $employee->phone || ! WhatsAppPhone::isValid($employee->phone)) {
+            if ($email === '' || filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
                 $skipped++;
 
                 continue;
             }
 
-            SendPayslipToWhatsApp::dispatch($item->id, $ownerId)
+            SendPayslipToEmail::dispatch($item->id, $ownerId)
                 ->delay(now()->addSeconds(intdiv($queued, 10) * 60));
 
             $queued++;
         }
 
         $message = sprintf(
-            'Payslip masuk queue untuk %d karyawan. %d dilewati karena nomor WhatsApp tidak valid.',
+            'Payslip masuk queue pengiriman email untuk %d karyawan. %d dilewati karena alamat email tidak valid.',
             $queued,
             $skipped,
         );
@@ -1792,20 +1790,21 @@ class PayrollController extends Controller
     public function sendPayslip(PayrollRun $payrollRun, PayrollItem $payrollItem, Request $request): RedirectResponse
     {
         if (! $payrollRun->is_saved && ! $payrollRun->isReleased()) {
-            return back()->with('error', 'Simpan payroll terlebih dahulu sebelum mengirim payslip ke WhatsApp.');
+            return back()->with('error', 'Simpan atau rilis payroll terlebih dahulu sebelum mengirim payslip via email.');
         }
 
         abort_unless((int) $payrollItem->payroll_run_id === (int) $payrollRun->id, 404);
 
-        $payrollItem->loadMissing('employee:id,employee_code,first_name,last_name,phone');
+        $payrollItem->loadMissing('employee:id,employee_code,first_name,last_name,email');
 
-        if (! $payrollItem->employee?->phone || ! WhatsAppPhone::isValid($payrollItem->employee->phone)) {
-            return back()->with('error', 'Nomor WhatsApp karyawan tidak valid.');
+        $email = trim((string) ($payrollItem->employee?->email ?? ''));
+        if ($email === '' || filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
+            return back()->with('error', 'Alamat email karyawan tidak valid.');
         }
 
-        SendPayslipToWhatsApp::dispatch($payrollItem->id, $request->user()->accountOwnerId());
+        SendPayslipToEmail::dispatch($payrollItem->id, $request->user()->accountOwnerId());
 
-        return back()->with('success', 'Payslip karyawan masuk queue pengiriman WhatsApp.');
+        return back()->with('success', 'Payslip karyawan masuk queue pengiriman email.');
     }
 
     /**

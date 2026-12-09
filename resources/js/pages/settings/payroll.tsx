@@ -3,6 +3,11 @@ import { CalendarClock } from 'lucide-react';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import {
+    describeCutoffDay,
+    parseEndOfMonthOffset,
+    previewCutoffSchedule,
+} from '@/lib/payroll-cutoff';
+import {
     OvertimeSettingsSections,
 } from '@/components/settings/overtime-settings-sections';
 import type {
@@ -150,46 +155,218 @@ export default function PayrollSettings({
                             </div>
 
                             <div className="grid gap-5 grid-cols-1 md:grid-cols-2">
-                                <div className="space-y-2 min-w-0 w-full">
-                                    <Label htmlFor="payroll_cutoff_day">
-                                        Tanggal Cut-off Payroll
-                                    </Label>
-                                    <select
-                                        id="payroll_cutoff_day"
-                                        className="h-9 w-full min-w-0 max-w-full rounded-md border border-input bg-background px-3 text-sm focus:ring-1 focus:ring-primary truncate"
-                                        value={form.data.payroll_cutoff_day}
-                                        onChange={(event) =>
-                                            form.setData(
-                                                'payroll_cutoff_day',
-                                                event.target.value,
-                                            )
-                                        }
-                                    >
-                                        <option value="end_of_month">
-                                            Akhir Bulan (Tgl 1 s/d Akhir Bulan)
-                                        </option>
-                                        {Array.from({ length: 28 }, (_, index) => {
-                                            const day = index + 1;
-                                            const startDay = day + 1;
-                                            return (
-                                                <option
-                                                    key={day}
-                                                    value={String(day)}
+                                {(() => {
+                                    const eomOffset = parseEndOfMonthOffset(form.data.payroll_cutoff_day);
+                                    const cutoffMode = eomOffset !== null
+                                        ? 'eom_minus'
+                                        : form.data.payroll_cutoff_day === 'end_of_month' || !form.data.payroll_cutoff_day
+                                            ? 'end_of_month'
+                                            : 'fixed';
+                                    const cutoffSummary = describeCutoffDay(
+                                        form.data.payroll_cutoff_day,
+                                        form.data.payroll_period_start_day,
+                                    );
+                                    const now = new Date();
+                                    const startYm = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+                                    const previewRows = previewCutoffSchedule(
+                                        form.data.payroll_cutoff_day,
+                                        form.data.payroll_period_start_day,
+                                        startYm,
+                                        6,
+                                    );
+
+                                    return (
+                                        <>
+                                            <div className="space-y-2 min-w-0 w-full">
+                                                <Label htmlFor="payroll_cutoff_mode">
+                                                    Mode Siklus Cut-off Payroll
+                                                </Label>
+                                                <select
+                                                    id="payroll_cutoff_mode"
+                                                    className="h-9 w-full min-w-0 max-w-full rounded-md border border-input bg-background px-3 text-sm focus:ring-1 focus:ring-primary truncate"
+                                                    value={cutoffMode}
+                                                    onChange={(event) => {
+                                                        const mode = event.target.value;
+                                                        if (mode === 'end_of_month') {
+                                                            form.setData((prev) => ({
+                                                                ...prev,
+                                                                payroll_cutoff_day: 'end_of_month',
+                                                                payroll_period_start_day: '',
+                                                            }));
+                                                        } else if (mode === 'eom_minus') {
+                                                            form.setData((prev) => ({
+                                                                ...prev,
+                                                                payroll_cutoff_day:
+                                                                    parseEndOfMonthOffset(prev.payroll_cutoff_day) !== null
+                                                                        ? prev.payroll_cutoff_day
+                                                                        : 'eom_minus_3',
+                                                                payroll_period_start_day: '',
+                                                            }));
+                                                        } else {
+                                                            form.setData((prev) => ({
+                                                                ...prev,
+                                                                payroll_cutoff_day:
+                                                                    prev.payroll_cutoff_day !== 'end_of_month' &&
+                                                                    parseEndOfMonthOffset(prev.payroll_cutoff_day) === null
+                                                                        ? prev.payroll_cutoff_day
+                                                                        : '25',
+                                                            }));
+                                                        }
+                                                    }}
                                                 >
-                                                    Tanggal {day} (Siklus: Tgl {startDay} - {day})
-                                                </option>
-                                            );
-                                        })}
-                                    </select>
-                                    <p className="text-xs text-muted-foreground">
-                                        {form.data.payroll_cutoff_day === 'end_of_month'
-                                            ? 'Periode payroll dihitung penuh dari tanggal 1 s/d akhir bulan bersangkutan.'
-                                            : `Periode payroll dihitung dari tanggal ${Number(form.data.payroll_cutoff_day) + 1} bulan sebelumnya s/d tanggal ${form.data.payroll_cutoff_day} bulan berjalan.`}
-                                    </p>
-                                    <InputError
-                                        message={form.errors.payroll_cutoff_day}
-                                    />
-                                </div>
+                                                    <option value="end_of_month">
+                                                        Akhir Bulan (Tgl 1 s/d Akhir Bulan)
+                                                    </option>
+                                                    <option value="eom_minus">
+                                                        Dinamis Sesuai Hari Kalender (H-N Akhir Bulan, mis. 29-27 / 28-28)
+                                                    </option>
+                                                    <option value="fixed">
+                                                        Tanggal Cut-off Tetap (Tgl 1 - 28)
+                                                    </option>
+                                                </select>
+                                                <p className="text-xs text-muted-foreground">
+                                                    {cutoffSummary.description}
+                                                </p>
+                                                <InputError
+                                                    message={form.errors.payroll_cutoff_day}
+                                                />
+                                            </div>
+
+                                            {cutoffMode === 'eom_minus' && (
+                                                <div className="space-y-2 min-w-0 w-full">
+                                                    <Label htmlFor="payroll_cutoff_day">
+                                                        Batas Tutup Buku Sebelum Akhir Bulan
+                                                    </Label>
+                                                    <select
+                                                        id="payroll_cutoff_day"
+                                                        className="h-9 w-full min-w-0 max-w-full rounded-md border border-input bg-background px-3 text-sm focus:ring-1 focus:ring-primary truncate"
+                                                        value={form.data.payroll_cutoff_day}
+                                                        onChange={(event) =>
+                                                            form.setData(
+                                                                'payroll_cutoff_day',
+                                                                event.target.value,
+                                                            )
+                                                        }
+                                                    >
+                                                        {Array.from({ length: 15 }, (_, index) => {
+                                                            const offset = index + 1;
+                                                            const value = `eom_minus_${offset}`;
+                                                            const suffix =
+                                                                offset === 3
+                                                                    ? ' — Siklus 29-27 & 28-28'
+                                                                    : '';
+                                                            return (
+                                                                <option key={value} value={value}>
+                                                                    H-{offset} ({offset} hari sebelum akhir bulan{suffix})
+                                                                </option>
+                                                            );
+                                                        })}
+                                                    </select>
+                                                    <p className="text-xs text-muted-foreground">
+                                                        Contoh H-3: bulan 30 hari berakhir tgl 27 (mulai 29) & bulan 31 hari berakhir tgl 28 (mulai 28/29), tanpa tanggal terlewat atau ganda.
+                                                    </p>
+                                                </div>
+                                            )}
+
+                                            {cutoffMode === 'fixed' && (
+                                                <>
+                                                    <div className="space-y-2 min-w-0 w-full">
+                                                        <Label htmlFor="payroll_cutoff_day">
+                                                            Tanggal Cut-off Payroll (Akhir Periode)
+                                                        </Label>
+                                                        <select
+                                                            id="payroll_cutoff_day"
+                                                            className="h-9 w-full min-w-0 max-w-full rounded-md border border-input bg-background px-3 text-sm focus:ring-1 focus:ring-primary truncate"
+                                                            value={form.data.payroll_cutoff_day}
+                                                            onChange={(event) =>
+                                                                form.setData(
+                                                                    'payroll_cutoff_day',
+                                                                    event.target.value,
+                                                                )
+                                                            }
+                                                        >
+                                                            {Array.from({ length: 28 }, (_, index) => {
+                                                                const day = index + 1;
+                                                                const startDay = day + 1;
+                                                                return (
+                                                                    <option
+                                                                        key={day}
+                                                                        value={String(day)}
+                                                                    >
+                                                                        Tanggal {day} (Default: Tgl {startDay} - {day})
+                                                                    </option>
+                                                                );
+                                                            })}
+                                                        </select>
+                                                    </div>
+
+                                                    <div className="space-y-2 min-w-0 w-full">
+                                                        <Label htmlFor="payroll_period_start_day">
+                                                            Tanggal Mulai Periode (Opsional)
+                                                        </Label>
+                                                        <select
+                                                            id="payroll_period_start_day"
+                                                            className="h-9 w-full min-w-0 max-w-full rounded-md border border-input bg-background px-3 text-sm focus:ring-1 focus:ring-primary truncate"
+                                                            value={form.data.payroll_period_start_day ?? ''}
+                                                            onChange={(event) =>
+                                                                form.setData(
+                                                                    'payroll_period_start_day',
+                                                                    event.target.value,
+                                                                )
+                                                            }
+                                                        >
+                                                            <option value="">
+                                                                Otomatis (Tgl{' '}
+                                                                {Number(form.data.payroll_cutoff_day) + 1}{' '}
+                                                                bulan sebelumnya)
+                                                            </option>
+                                                            {Array.from({ length: 31 }, (_, index) => {
+                                                                const day = index + 1;
+                                                                return (
+                                                                    <option key={day} value={String(day)}>
+                                                                        Tanggal {day} bulan sebelumnya
+                                                                    </option>
+                                                                );
+                                                            })}
+                                                        </select>
+                                                        <p className="text-xs text-muted-foreground">
+                                                            Kosongkan agar otomatis dimulai sehari setelah tanggal cut-off bulan sebelumnya.
+                                                        </p>
+                                                        <InputError
+                                                            message={form.errors.payroll_period_start_day}
+                                                        />
+                                                    </div>
+                                                </>
+                                            )}
+
+                                            <div className="col-span-1 md:col-span-2 rounded-lg border bg-blue-50/60 dark:bg-blue-950/20 border-blue-200 dark:border-blue-900/50 p-3.5 text-xs text-blue-900 dark:text-blue-200 space-y-2">
+                                                <p className="font-semibold">
+                                                    Simulasi Rentang Cut-off ({cutoffSummary.shortLabel}):
+                                                </p>
+                                                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                                                    {previewRows.map((row) => (
+                                                        <div
+                                                            key={row.periodLabel}
+                                                            className="flex items-center justify-between gap-2 rounded-md border border-blue-200/80 dark:border-blue-800/60 bg-white/80 dark:bg-slate-900/60 px-2.5 py-1.5"
+                                                        >
+                                                            <div>
+                                                                <p className="font-semibold text-foreground">
+                                                                    {row.periodLabel}
+                                                                </p>
+                                                                <p className="text-[11px] text-muted-foreground">
+                                                                    {row.startLabel} – {row.endLabel}
+                                                                </p>
+                                                            </div>
+                                                            <span className="rounded bg-blue-100 dark:bg-blue-900/60 px-1.5 py-0.5 text-[10px] font-semibold text-blue-800 dark:text-blue-200 shrink-0">
+                                                                {row.days} hr
+                                                            </span>
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            </div>
+                                        </>
+                                    );
+                                })()}
 
                                 <div className="space-y-2 min-w-0 w-full">
                                     <Label htmlFor="working_days_type">
@@ -266,15 +443,6 @@ export default function PayrollSettings({
                                     <InputError
                                         message={form.errors.active_working_days}
                                     />
-                                </div>
-
-                                <div className="col-span-1 md:col-span-2 rounded-lg border bg-blue-50/60 dark:bg-blue-950/20 border-blue-200 dark:border-blue-900/50 p-3.5 text-xs text-blue-900 dark:text-blue-200">
-                                    <p className="font-semibold mb-1">Dampak Pengaturan Cut-off terhadap Generate Payroll:</p>
-                                    <p className="leading-relaxed">
-                                        {form.data.payroll_cutoff_day === 'end_of_month'
-                                            ? 'Saat generate payroll untuk periode tertentu (misal September 2026), seluruh rekapan absensi, denda keterlambatan akumulatif, lembur, dan potongan otomatis dihitung untuk rentang 01 September s/d 30 September.'
-                                            : `Saat generate payroll untuk periode tertentu (misal September 2026), seluruh rekapan absensi, denda keterlambatan akumulatif, lembur, dan potongan otomatis dihitung untuk rentang ${Number(form.data.payroll_cutoff_day) + 1} bulan sebelumnya s/d ${form.data.payroll_cutoff_day} bulan berjalan.`}
-                                    </p>
                                 </div>
                             </div>
                         </div>

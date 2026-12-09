@@ -16,6 +16,7 @@ import {
     FileText,
     Info,
     Lock,
+    Mail,
     Unlock,
     Pencil,
     Plus,
@@ -62,6 +63,10 @@ import {
     formatThousandDigits,
     normalizeDigitInput,
 } from '@/lib/currency-input';
+import {
+    describeCutoffDay,
+    getPeriodDateRange,
+} from '@/lib/payroll-cutoff';
 import {
     filterPayrollEmployees,
     selectablePayrollEmployeeIds,
@@ -257,40 +262,6 @@ type PageProps = {
             action_url?: string;
         }>;
     };
-};
-
-const getPeriodDateRange = (periodYm: string, cutoffDay?: string) => {
-    if (!periodYm || !periodYm.includes('-')) return null;
-    const [yearStr, monthStr] = periodYm.split('-');
-    const year = parseInt(yearStr, 10);
-    const month = parseInt(monthStr, 10);
-    if (!year || !month) return null;
-
-    if (!cutoffDay || cutoffDay === 'end_of_month') {
-        const lastDay = new Date(year, month, 0).getDate();
-        const startStr = `${periodYm}-01`;
-        const endStr = `${periodYm}-${String(lastDay).padStart(2, '0')}`;
-        return { start: startStr, end: endStr };
-    }
-
-    const day = parseInt(cutoffDay, 10);
-    const lastDayThisMonth = new Date(year, month, 0).getDate();
-    const endDay = Math.min(day, lastDayThisMonth);
-    const endStr = `${periodYm}-${String(endDay).padStart(2, '0')}`;
-
-    let prevYear = year;
-    let prevMonth = month - 1;
-    if (prevMonth === 0) {
-        prevMonth = 12;
-        prevYear -= 1;
-    }
-    const lastDayPrevMonth = new Date(prevYear, prevMonth, 0).getDate();
-    const prevCutoff = Math.min(day, lastDayPrevMonth);
-    const prevDate = new Date(prevYear, prevMonth - 1, prevCutoff);
-    prevDate.setDate(prevDate.getDate() + 1);
-    const startStr = `${prevDate.getFullYear()}-${String(prevDate.getMonth() + 1).padStart(2, '0')}-${String(prevDate.getDate()).padStart(2, '0')}`;
-
-    return { start: startStr, end: endStr };
 };
 
 const formatPeriodMonthYear = (periodYm: string) => {
@@ -548,8 +519,15 @@ export default function PayrollPage() {
     const [sendingPayslipItemIds, setSendingPayslipItemIds] = useState<
         number[]
     >([]);
+    const initialPeriodRange = getPeriodDateRange(
+        period,
+        payrollSettings?.payroll_cutoff_day,
+        payrollSettings?.payroll_period_start_day,
+    );
     const generateForm = useForm({
         period,
+        period_start: initialPeriodRange?.start ?? '',
+        period_end: initialPeriodRange?.end ?? '',
         employee_scope: 'all',
         batch_purpose: 'regular',
         selected_employee_ids: [] as number[],
@@ -809,13 +787,31 @@ export default function PayrollPage() {
 
     const handleOpenGenerate = (targetPeriod?: string) => {
         const periodToUse = targetPeriod || periodState || period;
+        const defaultRange = getPeriodDateRange(
+            periodToUse,
+            payrollSettings?.payroll_cutoff_day,
+            payrollSettings?.payroll_period_start_day,
+        );
+        const nextSelectedIds = selectablePayrollEmployeeIds(
+            filterPayrollEmployees(employeeOptions, {
+                ...employeeFilters,
+                status: 'default',
+            }),
+            generateForm.data.batch_purpose,
+            periodToUse === period,
+        );
         setPeriodState(periodToUse);
         setEmployeeStatusFilter('default');
         setAvailableSearchInput('');
         setSelectedSearchInput('');
-        generateForm.setData('period', periodToUse);
-        generateForm.setData('run_id', null);
-        autoSelectEmployees({ status: 'default' }, generateForm.data.batch_purpose, periodToUse);
+        generateForm.setData((prev) => ({
+            ...prev,
+            period: periodToUse,
+            period_start: defaultRange?.start ?? '',
+            period_end: defaultRange?.end ?? '',
+            run_id: null,
+            selected_employee_ids: nextSelectedIds,
+        }));
         setGenerateDialogOpen(true);
     };
 
@@ -1075,6 +1071,8 @@ export default function PayrollPage() {
         generateForm.transform((data) => ({
             ...data,
             period: periodState,
+            period_start: data.period_start || undefined,
+            period_end: data.period_end || undefined,
             selected_employee_ids: data.selected_employee_ids.filter((id) =>
                 selectableIds.has(id),
             ),
@@ -1627,11 +1625,12 @@ export default function PayrollPage() {
                                             sendingPayslips
                                         }
                                         className="whitespace-nowrap"
+                                        title="Kirim payslip ke email seluruh karyawan"
                                     >
-                                        <Send className="size-4" />
+                                        <Mail className="size-4" />
                                         {sendingPayslips
                                             ? 'Masuk queue...'
-                                            : 'Kirim Payslip WA'}
+                                            : 'Share Payslip'}
                                     </Button>
                                     {run && (
                                         <>
@@ -3795,13 +3794,14 @@ export default function PayrollPage() {
                                                                     )
                                                                 }
                                                                 className="whitespace-nowrap"
+                                                                title="Kirim payslip ke email karyawan"
                                                             >
-                                                                <Send className="size-4" />
+                                                                <Mail className="size-4" />
                                                                 {sendingPayslipItemIds.includes(
                                                                     item.id,
                                                                 )
                                                                     ? 'Queue...'
-                                                                    : 'Kirim WA'}
+                                                                    : 'Share Payslip'}
                                                             </Button>
                                                         </div>
                                                     </td>
@@ -3845,38 +3845,136 @@ export default function PayrollPage() {
                                         type="month"
                                         value={periodState}
                                         onChange={(event) => {
-                                            setPeriodState(event.target.value);
-                                            autoSelectEmployees(
-                                                {},
-                                                generateForm.data.batch_purpose,
-                                                event.target.value,
+                                            const nextPeriod = event.target.value;
+                                            const nextRange = getPeriodDateRange(
+                                                nextPeriod,
+                                                payrollSettings?.payroll_cutoff_day,
+                                                payrollSettings?.payroll_period_start_day,
                                             );
+                                            const nextIds = selectablePayrollEmployeeIds(
+                                                filterPayrollEmployees(employeeOptions, employeeFilters),
+                                                generateForm.data.batch_purpose,
+                                                nextPeriod === period,
+                                            );
+                                            setPeriodState(nextPeriod);
+                                            generateForm.setData((prev) => ({
+                                                ...prev,
+                                                period: nextPeriod,
+                                                period_start: nextRange?.start ?? '',
+                                                period_end: nextRange?.end ?? '',
+                                                selected_employee_ids: nextIds,
+                                            }));
                                         }}
                                         className="pl-9"
                                     />
                                 </div>
                                 {(() => {
-                                    const range = getPeriodDateRange(
+                                    const defaultRange = getPeriodDateRange(
                                         periodState,
                                         payrollSettings?.payroll_cutoff_day,
+                                        payrollSettings?.payroll_period_start_day,
                                     );
-                                    if (!range) return null;
+                                    const cutoffMeta = describeCutoffDay(
+                                        payrollSettings?.payroll_cutoff_day,
+                                        payrollSettings?.payroll_period_start_day,
+                                    );
+                                    const startValue = generateForm.data.period_start;
+                                    const endValue = generateForm.data.period_end;
+                                    const isCustomOverride = Boolean(
+                                        defaultRange &&
+                                            (startValue !== defaultRange.start ||
+                                                endValue !== defaultRange.end),
+                                    );
+                                    const totalDays =
+                                        startValue && endValue
+                                            ? Math.round(
+                                                  (new Date(`${endValue}T00:00:00Z`).getTime() -
+                                                      new Date(`${startValue}T00:00:00Z`).getTime()) /
+                                                      86_400_000,
+                                              ) + 1
+                                            : defaultRange?.days ?? null;
+
                                     return (
-                                        <p className="text-xs text-muted-foreground">
-                                            Rentang cut-off absensi & denda:{' '}
-                                            <span className="font-semibold text-foreground">
-                                                {range.start}
-                                            </span>{' '}
-                                            s/d{' '}
-                                            <span className="font-semibold text-foreground">
-                                                {range.end}
-                                            </span>
-                                            {payrollSettings?.payroll_cutoff_day &&
-                                            payrollSettings.payroll_cutoff_day !==
-                                                'end_of_month'
-                                                ? ` (Cut-off tanggal ${payrollSettings.payroll_cutoff_day})`
-                                                : ' (Cut-off akhir bulan)'}
-                                        </p>
+                                        <div className="space-y-1.5 rounded-lg border bg-muted/30 p-2.5">
+                                            <div className="flex items-center justify-between gap-2">
+                                                <span className="text-[11px] font-medium text-muted-foreground">
+                                                    Rentang Cut-off ({cutoffMeta.shortLabel})
+                                                </span>
+                                                {isCustomOverride && defaultRange && (
+                                                    <button
+                                                        type="button"
+                                                        onClick={() =>
+                                                            generateForm.setData((prev) => ({
+                                                                ...prev,
+                                                                period_start: defaultRange.start,
+                                                                period_end: defaultRange.end,
+                                                            }))
+                                                        }
+                                                        className="text-[11px] font-medium text-primary hover:underline"
+                                                    >
+                                                        Reset ke default
+                                                    </button>
+                                                )}
+                                            </div>
+                                            <div className="grid grid-cols-2 gap-2">
+                                                <div>
+                                                    <Label
+                                                        htmlFor="generate-period-start"
+                                                        className="text-[10px] text-muted-foreground"
+                                                    >
+                                                        Tanggal Mulai
+                                                    </Label>
+                                                    <Input
+                                                        id="generate-period-start"
+                                                        type="date"
+                                                        value={startValue}
+                                                        onChange={(event) =>
+                                                            generateForm.setData(
+                                                                'period_start',
+                                                                event.target.value,
+                                                            )
+                                                        }
+                                                        className="h-8 text-xs"
+                                                    />
+                                                </div>
+                                                <div>
+                                                    <Label
+                                                        htmlFor="generate-period-end"
+                                                        className="text-[10px] text-muted-foreground"
+                                                    >
+                                                        Tanggal Selesai
+                                                    </Label>
+                                                    <Input
+                                                        id="generate-period-end"
+                                                        type="date"
+                                                        value={endValue}
+                                                        onChange={(event) =>
+                                                            generateForm.setData(
+                                                                'period_end',
+                                                                event.target.value,
+                                                            )
+                                                        }
+                                                        className="h-8 text-xs"
+                                                    />
+                                                </div>
+                                            </div>
+                                            {totalDays !== null && totalDays > 0 && (
+                                                <p className="text-[11px] text-muted-foreground">
+                                                    Total rentang:{' '}
+                                                    <span className="font-semibold text-foreground">
+                                                        {totalDays} hari
+                                                    </span>
+                                                    {isCustomOverride ? ' (Disesuaikan manual)' : ''}
+                                                </p>
+                                            )}
+                                            {(generateForm.errors.period_start ||
+                                                generateForm.errors.period_end) && (
+                                                <p className="text-[11px] text-destructive">
+                                                    {generateForm.errors.period_start ||
+                                                        generateForm.errors.period_end}
+                                                </p>
+                                            )}
+                                        </div>
                                     );
                                 })()}
                             </div>

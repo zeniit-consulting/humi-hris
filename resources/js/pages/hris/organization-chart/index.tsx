@@ -15,8 +15,10 @@ import {
     AlertCircle,
     Layers,
     UserMinus,
+    X,
 } from 'lucide-react';
-import { useMemo, useState, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import type { MouseEvent as ReactMouseEvent } from 'react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -31,6 +33,13 @@ import {
     DialogTitle,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
 import AppLayout from '@/layouts/app-layout';
 import type { BreadcrumbItem } from '@/types';
 
@@ -312,29 +321,12 @@ function OrgTreeNode({
     node,
     isRoot = false,
     searchQuery,
-    showVacant,
-    showInactive,
 }: {
     node: OrgNode;
     isRoot?: boolean;
     searchQuery: string;
-    showVacant: boolean;
-    showInactive: boolean;
 }) {
-
-    // Filter children based on visibility toggles
-    const visibleChildren = useMemo(() => {
-        return (node.children ?? []).filter((child) => {
-            if (!showVacant && child.is_vacant) {
-                return false;
-            }
-            if (!showInactive && !child.is_position_active) {
-                return false;
-            }
-            return true;
-        });
-    }, [node.children, showVacant, showInactive]);
-
+    const visibleChildren = node.children ?? [];
     const hasChildren = visibleChildren.length > 0;
 
     // Check if this node matches the search query
@@ -399,8 +391,6 @@ function OrgTreeNode({
                                     <OrgTreeNode
                                         node={child}
                                         searchQuery={searchQuery}
-                                        showVacant={showVacant}
-                                        showInactive={showInactive}
                                     />
                                 </div>
                             );
@@ -446,65 +436,100 @@ export default function OrganizationChartPage({
     });
 
     const containerRef = useRef<HTMLDivElement>(null);
+    const viewportRef = useRef<HTMLDivElement>(null);
+    const treeContentRef = useRef<HTMLDivElement>(null);
+    const dragStateRef = useRef<{
+        startX: number;
+        startY: number;
+        scrollLeft: number;
+        scrollTop: number;
+    } | null>(null);
+    const [isDragging, setIsDragging] = useState(false);
+    const [contentSize, setContentSize] = useState<{
+        width: number;
+        height: number;
+    } | null>(null);
 
-    // Filter chart by division tab & search if requested
+    // Filter chart by division, sub-company, search query, and vacant/inactive toggles
     const filteredChart = useMemo(() => {
-        let roots = chart;
+        const query = searchQuery.trim().toLowerCase();
 
-        // If specific division selected, filter nodes
-        if (activeTab !== 'all') {
-            const filterDivision = (nodes: OrgNode[]): OrgNode[] => {
-                return nodes
-                    .map((node) => {
-                        const matchingChildren = filterDivision(node.children);
-                        const isMatch = node.division_name === activeTab;
-                        if (!isMatch && matchingChildren.length === 0) {
-                            return null;
-                        }
-                        return {
-                            ...node,
-                            children: matchingChildren,
-                        };
-                    })
-                    .filter((n): n is OrgNode => n !== null);
-            };
-            roots = filterDivision(roots);
-        }
+        const filterNodes = (nodes: OrgNode[]): OrgNode[] => {
+            return nodes.flatMap((node) => {
+                const matchingChildren = filterNodes(node.children ?? []);
 
-        // If specific sub-company selected, filter nodes
-        if (subCompanyTab !== 'all') {
-            const filterSubCompany = (nodes: OrgNode[]): OrgNode[] => {
-                return nodes
-                    .map((node) => {
-                        const matchingChildren = filterSubCompany(node.children);
-                        const isMatch =
-                            subCompanyTab === '__internal'
-                                ? node.employees.some((e) => !e.sub_company_id)
-                                : node.employees.some(
-                                      (e) =>
-                                          String(e.sub_company_id) ===
-                                          subCompanyTab,
-                                  );
-                        if (!isMatch && matchingChildren.length === 0) {
-                            return null;
-                        }
-                        return {
-                            ...node,
-                            children: matchingChildren,
-                        };
-                    })
-                    .filter((n): n is OrgNode => n !== null);
-            };
-            roots = filterSubCompany(roots);
-        }
+                if (!showVacant && node.is_vacant) {
+                    return matchingChildren;
+                }
+                if (!showInactive && !node.is_position_active) {
+                    return matchingChildren;
+                }
 
-        // Apply Vacant & Inactive filters on root level
-        return roots.filter((node) => {
-            if (!showVacant && node.is_vacant) return false;
-            if (!showInactive && !node.is_position_active) return false;
-            return true;
-        });
-    }, [chart, activeTab, subCompanyTab, showVacant, showInactive]);
+                const matchesDivision =
+                    activeTab === 'all' || node.division_name === activeTab;
+
+                const scopedEmployees =
+                    subCompanyTab === 'all'
+                        ? node.employees
+                        : subCompanyTab === '__internal'
+                          ? node.employees.filter((e) => !e.sub_company_id)
+                          : node.employees.filter(
+                                (e) =>
+                                    String(e.sub_company_id) === subCompanyTab,
+                            );
+
+                const matchesSubCompany =
+                    subCompanyTab === 'all' || scopedEmployees.length > 0;
+
+                const matchesSearch =
+                    query === '' ||
+                    node.position_code.toLowerCase().includes(query) ||
+                    (node.position_name ?? '').toLowerCase().includes(query) ||
+                    (node.division_name ?? '').toLowerCase().includes(query) ||
+                    scopedEmployees.some(
+                        (e) =>
+                            e.full_name.toLowerCase().includes(query) ||
+                            e.employee_code.toLowerCase().includes(query),
+                    );
+
+                const selfMatches =
+                    matchesDivision && matchesSubCompany && matchesSearch;
+
+                if (!selfMatches && matchingChildren.length === 0) {
+                    return [];
+                }
+
+                return [
+                    {
+                        ...node,
+                        employees:
+                            subCompanyTab !== 'all' &&
+                            scopedEmployees.length > 0
+                                ? scopedEmployees
+                                : node.employees,
+                        children: matchingChildren,
+                    },
+                ];
+            });
+        };
+
+        return filterNodes(chart);
+    }, [chart, activeTab, subCompanyTab, searchQuery, showVacant, showInactive]);
+
+    const hasActiveFilters =
+        activeTab !== 'all' ||
+        subCompanyTab !== 'all' ||
+        searchQuery.trim() !== '' ||
+        !showVacant ||
+        !showInactive;
+
+    const resetFilters = () => {
+        setActiveTab('all');
+        setSubCompanyTab('all');
+        setSearchQuery('');
+        setShowVacant(true);
+        setShowInactive(true);
+    };
 
     // Modal positions filtered list
     const filteredModalPositions = useMemo(() => {
@@ -584,14 +609,122 @@ export default function OrganizationChartPage({
         setExcludedIds(new Set());
     };
 
+    useEffect(() => {
+        const handleFullscreenChange = () => {
+            setIsFullscreen(document.fullscreenElement === containerRef.current);
+        };
+
+        document.addEventListener('fullscreenchange', handleFullscreenChange);
+
+        return () => {
+            document.removeEventListener(
+                'fullscreenchange',
+                handleFullscreenChange,
+            );
+        };
+    }, []);
+
+    useEffect(() => {
+        const element = treeContentRef.current;
+        if (!element) {
+            return;
+        }
+
+        const updateSize = () => {
+            setContentSize({
+                width: element.offsetWidth,
+                height: element.offsetHeight,
+            });
+        };
+
+        updateSize();
+
+        if (typeof ResizeObserver === 'undefined') {
+            return;
+        }
+
+        const observer = new ResizeObserver(updateSize);
+        observer.observe(element);
+
+        return () => observer.disconnect();
+    }, [filteredChart]);
+
+    useEffect(() => {
+        if (!isDragging) {
+            return;
+        }
+
+        const handleMouseMove = (event: MouseEvent) => {
+            const viewport = viewportRef.current;
+            const start = dragStateRef.current;
+            if (!viewport || !start) {
+                return;
+            }
+
+            viewport.scrollLeft =
+                start.scrollLeft - (event.clientX - start.startX);
+            viewport.scrollTop =
+                start.scrollTop - (event.clientY - start.startY);
+        };
+
+        const stopDragging = () => {
+            dragStateRef.current = null;
+            setIsDragging(false);
+        };
+
+        window.addEventListener('mousemove', handleMouseMove);
+        window.addEventListener('mouseup', stopDragging);
+        window.addEventListener('blur', stopDragging);
+
+        return () => {
+            window.removeEventListener('mousemove', handleMouseMove);
+            window.removeEventListener('mouseup', stopDragging);
+            window.removeEventListener('blur', stopDragging);
+        };
+    }, [isDragging]);
+
+    const handlePanStart = (event: ReactMouseEvent<HTMLDivElement>) => {
+        if (event.button !== 0) {
+            return;
+        }
+
+        const target = event.target as HTMLElement | null;
+        if (
+            target?.closest(
+                'button, a, input, select, textarea, [role="button"]',
+            )
+        ) {
+            return;
+        }
+
+        const viewport = viewportRef.current;
+        if (!viewport) {
+            return;
+        }
+
+        const rect = viewport.getBoundingClientRect();
+        if (
+            event.clientX - rect.left >= viewport.clientWidth ||
+            event.clientY - rect.top >= viewport.clientHeight
+        ) {
+            return;
+        }
+
+        dragStateRef.current = {
+            startX: event.clientX,
+            startY: event.clientY,
+            scrollLeft: viewport.scrollLeft,
+            scrollTop: viewport.scrollTop,
+        };
+        setIsDragging(true);
+    };
+
     const toggleFullscreen = () => {
         if (!containerRef.current) return;
         if (!document.fullscreenElement) {
             containerRef.current.requestFullscreen().catch(() => {});
-            setIsFullscreen(true);
         } else {
             document.exitFullscreen().catch(() => {});
-            setIsFullscreen(false);
         }
     };
 
@@ -640,295 +773,221 @@ export default function OrganizationChartPage({
                 </div>
 
                 {/* Summary Stat Cards */}
-                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-                    <Card className="p-3 shadow-xs">
-                        <div className="flex items-center justify-between">
-                            <span className="text-xs font-medium text-muted-foreground">
-                                Total Jabatan
-                            </span>
-                            <Layers className="size-4 text-slate-500" />
-                        </div>
-                        <p className="mt-1 text-xl font-bold">
-                            {stats.total_positions ?? all_positions.length}
-                        </p>
-                        <p className="text-[10px] text-muted-foreground">
-                            {stats.total_nodes ?? filteredChart.length} aktif di
-                            struktur
-                        </p>
-                    </Card>
-
-                    <Card className="p-3 shadow-xs">
-                        <div className="flex items-center justify-between">
-                            <span className="text-xs font-medium text-emerald-600 dark:text-emerald-400">
-                                Jabatan Terisi
-                            </span>
-                            <UserCheck className="size-4 text-emerald-600 dark:text-emerald-400" />
-                        </div>
-                        <p className="mt-1 text-xl font-bold text-emerald-700 dark:text-emerald-300">
-                            {stats.filled_positions ?? 0}
-                        </p>
-                        <p className="text-[10px] text-muted-foreground">
-                            {stats.total_employees ?? 0} total karyawan aktif
-                        </p>
-                    </Card>
-
-                    <Card className="p-3 shadow-xs">
-                        <div className="flex items-center justify-between">
-                            <span className="text-xs font-medium text-amber-600 dark:text-amber-400">
-                                Jabatan Lowong
-                            </span>
-                            <UserMinus className="size-4 text-amber-600 dark:text-amber-400" />
-                        </div>
-                        <p className="mt-1 text-xl font-bold text-amber-700 dark:text-amber-300">
-                            {stats.vacant_positions ?? 0}
-                        </p>
-                        <p className="text-[10px] text-muted-foreground">
-                            Belum ada karyawan aktif
-                        </p>
-                    </Card>
-
-                    <Card className="p-3 shadow-xs">
-                        <div className="flex items-center justify-between">
-                            <span className="text-xs font-medium text-slate-500">
-                                Jabatan Nonaktif
-                            </span>
-                            <UserX className="size-4 text-slate-400" />
-                        </div>
-                        <p className="mt-1 text-xl font-bold text-slate-700 dark:text-slate-300">
-                            {stats.inactive_positions ?? 0}
-                        </p>
-                        <p className="text-[10px] text-muted-foreground">
-                            Status jabatan tidak aktif
-                        </p>
-                    </Card>
-
-                    <Card className="p-3 shadow-xs">
-                        <div className="flex items-center justify-between">
-                            <span className="text-xs font-medium text-indigo-600 dark:text-indigo-400">
-                                Excluded dari Bagan
-                            </span>
-                            <EyeOff className="size-4 text-indigo-500" />
-                        </div>
-                        <p className="mt-1 text-xl font-bold text-indigo-700 dark:text-indigo-300">
-                            {stats.excluded_positions ?? 0}
-                        </p>
-                        <p className="text-[10px] text-muted-foreground">
-                            Dilewati & hierarki terhubung
-                        </p>
-                    </Card>
+                <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5">
+                    {[
+                        {
+                            label: 'Total Jabatan',
+                            labelClass: 'text-muted-foreground',
+                            icon: <Layers className="size-3.5 shrink-0 text-slate-500" />,
+                            value: stats.total_positions ?? all_positions.length,
+                            valueClass: 'text-foreground',
+                            subtitle: `${stats.total_nodes ?? filteredChart.length} aktif di struktur`,
+                        },
+                        {
+                            label: 'Jabatan Terisi',
+                            labelClass: 'text-emerald-600 dark:text-emerald-400',
+                            icon: (
+                                <UserCheck className="size-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                            ),
+                            value: stats.filled_positions ?? 0,
+                            valueClass: 'text-emerald-700 dark:text-emerald-300',
+                            subtitle: `${stats.total_employees ?? 0} total karyawan aktif`,
+                        },
+                        {
+                            label: 'Jabatan Lowong',
+                            labelClass: 'text-amber-600 dark:text-amber-400',
+                            icon: (
+                                <UserMinus className="size-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
+                            ),
+                            value: stats.vacant_positions ?? 0,
+                            valueClass: 'text-amber-700 dark:text-amber-300',
+                            subtitle: 'Belum ada karyawan aktif',
+                        },
+                        {
+                            label: 'Jabatan Nonaktif',
+                            labelClass: 'text-slate-500',
+                            icon: <UserX className="size-3.5 shrink-0 text-slate-400" />,
+                            value: stats.inactive_positions ?? 0,
+                            valueClass: 'text-slate-700 dark:text-slate-300',
+                            subtitle: 'Status jabatan tidak aktif',
+                        },
+                        {
+                            label: 'Excluded dari Bagan',
+                            labelClass: 'text-indigo-600 dark:text-indigo-400',
+                            icon: <EyeOff className="size-3.5 shrink-0 text-indigo-500" />,
+                            value: stats.excluded_positions ?? 0,
+                            valueClass: 'text-indigo-700 dark:text-indigo-300',
+                            subtitle: 'Dilewati & hierarki terhubung',
+                        },
+                    ].map((stat) => (
+                        <Card key={stat.label} className="gap-0.5 px-3 py-2 shadow-xs">
+                            <div className="flex items-center justify-between gap-1.5">
+                                <span
+                                    className={`truncate text-[11px] font-medium ${stat.labelClass}`}
+                                >
+                                    {stat.label}
+                                </span>
+                                {stat.icon}
+                            </div>
+                            <div className="flex items-baseline justify-between gap-2">
+                                <p
+                                    className={`text-lg leading-tight font-bold ${stat.valueClass}`}
+                                >
+                                    {stat.value}
+                                </p>
+                                <p className="truncate text-[10px] text-muted-foreground">
+                                    {stat.subtitle}
+                                </p>
+                            </div>
+                        </Card>
+                    ))}
                 </div>
 
                 {/* Main Interactive Org Chart Canvas Card */}
                 <Card
                     ref={containerRef}
-                    className="overflow-hidden border-slate-200 bg-slate-50/50 shadow-sm dark:border-slate-800 dark:bg-slate-950"
+                    className={`flex flex-col overflow-hidden border-slate-200 bg-white py-0 shadow-sm dark:border-slate-800 dark:bg-slate-950 ${
+                        isFullscreen ? 'h-screen w-screen rounded-none' : ''
+                    }`}
                 >
-                    {/* Control Toolbar */}
-                    <div className="flex flex-col gap-3 border-b border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900 sm:flex-row sm:items-center sm:justify-between">
-                        {/* Division & Sub-Company filter pills */}
-                        <div className="flex flex-col gap-2 overflow-x-auto pb-1 sm:pb-0">
-                            {/* Division pills */}
-                            <div className="flex flex-wrap items-center gap-1.5">
-                                <Button
-                                    type="button"
-                                    size="sm"
-                                    variant={
-                                        activeTab === 'all' ? 'default' : 'outline'
-                                    }
-                                    onClick={() => setActiveTab('all')}
-                                    className="h-7 text-xs"
-                                >
-                                    Semua Divisi
-                                </Button>
-                                {divisions.map((div) => (
-                                    <Button
-                                        key={div.id}
-                                        type="button"
-                                        size="sm"
-                                        variant={
-                                            activeTab === div.name
-                                                ? 'default'
-                                                : 'outline'
-                                        }
-                                        onClick={() => setActiveTab(div.name)}
-                                        className="h-7 text-xs"
-                                    >
-                                        {div.name}
-                                    </Button>
-                                ))}
-                            </div>
-
-                            {/* Sub-Company filter pills (only active sub-companies) */}
-                            {sub_companies.length > 0 && (
-                                <div className="flex flex-wrap items-center gap-1.5 pt-1 border-t border-slate-100 dark:border-slate-800">
-                                    <span className="text-[10px] font-semibold text-muted-foreground mr-1">
-                                        Sub-Company:
-                                    </span>
-                                    <Button
-                                        type="button"
-                                        size="sm"
-                                        variant={
-                                            subCompanyTab === 'all' ? 'default' : 'outline'
-                                        }
-                                        onClick={() => setSubCompanyTab('all')}
-                                        className="h-6 text-[11px] px-2"
-                                    >
-                                        Semua
-                                    </Button>
-                                    <Button
-                                        type="button"
-                                        size="sm"
-                                        variant={
-                                            subCompanyTab === '__internal' ? 'default' : 'outline'
-                                        }
-                                        onClick={() => setSubCompanyTab('__internal')}
-                                        className="h-6 text-[11px] px-2"
-                                    >
-                                        Internal Saja
-                                    </Button>
-                                    {sub_companies.map((sc) => (
-                                        <Button
-                                            key={sc.id}
-                                            type="button"
-                                            size="sm"
-                                            variant={
-                                                subCompanyTab === String(sc.id)
-                                                    ? 'default'
-                                                    : 'outline'
-                                            }
-                                            onClick={() => setSubCompanyTab(String(sc.id))}
-                                            className="h-6 text-[11px] px-2"
-                                        >
-                                            {sc.name}
-                                        </Button>
-                                    ))}
-                                </div>
-                            )}
-                        </div>
-
-                        {/* Search & Action Toggles */}
+                    {/* Compact Filter Toolbar */}
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-white px-3 py-2.5 dark:border-slate-800 dark:bg-slate-900">
                         <div className="flex flex-wrap items-center gap-2">
-                            {/* Search box */}
-                            <div className="relative min-w-[160px] sm:w-48">
-                                <Search className="absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
+                            <Select value={activeTab} onValueChange={setActiveTab}>
+                                <SelectTrigger
+                                    aria-label="Filter Divisi"
+                                    className="h-8 w-44 text-xs"
+                                >
+                                    <SelectValue placeholder="Semua Divisi" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="all">Semua Divisi</SelectItem>
+                                    {divisions.map((div) => (
+                                        <SelectItem key={div.id} value={div.name}>
+                                            {div.name}
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+
+                            {sub_companies.length > 0 && (
+                                <Select
+                                    value={subCompanyTab}
+                                    onValueChange={setSubCompanyTab}
+                                >
+                                    <SelectTrigger
+                                        aria-label="Filter Sub-Company"
+                                        className="h-8 w-44 text-xs"
+                                    >
+                                        <SelectValue placeholder="Semua Sub-Company" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="all">
+                                            Semua Sub-Company
+                                        </SelectItem>
+                                        <SelectItem value="__internal">
+                                            Internal Saja
+                                        </SelectItem>
+                                        {sub_companies.map((sc) => (
+                                            <SelectItem
+                                                key={sc.id}
+                                                value={String(sc.id)}
+                                            >
+                                                {sc.name}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                            )}
+
+                            <div className="relative w-52 sm:w-60">
+                                <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
                                 <Input
                                     value={searchQuery}
                                     onChange={(e) =>
                                         setSearchQuery(e.target.value)
                                     }
-                                    placeholder="Cari jabatan/karyawan..."
-                                    className="h-7 pl-8 pr-2 text-xs"
+                                    placeholder="Cari jabatan atau karyawan..."
+                                    className="h-8 pr-7 pl-8 text-xs"
                                 />
+                                {searchQuery !== '' && (
+                                    <button
+                                        type="button"
+                                        onClick={() => setSearchQuery('')}
+                                        aria-label="Hapus pencarian"
+                                        className="absolute top-1/2 right-2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                                    >
+                                        <X className="size-3.5" />
+                                    </button>
+                                )}
                             </div>
+                        </div>
 
-                            {/* Show Vacant Toggle */}
+                        <div className="flex flex-wrap items-center gap-1.5">
                             <Button
                                 type="button"
                                 size="sm"
                                 variant={showVacant ? 'secondary' : 'outline'}
                                 onClick={() => setShowVacant(!showVacant)}
-                                className={`h-7 text-xs ${
+                                className={`h-8 text-xs ${
                                     showVacant
                                         ? 'border-amber-300 bg-amber-50 text-amber-900 dark:bg-amber-950/40 dark:text-amber-300'
                                         : 'text-muted-foreground'
                                 }`}
                                 title="Tampilkan/Sembunyikan Jabatan Lowong"
                             >
-                                <span className="size-2 rounded-full bg-amber-500 mr-1" />
+                                <span className="mr-1.5 size-2 rounded-full bg-amber-500" />
                                 Lowong
                             </Button>
 
-                            {/* Show Inactive Toggle */}
                             <Button
                                 type="button"
                                 size="sm"
                                 variant={showInactive ? 'secondary' : 'outline'}
                                 onClick={() => setShowInactive(!showInactive)}
-                                className={`h-7 text-xs ${
+                                className={`h-8 text-xs ${
                                     showInactive
                                         ? 'border-slate-300 bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-300'
                                         : 'text-muted-foreground'
                                 }`}
                                 title="Tampilkan/Sembunyikan Jabatan Nonaktif"
                             >
-                                <span className="size-2 rounded-full bg-slate-400 mr-1" />
+                                <span className="mr-1.5 size-2 rounded-full bg-slate-400" />
                                 Nonaktif
                             </Button>
 
-                            <div className="h-4 w-px bg-slate-200 dark:bg-slate-700" />
-
-                            {/* Zoom controls */}
-                            <div className="flex items-center rounded-md border border-slate-200 bg-slate-50 dark:border-slate-800 dark:bg-slate-900">
+                            {hasActiveFilters && (
                                 <Button
                                     type="button"
-                                    variant="ghost"
                                     size="icon"
-                                    onClick={() =>
-                                        setZoom((z) => Math.max(0.4, z - 0.1))
-                                    }
-                                    className="size-7"
-                                    title="Perkecil (-)"
-                                >
-                                    <ZoomOut className="size-3.5" />
-                                </Button>
-                                <button
-                                    type="button"
-                                    onClick={() => setZoom(1)}
-                                    className="px-1.5 text-[11px] font-mono font-medium hover:text-indigo-600"
-                                    title="Reset ke 100%"
-                                >
-                                    {Math.round(zoom * 100)}%
-                                </button>
-                                <Button
-                                    type="button"
                                     variant="ghost"
-                                    size="icon"
-                                    onClick={() =>
-                                        setZoom((z) => Math.min(1.8, z + 0.1))
-                                    }
-                                    className="size-7"
-                                    title="Perbesar (+)"
+                                    onClick={resetFilters}
+                                    className="size-8"
+                                    title="Reset filter"
+                                    aria-label="Reset filter"
                                 >
-                                    <ZoomIn className="size-3.5" />
+                                    <RotateCcw className="size-3.5" />
                                 </Button>
-                                <Button
-                                    type="button"
-                                    variant="ghost"
-                                    size="icon"
-                                    onClick={() => setZoom(1)}
-                                    className="size-7 border-l border-slate-200 dark:border-slate-800"
-                                    title="Reset Zoom"
-                                >
-                                    <RotateCcw className="size-3" />
-                                </Button>
-                            </div>
-
-                            {/* Fullscreen Toggle */}
-                            <Button
-                                type="button"
-                                variant="outline"
-                                size="icon"
-                                onClick={toggleFullscreen}
-                                className="size-7"
-                                title={
-                                    isFullscreen
-                                        ? 'Keluar Layar Penuh'
-                                        : 'Layar Penuh'
-                                }
-                            >
-                                {isFullscreen ? (
-                                    <Minimize2 className="size-3.5" />
-                                ) : (
-                                    <Maximize2 className="size-3.5" />
-                                )}
-                            </Button>
+                            )}
                         </div>
                     </div>
 
                     {/* Chart Tree Rendering Container */}
-                    <CardContent className="overflow-auto p-8 min-h-[500px]">
+                    <CardContent
+                        ref={viewportRef}
+                        onMouseDown={handlePanStart}
+                        className={`relative overflow-auto p-6 ${
+                            isDragging
+                                ? 'cursor-grabbing select-none'
+                                : 'cursor-grab'
+                        } ${
+                            isFullscreen
+                                ? 'min-h-0 flex-1'
+                                : 'h-[72vh] min-h-[520px]'
+                        }`}
+                    >
                         {filteredChart.length === 0 ? (
-                            <div className="flex flex-col items-center justify-center py-20 text-center text-muted-foreground">
+                            <div className="flex min-h-[420px] flex-col items-center justify-center py-20 text-center text-muted-foreground">
                                 <Building2 className="size-12 text-slate-300 stroke-1 dark:text-slate-700" />
                                 <h3 className="mt-3 text-sm font-semibold text-slate-800 dark:text-slate-200">
                                     Tidak ada jabatan yang ditampilkan
@@ -940,29 +999,123 @@ export default function OrganizationChartPage({
                                 </p>
                             </div>
                         ) : (
-                            <div
-                                style={{
-                                    transform: `scale(${zoom})`,
-                                    transformOrigin: 'top center',
-                                    transition:
-                                        'transform 0.15s ease-out',
-                                }}
-                                className="inline-block min-w-full pb-12 pt-4"
-                            >
-                                <ul className="flex items-start justify-center gap-8">
-                                    {filteredChart.map((node) => (
-                                        <OrgTreeNode
-                                            key={node.id}
-                                            node={node}
-                                            isRoot
-                                            searchQuery={searchQuery}
-                                            showVacant={showVacant}
-                                            showInactive={showInactive}
-                                        />
-                                    ))}
-                                </ul>
+                            <div className="min-h-full min-w-full">
+                                <div
+                                    style={
+                                        contentSize
+                                            ? {
+                                                  width: Math.max(
+                                                      contentSize.width * zoom,
+                                                      1,
+                                                  ),
+                                                  height: Math.max(
+                                                      contentSize.height * zoom,
+                                                      1,
+                                                  ),
+                                              }
+                                            : undefined
+                                    }
+                                    className="relative mx-auto shrink-0"
+                                >
+                                    <div
+                                        ref={treeContentRef}
+                                        style={{
+                                            transform: `scale(${zoom})`,
+                                            transformOrigin: 'top left',
+                                            transition: isDragging
+                                                ? 'none'
+                                                : 'transform 0.15s ease-out',
+                                        }}
+                                        className="w-max px-8 pt-4 pb-16"
+                                    >
+                                        <ul className="flex items-start justify-center gap-8">
+                                            {filteredChart.map((node) => (
+                                                <OrgTreeNode
+                                                    key={node.id}
+                                                    node={node}
+                                                    isRoot
+                                                    searchQuery={searchQuery}
+                                                />
+                                            ))}
+                                        </ul>
+                                    </div>
+                                </div>
                             </div>
                         )}
+
+                        {/* Sticky Bottom-Right Zoom & Fullscreen Controls */}
+                        <div className="pointer-events-none sticky right-0 bottom-0 left-0 z-20 flex justify-end pt-3">
+                            <div className="pointer-events-auto inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white/95 p-1 shadow-md backdrop-blur-sm dark:border-slate-700 dark:bg-slate-900/95">
+                                <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="icon"
+                                    onClick={() =>
+                                        setZoom((z) => Math.max(0.4, z - 0.1))
+                                    }
+                                    className="size-8"
+                                    title="Perkecil (-)"
+                                    aria-label="Perkecil zoom"
+                                >
+                                    <ZoomOut className="size-4" />
+                                </Button>
+                                <button
+                                    type="button"
+                                    onClick={() => setZoom(1)}
+                                    className="min-w-11 px-1.5 text-center font-mono text-xs font-medium hover:text-indigo-600"
+                                    title="Reset ke 100%"
+                                >
+                                    {Math.round(zoom * 100)}%
+                                </button>
+                                <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="icon"
+                                    onClick={() =>
+                                        setZoom((z) => Math.min(1.8, z + 0.1))
+                                    }
+                                    className="size-8"
+                                    title="Perbesar (+)"
+                                    aria-label="Perbesar zoom"
+                                >
+                                    <ZoomIn className="size-4" />
+                                </Button>
+                                <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="icon"
+                                    onClick={() => setZoom(1)}
+                                    className="size-8 border-l border-slate-200 dark:border-slate-700"
+                                    title="Reset Zoom"
+                                    aria-label="Reset zoom"
+                                >
+                                    <RotateCcw className="size-3.5" />
+                                </Button>
+                                <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="icon"
+                                    onClick={toggleFullscreen}
+                                    className="size-8 border-l border-slate-200 dark:border-slate-700"
+                                    title={
+                                        isFullscreen
+                                            ? 'Keluar Layar Penuh'
+                                            : 'Layar Penuh'
+                                    }
+                                    aria-label={
+                                        isFullscreen
+                                            ? 'Keluar layar penuh'
+                                            : 'Layar penuh'
+                                    }
+                                >
+                                    {isFullscreen ? (
+                                        <Minimize2 className="size-4" />
+                                    ) : (
+                                        <Maximize2 className="size-4" />
+                                    )}
+                                </Button>
+                            </div>
+                        </div>
                     </CardContent>
                 </Card>
             </div>
