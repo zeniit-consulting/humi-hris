@@ -16,11 +16,11 @@ test('attendance history keeps the date in each entry without a separate left da
     );
 });
 
-test('schedule actions are displayed in one balanced row', () => {
-    assert.match(
-        source,
-        /<div className="mt-4 flex gap-2">[\s\S]{0,900}Ubah Jadwal[\s\S]{0,900}Req Absensi/,
-    );
+test('schedule actions remain available with responsive rows and full labels', () => {
+    assert.match(source, /grid-cols-1 gap-2 sm:grid-cols-2/);
+    assert.match(source, /href="\/portal\/shift-change"/);
+    assert.match(source, /href="\/portal\/attendance-request"/);
+    assert.match(source, /<span>Ubah Jadwal<\/span>/);
+    assert.match(source, /<span>Request Absensi<\/span>/);
     assert.match(source, /h-12 flex-1/);
-    assert.doesNotMatch(source, /mt-2 inline-flex h-12 w-full/);
 });

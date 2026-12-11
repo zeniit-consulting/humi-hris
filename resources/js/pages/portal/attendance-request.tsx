@@ -1,5 +1,6 @@
-import { Clock3, Plus, X } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import * as Dialog from '@radix-ui/react-dialog';
+import { Clock3, History, Plus, RefreshCw, X } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import {
     chips,
@@ -65,16 +66,14 @@ const formatShift = (shift: ShiftPayload | null): string => {
 };
 
 export default function PortalAttendanceRequestPage({ pageTitle }: Props) {
+    const requestButtonRef = useRef<HTMLButtonElement>(null);
     const [portal, setPortal] = useState<PortalSummary | null>(null);
     const [items, setItems] = useState<AttendanceRequestPayload['items']>([]);
-    const [eligibleMissingClockOutDates, setEligibleMissingClockOutDates] =
-        useState<AttendanceRequestPayload['eligible_missing_clock_out_dates']>(
-            [],
-        );
+    const [isLoading, setIsLoading] = useState(true);
+    const [loadError, setLoadError] = useState(false);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [isSheetOpen, setIsSheetOpen] = useState(false);
     const [form, setForm] = useState({
-        request_type: 'manual_attendance' as RequestType,
         attendance_date: '',
         shift_id: '',
         check_in_time: '',
@@ -83,6 +82,8 @@ export default function PortalAttendanceRequestPage({ pageTitle }: Props) {
     });
 
     const loadData = useCallback(async () => {
+        setIsLoading(true);
+        setLoadError(false);
         try {
             const [portalResponse, requestsResponse] = await Promise.all([
                 requestApi<PortalSummary>('/portal/api/summary'),
@@ -93,9 +94,6 @@ export default function PortalAttendanceRequestPage({ pageTitle }: Props) {
 
             setPortal(portalResponse.data);
             setItems(requestsResponse.data.items);
-            setEligibleMissingClockOutDates(
-                requestsResponse.data.eligible_missing_clock_out_dates,
-            );
 
             setForm((current) =>
                 current.shift_id
@@ -112,6 +110,7 @@ export default function PortalAttendanceRequestPage({ pageTitle }: Props) {
                       },
             );
         } catch (loadError) {
+            setLoadError(true);
             notifyPortal(
                 'error',
                 loadError instanceof Error
@@ -121,6 +120,8 @@ export default function PortalAttendanceRequestPage({ pageTitle }: Props) {
                       )
                     : 'Data request absensi tidak bisa dimuat.',
             );
+        } finally {
+            setIsLoading(false);
         }
     }, []);
 
@@ -132,28 +133,49 @@ export default function PortalAttendanceRequestPage({ pageTitle }: Props) {
         return () => window.clearTimeout(timeoutId);
     }, [loadData]);
 
+    const [sheetViewport, setSheetViewport] = useState<{
+        top: number;
+        height: number;
+    } | null>(null);
+    const isCheckoutOnly = !form.check_in_time && Boolean(form.check_out_time);
+    const inputClass =
+        'portal-attendance-input portal-focus-ring h-12 min-w-0 w-full max-w-full rounded-[var(--portal-radius-control)] border border-[var(--portal-color-rule)] bg-[var(--portal-color-surface)] px-3 text-base text-[var(--portal-color-ink)]';
+
     useEffect(() => {
         if (!isSheetOpen) return;
-
-        const handleKeyDown = (event: KeyboardEvent) => {
-            if (event.key === 'Escape') setIsSheetOpen(false);
+        const viewport = window.visualViewport;
+        const updateViewport = () =>
+            setSheetViewport({
+                top: viewport?.offsetTop ?? 0,
+                height: viewport?.height ?? window.innerHeight,
+            });
+        updateViewport();
+        viewport?.addEventListener('resize', updateViewport);
+        viewport?.addEventListener('scroll', updateViewport);
+        window.addEventListener('resize', updateViewport);
+        return () => {
+            viewport?.removeEventListener('resize', updateViewport);
+            viewport?.removeEventListener('scroll', updateViewport);
+            window.removeEventListener('resize', updateViewport);
         };
-
-        document.addEventListener('keydown', handleKeyDown);
-        return () => document.removeEventListener('keydown', handleKeyDown);
     }, [isSheetOpen]);
 
     const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
 
-        if (!portal?.employee) return;
+        if (!portal?.employee || isSubmitting) return;
 
+        if (!form.check_in_time && !form.check_out_time) {
+            notifyPortal(
+                'error',
+                'Isi jam masuk atau jam pulang yang terlupa.',
+            );
+            return;
+        }
         const checkInAt =
-            form.request_type === 'missing_clock_out'
-                ? null
-                : form.attendance_date && form.check_in_time
-                  ? `${form.attendance_date}T${form.check_in_time}:00`
-                  : null;
+            form.attendance_date && form.check_in_time
+                ? `${form.attendance_date}T${form.check_in_time}:00`
+                : null;
         const checkOutAt =
             form.attendance_date && form.check_out_time
                 ? `${form.attendance_date}T${form.check_out_time}:00`
@@ -162,10 +184,12 @@ export default function PortalAttendanceRequestPage({ pageTitle }: Props) {
         try {
             setIsSubmitting(true);
             await requestApi('/portal/api/attendance-requests', 'POST', {
-                request_type: form.request_type,
+                request_type: isCheckoutOnly
+                    ? 'missing_clock_out'
+                    : 'manual_attendance',
                 attendance_date: form.attendance_date,
                 shift_id:
-                    form.request_type === 'manual_attendance' && form.shift_id
+                    !isCheckoutOnly && form.shift_id
                         ? Number(form.shift_id)
                         : null,
                 check_in_at: checkInAt,
@@ -175,7 +199,6 @@ export default function PortalAttendanceRequestPage({ pageTitle }: Props) {
 
             setForm((current) => ({
                 ...current,
-                request_type: 'manual_attendance',
                 attendance_date: '',
                 check_in_time: '',
                 check_out_time: '',
@@ -201,9 +224,10 @@ export default function PortalAttendanceRequestPage({ pageTitle }: Props) {
 
     return (
         <PortalShell
+            homeStyle
             title={pageTitle}
             eyebrow="Request absensi"
-            description="Ajukan absensi manual jika GPS perangkat bermasalah."
+            description="Ajukan jam masuk atau pulang yang lupa dicatat."
             active="attendance"
             links={
                 portal?.links ?? {
@@ -214,227 +238,282 @@ export default function PortalAttendanceRequestPage({ pageTitle }: Props) {
                 }
             }
         >
-            <section className="rounded-[18px] border border-slate-200 bg-white px-5 py-5">
+            <section className="portal-workflow-surface rounded-[var(--portal-radius-surface)] border p-5">
                 <div className="flex items-center gap-3">
                     <span className="portal-primary-soft inline-flex size-11 items-center justify-center rounded-xl">
                         <Clock3 className="portal-primary-text size-5" />
                     </span>
                     <div>
-                        <p className="text-xs tracking-[0.22em] text-slate-500 uppercase">
-                            GPS bermasalah
+                        <p className="text-xs font-medium text-[var(--portal-color-muted)]">
+                            Koreksi kehadiran
                         </p>
-                        <h2 className="mt-1 text-xl font-black tracking-[-0.05em] text-slate-950">
-                            Request absensi manual
+                        <h2 className="portal-display mt-1 text-xl font-extrabold tracking-[-0.04em] text-[var(--portal-color-ink)]">
+                            Lupa Absen
                         </h2>
                     </div>
                 </div>
 
-                <p className="mt-3 text-sm text-slate-500">
-                    Ajukan koreksi jam masuk atau pulang ketika lokasi tidak
-                    terbaca.
+                <p className="mt-3 text-sm text-[var(--portal-color-muted)]">
+                    Isi jam masuk atau jam pulang yang terlupa. Pengajuan akan
+                    diperiksa oleh atasan.
                 </p>
                 <button
                     type="button"
+                    ref={requestButtonRef}
                     onClick={() => setIsSheetOpen(true)}
-                    className="portal-primary-bg portal-pressable portal-focus-ring mt-4 inline-flex h-12 w-full items-center justify-center gap-2 rounded-[12px] text-sm font-bold"
+                    className="portal-primary-bg portal-pressable portal-focus-ring mt-4 inline-flex h-12 w-full items-center justify-center gap-2 rounded-[var(--portal-radius-control)] text-sm font-bold"
                 >
                     <Plus className="size-4" />
-                    Buat Request Absensi
+                    Ajukan Lupa Absen
                 </button>
             </section>
 
-            {isSheetOpen ? (
-                <div
-                    className="portal-sheet-backdrop fixed inset-0 z-[var(--portal-z-modal)] flex items-end justify-center bg-slate-950/35 sm:items-center sm:px-4"
-                    role="presentation"
-                    onMouseDown={(event) => {
-                        if (event.target === event.currentTarget)
-                            setIsSheetOpen(false);
-                    }}
-                >
-                    <section
-                        role="dialog"
-                        aria-modal="true"
-                        aria-labelledby="attendance-request-sheet-title"
-                        className="portal-sheet-panel max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-t-[22px] bg-white px-5 pt-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl sm:rounded-[18px]"
+            <Dialog.Root open={isSheetOpen} onOpenChange={setIsSheetOpen}>
+                <Dialog.Portal>
+                    <Dialog.Overlay
+                        className="fixed inset-x-0 top-0 z-[var(--portal-z-modal)] flex h-dvh items-end justify-center overflow-hidden bg-[var(--portal-color-scrim)] pt-4 sm:items-center sm:p-4"
+                        style={
+                            sheetViewport
+                                ? {
+                                      top: sheetViewport.top,
+                                      height: sheetViewport.height,
+                                  }
+                                : undefined
+                        }
                     >
-                        <div className="flex items-center justify-between gap-3">
-                            <div>
-                                <p className="text-xs font-bold tracking-[0.16em] text-slate-500 uppercase">
-                                    Request absensi
-                                </p>
-                                <h2
-                                    id="attendance-request-sheet-title"
-                                    className="mt-1 text-lg font-black tracking-[-0.04em] text-slate-950"
-                                >
-                                    Isi detail koreksi
-                                </h2>
-                            </div>
-                            <button
-                                type="button"
-                                onClick={() => setIsSheetOpen(false)}
-                                className="portal-pressable portal-focus-ring inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-700"
-                                aria-label="Tutup form request absensi"
-                            >
-                                <X className="size-4" />
-                            </button>
-                        </div>
-
-                        <form
-                            onSubmit={handleSubmit}
-                            className="mt-5 space-y-3"
+                        <Dialog.Content
+                            className="portal-workflow flex max-h-full min-h-0 w-full max-w-lg min-w-0 flex-col overflow-hidden rounded-t-[var(--portal-radius-surface)] bg-[var(--portal-color-surface)] text-[var(--portal-color-ink)] shadow-2xl outline-none sm:rounded-[var(--portal-radius-surface)]"
+                            onCloseAutoFocus={(event) => {
+                                event.preventDefault();
+                                requestButtonRef.current?.focus();
+                            }}
+                            onOpenAutoFocus={(event) => {
+                                event.preventDefault();
+                                document
+                                    .getElementById('attendance-request-title')
+                                    ?.focus();
+                            }}
                         >
-                            <select
-                                value={form.request_type}
-                                onChange={(event) =>
-                                    setForm((current) => ({
-                                        ...current,
-                                        request_type: event.target
-                                            .value as RequestType,
-                                        attendance_date: '',
-                                        check_in_time: '',
-                                        check_out_time: '',
-                                    }))
-                                }
-                                className="h-12 w-full rounded-[10px] border border-stone-200 bg-stone-50 px-4 text-sm outline-none"
-                            >
-                                <option value="manual_attendance">
-                                    Lupa Absen
-                                </option>
-                                <option value="missing_clock_out">
-                                    Lupa Absen Pulang
-                                </option>
-                            </select>
-                            {form.request_type === 'missing_clock_out' ? (
-                                <select
-                                    value={form.attendance_date}
-                                    onChange={(event) =>
-                                        setForm((current) => ({
-                                            ...current,
-                                            attendance_date: event.target.value,
-                                        }))
-                                    }
-                                    className="h-12 w-full rounded-[10px] border border-stone-200 bg-stone-50 px-4 text-sm outline-none"
-                                    required
+                            <div className="flex shrink-0 items-start justify-between gap-3 border-b border-[var(--portal-color-rule)] px-5 py-4">
+                                <div className="min-w-0">
+                                    <Dialog.Title
+                                        id="attendance-request-title"
+                                        tabIndex={-1}
+                                        className="portal-display text-xl font-extrabold tracking-[-0.04em] outline-none"
+                                    >
+                                        Lupa Absen
+                                    </Dialog.Title>
+                                    <Dialog.Description className="mt-1 text-sm leading-6 text-[var(--portal-color-ink-soft)]">
+                                        Isi jam yang terlupa. Kosongkan jam yang
+                                        sudah tercatat.
+                                    </Dialog.Description>
+                                </div>
+                                <Dialog.Close
+                                    className="portal-pressable portal-focus-ring inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-700"
+                                    aria-label="Tutup form lupa absen"
                                 >
-                                    <option value="">
-                                        Pilih tanggal absensi
-                                    </option>
-                                    {eligibleMissingClockOutDates.map(
-                                        (item) => (
-                                            <option
-                                                key={item.attendance_date}
-                                                value={item.attendance_date}
-                                            >
-                                                {formatDate(
-                                                    item.attendance_date,
-                                                )}{' '}
-                                                · {formatShift(item.shift)}
-                                            </option>
-                                        ),
-                                    )}
-                                </select>
-                            ) : (
-                                <input
-                                    type="date"
-                                    value={form.attendance_date}
-                                    onChange={(event) =>
-                                        setForm((current) => ({
-                                            ...current,
-                                            attendance_date: event.target.value,
-                                        }))
-                                    }
-                                    className="h-12 w-full rounded-[10px] border border-stone-200 bg-stone-50 px-4 text-sm outline-none"
-                                    required
-                                />
-                            )}
-                            {form.request_type === 'manual_attendance' ? (
-                                <select
-                                    value={form.shift_id}
-                                    onChange={(event) =>
-                                        setForm((current) => ({
-                                            ...current,
-                                            shift_id: event.target.value,
-                                        }))
-                                    }
-                                    className="h-12 w-full rounded-[10px] border border-stone-200 bg-stone-50 px-4 text-sm outline-none"
-                                >
-                                    <option value="">Tanpa shift</option>
-                                    {portal?.shift_options.map((shift) => (
-                                        <option key={shift.id} value={shift.id}>
-                                            {formatShift(shift)}
-                                        </option>
-                                    ))}
-                                </select>
-                            ) : null}
-                            <div
-                                className={`grid gap-3 ${form.request_type === 'missing_clock_out' ? 'grid-cols-1' : 'grid-cols-2'}`}
+                                    <X className="size-5" />
+                                </Dialog.Close>
+                            </div>
+                            <form
+                                onSubmit={handleSubmit}
+                                className="min-h-0 space-y-4 overflow-y-auto overscroll-contain px-5 pt-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] [-webkit-overflow-scrolling:touch]"
                             >
-                                {form.request_type === 'manual_attendance' ? (
+                                <div className="min-w-0 space-y-1.5">
+                                    <label
+                                        htmlFor="forgot-attendance-date"
+                                        className="text-sm font-semibold"
+                                    >
+                                        Tanggal absensi
+                                    </label>
                                     <input
-                                        type="time"
-                                        value={form.check_in_time}
+                                        id="forgot-attendance-date"
+                                        type="date"
+                                        value={form.attendance_date}
                                         onChange={(event) =>
                                             setForm((current) => ({
                                                 ...current,
-                                                check_in_time:
+                                                attendance_date:
                                                     event.target.value,
                                             }))
                                         }
-                                        className="h-12 w-full rounded-[10px] border border-stone-200 bg-stone-50 px-4 text-sm outline-none"
-                                        aria-label="Jam masuk"
+                                        className={inputClass}
+                                        required
                                     />
+                                </div>
+                                <div className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2">
+                                    <div className="min-w-0 space-y-1.5">
+                                        <label
+                                            htmlFor="forgot-check-in"
+                                            className="text-sm font-semibold"
+                                        >
+                                            Jam masuk
+                                        </label>
+                                        <input
+                                            id="forgot-check-in"
+                                            type="time"
+                                            value={form.check_in_time}
+                                            onChange={(event) =>
+                                                setForm((current) => ({
+                                                    ...current,
+                                                    check_in_time:
+                                                        event.target.value,
+                                                }))
+                                            }
+                                            className={inputClass}
+                                            aria-describedby="forgot-attendance-help"
+                                        />
+                                    </div>
+                                    <div className="min-w-0 space-y-1.5">
+                                        <label
+                                            htmlFor="forgot-check-out"
+                                            className="text-sm font-semibold"
+                                        >
+                                            Jam pulang
+                                        </label>
+                                        <input
+                                            id="forgot-check-out"
+                                            type="time"
+                                            value={form.check_out_time}
+                                            onChange={(event) =>
+                                                setForm((current) => ({
+                                                    ...current,
+                                                    check_out_time:
+                                                        event.target.value,
+                                                }))
+                                            }
+                                            className={inputClass}
+                                            aria-describedby="forgot-attendance-help"
+                                        />
+                                    </div>
+                                </div>
+                                <p
+                                    id="forgot-attendance-help"
+                                    className="text-sm leading-6 text-[var(--portal-color-ink-soft)]"
+                                    aria-live="polite"
+                                >
+                                    {isCheckoutOnly
+                                        ? 'Pengajuan lupa absen pulang. Jam masuk dan shift yang sudah tercatat tetap digunakan.'
+                                        : 'Isi minimal satu jam. Jika hanya jam pulang yang diisi, pengajuan otomatis menjadi lupa absen pulang.'}
+                                </p>
+                                {!isCheckoutOnly ? (
+                                    <div className="min-w-0 space-y-1.5">
+                                        <label
+                                            htmlFor="forgot-attendance-shift"
+                                            className="text-sm font-semibold"
+                                        >
+                                            Shift
+                                        </label>
+                                        <select
+                                            id="forgot-attendance-shift"
+                                            value={form.shift_id}
+                                            onChange={(event) =>
+                                                setForm((current) => ({
+                                                    ...current,
+                                                    shift_id:
+                                                        event.target.value,
+                                                }))
+                                            }
+                                            className={`${inputClass} pr-10`}
+                                        >
+                                            <option value="">
+                                                Tanpa shift
+                                            </option>
+                                            {portal?.shift_options.map(
+                                                (shift) => (
+                                                    <option
+                                                        key={shift.id}
+                                                        value={shift.id}
+                                                    >
+                                                        {formatShift(shift)}
+                                                    </option>
+                                                ),
+                                            )}
+                                        </select>
+                                    </div>
                                 ) : null}
-                                <input
-                                    type="time"
-                                    value={form.check_out_time}
-                                    onChange={(event) =>
-                                        setForm((current) => ({
-                                            ...current,
-                                            check_out_time: event.target.value,
-                                        }))
-                                    }
-                                    className="h-12 w-full rounded-[10px] border border-stone-200 bg-stone-50 px-4 text-sm outline-none"
-                                    aria-label="Jam pulang"
-                                />
-                            </div>
-                            <textarea
-                                value={form.reason}
-                                onChange={(event) =>
-                                    setForm((current) => ({
-                                        ...current,
-                                        reason: event.target.value,
-                                    }))
-                                }
-                                placeholder="Jelaskan kendala GPS atau alasan request absensi manual."
-                                className="min-h-28 w-full rounded-[10px] border border-stone-200 bg-stone-50 px-4 py-3 text-sm outline-none"
-                                required
-                            />
-                            <button
-                                type="submit"
-                                disabled={isSubmitting}
-                                className="portal-primary-bg portal-pressable portal-focus-ring inline-flex h-12 w-full items-center justify-center rounded-[12px] text-sm font-bold disabled:cursor-not-allowed disabled:opacity-60"
-                            >
-                                {isSubmitting ? 'Mengirim...' : 'Kirim Request'}
-                            </button>
-                        </form>
-                    </section>
-                </div>
-            ) : null}
+                                <div className="min-w-0 space-y-1.5">
+                                    <label
+                                        htmlFor="forgot-attendance-reason"
+                                        className="text-sm font-semibold"
+                                    >
+                                        Alasan pengajuan
+                                    </label>
+                                    <textarea
+                                        id="forgot-attendance-reason"
+                                        value={form.reason}
+                                        onChange={(event) =>
+                                            setForm((current) => ({
+                                                ...current,
+                                                reason: event.target.value,
+                                            }))
+                                        }
+                                        placeholder="Jelaskan alasan lupa absen."
+                                        className={`${inputClass} min-h-24 resize-y py-3`}
+                                        maxLength={1000}
+                                        required
+                                    />
+                                </div>
+                                <button
+                                    type="submit"
+                                    disabled={isSubmitting || !portal?.employee}
+                                    className="portal-primary-bg portal-pressable portal-focus-ring inline-flex h-12 w-full items-center justify-center rounded-[var(--portal-radius-control)] text-base font-bold disabled:cursor-not-allowed disabled:opacity-60"
+                                >
+                                    {isSubmitting
+                                        ? 'Mengirim...'
+                                        : 'Kirim Pengajuan'}
+                                </button>
+                            </form>
+                        </Dialog.Content>
+                    </Dialog.Overlay>
+                </Dialog.Portal>
+            </Dialog.Root>
 
-            <section className="mt-5 rounded-[18px] border border-slate-200 bg-white px-5 py-5">
-                <h2 className="text-lg font-black tracking-[-0.04em]">
-                    Riwayat request
-                </h2>
+            <section className="portal-workflow-surface mt-5 rounded-[var(--portal-radius-surface)] border p-5">
+                <div className="flex items-center justify-between gap-3">
+                    <h2 className="portal-display inline-flex items-center gap-2 text-lg font-extrabold tracking-[-0.04em]">
+                        <History
+                            className="size-5 text-[var(--portal-color-muted)]"
+                            aria-hidden="true"
+                        />
+                        Riwayat pengajuan
+                    </h2>
+                    <button
+                        type="button"
+                        disabled={isLoading}
+                        onClick={() => void loadData()}
+                        aria-label="Muat ulang pengajuan absensi"
+                        className="portal-pressable portal-focus-ring inline-flex size-11 shrink-0 items-center justify-center rounded-full border border-[var(--portal-color-rule)] disabled:opacity-60"
+                    >
+                        <RefreshCw
+                            className={`size-4 ${isLoading ? 'animate-spin motion-reduce:animate-none' : ''}`}
+                        />
+                    </button>
+                </div>
                 <div className="mt-4 space-y-3">
-                    {items.length ? (
+                    {isLoading ? (
+                        <p
+                            role="status"
+                            className="py-6 text-sm text-[var(--portal-color-muted)]"
+                        >
+                            Memuat riwayat pengajuan...
+                        </p>
+                    ) : loadError ? (
+                        <p
+                            role="alert"
+                            className="py-4 text-sm text-[var(--portal-color-danger)]"
+                        >
+                            Riwayat belum termuat. Gunakan tombol muat ulang
+                            untuk mencoba lagi.
+                        </p>
+                    ) : items.length ? (
                         items.map((item) => (
                             <article
                                 key={item.id}
-                                className="rounded-[14px] border border-slate-200 px-4 py-4"
+                                className="rounded-[var(--portal-radius-control)] border border-[var(--portal-color-rule)] bg-[var(--portal-color-surface)] p-4"
                             >
-                                <div className="flex items-start justify-between gap-3">
-                                    <div>
+                                <div className="flex flex-wrap items-start justify-between gap-3">
+                                    <div className="min-w-0 flex-1 basis-48">
                                         <p className="text-sm font-semibold">
                                             {formatDate(item.attendance_date)}
                                         </p>
@@ -445,10 +524,10 @@ export default function PortalAttendanceRequestPage({ pageTitle }: Props) {
                                                 ]
                                             }
                                         </p>
-                                        <p className="mt-1 text-sm text-slate-500">
+                                        <p className="mt-1 text-sm text-[var(--portal-color-muted)]">
                                             {formatShift(item.shift)}
                                         </p>
-                                        <p className="mt-1 text-sm text-slate-500">
+                                        <p className="mt-1 text-sm text-[var(--portal-color-muted)]">
                                             Masuk {formatTime(item.check_in_at)}{' '}
                                             · Pulang{' '}
                                             {formatTime(item.check_out_at)}
@@ -469,8 +548,9 @@ export default function PortalAttendanceRequestPage({ pageTitle }: Props) {
                             </article>
                         ))
                     ) : (
-                        <div className="rounded-[14px] bg-stone-50 px-4 py-5 text-sm text-slate-500">
-                            Belum ada request absensi.
+                        <div className="rounded-[var(--portal-radius-control)] bg-[var(--portal-color-surface-raised)] px-4 py-6 text-sm leading-6 text-[var(--portal-color-ink-soft)]">
+                            Belum ada pengajuan. Jam yang Anda ajukan melalui
+                            form Lupa Absen akan tercatat di sini.
                         </div>
                     )}
                 </div>

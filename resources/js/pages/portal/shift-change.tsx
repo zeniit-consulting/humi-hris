@@ -71,6 +71,7 @@ const formatShift = (shift: ShiftPayload | null): string => {
 export default function PortalShiftChangePage({ pageTitle }: Props) {
     const [portal, setPortal] = useState<PortalSummary | null>(null);
     const [items, setItems] = useState<ShiftChangePayload['items']>([]);
+    const [loadError, setLoadError] = useState(false);
     const [isLoading, setIsLoading] = useState(true);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [form, setForm] = useState({
@@ -81,6 +82,7 @@ export default function PortalShiftChangePage({ pageTitle }: Props) {
 
     const loadData = useCallback(async () => {
         setIsLoading(true);
+        setLoadError(false);
         try {
             const [portalResponse, requestsResponse] = await Promise.all([
                 requestApi<PortalSummary>('/portal/api/summary'),
@@ -108,6 +110,7 @@ export default function PortalShiftChangePage({ pageTitle }: Props) {
                       },
             );
         } catch (loadError) {
+            setLoadError(true);
             notifyPortal(
                 'error',
                 loadError instanceof Error
@@ -165,6 +168,7 @@ export default function PortalShiftChangePage({ pageTitle }: Props) {
 
     return (
         <PortalShell
+            homeStyle
             title={pageTitle}
             eyebrow="Jadwal & Shift"
             description="Ajukan permohonan perubahan shift untuk tanggal kerja tertentu."
@@ -179,7 +183,7 @@ export default function PortalShiftChangePage({ pageTitle }: Props) {
             }
         >
             {/* Form Permohonan Ubah Shift */}
-            <section className="portal-material rounded-[var(--portal-radius-surface)] border p-4.5">
+            <section className="portal-workflow-surface rounded-[var(--portal-radius-surface)] border p-5">
                 <div className="flex items-center gap-3">
                     <span className="portal-primary-soft inline-flex size-11 items-center justify-center rounded-xl">
                         <CalendarClock className="portal-primary-text size-5.5" />
@@ -189,18 +193,23 @@ export default function PortalShiftChangePage({ pageTitle }: Props) {
                             Form Pengajuan
                         </p>
                         <h2 className="portal-display mt-0.5 text-lg font-bold tracking-tight text-[var(--portal-color-ink)]">
-                            Ubah Shift Kerja
+                            Ubah Jadwal
                         </h2>
                     </div>
                 </div>
 
+                <p className="mt-3 text-sm leading-6 text-[var(--portal-color-ink-soft)]">
+                    Pilih tanggal dan shift pengganti. Jadwal berubah setelah
+                    pengajuan disetujui.
+                </p>
                 <form onSubmit={handleSubmit} className="mt-5 space-y-4">
                     <div>
                         <label
                             htmlFor="shift-change-date"
-                            className="block text-xs font-semibold text-[var(--portal-color-ink-soft)]"
+                            className="block text-sm font-semibold text-[var(--portal-color-ink-soft)]"
                         >
-                            Tanggal Kerja <span className="text-rose-500">*</span>
+                            Tanggal Kerja{' '}
+                            <span className="text-rose-500">*</span>
                         </label>
                         <input
                             type="date"
@@ -213,20 +222,22 @@ export default function PortalShiftChangePage({ pageTitle }: Props) {
                                     requested_date: event.target.value,
                                 }))
                             }
-                            className="portal-focus-ring mt-1.5 min-h-11 w-full rounded-[var(--portal-radius-control)] border border-[var(--portal-color-rule)] bg-[var(--portal-color-surface)] px-3 text-sm text-[var(--portal-color-ink)]"
+                            className="portal-attendance-input portal-focus-ring mt-1.5 min-h-12 w-full max-w-full min-w-0 rounded-[var(--portal-radius-control)] border border-[var(--portal-color-rule)] bg-[var(--portal-color-surface)] px-3 text-base text-[var(--portal-color-ink)]"
                             required
                         />
-                        <p className="mt-1 text-[11px] text-[var(--portal-color-muted)]">
-                            Pilih tanggal kerja yang ingin diganti jadwal shiftnya.
+                        <p className="mt-1 text-xs text-[var(--portal-color-muted)]">
+                            Pilih tanggal kerja yang ingin diganti jadwal
+                            shiftnya.
                         </p>
                     </div>
 
                     <div>
                         <label
                             htmlFor="shift-change-target"
-                            className="block text-xs font-semibold text-[var(--portal-color-ink-soft)]"
+                            className="block text-sm font-semibold text-[var(--portal-color-ink-soft)]"
                         >
-                            Shift Pengganti <span className="text-rose-500">*</span>
+                            Shift Pengganti{' '}
+                            <span className="text-rose-500">*</span>
                         </label>
                         <select
                             id="shift-change-target"
@@ -237,7 +248,7 @@ export default function PortalShiftChangePage({ pageTitle }: Props) {
                                     requested_shift_id: event.target.value,
                                 }))
                             }
-                            className="portal-focus-ring mt-1.5 min-h-11 w-full rounded-[var(--portal-radius-control)] border border-[var(--portal-color-rule)] bg-[var(--portal-color-surface)] px-3 text-sm text-[var(--portal-color-ink)]"
+                            className="portal-attendance-input portal-focus-ring mt-1.5 min-h-12 w-full max-w-full min-w-0 rounded-[var(--portal-radius-control)] border border-[var(--portal-color-rule)] bg-[var(--portal-color-surface)] px-3 pr-10 text-base text-[var(--portal-color-ink)]"
                             required
                         >
                             <option value="">Pilih shift pengganti</option>
@@ -247,7 +258,7 @@ export default function PortalShiftChangePage({ pageTitle }: Props) {
                                 </option>
                             ))}
                         </select>
-                        <p className="mt-1 text-[11px] text-[var(--portal-color-muted)]">
+                        <p className="mt-1 text-xs text-[var(--portal-color-muted)]">
                             Tentukan shift kerja baru yang Anda ajukan.
                         </p>
                     </div>
@@ -255,7 +266,7 @@ export default function PortalShiftChangePage({ pageTitle }: Props) {
                     <div>
                         <label
                             htmlFor="shift-change-reason"
-                            className="block text-xs font-semibold text-[var(--portal-color-ink-soft)]"
+                            className="block text-sm font-semibold text-[var(--portal-color-ink-soft)]"
                         >
                             Alasan Perubahan{' '}
                             <span className="text-[11px] font-normal text-[var(--portal-color-muted)]">
@@ -272,33 +283,33 @@ export default function PortalShiftChangePage({ pageTitle }: Props) {
                                     reason: event.target.value,
                                 }))
                             }
-                            className="portal-focus-ring mt-1.5 w-full rounded-[var(--portal-radius-control)] border border-[var(--portal-color-rule)] bg-[var(--portal-color-surface)] px-3 py-2 text-sm text-[var(--portal-color-ink)]"
-                            placeholder="Contoh: Menyesuaikan jadwal kuliah, pergantian jadwal dengan rekan, dll."
+                            className="portal-attendance-input portal-focus-ring mt-1.5 w-full rounded-[var(--portal-radius-control)] border border-[var(--portal-color-rule)] bg-[var(--portal-color-surface)] px-3 py-3 text-base text-[var(--portal-color-ink)]"
+                            placeholder="Jelaskan alasan perubahan jadwal."
                         />
                     </div>
 
                     <button
                         type="submit"
-                        disabled={isSubmitting}
+                        disabled={isSubmitting || !portal?.employee}
                         className="portal-primary-bg portal-pressable portal-focus-ring inline-flex h-12 w-full items-center justify-center gap-2 rounded-[var(--portal-radius-control)] px-4 text-sm font-bold disabled:opacity-60"
                     >
                         {isSubmitting ? (
                             <>
-                                <RefreshCw className="size-4 animate-spin" />
+                                <RefreshCw className="size-4 animate-spin motion-reduce:animate-none" />
                                 <span>Mengirim pengajuan...</span>
                             </>
                         ) : (
                             <>
                                 <Send className="size-4" />
-                                <span>Kirim Pengajuan Ubah Shift</span>
+                                <span>Kirim Pengajuan</span>
                             </>
                         )}
                     </button>
                 </form>
             </section>
 
-            {/* Riwayat Pengajuan Ubah Shift */}
-            <section className="portal-material mt-4 rounded-[var(--portal-radius-surface)] border p-4.5">
+            {/* Riwayat Pengajuan Ubah Jadwal */}
+            <section className="portal-workflow-surface mt-5 rounded-[var(--portal-radius-surface)] border p-5">
                 <div className="flex items-center justify-between gap-3">
                     <div className="flex items-center gap-3">
                         <span className="portal-primary-soft inline-flex size-10 items-center justify-center rounded-xl">
@@ -309,7 +320,7 @@ export default function PortalShiftChangePage({ pageTitle }: Props) {
                                 Riwayat
                             </p>
                             <h2 className="portal-display mt-0.5 text-base font-bold text-[var(--portal-color-ink)]">
-                                Pengajuan Ubah Shift
+                                Pengajuan Ubah Jadwal
                             </h2>
                         </div>
                     </div>
@@ -317,10 +328,13 @@ export default function PortalShiftChangePage({ pageTitle }: Props) {
                     <button
                         type="button"
                         onClick={() => void loadData()}
-                        className="portal-pressable portal-focus-ring inline-flex size-10 items-center justify-center rounded-full border border-[var(--portal-color-rule)] bg-[var(--portal-color-surface)] text-[var(--portal-color-ink-soft)]"
+                        className="portal-pressable portal-focus-ring inline-flex size-11 items-center justify-center rounded-full border border-[var(--portal-color-rule)] bg-[var(--portal-color-surface)] text-[var(--portal-color-ink-soft)]"
+                        disabled={isLoading}
                         aria-label="Muat ulang riwayat pengajuan"
                     >
-                        <RefreshCw className={`size-4 ${isLoading ? 'animate-spin' : ''}`} />
+                        <RefreshCw
+                            className={`size-4 ${isLoading ? 'animate-spin motion-reduce:animate-none' : ''}`}
+                        />
                     </button>
                 </div>
 
@@ -330,10 +344,18 @@ export default function PortalShiftChangePage({ pageTitle }: Props) {
                             {[1, 2].map((item) => (
                                 <div
                                     key={item}
-                                    className="h-20 animate-pulse rounded-[var(--portal-radius-control)] bg-[var(--portal-color-surface-raised)]"
+                                    className="h-20 animate-pulse rounded-[var(--portal-radius-control)] bg-[var(--portal-color-surface-raised)] motion-reduce:animate-none"
                                 />
                             ))}
                         </div>
+                    ) : loadError ? (
+                        <p
+                            role="alert"
+                            className="py-4 text-sm text-[var(--portal-color-danger)]"
+                        >
+                            Riwayat belum termuat. Gunakan tombol muat ulang
+                            untuk mencoba lagi.
+                        </p>
                     ) : items.length ? (
                         items.map((item) => (
                             <article
@@ -349,29 +371,33 @@ export default function PortalShiftChangePage({ pageTitle }: Props) {
                                     <span
                                         className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold ${chips[item.status] ?? 'bg-stone-200 text-stone-800'}`}
                                     >
-                                        {statusLabels[item.status] ?? item.status}
+                                        {statusLabels[item.status] ??
+                                            item.status}
                                     </span>
                                 </div>
 
                                 {/* Shift transition indicator */}
-                                <div className="mt-2.5 flex items-center gap-2 rounded-lg bg-[var(--portal-color-surface-raised)] p-2 text-xs">
-                                    <span className="min-w-0 flex-1 truncate font-medium text-[var(--portal-color-ink-soft)]">
+                                <div className="mt-2.5 flex flex-col items-start gap-2 rounded-[var(--portal-radius-control)] bg-[var(--portal-color-surface-raised)] p-2 text-xs sm:flex-row sm:items-center">
+                                    <span className="min-w-0 flex-1 font-medium break-words text-[var(--portal-color-ink-soft)]">
                                         {formatShift(item.current_shift)}
                                     </span>
                                     <ArrowRight className="size-3.5 shrink-0 text-[var(--portal-color-muted)]" />
-                                    <span className="min-w-0 flex-1 truncate font-semibold text-[var(--portal-color-ink)]">
+                                    <span className="min-w-0 flex-1 font-semibold break-words text-[var(--portal-color-ink)]">
                                         {formatShift(item.requested_shift)}
                                     </span>
                                 </div>
 
                                 {item.reason ? (
                                     <p className="mt-2 text-xs text-[var(--portal-color-ink-soft)]">
-                                        <span className="font-medium text-[var(--portal-color-muted)]">Alasan: </span>
+                                        <span className="font-medium text-[var(--portal-color-muted)]">
+                                            Alasan:{' '}
+                                        </span>
                                         {item.reason}
                                     </p>
                                 ) : null}
 
-                                {item.status === 'rejected' && item.rejection_reason ? (
+                                {item.status === 'rejected' &&
+                                item.rejection_reason ? (
                                     <div className="mt-2.5 flex items-start gap-2 rounded-lg border border-rose-200 bg-rose-50/80 p-2.5 text-xs text-rose-900">
                                         <AlertCircle className="mt-0.5 size-4 shrink-0 text-rose-600" />
                                         <div>
@@ -393,7 +419,8 @@ export default function PortalShiftChangePage({ pageTitle }: Props) {
                                 Belum Ada Pengajuan
                             </p>
                             <p className="mt-1 text-xs text-[var(--portal-color-muted)]">
-                                Pengajuan ubah shift yang Anda kirim akan tercatat di sini.
+                                Pengajuan ubah shift yang Anda kirim akan
+                                tercatat di sini.
                             </p>
                         </div>
                     )}

@@ -1036,3 +1036,43 @@
         border-color: var(--portal-color-ink-soft);
     }
 }
+
+/* Keep Safari's native date/time controls inside the request sheet's columns. */
+.portal-attendance-input {
+    box-sizing: border-box;
+    display: block;
+    min-inline-size: 0;
+    inline-size: 100%;
+}
+
+.portal-attendance-input:is([type='date'], [type='time'], [type='month']) {
+    -webkit-appearance: none;
+    appearance: none;
+}
+
+.portal-attendance-input::-webkit-date-and-time-value {
+    min-height: 1.5em;
+    text-align: left;
+}
+
+.portal-attendance-input::-webkit-datetime-edit {
+    display: inline-flex;
+    padding: 0;
+    min-width: 0;
+}
+
+/* HOME's surface and type system, scoped to the three attendance workflows. */
+.portal-workflow-surface {
+    border-color: var(--portal-color-rule);
+    background: var(--portal-color-surface);
+    color: var(--portal-color-ink);
+    box-shadow: var(--portal-shadow-raised);
+}
+
+.portal-workflow {
+    font-family: var(--portal-font-body);
+}
+
+.portal-workflow :is(input, select, textarea) {
+    scroll-margin-block: 5rem;
+}

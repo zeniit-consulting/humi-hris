@@ -83,6 +83,77 @@ class PortalMissingClockOutRequestTest extends TestCase
         }
     }
 
+    public function test_checkout_only_requests_are_inferred_without_a_separate_request_type(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-07-02 09:00:00', 'Asia/Makassar'));
+
+        try {
+            foreach ([null, 'manual_attendance'] as $requestType) {
+                [$portalUser] = $this->portalEmployeeWithMissingCheckout('2026-07-01');
+                $payload = [
+                    'attendance_date' => '2026-07-01',
+                    'check_in_at' => null,
+                    'check_out_at' => '2026-07-01T18:00:00',
+                    'reason' => 'Lupa absen pulang.',
+                ];
+                if ($requestType !== null) {
+                    $payload['request_type'] = $requestType;
+                }
+
+                $this->actingAs($portalUser)
+                    ->withHeader('X-Timezone', 'Asia/Makassar')
+                    ->postJson(route('portal.api.attendance-requests.store'), $payload)
+                    ->assertCreated()
+                    ->assertJsonPath('data.request_type', 'missing_clock_out')
+                    ->assertJsonPath('data.check_in_at', null);
+            }
+        } finally {
+            Carbon::setTestNow();
+        }
+    }
+
+    public function test_inferred_checkout_only_request_still_enforces_the_deadline(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-07-04 09:00:00', 'Asia/Makassar'));
+
+        try {
+            [$portalUser] = $this->portalEmployeeWithMissingCheckout('2026-07-01');
+            $this->actingAs($portalUser)
+                ->withHeader('X-Timezone', 'Asia/Makassar')
+                ->postJson(route('portal.api.attendance-requests.store'), [
+                    'attendance_date' => '2026-07-01',
+                    'check_out_at' => '2026-07-01T18:00:00',
+                    'reason' => 'Lupa absen pulang.',
+                ])
+                ->assertUnprocessable();
+        } finally {
+            Carbon::setTestNow();
+        }
+    }
+
+    public function test_requests_with_check_in_remain_manual_attendance_requests(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-07-02 09:00:00', 'Asia/Makassar'));
+
+        try {
+            foreach ([null, '2026-07-01T18:00:00'] as $checkout) {
+                [$portalUser] = $this->portalEmployeeWithMissingCheckout('2026-07-01');
+                $this->actingAs($portalUser)
+                    ->withHeader('X-Timezone', 'Asia/Makassar')
+                    ->postJson(route('portal.api.attendance-requests.store'), [
+                        'attendance_date' => '2026-07-01',
+                        'check_in_at' => '2026-07-01T09:00:00',
+                        'check_out_at' => $checkout,
+                        'reason' => 'Lupa absen.',
+                    ])
+                    ->assertCreated()
+                    ->assertJsonPath('data.request_type', 'manual_attendance');
+            }
+        } finally {
+            Carbon::setTestNow();
+        }
+    }
+
     /** @return array{0: User, 1: Employee} */
     private function portalEmployeeWithMissingCheckout(string $attendanceDate): array
     {

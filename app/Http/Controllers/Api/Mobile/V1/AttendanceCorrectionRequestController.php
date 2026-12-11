@@ -58,7 +58,9 @@ class AttendanceCorrectionRequestController extends Controller
             'reason' => ['required', 'string', 'max:1000'],
         ]);
 
-        $requestType = $validated['request_type'] ?? 'manual_attendance';
+        $requestType = empty($validated['check_in_at']) && ! empty($validated['check_out_at'])
+            ? 'missing_clock_out'
+            : ($validated['request_type'] ?? 'manual_attendance');
         $attendance = null;
 
         if ($requestType === 'missing_clock_out') {
@@ -95,7 +97,7 @@ class AttendanceCorrectionRequestController extends Controller
             'employee_id' => $employee->id,
             'attendance_date' => $validated['attendance_date'],
             'timezone' => $attendance?->timezone ?? $timezone,
-            'shift_id' => $validated['shift_id'] ?? $attendance?->shift_id,
+            'shift_id' => $attendance !== null ? $attendance->shift_id : ($validated['shift_id'] ?? null),
             'check_in_at' => $validated['check_in_at'] ?? null,
             'check_out_at' => $validated['check_out_at'] ?? null,
             'reason' => $validated['reason'],

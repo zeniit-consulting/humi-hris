@@ -17,14 +17,28 @@ const approvalSource = readFileSync(
     'utf8',
 );
 
-test('portal attendance request exposes Lupa Absen and Lupa Absen Pulang categories', () => {
-    assert.match(portalSource, /value="manual_attendance"/);
-    assert.match(portalSource, /value="missing_clock_out"/);
-    assert.match(portalSource, /Lupa Absen Pulang/);
-    assert.match(portalSource, /form\.request_type === 'missing_clock_out'/);
+test('portal attendance request uses a single form and infers checkout-only requests', () => {
+    assert.match(portalSource, /Lupa Absen/);
+    assert.match(
+        portalSource,
+        /!form\.check_in_time && Boolean\(form\.check_out_time\)/,
+    );
+    assert.match(
+        portalSource,
+        /request_type: isCheckoutOnly\s*\? 'missing_clock_out'\s*: 'manual_attendance'/,
+    );
+    assert.doesNotMatch(
+        portalSource,
+        /value="(?:manual_attendance|missing_clock_out)"/,
+    );
+    assert.match(portalSource, /htmlFor="forgot-check-in"/);
+    assert.match(portalSource, /htmlFor="forgot-check-out"/);
 });
 
 test('attendance approval page displays the request category', () => {
-    assert.match(approvalSource, /request_type: 'manual_attendance' \| 'missing_clock_out'/);
+    assert.match(
+        approvalSource,
+        /request_type: 'manual_attendance' \| 'missing_clock_out'/,
+    );
     assert.match(approvalSource, /Lupa Absen Pulang/);
 });
