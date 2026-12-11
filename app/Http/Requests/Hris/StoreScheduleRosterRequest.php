@@ -23,22 +23,28 @@ class StoreScheduleRosterRequest extends FormRequest
     protected function prepareForValidation(): void
     {
         $ownerId = $this->user()?->accountOwnerId();
-        $codeByToken = [];
+        $codeByName = [];
+        $codeByCode = [];
 
         if ($ownerId) {
             WorkShift::query()
                 ->where('user_id', $ownerId)
                 ->get(['code', 'name'])
-                ->each(function (WorkShift $shift) use (&$codeByToken): void {
+                ->each(function (WorkShift $shift) use (&$codeByName, &$codeByCode): void {
                     $code = (string) $shift->code;
-                    $codeByToken[mb_strtolower(trim($code))] = $code;
-                    if (! empty($shift->name)) {
-                        $codeByToken[mb_strtolower(trim((string) $shift->name))] = $code;
+                    $codeKey = mb_strtolower(trim($code));
+                    if ($codeKey !== '') {
+                        $codeByCode[$codeKey] = $code;
+                    }
+
+                    $nameKey = mb_strtolower(trim((string) $shift->name));
+                    if ($nameKey !== '') {
+                        $codeByName[$nameKey] = $code;
                     }
                 });
         }
 
-        $resolveShiftCode = static function (mixed $item) use ($codeByToken): mixed {
+        $resolveShiftCode = static function (mixed $item) use ($codeByName, $codeByCode): mixed {
             if (! is_string($item)) {
                 return $item;
             }
@@ -50,7 +56,7 @@ class StoreScheduleRosterRequest extends FormRequest
 
             $lower = mb_strtolower($trimmed);
 
-            return $codeByToken[$lower] ?? strtoupper($trimmed);
+            return $codeByName[$lower] ?? $codeByCode[$lower] ?? strtoupper($trimmed);
         };
 
         $payload = [];

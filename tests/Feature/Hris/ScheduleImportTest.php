@@ -689,5 +689,132 @@ class ScheduleImportTest extends TestCase
 
         @unlink($tempPath);
     }
+
+    public function test_schedule_import_prioritizes_shift_name_and_falls_back_to_shift_code(): void
+    {
+        $user = User::factory()->create();
+
+        WorkShift::query()->updateOrCreate(
+            ['user_id' => $user->id, 'code' => '0817'],
+            [
+                'name' => 'Shift Pagi',
+                'start_time' => '08:00:00',
+                'end_time' => '17:00:00',
+                'is_day_off' => false,
+            ]
+        );
+
+        WorkShift::query()->updateOrCreate(
+            ['user_id' => $user->id, 'code' => '0918'],
+            [
+                'name' => '0817',
+                'start_time' => '09:00:00',
+                'end_time' => '17:00:00',
+                'is_day_off' => false,
+            ]
+        );
+
+        WorkShift::query()->updateOrCreate(
+            ['user_id' => $user->id, 'code' => '1321'],
+            [
+                'name' => 'Shift Siang',
+                'start_time' => '13:00:00',
+                'end_time' => '21:00:00',
+                'is_day_off' => false,
+            ]
+        );
+
+        $employee = Employee::factory()->create([
+            'user_id' => $user->id,
+            'first_name' => 'Budi',
+            'last_name' => 'Santoso',
+            'is_active' => true,
+            'employment_status' => 'active',
+        ]);
+
+        $spreadsheet = new Spreadsheet();
+        $sheet = $spreadsheet->getActiveSheet();
+
+        $sheet->setCellValue('A1', 'Employee ID');
+        $sheet->setCellValue('B1', 'Employee Name');
+        $sheet->setCellValue('C1', 'Bulan');
+        $sheet->setCellValue('D1', '2026-12');
+
+        $sheet->setCellValue('A2', 'ID');
+        $sheet->setCellValue('B2', 'Nama');
+        $sheet->setCellValue('C2', 'Perusahaan');
+        for ($d = 1; $d <= 4; $d++) {
+            $sheet->setCellValue([3 + $d, 2], $d);
+        }
+
+        $sheet->setCellValue('A4', $employee->id);
+        $sheet->setCellValue('B4', $employee->full_name);
+        $sheet->setCellValue('C4', 'PT Induk');
+        // Day 1: input shift name "Shift Pagi" -> matches code 0817
+        $sheet->setCellValue([4, 4], 'shift pagi');
+        // Day 2: input "0817" -> matches shift whose name is "0817" (code 0918) before code 0817
+        $sheet->setCellValue([5, 4], '0817');
+        // Day 3: input shift code "1321" directly -> falls back to code 1321 ("Shift Siang")
+        $sheet->setCellValue([6, 4], 1321);
+        // Day 4: input "Libur" -> day off
+        $sheet->setCellValue([7, 4], 'Libur');
+
+        $writer = new Xlsx($spreadsheet);
+        $tempPath = tempnam(sys_get_temp_dir(), 'sched_name_first_');
+        $writer->save($tempPath);
+
+        $uploadedFile = new UploadedFile(
+            $tempPath,
+            'jadwal_nama_shift.xlsx',
+            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            null,
+            true
+        );
+
+        $response = $this->actingAs($user)->post('/hris/schedules/import', [
+            'file' => $uploadedFile,
+            'month' => '2026-12',
+        ]);
+
+        $response->assertRedirect();
+        $response->assertSessionHas('success');
+        $response->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('employee_schedules', [
+            'employee_id' => $employee->id,
+            'work_date' => '2026-12-01',
+            'shift_code' => '0817',
+            'start_time' => '08:00',
+            'end_time' => '17:00',
+            'is_day_off' => 0,
+        ]);
+
+        $this->assertDatabaseHas('employee_schedules', [
+            'employee_id' => $employee->id,
+            'work_date' => '2026-12-02',
+            'shift_code' => '0918',
+            'start_time' => '09:00',
+            'end_time' => '17:00',
+            'is_day_off' => 0,
+        ]);
+
+        $this->assertDatabaseHas('employee_schedules', [
+            'employee_id' => $employee->id,
+            'work_date' => '2026-12-03',
+            'shift_code' => '1321',
+            'start_time' => '13:00',
+            'end_time' => '21:00',
+            'is_day_off' => 0,
+        ]);
+
+        $this->assertDatabaseHas('employee_schedules', [
+            'employee_id' => $employee->id,
+            'work_date' => '2026-12-04',
+            'shift_code' => 'OFF',
+            'is_day_off' => 1,
+        ]);
+
+        @unlink($tempPath);
+    }
 }
 

@@ -920,7 +920,7 @@ class ScheduleController extends Controller
         $sheet->getColumnDimension('B')->setWidth(28);
         $sheet->getColumnDimension('C')->setWidth(24);
         for ($colIdx = 4; $colIdx <= $offColIndex; $colIdx++) {
-            $sheet->getColumnDimension(Coordinate::stringFromColumnIndex($colIdx))->setWidth(7);
+            $sheet->getColumnDimension(Coordinate::stringFromColumnIndex($colIdx))->setWidth(14);
         }
 
         $writer = new Xlsx($spreadsheet);
@@ -1041,7 +1041,7 @@ class ScheduleController extends Controller
         $sheet->getColumnDimension('B')->setWidth(28);
         $sheet->getColumnDimension('C')->setWidth(24);
         for ($colIdx = 4; $colIdx <= $lastColIndex; $colIdx++) {
-            $sheet->getColumnDimension(Coordinate::stringFromColumnIndex($colIdx))->setWidth(6);
+            $sheet->getColumnDimension(Coordinate::stringFromColumnIndex($colIdx))->setWidth(14);
         }
 
         $writer = new Xlsx($spreadsheet);
@@ -1153,18 +1153,34 @@ class ScheduleController extends Controller
             $codeLower = strtolower(trim((string) $shift->code));
             $nameLower = strtolower(trim((string) $shift->name));
 
-            $shiftByCode[$codeLower] = $data;
-            $shiftByName[$nameLower] = $data;
+            if ($codeLower !== '') {
+                $shiftByCode[$codeLower] = $data;
 
-            // Handle numeric shift codes with leading zero stripped by spreadsheet (e.g. "0817" -> "817", "0008" -> "8")
-            $unpadded = ltrim($codeLower, '0');
-            if ($unpadded !== '' && $unpadded !== $codeLower) {
-                $shiftByCode[$unpadded] = $data;
+                // Handle numeric shift codes with leading zero stripped by spreadsheet (e.g. "0817" -> "817", "0008" -> "8")
+                $unpadded = ltrim($codeLower, '0');
+                if ($unpadded !== '' && $unpadded !== $codeLower) {
+                    $shiftByCode[$unpadded] = $data;
+                }
+
+                // Also map 4-digit zero padded (e.g. if code was "817" and user typed "0817")
+                if (is_numeric($codeLower) && strlen($codeLower) < 4) {
+                    $shiftByCode[str_pad($codeLower, 4, '0', STR_PAD_LEFT)] = $data;
+                }
             }
 
-            // Also map 4-digit zero padded (e.g. if code was "817" and user typed "0817")
-            if (is_numeric($codeLower) && strlen($codeLower) < 4) {
-                $shiftByCode[str_pad($codeLower, 4, '0', STR_PAD_LEFT)] = $data;
+            if ($nameLower !== '') {
+                $shiftByName[$nameLower] = $data;
+
+                if (is_numeric($nameLower)) {
+                    $unpaddedName = ltrim($nameLower, '0');
+                    if ($unpaddedName !== '' && $unpaddedName !== $nameLower) {
+                        $shiftByName[$unpaddedName] = $data;
+                    }
+
+                    if (strlen($nameLower) < 4) {
+                        $shiftByName[str_pad($nameLower, 4, '0', STR_PAD_LEFT)] = $data;
+                    }
+                }
             }
         }
 
@@ -1305,19 +1321,21 @@ class ScheduleController extends Controller
                 $shiftInputStr = strtolower(trim((string) $shiftInput));
                 $template = null;
 
-                if (isset($shiftByCode[$shiftInputStr])) {
-                    $template = $shiftByCode[$shiftInputStr];
-                } elseif (isset($shiftByName[$shiftInputStr])) {
+                if (isset($shiftByName[$shiftInputStr])) {
                     $template = $shiftByName[$shiftInputStr];
+                } elseif (isset($shiftByCode[$shiftInputStr])) {
+                    $template = $shiftByCode[$shiftInputStr];
                 } elseif (is_numeric($shiftInputStr)) {
                     $padded = str_pad($shiftInputStr, 4, '0', STR_PAD_LEFT);
-                    if (isset($shiftByCode[$padded])) {
+                    if (isset($shiftByName[$padded])) {
+                        $template = $shiftByName[$padded];
+                    } elseif (isset($shiftByCode[$padded])) {
                         $template = $shiftByCode[$padded];
                     }
                 }
 
                 if (! $template) {
-                    $errors[] = "Baris {$row}, Tanggal {$day}: Kode shift '{$shiftInput}' tidak valid.";
+                    $errors[] = "Baris {$row}, Tanggal {$day}: Nama atau kode shift '{$shiftInput}' tidak valid.";
                     continue;
                 }
 
@@ -1342,7 +1360,7 @@ class ScheduleController extends Controller
         }
 
         if (empty($rows)) {
-            return back()->withErrors(['file' => 'Tidak ada data jadwal yang berhasil diimpor. Pastikan baris karyawan dan kode shift sudah terisi.']);
+            return back()->withErrors(['file' => 'Tidak ada data jadwal yang berhasil diimpor. Pastikan baris karyawan dan nama atau kode shift sudah terisi.']);
         }
 
         foreach (array_chunk($rows, 500) as $chunk) {
