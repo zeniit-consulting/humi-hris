@@ -215,6 +215,7 @@ class EmployeeController extends Controller
                 'sub_company_id' => $employee->sub_company_id,
                 'attendance_location_ids' => $employee->attendance_location_ids ?? [],
                 'is_wfa' => $employee->is_wfa,
+                'is_whitelisted' => (bool) ($employee->is_whitelisted ?? false),
                 'timezone' => $employee->timezone,
                 'position_id' => $employee->position_id,
                 'manager_id' => $employee->manager_id,
@@ -800,6 +801,7 @@ class EmployeeController extends Controller
                 ['header' => 'Tanggal Akhir Probation', 'value' => fn (Employee $employee) => $employee->probation_end_date?->format('Y-m-d')],
                 ['header' => 'Tanggal Aktivasi PKWTT', 'value' => fn (Employee $employee) => $employee->pkwtt_activated_at?->format('Y-m-d')],
                 ['header' => 'WFA', 'value' => fn (Employee $employee) => $employee->is_wfa ? 'Ya' : 'Tidak'],
+                ['header' => 'Whitelist', 'value' => fn (Employee $employee) => $employee->is_whitelisted ? 'Ya' : 'Tidak'],
                 ['header' => 'Zona Waktu', 'value' => fn (Employee $employee) => $employee->timezone],
                 ['header' => 'Aktif', 'value' => fn (Employee $employee) => $employee->is_active ? 'Ya' : 'Tidak'],
                 ['header' => 'Tanggal Offboarding', 'value' => fn (Employee $employee) => $employee->offboarded_at?->format('Y-m-d')],
@@ -1278,6 +1280,7 @@ class EmployeeController extends Controller
                     'probation_end_date' => $this->normalizeImportedDate($row['probation_end_date'] ?? null),
                     'pkwtt_activated_at' => $this->normalizeImportedDate($row['pkwtt_activated_at'] ?? null),
                     'is_wfa' => $this->normalizeImportedBoolean($row['is_wfa'] ?? null, false),
+                    'is_whitelisted' => $this->normalizeImportedBoolean($row['is_whitelisted'] ?? null, false),
                     'pph21_method' => $this->normalizeImportedPph21Method($row['pph21_method'] ?? null),
                     'pph21_enabled' => $this->normalizeImportedPph21Method($row['pph21_method'] ?? null) !== 'none',
                     'pph21_rate' => $this->normalizeImportedPph21Method($row['pph21_method'] ?? null) === 'none'
@@ -1350,6 +1353,7 @@ class EmployeeController extends Controller
                     'probation_end_date' => ['nullable', 'date'],
                     'pkwtt_activated_at' => ['nullable', 'date'],
                     'is_wfa' => ['boolean'],
+                    'is_whitelisted' => ['boolean'],
                     'pph21_method' => ['required', Rule::in(['ter_bulanan', 'ter_bulanan_net', 'ter_bulanan_gross_up', 'ter_harian', 'gross', 'net', 'gross_up', 'none'])],
                     'pph21_rate' => ['required', 'integer', 'min:0'],
                     'ptkp_category' => ['nullable', Rule::in(['TK/0', 'TK/1', 'TK/2', 'TK/3', 'K/0', 'K/1', 'K/2', 'K/3'])],
@@ -1606,6 +1610,7 @@ class EmployeeController extends Controller
                 $employee = Employee::create([
                     ...$validated,
                     'employee_code' => $employeeCode,
+                    'is_whitelisted' => $request->boolean('is_whitelisted', false),
                     'is_active' => $request->boolean('is_active', true),
                 ]);
 
@@ -1694,6 +1699,9 @@ class EmployeeController extends Controller
 
                 $employee->update([
                     ...$validated,
+                    'is_whitelisted' => $request->has('is_whitelisted')
+                        ? $request->boolean('is_whitelisted')
+                        : (bool) $employee->is_whitelisted,
                     'is_active' => $request->boolean('is_active', true),
                 ]);
 
@@ -2291,6 +2299,9 @@ class EmployeeController extends Controller
             'tanggal aktivasi pkwtt' => 'pkwtt_activated_at',
             'tanggal_aktivasi_pkwtt' => 'pkwtt_activated_at',
             'wfa' => 'is_wfa',
+            'whitelist' => 'is_whitelisted',
+            'whitelist karyawan' => 'is_whitelisted',
+            'whitelist_karyawan' => 'is_whitelisted',
             'zona waktu' => 'timezone',
             'zona_waktu' => 'timezone',
             'aktif' => 'is_active',

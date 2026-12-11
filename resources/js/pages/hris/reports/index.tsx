@@ -637,7 +637,7 @@ export default function ReportPage() {
                                         <div className="flex justify-between items-start gap-2">
                                             <span className="text-muted-foreground">Tanpa Absen Cutoff:</span>
                                             <span className="font-medium text-right">
-                                                {sopSummary.attendance.unrecorded_cutoff_penalty_enabled ? 'Potong Prorata' : 'Tidak dipotong'}
+                                                {sopSummary.attendance.unrecorded_cutoff_penalty_enabled ? 'Potong Alpha 1 Hari Prorata' : 'Tidak dipotong'}
                                             </span>
                                         </div>
                                     </div>

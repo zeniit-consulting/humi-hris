@@ -17,10 +17,13 @@ const payrollSource = await readFile(
     'utf8',
 );
 
-test('employee wizard manages multiple fixed allowances', () => {
+test('employee wizard manages multiple monthly or daily fixed allowances', () => {
     assert.match(employeeSource, /fixed_allowances:\s*\[\]/);
     assert.match(employeeSource, /Tambah Tunjangan Tetap/);
-    assert.match(employeeSource, /Komponen bulanan tanpa batas waktu/);
+    assert.match(
+        employeeSource,
+        /Pilih perhitungan bulanan\s+\(fixed\) atau harian \(per hari\s+kerja efektif\)\./,
+    );
     assert.match(employeeSource, /selectedEmployee\.allowances\.map/);
     assert.match(employeeSource, /MAX_FIXED_ALLOWANCE_DIGITS\s*=\s*8/);
     assert.match(employeeSource, /normalizeStoredCurrencyValue/);

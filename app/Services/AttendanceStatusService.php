@@ -45,6 +45,18 @@ class AttendanceStatusService
             return $result;
         }
 
+        $employee = ! empty($data['employee_id'])
+            ? \App\Models\Employee::query()->withoutGlobalScopes()->with('allowances')->find($data['employee_id'])
+            : null;
+
+        if ($employee && (bool) ($employee->is_whitelisted ?? false)) {
+            if ($result['status'] === 'late') {
+                $result['status'] = 'present';
+            }
+
+            return $result;
+        }
+
         $shift = $this->resolveShift($data, $ownerId);
 
         if (! $shift || $shift->is_day_off || (bool) ($shift->is_wfa ?? false)) {
@@ -52,9 +64,6 @@ class AttendanceStatusService
         }
 
         $setting = CompanySetting::query()->where('user_id', $ownerId)->first();
-        $employee = ! empty($data['employee_id'])
-            ? \App\Models\Employee::query()->with('allowances')->find($data['employee_id'])
-            : null;
         $effectiveSetting = $this->effectivePenaltySetting($setting, $employee);
         $attendanceDate = Carbon::parse($data['attendance_date'])->toDateString();
 
@@ -242,7 +251,16 @@ class AttendanceStatusService
         ?\App\Models\Employee $employee = null,
     ): float {
         $employee ??= $attendance->employee
-            ?? ($attendance->employee_id ? \App\Models\Employee::query()->find($attendance->employee_id) : null);
+            ?? ($attendance->employee_id ? \App\Models\Employee::query()->withoutGlobalScopes()->find($attendance->employee_id) : null);
+
+        if ($employee && (bool) ($employee->is_whitelisted ?? false)) {
+            if ($syncAttendanceRecord && $attendance->exists && ((float) ($attendance->early_leave_penalty ?? 0) > 0 || $attendance->early_leave_minutes !== null)) {
+                $attendance->updateQuietly(['early_leave_minutes' => null, 'early_leave_penalty' => 0.0]);
+            }
+
+            return 0.0;
+        }
+
         $ownerId = (int) ($attendance->user_id ?: ($employee?->user_id ?? 0));
         $setting ??= CompanySetting::query()->where('user_id', $ownerId)->first();
         $setting = $this->effectivePenaltySetting($setting, $employee);
@@ -456,6 +474,29 @@ class AttendanceStatusService
             return (float) ($attendance->late_penalty ?? 0);
         }
 
+        if ($employee && (bool) ($employee->is_whitelisted ?? false)) {
+            if (
+                $syncAttendanceRecord
+                && $attendance->exists
+                && (
+                    $attendance->status === 'late'
+                    || $attendance->late_minutes !== null
+                    || (float) ($attendance->late_penalty ?? 0) > 0
+                    || (bool) ($attendance->is_half_day ?? false)
+                )
+            ) {
+                $attendance->updateQuietly([
+                    'status' => $attendance->status === 'late' ? 'present' : $attendance->status,
+                    'late_minutes' => null,
+                    'late_level' => null,
+                    'late_penalty' => 0.0,
+                    'is_half_day' => false,
+                ]);
+            }
+
+            return 0.0;
+        }
+
         $lateMinutes = (int) ($attendance->late_minutes ?? 0);
         $isHalfDay = (bool) ($attendance->is_half_day ?? false);
 
@@ -605,6 +646,33 @@ class AttendanceStatusService
 
         foreach ($records as $attendance) {
             $employee = $attendance->employee;
+            if ($employee && (bool) ($employee->is_whitelisted ?? false)) {
+                $needsCleanup = $attendance->status === 'late'
+                    || $attendance->late_minutes !== null
+                    || $attendance->late_level !== null
+                    || (float) ($attendance->late_penalty ?? 0) > 0
+                    || (bool) ($attendance->is_half_day ?? false)
+                    || $attendance->early_leave_minutes !== null
+                    || (float) ($attendance->early_leave_penalty ?? 0) > 0;
+                if ($needsCleanup) {
+                    $attendance->updateQuietly([
+                        'status' => $attendance->status === 'late' ? 'present' : $attendance->status,
+                        'late_minutes' => null,
+                        'late_level' => null,
+                        'late_penalty' => 0.0,
+                        'is_half_day' => false,
+                        'early_leave_minutes' => null,
+                        'early_leave_penalty' => 0.0,
+                    ]);
+                    $result['updated']++;
+                }
+                if ($attendance->status === 'present' || $attendance->status === 'wfa') {
+                    $result['on_time']++;
+                }
+
+                continue;
+            }
+
             $effectiveSetting = $this->effectivePenaltySetting($setting, $employee);
             $attendanceDate = Carbon::parse($attendance->attendance_date)->toDateString();
 

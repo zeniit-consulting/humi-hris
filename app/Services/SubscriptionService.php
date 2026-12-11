@@ -202,6 +202,7 @@ class SubscriptionService
     public function getEmployeeCount(User $user): int
     {
         return Employee::query()
+            ->withoutGlobalScope('account_owner')
             ->where('user_id', $user->accountOwnerId())
             ->active()
             ->count();

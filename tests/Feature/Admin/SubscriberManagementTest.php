@@ -2,10 +2,16 @@
 
 namespace Tests\Feature\Admin;
 
+use App\Models\CompanySetting;
+use App\Models\Employee;
+use App\Models\SubCompany;
 use App\Models\Subscription;
 use App\Models\SubscriptionInvoice;
+use App\Models\SubscriptionPlan;
 use App\Models\User;
+use App\Services\SubscriptionService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 class SubscriberManagementTest extends TestCase
@@ -286,5 +292,106 @@ class SubscriberManagementTest extends TestCase
         $superAdmin->refresh();
         $this->assertSame('Updated Super Admin', $superAdmin->name);
         $this->assertTrue(\Illuminate\Support\Facades\Hash::check('NewSecretPassword456!', $superAdmin->password));
+    }
+
+    public function test_superadmin_subscriber_list_counts_all_inputted_and_active_employees_across_tenants(): void
+    {
+        $superAdmin = User::factory()->create([
+            'role' => 'superadmin',
+            'parent_user_id' => null,
+        ]);
+
+        SubscriptionPlan::query()->updateOrCreate(
+            ['slug' => 'core'],
+            [
+                'name' => 'Basic',
+                'price_per_employee' => 2900,
+                'max_employees' => 500,
+                'is_active' => true,
+            ],
+        );
+
+        $subscriber = User::factory()->create([
+            'role' => 'admin',
+            'parent_user_id' => null,
+            'company_name' => null,
+            'email_verified_at' => now(),
+        ]);
+
+        CompanySetting::query()->withoutGlobalScopes()->create([
+            'user_id' => $subscriber->id,
+            'name' => 'PT Tenant Akurat',
+        ]);
+
+        SubCompany::query()->withoutGlobalScopes()->create([
+            'user_id' => $subscriber->id,
+            'name' => 'Cabang Jakarta',
+            'code' => 'JKT',
+        ]);
+
+        Employee::factory()->count(3)->create([
+            'user_id' => $subscriber->id,
+            'is_active' => true,
+            'employment_status' => 'active',
+        ]);
+
+        Employee::factory()->create([
+            'user_id' => $subscriber->id,
+            'is_active' => false,
+            'employment_status' => 'active',
+        ]);
+
+        Employee::factory()->create([
+            'user_id' => $subscriber->id,
+            'is_active' => true,
+            'employment_status' => 'resigned',
+        ]);
+
+        Subscription::query()->create([
+            'user_id' => $subscriber->id,
+            'plan_slug' => 'core',
+            'status' => 'active',
+            'employee_count' => 2,
+            'current_period_start' => now()->toDateString(),
+            'current_period_end' => now()->addDays(15)->toDateString(),
+            'trial_ends_at' => null,
+        ]);
+
+        SubscriptionInvoice::query()->create([
+            'user_id' => $subscriber->id,
+            'invoice_number' => 'INV-PAID-01',
+            'amount' => 58000,
+            'employee_count' => 2,
+            'plan_slug' => 'core',
+            'status' => 'paid',
+            'due_date' => now()->addDays(3)->toDateString(),
+            'paid_at' => now(),
+        ]);
+
+        // Also create an employee owned by superAdmin to verify global BelongsToAccount isolation does not leak or zero out tenant counts.
+        Employee::factory()->create([
+            'user_id' => $superAdmin->id,
+            'is_active' => true,
+            'employment_status' => 'active',
+        ]);
+
+        $this->actingAs($superAdmin);
+
+        $this->assertSame(3, app(SubscriptionService::class)->getEmployeeCount($subscriber));
+
+        $this->get(route('admin.subscribers.index', ['search' => 'PT Tenant Akurat']))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('subscribers.0.company_name', 'PT Tenant Akurat')
+                ->where('subscribers.0.total_employees_count', 5)
+                ->where('subscribers.0.active_employees_count', 3)
+                ->where('subscribers.0.inactive_employees_count', 2)
+                ->where('subscribers.0.sub_companies_count', 1)
+                ->where('subscribers.0.paid_invoices_count', 1)
+                ->where('subscribers.0.total_paid_amount', 58000)
+                ->where('subscribers.0.subscription.plan_name', 'Basic')
+                ->where('stats.total_employees', 5)
+                ->where('stats.active_employees', 3)
+            );
     }
 }

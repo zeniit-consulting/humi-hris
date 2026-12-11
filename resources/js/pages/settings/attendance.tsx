@@ -439,10 +439,10 @@ export default function AttendanceSettings({
                                         />
                                         <div className="space-y-1">
                                             <span className="text-sm font-medium leading-none">
-                                                Potong Setengah Hari Prorate Jika Karyawan Tidak Absen Sampai Masa Cutoff
+                                                Potong Alpha (Prorate 1 Hari Kerja) Jika Tidak Absen Sampai Masa Cutoff
                                             </span>
                                             <p className="text-xs text-muted-foreground">
-                                                Jika diaktifkan, jadwal kerja yang tidak memiliki catatan absensi (tidak clock in/out) hingga melewati batas cutoff bulanan akan otomatis dikenakan potongan denda setengah hari prorate (0.5 × [Gaji Pokok + Tunjangan Tetap] / Hari Kerja).
+                                                Jika diaktifkan, jadwal kerja yang tidak memiliki catatan clock in maupun clock out hingga melewati batas cutoff bulanan akan otomatis dikenakan potongan Alpha senilai prorate 1 hari kerja ([Gaji Pokok + Tunjangan Tetap] / Hari Kerja).
                                             </p>
                                         </div>
                                     </label>

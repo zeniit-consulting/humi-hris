@@ -98,7 +98,7 @@ class WorkHourQuotaService
         $employeesById = Employee::query()
             ->where('user_id', $ownerId)
             ->whereIn('id', $employeeIds)
-            ->get(['id', 'timezone', 'weekly_work_hour_quota'])
+            ->get(['id', 'timezone', 'weekly_work_hour_quota', 'is_whitelisted'])
             ->keyBy('id');
 
         $shifts = WorkShift::query()
@@ -156,6 +156,9 @@ class WorkHourQuotaService
             $weekStart = Carbon::parse($dateStr)->startOfWeek(Carbon::MONDAY)->toDateString();
             $bucketKey = $att->employee_id.'_'.$weekStart;
             $emp = $employeesById->get($att->employee_id);
+            if ($emp && (bool) ($emp->is_whitelisted ?? false)) {
+                continue;
+            }
             $tz = $this->normalizeTimezone($att->timezone)
                 ?? $this->normalizeTimezone($emp?->timezone)
                 ?? $this->normalizeTimezone(config('app.timezone'))

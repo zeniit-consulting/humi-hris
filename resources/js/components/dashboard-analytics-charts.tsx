@@ -8,6 +8,11 @@ import {
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Card } from '@/components/ui/card';
+import type { CurrencyAxisTick } from '@/lib/currency-chart-scale';
+import {
+    buildCurrencyAxisScale,
+    formatAxisNominal,
+} from '@/lib/currency-chart-scale';
 
 export function useChartWidth(defaultWidth = 360) {
     const containerRef = useRef<HTMLDivElement>(null);
@@ -169,23 +174,64 @@ export const formatRupiahFull = (value: number | string) => {
     }).format(Number(value ?? 0));
 };
 
-export const formatAxisNominal = (value: number | string) => {
-    const amount = Number(value ?? 0);
-    if (amount <= 0) return '0';
-    if (amount >= 1_000_000_000) {
-        const val = amount / 1_000_000_000;
-        return `${val % 1 === 0 ? val : val.toFixed(1)}M`;
-    }
-    if (amount >= 1_000_000) {
-        const val = amount / 1_000_000;
-        return `${val % 1 === 0 ? val : val.toFixed(1)}jt`;
-    }
-    if (amount >= 1_000) {
-        const val = amount / 1_000;
-        return `${val % 1 === 0 ? val : val.toFixed(0)}rb`;
-    }
-    return String(Math.round(amount));
-};
+export { formatAxisNominal };
+
+function CurrencyAxisGrid({
+    padLeft,
+    padRight,
+    width,
+    topY,
+    baselineY,
+    ticks,
+}: {
+    padLeft: number;
+    padRight: number;
+    width: number;
+    topY: number;
+    baselineY: number;
+    ticks: CurrencyAxisTick[];
+}) {
+    return (
+        <>
+            <line
+                x1={padLeft}
+                x2={padLeft}
+                y1={topY}
+                y2={baselineY}
+                stroke="currentColor"
+                className="text-border"
+                strokeWidth="1"
+                vectorEffect="non-scaling-stroke"
+            />
+            {ticks.map((tick) => {
+                const isBaseline = tick.val === 0;
+                return (
+                    <g key={tick.val}>
+                        <line
+                            x1={padLeft}
+                            x2={width - padRight}
+                            y1={tick.y}
+                            y2={tick.y}
+                            stroke="currentColor"
+                            className="text-border"
+                            strokeDasharray={isBaseline ? undefined : '2 2'}
+                            strokeWidth={isBaseline ? '1' : '0.8'}
+                            vectorEffect="non-scaling-stroke"
+                        />
+                        <text
+                            x={padLeft - 4}
+                            y={tick.y + 3}
+                            textAnchor="end"
+                            className="pointer-events-none select-none fill-muted-foreground font-mono text-[8px]"
+                        >
+                            {formatAxisNominal(tick.val)}
+                        </text>
+                    </g>
+                );
+            })}
+        </>
+    );
+}
 
 type Point = { x: number; y: number };
 
@@ -228,22 +274,19 @@ export function PayrollBurnrateCard({
     const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
     const trend = data?.trend ?? [];
 
-    const maxVal = Math.max(
-        ...trend.map((p) => p.net_salary),
-        100_000,
-    );
+    const rawMaxVal = Math.max(...trend.map((p) => p.net_salary), 0);
 
     const activePoint =
         hoveredIdx !== null ? trend[hoveredIdx] : trend[trend.length - 1];
 
     const totalPoints = trend.length;
-    const padLeft = 38;
+    const padLeft = 40;
     const padRight = 14;
     const topY = 12;
     const baselineY = 118;
-    const midY = 65;
     const chartHeight = baselineY - topY;
     const svgHeight = 150;
+    const { yMax, ticks } = buildCurrencyAxisScale(rawMaxVal, topY, baselineY);
 
     const getX = (idx: number) => {
         if (totalPoints <= 1) return (padLeft + width - padRight) / 2;
@@ -252,7 +295,7 @@ export function PayrollBurnrateCard({
 
     const getY = (val: number) => {
         const clamped = Math.max(0, val);
-        return baselineY - (clamped / maxVal) * chartHeight;
+        return baselineY - (clamped / yMax) * chartHeight;
     };
 
     const netPoints = trend.map((p, i) => ({ x: getX(i), y: getY(p.net_salary) }));
@@ -332,46 +375,14 @@ export function PayrollBurnrateCard({
                             </linearGradient>
                         </defs>
 
-                        {/* Vertical Y-Axis Line */}
-                        <line
-                            x1={padLeft}
-                            x2={padLeft}
-                            y1={topY}
-                            y2={baselineY}
-                            stroke="currentColor"
-                            className="text-border"
-                            strokeWidth="1"
-                            vectorEffect="non-scaling-stroke"
+                        <CurrencyAxisGrid
+                            padLeft={padLeft}
+                            padRight={padRight}
+                            width={width}
+                            topY={topY}
+                            baselineY={baselineY}
+                            ticks={ticks}
                         />
-
-                        {/* Y-Axis Gridlines and Scale Nominal Labels */}
-                        {[
-                            { y: topY, val: maxVal },
-                            { y: midY, val: maxVal / 2 },
-                            { y: baselineY, val: 0 },
-                        ].map((tick) => (
-                            <g key={tick.y}>
-                                <line
-                                    x1={padLeft}
-                                    x2={width - padRight}
-                                    y1={tick.y}
-                                    y2={tick.y}
-                                    stroke="currentColor"
-                                    className="text-border"
-                                    strokeDasharray={tick.y === baselineY ? undefined : '2 2'}
-                                    strokeWidth={tick.y === baselineY ? '1' : '0.8'}
-                                    vectorEffect="non-scaling-stroke"
-                                />
-                                <text
-                                    x={padLeft - 4}
-                                    y={tick.y + 3}
-                                    textAnchor="end"
-                                    className="text-[8px] font-mono fill-muted-foreground select-none pointer-events-none"
-                                >
-                                    {formatAxisNominal(tick.val)}
-                                </text>
-                            </g>
-                        ))}
 
                         {/* Area Fill */}
                         {netPoints.length > 1 && (
@@ -544,22 +555,22 @@ export function InsuranceBurnrateCard({
     const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
     const trend = data?.trend ?? [];
 
-    const maxVal = Math.max(
+    const rawMaxVal = Math.max(
         ...trend.flatMap((p) => [p.bpjs_kesehatan, p.bpjs_ketenagakerjaan]),
-        10_000,
+        0,
     );
 
     const activePoint =
         hoveredIdx !== null ? trend[hoveredIdx] : trend[trend.length - 1];
 
     const totalPoints = trend.length;
-    const padLeft = 38;
+    const padLeft = 40;
     const padRight = 14;
     const topY = 12;
     const baselineY = 118;
-    const midY = 65;
     const chartHeight = baselineY - topY;
     const svgHeight = 150;
+    const { yMax, ticks } = buildCurrencyAxisScale(rawMaxVal, topY, baselineY);
 
     const getX = (idx: number) => {
         if (totalPoints <= 1) return (padLeft + width - padRight) / 2;
@@ -568,7 +579,7 @@ export function InsuranceBurnrateCard({
 
     const getY = (val: number) => {
         const clamped = Math.max(0, val);
-        return baselineY - (clamped / maxVal) * chartHeight;
+        return baselineY - (clamped / yMax) * chartHeight;
     };
 
     const tkPoints = trend.map((p, i) => ({
@@ -643,46 +654,14 @@ export function InsuranceBurnrateCard({
                         role="img"
                         aria-label="Insurance Burnrate Line Chart"
                     >
-                        {/* Vertical Y-Axis Line */}
-                        <line
-                            x1={padLeft}
-                            x2={padLeft}
-                            y1={topY}
-                            y2={baselineY}
-                            stroke="currentColor"
-                            className="text-border"
-                            strokeWidth="1"
-                            vectorEffect="non-scaling-stroke"
+                        <CurrencyAxisGrid
+                            padLeft={padLeft}
+                            padRight={padRight}
+                            width={width}
+                            topY={topY}
+                            baselineY={baselineY}
+                            ticks={ticks}
                         />
-
-                        {/* Y-Axis Gridlines and Scale Nominal Labels */}
-                        {[
-                            { y: topY, val: maxVal },
-                            { y: midY, val: maxVal / 2 },
-                            { y: baselineY, val: 0 },
-                        ].map((tick) => (
-                            <g key={tick.y}>
-                                <line
-                                    x1={padLeft}
-                                    x2={width - padRight}
-                                    y1={tick.y}
-                                    y2={tick.y}
-                                    stroke="currentColor"
-                                    className="text-border"
-                                    strokeDasharray={tick.y === baselineY ? undefined : '2 2'}
-                                    strokeWidth={tick.y === baselineY ? '1' : '0.8'}
-                                    vectorEffect="non-scaling-stroke"
-                                />
-                                <text
-                                    x={padLeft - 4}
-                                    y={tick.y + 3}
-                                    textAnchor="end"
-                                    className="text-[8px] font-mono fill-muted-foreground select-none pointer-events-none"
-                                >
-                                    {formatAxisNominal(tick.val)}
-                                </text>
-                            </g>
-                        ))}
 
                         {/* BPJS Kesehatan: Solid Green Line */}
                         {kesPoints.length > 1 && (
@@ -1196,27 +1175,31 @@ export function ReimburseRateCard({
     const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
     const trend = data?.trend ?? [];
 
-    const maxCategoryAmount = Math.max(
+    const rawMaxCategoryAmount = Math.max(
         ...trend.flatMap((p) => [
             p.categories?.meals ?? 0,
             p.categories?.travels ?? 0,
             p.categories?.supplies ?? 0,
             p.categories?.others ?? 0,
         ]),
-        50_000,
+        0,
     );
 
     const activePoint =
         hoveredIdx !== null ? trend[hoveredIdx] : trend[trend.length - 1];
 
     const totalPoints = trend.length;
-    const padLeft = 38;
+    const padLeft = 40;
     const padRight = 14;
     const topY = 12;
     const baselineY = 118;
-    const midY = 65;
     const chartHeight = baselineY - topY;
     const svgHeight = 150;
+    const { yMax, ticks } = buildCurrencyAxisScale(
+        rawMaxCategoryAmount,
+        topY,
+        baselineY,
+    );
 
     const slotWidth = (width - padLeft - padRight) / Math.max(totalPoints, 1);
     const barGap = 2.5;
@@ -1290,46 +1273,14 @@ export function ReimburseRateCard({
                         role="img"
                         aria-label="Reimburse 4 Category Bar Chart"
                     >
-                        {/* Vertical Y-Axis Line */}
-                        <line
-                            x1={padLeft}
-                            x2={padLeft}
-                            y1={topY}
-                            y2={baselineY}
-                            stroke="currentColor"
-                            className="text-border"
-                            strokeWidth="1"
-                            vectorEffect="non-scaling-stroke"
+                        <CurrencyAxisGrid
+                            padLeft={padLeft}
+                            padRight={padRight}
+                            width={width}
+                            topY={topY}
+                            baselineY={baselineY}
+                            ticks={ticks}
                         />
-
-                        {/* Y-Axis Gridlines and Scale Nominal Labels */}
-                        {[
-                            { y: topY, val: maxCategoryAmount },
-                            { y: midY, val: maxCategoryAmount / 2 },
-                            { y: baselineY, val: 0 },
-                        ].map((tick) => (
-                            <g key={tick.y}>
-                                <line
-                                    x1={padLeft}
-                                    x2={width - padRight}
-                                    y1={tick.y}
-                                    y2={tick.y}
-                                    stroke="currentColor"
-                                    className="text-border"
-                                    strokeDasharray={tick.y === baselineY ? undefined : '2 2'}
-                                    strokeWidth={tick.y === baselineY ? '1' : '0.8'}
-                                    vectorEffect="non-scaling-stroke"
-                                />
-                                <text
-                                    x={padLeft - 4}
-                                    y={tick.y + 3}
-                                    textAnchor="end"
-                                    className="text-[8px] font-mono fill-muted-foreground select-none pointer-events-none"
-                                >
-                                    {formatAxisNominal(tick.val)}
-                                </text>
-                            </g>
-                        ))}
 
                         {/* Clusters for each period */}
                         {trend.map((pt, i) => {
@@ -1359,10 +1310,10 @@ export function ReimburseRateCard({
                                         const amount =
                                             pt.categories?.[cat.key] ?? 0;
                                         const barHeight =
-                                            maxCategoryAmount > 0 && amount > 0
+                                            yMax > 0 && amount > 0
                                                 ? Math.max(
                                                       3,
-                                                      (amount / maxCategoryAmount) *
+                                                      (amount / yMax) *
                                                           chartHeight
                                                   )
                                                 : 0;

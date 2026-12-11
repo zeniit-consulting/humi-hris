@@ -1,3 +1,7 @@
+import {
+    allowanceRowsToBasis,
+    prorateAllowanceRows,
+} from '@/lib/payroll-proration';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import {
     CalendarDays,
@@ -63,10 +67,7 @@ import {
     formatThousandDigits,
     normalizeDigitInput,
 } from '@/lib/currency-input';
-import {
-    describeCutoffDay,
-    getPeriodDateRange,
-} from '@/lib/payroll-cutoff';
+import { describeCutoffDay, getPeriodDateRange } from '@/lib/payroll-cutoff';
 import {
     filterPayrollEmployees,
     selectablePayrollEmployeeIds,
@@ -140,6 +141,7 @@ type PayrollItem = {
     offboarded_at?: string | null;
     employment_status?: string | null;
     employment_type?: string | null;
+    is_whitelisted?: boolean;
     bank_name?: string | null;
     account_number?: string | null;
     account_holder_name?: string | null;
@@ -156,8 +158,58 @@ type PayrollItem = {
     calculation_basis?: {
         base_salary: number;
         fixed_allowances: Record<string, number>;
+        daily_allowances?: Record<string, number>;
+        daily_allowance_details?: Record<
+            string,
+            {
+                name: string;
+                daily_amount: number;
+                valid_days: number;
+                prorated_days?: number;
+                total: number;
+                base_total?: number;
+                is_prorated?: boolean;
+            }
+        >;
+        effective_daily_allowance_details?: Record<
+            string,
+            {
+                name: string;
+                daily_amount: number;
+                valid_days: number;
+                prorated_days?: number;
+                total: number;
+                base_total?: number;
+                is_prorated?: boolean;
+            }
+        >;
+        generated_payable_days?: number;
+        valid_attendance_days?: number;
+        expected_working_days?: number;
+        alpha_days?: number;
+        alpha_dates?: string[];
+        has_alpha?: boolean;
+        leave_days?: number;
         monthly: boolean;
     };
+    valid_attendance_days?: number | null;
+    expected_working_days?: number | null;
+    alpha_days?: number | null;
+    alpha_dates?: string[];
+    has_alpha?: boolean;
+    leave_days?: number | null;
+    daily_allowance_details?: Record<
+        string,
+        {
+            name: string;
+            daily_amount: number;
+            valid_days: number;
+            prorated_days?: number;
+            total: number;
+            base_total?: number;
+            is_prorated?: boolean;
+        }
+    >;
     tax_reviewed?: boolean;
     proration_working_days: number | null;
     proration_payable_days: number | null;
@@ -559,6 +611,7 @@ export default function PayrollPage() {
     });
     const [editingItem, setEditingItem] = useState<PayrollItem | null>(null);
     const [salaryEdited, setSalaryEdited] = useState(false);
+    const [fixedAllowancesEdited, setFixedAllowancesEdited] = useState(false);
     const [dendaModalItem, setDendaModalItem] = useState<PayrollItem | null>(
         null,
     );
@@ -592,10 +645,22 @@ export default function PayrollPage() {
 
     const manualNetSalary = useMemo(() => {
         const base = Number(addResignedForm.data.base_salary) || 0;
-        const fixedAll = addResignedForm.data.fixed_allowances.reduce((acc, r) => acc + (Number(r.amount) || 0), 0);
-        const varAll = addResignedForm.data.variable_allowances.reduce((acc, r) => acc + (Number(r.amount) || 0), 0);
-        const bon = addResignedForm.data.bonuses.reduce((acc, r) => acc + (Number(r.amount) || 0), 0);
-        const ded = addResignedForm.data.manual_deductions.reduce((acc, r) => acc + (Number(r.amount) || 0), 0);
+        const fixedAll = addResignedForm.data.fixed_allowances.reduce(
+            (acc, r) => acc + (Number(r.amount) || 0),
+            0,
+        );
+        const varAll = addResignedForm.data.variable_allowances.reduce(
+            (acc, r) => acc + (Number(r.amount) || 0),
+            0,
+        );
+        const bon = addResignedForm.data.bonuses.reduce(
+            (acc, r) => acc + (Number(r.amount) || 0),
+            0,
+        );
+        const ded = addResignedForm.data.manual_deductions.reduce(
+            (acc, r) => acc + (Number(r.amount) || 0),
+            0,
+        );
         return Math.max(0, base + fixedAll + varAll + bon - ded);
     }, [addResignedForm.data]);
 
@@ -749,7 +814,7 @@ export default function PayrollPage() {
                 return (
                     <Badge
                         variant="outline"
-                        className="bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800 text-[10px] px-1.5 py-0 h-4 font-normal"
+                        className="h-4 border-emerald-200 bg-emerald-50 px-1.5 py-0 text-[10px] font-normal text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300"
                     >
                         Aktif
                     </Badge>
@@ -758,7 +823,7 @@ export default function PayrollPage() {
                 return (
                     <Badge
                         variant="outline"
-                        className="bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800 text-[10px] px-1.5 py-0 h-4 font-normal"
+                        className="h-4 border-amber-200 bg-amber-50 px-1.5 py-0 text-[10px] font-normal text-amber-700 dark:border-amber-800 dark:bg-amber-950/60 dark:text-amber-300"
                     >
                         Resign (Prorata)
                     </Badge>
@@ -767,14 +832,17 @@ export default function PayrollPage() {
                 return (
                     <Badge
                         variant="outline"
-                        className="bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700 text-[10px] px-1.5 py-0 h-4 font-normal"
+                        className="h-4 border-slate-200 bg-slate-100 px-1.5 py-0 text-[10px] font-normal text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400"
                     >
                         Nonaktif
                     </Badge>
                 );
             default:
                 return (
-                    <Badge variant="outline" className="text-[10px] px-1.5 py-0 h-4 font-normal">
+                    <Badge
+                        variant="outline"
+                        className="h-4 px-1.5 py-0 text-[10px] font-normal"
+                    >
                         {status}
                     </Badge>
                 );
@@ -849,6 +917,22 @@ export default function PayrollPage() {
         );
     };
 
+    const handleRevertAllDenda = (item: PayrollItem) => {
+        if (!run) return;
+        setRevertingDendaId('all');
+        router.post(
+            `/hris/payrolls/${run.id}/items/${item.id}/revert-denda`,
+            {
+                denda_id: 'all',
+                action: 'revert',
+            },
+            {
+                preserveScroll: true,
+                onFinish: () => setRevertingDendaId(null),
+            },
+        );
+    };
+
     const handleSort = (key: string) => {
         if (sortKey === key) {
             setSortOrder((current) => (current === 'asc' ? 'desc' : 'asc'));
@@ -896,6 +980,14 @@ export default function PayrollPage() {
                 case 'bank':
                     valA = a.bank_name || '';
                     valB = b.bank_name || '';
+                    break;
+                case 'valid_attendance_days':
+                    valA = Number(a.valid_attendance_days ?? -1);
+                    valB = Number(b.valid_attendance_days ?? -1);
+                    break;
+                case 'alpha_days':
+                    valA = Number(a.alpha_days ?? 0);
+                    valB = Number(b.alpha_days ?? 0);
                     break;
                 case 'base_salary':
                     valA = Number(a.base_salary ?? 0);
@@ -988,6 +1080,9 @@ export default function PayrollPage() {
         });
         return list;
     }, [items, sortKey, sortOrder]);
+    const [fixedAllowanceBasis, setFixedAllowanceBasis] = useState<
+        CompensationRow[]
+    >([]);
     const editItemForm = useForm({
         base_salary: '',
         allowances_total: '',
@@ -1107,13 +1202,48 @@ export default function PayrollPage() {
     const startEditItem = (item: PayrollItem) => {
         setEditingItem(item);
         setSalaryEdited(false);
+        setFixedAllowancesEdited(false);
+
+        const isMonthlyProratable =
+            Boolean(item.calculation_basis?.monthly) &&
+            run?.batch_purpose !== 'additional' &&
+            Boolean(item.proration_working_days);
+        const initialFactor = isMonthlyProratable
+            ? Number(
+                  item.proration_payable_days ?? item.proration_working_days,
+              ) / Number(item.proration_working_days)
+            : 1;
+        const hasBasisFixedAllowances =
+            item.calculation_basis?.fixed_allowances !== undefined;
+        const monthlySource =
+            item.calculation_basis?.fixed_allowances ??
+            item.allowance_breakdown ??
+            {};
+
+        setFixedAllowanceBasis(
+            Object.entries(monthlySource).map(([name, amount]) => ({
+                name,
+                amount: String(
+                    hasBasisFixedAllowances
+                        ? Number(amount)
+                        : Number(amount) /
+                              (initialFactor > 0 ? initialFactor : 1),
+                ),
+            })),
+        );
+
         editItemForm.setData({
             base_salary: formNumber(item.base_salary),
-            fixed_allowances: Object.entries(
-                item.calculation_basis?.fixed_allowances ??
-                    item.allowance_breakdown ??
-                    {},
-            ).map(([name, amount]) => ({ name, amount: formNumber(amount) })),
+            fixed_allowances: Object.entries(monthlySource).map(
+                ([name, amount]) => ({
+                    name,
+                    amount: formNumber(
+                        hasBasisFixedAllowances
+                            ? Number(amount) * initialFactor
+                            : amount,
+                    ),
+                }),
+            ),
             proration_payable_days:
                 item.calculation_basis?.monthly &&
                 run?.batch_purpose !== 'additional'
@@ -1154,6 +1284,8 @@ export default function PayrollPage() {
 
     const closeEditItem = () => {
         setEditingItem(null);
+        setSalaryEdited(false);
+        setFixedAllowancesEdited(false);
         editItemForm.clearErrors();
         editItemForm.reset();
     };
@@ -1163,8 +1295,17 @@ export default function PayrollPage() {
             return;
         }
 
-        editItemForm.transform(({ base_salary, ...data }) =>
-            salaryEdited ? { ...data, base_salary } : data,
+        editItemForm.transform(
+            ({ base_salary, fixed_allowances: _fixedAllowances, ...data }) => {
+                const payload: Record<string, any> = { ...data };
+                if (salaryEdited) {
+                    payload.base_salary = base_salary;
+                }
+                if (fixedAllowancesEdited) {
+                    payload.fixed_allowances = fixedAllowanceBasis;
+                }
+                return payload;
+            },
         );
         editItemForm.put(`/hris/payrolls/${run.id}/items/${editingItem.id}`, {
             preserveScroll: true,
@@ -1405,7 +1546,9 @@ export default function PayrollPage() {
                             className="gap-1.5"
                         >
                             <Calculator className="size-4" />
-                            {type === 'thr' ? 'Generate THR' : 'Generate Payroll'}
+                            {type === 'thr'
+                                ? 'Generate THR'
+                                : 'Generate Payroll'}
                         </Button>
                     </div>
                 </div>
@@ -1445,7 +1588,8 @@ export default function PayrollPage() {
                                             value={String(batch.id)}
                                         >
                                             {batch.code} ·{' '}
-                                            {batch.batch_purpose === 'additional'
+                                            {batch.batch_purpose ===
+                                            'additional'
                                                 ? 'Tambahan'
                                                 : 'Reguler'}{' '}
                                             ·{' '}
@@ -1465,18 +1609,22 @@ export default function PayrollPage() {
                                     disabled={
                                         isPayrollReleased ||
                                         Boolean(
-                                            run.is_locked && !run.is_locked_by_me,
+                                            run.is_locked &&
+                                            !run.is_locked_by_me,
                                         )
                                     }
                                     title={
                                         isPayrollReleased
                                             ? 'Batch payroll yang telah dirilis tidak dapat dihapus.'
-                                            : run.is_locked && !run.is_locked_by_me
+                                            : run.is_locked &&
+                                                !run.is_locked_by_me
                                               ? `Batch dikunci oleh ${run.locked_by_name ?? 'admin lain'}`
                                               : 'Hapus batch payroll ini'
                                     }
-                                    className="border-destructive/30 text-destructive hover:bg-destructive/10 hover:text-destructive whitespace-nowrap disabled:opacity-50"
-                                    onClick={() => setDeleteBatchDialogOpen(true)}
+                                    className="border-destructive/30 whitespace-nowrap text-destructive hover:bg-destructive/10 hover:text-destructive disabled:opacity-50"
+                                    onClick={() =>
+                                        setDeleteBatchDialogOpen(true)
+                                    }
                                 >
                                     <Trash2 className="size-4" />
                                     Hapus Batch
@@ -1497,12 +1645,11 @@ export default function PayrollPage() {
                 <Card>
                     <CardHeader>
                         <CardTitle>
-                            {type === 'thr'
-                                ? 'Kelola THR'
-                                : 'Kelola Payroll'}
+                            {type === 'thr' ? 'Kelola THR' : 'Kelola Payroll'}
                         </CardTitle>
                         <CardDescription>
-                            Periode {formatPeriodMonthYear(periodState)} ({periodState || '-'}) ·{' '}
+                            Periode {formatPeriodMonthYear(periodState)} (
+                            {periodState || '-'}) ·{' '}
                             {subCompanyState === '__all'
                                 ? 'Semua karyawan'
                                 : (subCompanies.find(
@@ -1821,18 +1968,22 @@ export default function PayrollPage() {
                                     disabled={
                                         isPayrollReleased ||
                                         Boolean(
-                                            run.is_locked && !run.is_locked_by_me,
+                                            run.is_locked &&
+                                            !run.is_locked_by_me,
                                         )
                                     }
                                     title={
                                         isPayrollReleased
                                             ? 'Batch payroll yang telah dirilis tidak dapat dihapus.'
-                                            : run.is_locked && !run.is_locked_by_me
+                                            : run.is_locked &&
+                                                !run.is_locked_by_me
                                               ? `Batch dikunci oleh ${run.locked_by_name ?? 'admin lain'}`
                                               : 'Hapus batch payroll ini'
                                     }
-                                    className="ml-auto border-destructive/30 text-destructive hover:bg-destructive/10 hover:text-destructive whitespace-nowrap disabled:opacity-50"
-                                    onClick={() => setDeleteBatchDialogOpen(true)}
+                                    className="ml-auto border-destructive/30 whitespace-nowrap text-destructive hover:bg-destructive/10 hover:text-destructive disabled:opacity-50"
+                                    onClick={() =>
+                                        setDeleteBatchDialogOpen(true)
+                                    }
                                 >
                                     <Trash2 className="size-3.5" />
                                     Hapus Batch
@@ -2135,6 +2286,39 @@ export default function PayrollPage() {
                                         )}
                                     </Badge>
                                 )}
+                                {run &&
+                                    type === 'regular' &&
+                                    items.length > 0 &&
+                                    (() => {
+                                        const alphaEmployeesCount =
+                                            items.filter(
+                                                (it) =>
+                                                    Boolean(it.has_alpha) ||
+                                                    Number(it.alpha_days ?? 0) >
+                                                        0,
+                                            ).length;
+                                        const alphaTotalDays = items.reduce(
+                                            (sum, it) =>
+                                                sum +
+                                                Number(it.alpha_days ?? 0),
+                                            0,
+                                        );
+
+                                        return (
+                                            <Badge
+                                                variant={
+                                                    alphaEmployeesCount > 0
+                                                        ? 'destructive'
+                                                        : 'secondary'
+                                                }
+                                                className="px-2.5 py-0.5 text-xs"
+                                            >
+                                                {alphaEmployeesCount > 0
+                                                    ? `Cek Alpha: ${alphaEmployeesCount} karyawan (${alphaTotalDays} hari Alpha)`
+                                                    : 'Cek Alpha: 0 karyawan Alpha'}
+                                            </Badge>
+                                        );
+                                    })()}
                             </CardTitle>
                             {run &&
                                 type === 'regular' &&
@@ -2200,7 +2384,7 @@ export default function PayrollPage() {
                                         disabled={
                                             Boolean(
                                                 run?.is_locked &&
-                                                    !run?.is_locked_by_me,
+                                                !run?.is_locked_by_me,
                                             ) || isBulkDeletingStaff
                                         }
                                         onClick={() =>
@@ -2422,17 +2606,28 @@ export default function PayrollPage() {
                                                     <div className="flex flex-col items-center justify-center gap-2">
                                                         <CalendarDays className="size-8 text-muted-foreground/50" />
                                                         <p className="font-medium text-foreground">
-                                                            Belum ada data THR di periode {formatPeriodMonthYear(periodState)} ({periodState})
+                                                            Belum ada data THR
+                                                            di periode{' '}
+                                                            {formatPeriodMonthYear(
+                                                                periodState,
+                                                            )}{' '}
+                                                            ({periodState})
                                                         </p>
                                                         <p className="max-w-sm text-xs text-muted-foreground">
-                                                            Buat batch THR baru untuk periode ini atau lihat periode yang sudah ada sebelumnya.
+                                                            Buat batch THR baru
+                                                            untuk periode ini
+                                                            atau lihat periode
+                                                            yang sudah ada
+                                                            sebelumnya.
                                                         </p>
                                                         <div className="mt-2 flex flex-wrap items-center justify-center gap-2">
                                                             <Button
                                                                 type="button"
                                                                 variant="outline"
                                                                 size="sm"
-                                                                onClick={handleOpenViewPeriods}
+                                                                onClick={
+                                                                    handleOpenViewPeriods
+                                                                }
                                                                 className="gap-1.5"
                                                             >
                                                                 <CalendarDays className="size-3.5" />
@@ -2441,12 +2636,17 @@ export default function PayrollPage() {
                                                             <Button
                                                                 type="button"
                                                                 size="sm"
-                                                                disabled={isLocked}
-                                                                onClick={() => handleOpenGenerate()}
+                                                                disabled={
+                                                                    isLocked
+                                                                }
+                                                                onClick={() =>
+                                                                    handleOpenGenerate()
+                                                                }
                                                                 className="gap-1.5"
                                                             >
                                                                 <Calculator className="size-3.5" />
-                                                                Generate THR Sekarang
+                                                                Generate THR
+                                                                Sekarang
                                                             </Button>
                                                         </div>
                                                     </div>
@@ -2589,10 +2789,10 @@ export default function PayrollPage() {
                                                                     isPayrollReleased ||
                                                                     Boolean(
                                                                         run?.is_locked &&
-                                                                            !run?.is_locked_by_me,
+                                                                        !run?.is_locked_by_me,
                                                                     )
                                                                 }
-                                                                className="text-destructive hover:bg-destructive/10 hover:text-destructive whitespace-nowrap"
+                                                                className="whitespace-nowrap text-destructive hover:bg-destructive/10 hover:text-destructive"
                                                                 title="Keluarkan karyawan dari batch THR ini"
                                                             >
                                                                 <Trash2 className="size-4" />
@@ -2728,6 +2928,52 @@ export default function PayrollPage() {
                                                         <ArrowUpDown className="size-3.5 text-muted-foreground/60" />
                                                     )}
                                                 </button>
+                                            </th>
+                                            <th className="min-w-[170px] px-3 py-2">
+                                                <div className="flex flex-col items-start gap-0.5">
+                                                    <button
+                                                        type="button"
+                                                        onClick={() =>
+                                                            handleSort(
+                                                                'valid_attendance_days',
+                                                            )
+                                                        }
+                                                        className="inline-flex items-center gap-1 font-semibold whitespace-nowrap hover:text-foreground"
+                                                    >
+                                                        Kehadiran Valid
+                                                        {sortKey ===
+                                                        'valid_attendance_days' ? (
+                                                            sortOrder ===
+                                                            'asc' ? (
+                                                                <ArrowUp className="size-3.5" />
+                                                            ) : (
+                                                                <ArrowDown className="size-3.5" />
+                                                            )
+                                                        ) : (
+                                                            <ArrowUpDown className="size-3.5 text-muted-foreground/60" />
+                                                        )}
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() =>
+                                                            handleSort(
+                                                                'alpha_days',
+                                                            )
+                                                        }
+                                                        className="inline-flex items-center gap-1 text-[11px] font-medium text-muted-foreground hover:text-foreground"
+                                                    >
+                                                        Cek Alpha
+                                                        {sortKey ===
+                                                        'alpha_days' ? (
+                                                            sortOrder ===
+                                                            'asc' ? (
+                                                                <ArrowUp className="size-3" />
+                                                            ) : (
+                                                                <ArrowDown className="size-3" />
+                                                            )
+                                                        ) : null}
+                                                    </button>
+                                                </div>
                                             </th>
                                             <th className="px-3 py-2">
                                                 <button
@@ -3080,25 +3326,36 @@ export default function PayrollPage() {
                                                 <td
                                                     colSpan={
                                                         isPayrollReleased
-                                                            ? 22
-                                                            : 23
+                                                            ? 23
+                                                            : 24
                                                     }
                                                     className="px-3 py-10 text-center"
                                                 >
                                                     <div className="flex flex-col items-center justify-center gap-2">
                                                         <CalendarDays className="size-8 text-muted-foreground/50" />
                                                         <p className="font-medium text-foreground">
-                                                            Belum ada data payroll di periode {formatPeriodMonthYear(periodState)} ({periodState})
+                                                            Belum ada data
+                                                            payroll di periode{' '}
+                                                            {formatPeriodMonthYear(
+                                                                periodState,
+                                                            )}{' '}
+                                                            ({periodState})
                                                         </p>
                                                         <p className="max-w-sm text-xs text-muted-foreground">
-                                                            Buat batch payroll baru untuk periode ini atau lihat periode yang sudah ada sebelumnya.
+                                                            Buat batch payroll
+                                                            baru untuk periode
+                                                            ini atau lihat
+                                                            periode yang sudah
+                                                            ada sebelumnya.
                                                         </p>
                                                         <div className="mt-2 flex flex-wrap items-center justify-center gap-2">
                                                             <Button
                                                                 type="button"
                                                                 variant="outline"
                                                                 size="sm"
-                                                                onClick={handleOpenViewPeriods}
+                                                                onClick={
+                                                                    handleOpenViewPeriods
+                                                                }
                                                                 className="gap-1.5"
                                                             >
                                                                 <CalendarDays className="size-3.5" />
@@ -3107,12 +3364,17 @@ export default function PayrollPage() {
                                                             <Button
                                                                 type="button"
                                                                 size="sm"
-                                                                disabled={isLocked}
-                                                                onClick={() => handleOpenGenerate()}
+                                                                disabled={
+                                                                    isLocked
+                                                                }
+                                                                onClick={() =>
+                                                                    handleOpenGenerate()
+                                                                }
                                                                 className="gap-1.5"
                                                             >
                                                                 <Calculator className="size-3.5" />
-                                                                Generate Payroll Sekarang
+                                                                Generate Payroll
+                                                                Sekarang
                                                             </Button>
                                                         </div>
                                                     </div>
@@ -3240,6 +3502,90 @@ export default function PayrollPage() {
                                                             </span>
                                                         )}
                                                     </td>
+                                                    <td className="px-3 py-3 text-xs whitespace-nowrap">
+                                                        {item.valid_attendance_days !=
+                                                        null ? (
+                                                            <div className="space-y-1">
+                                                                <div className="flex items-center gap-1.5">
+                                                                    <span className="font-semibold text-foreground">
+                                                                        {
+                                                                            item.valid_attendance_days
+                                                                        }{' '}
+                                                                        hari
+                                                                    </span>
+                                                                    {item.expected_working_days !=
+                                                                        null && (
+                                                                        <span className="text-[11px] text-muted-foreground">
+                                                                            /{' '}
+                                                                            {
+                                                                                item.expected_working_days
+                                                                            }{' '}
+                                                                            hr
+                                                                            kerja
+                                                                        </span>
+                                                                    )}
+                                                                </div>
+                                                                <div className="flex flex-wrap items-center gap-1">
+                                                                    {item.has_alpha ||
+                                                                    Number(
+                                                                        item.alpha_days ??
+                                                                            0,
+                                                                    ) > 0 ? (
+                                                                        <Badge
+                                                                            variant="destructive"
+                                                                            className="px-1.5 py-0 text-[10px]"
+                                                                            title={
+                                                                                item
+                                                                                    .alpha_dates
+                                                                                    ?.length
+                                                                                    ? `Tanggal Alpha: ${item.alpha_dates.join(', ')}`
+                                                                                    : 'Ada kehadiran Alpha'
+                                                                            }
+                                                                        >
+                                                                            Ada
+                                                                            Alpha{' '}
+                                                                            (
+                                                                            {
+                                                                                item.alpha_days
+                                                                            }{' '}
+                                                                            hr)
+                                                                        </Badge>
+                                                                    ) : (
+                                                                        <Badge
+                                                                            variant="outline"
+                                                                            className="border-emerald-200 bg-emerald-50 px-1.5 py-0 text-[10px] text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300"
+                                                                        >
+                                                                            Tidak
+                                                                            Ada
+                                                                            Alpha
+                                                                        </Badge>
+                                                                    )}
+                                                                    {Number(
+                                                                        item.leave_days ??
+                                                                            0,
+                                                                    ) > 0 && (
+                                                                        <span className="text-[10px] text-muted-foreground">
+                                                                            •{' '}
+                                                                            {
+                                                                                item.leave_days
+                                                                            }{' '}
+                                                                            cuti
+                                                                        </span>
+                                                                    )}
+                                                                    {item.is_whitelisted && (
+                                                                        <span className="text-[10px] text-muted-foreground">
+                                                                            •
+                                                                            Whitelist
+                                                                        </span>
+                                                                    )}
+                                                                </div>
+                                                            </div>
+                                                        ) : (
+                                                            <span className="text-muted-foreground">
+                                                                -
+                                                            </span>
+                                                        )}
+                                                    </td>
                                                     <td className="px-3 py-3">
                                                         <p className="font-medium">
                                                             {formatCurrency(
@@ -3289,35 +3635,70 @@ export default function PayrollPage() {
                                                                     item.allowance_breakdown ??
                                                                         {},
                                                                 )
-                                                                    .slice(0, 2)
+                                                                    .slice(0, 4)
                                                                     .map(
                                                                         ([
                                                                             name,
                                                                             amt,
-                                                                        ]) => (
-                                                                            <div
-                                                                                key={
+                                                                        ]) => {
+                                                                            const dailyInfo =
+                                                                                item
+                                                                                    .daily_allowance_details?.[
                                                                                     name
-                                                                                }
-                                                                                className="max-w-[140px] truncate"
-                                                                                title={`${name}: ${formatCurrency(amt)}`}
-                                                                            >
-                                                                                {
+                                                                                ] ??
+                                                                                item
+                                                                                    .calculation_basis
+                                                                                    ?.daily_allowance_details?.[
                                                                                     name
-                                                                                }
+                                                                                ];
 
-                                                                                :{' '}
-                                                                                {formatCurrency(
-                                                                                    amt,
-                                                                                )}
-                                                                            </div>
-                                                                        ),
+                                                                            return (
+                                                                                <div
+                                                                                    key={
+                                                                                        name
+                                                                                    }
+                                                                                    className="max-w-[190px]"
+                                                                                    title={
+                                                                                        dailyInfo
+                                                                                            ? `${name}: ${dailyInfo.valid_days} hari valid × ${formatCurrency(dailyInfo.daily_amount)}${dailyInfo.is_prorated ? ' (prorata)' : ''} = ${formatCurrency(amt)}`
+                                                                                            : `${name}: ${formatCurrency(amt)}`
+                                                                                    }
+                                                                                >
+                                                                                    <div className="truncate">
+                                                                                        {
+                                                                                            name
+                                                                                        }
+
+                                                                                        :{' '}
+                                                                                        {formatCurrency(
+                                                                                            amt,
+                                                                                        )}
+                                                                                    </div>
+                                                                                    {dailyInfo && (
+                                                                                        <div className="truncate text-[10px] text-emerald-700 dark:text-emerald-400">
+                                                                                            Harian:{' '}
+                                                                                            {
+                                                                                                dailyInfo.valid_days
+                                                                                            }{' '}
+                                                                                            hr
+                                                                                            ×{' '}
+                                                                                            {formatCurrency(
+                                                                                                dailyInfo.daily_amount,
+                                                                                            )}
+                                                                                            {dailyInfo.is_prorated
+                                                                                                ? ' (prorata)'
+                                                                                                : ''}
+                                                                                        </div>
+                                                                                    )}
+                                                                                </div>
+                                                                            );
+                                                                        },
                                                                     )}
                                                                 {Object.keys(
                                                                     item.allowance_breakdown ??
                                                                         {},
                                                                 ).length >
-                                                                    2 && (
+                                                                    4 && (
                                                                     <div>
                                                                         +
                                                                         {Object.keys(
@@ -3325,7 +3706,7 @@ export default function PayrollPage() {
                                                                                 {},
                                                                         )
                                                                             .length -
-                                                                            2}{' '}
+                                                                            4}{' '}
                                                                         lainnya
                                                                     </div>
                                                                 )}
@@ -3730,22 +4111,24 @@ export default function PayrollPage() {
                                                     </td>
                                                     <td className="px-3 py-3 text-right">
                                                         <div className="flex justify-end gap-2">
-                                                            {isPayrollReleased && run && (
-                                                                <Button
-                                                                    size="sm"
-                                                                    variant="outline"
-                                                                    className="whitespace-nowrap"
-                                                                    asChild
-                                                                >
-                                                                    <a
-                                                                        href={`/hris/payrolls/${run.id}/items/${item.id}/download-payslip`}
-                                                                        title="Download slip gaji PDF"
+                                                            {isPayrollReleased &&
+                                                                run && (
+                                                                    <Button
+                                                                        size="sm"
+                                                                        variant="outline"
+                                                                        className="whitespace-nowrap"
+                                                                        asChild
                                                                     >
-                                                                        <Download className="size-4" />
-                                                                        Download Slip
-                                                                    </a>
-                                                                </Button>
-                                                            )}
+                                                                        <a
+                                                                            href={`/hris/payrolls/${run.id}/items/${item.id}/download-payslip`}
+                                                                            title="Download slip gaji PDF"
+                                                                        >
+                                                                            <Download className="size-4" />
+                                                                            Download
+                                                                            Slip
+                                                                        </a>
+                                                                    </Button>
+                                                                )}
                                                             <Button
                                                                 type="button"
                                                                 size="sm"
@@ -3784,7 +4167,7 @@ export default function PayrollPage() {
                                                                             !run?.is_locked_by_me,
                                                                         )
                                                                     }
-                                                                    className="text-destructive hover:bg-destructive/10 hover:text-destructive whitespace-nowrap"
+                                                                    className="whitespace-nowrap text-destructive hover:bg-destructive/10 hover:text-destructive"
                                                                     title="Keluarkan karyawan dari payroll ini"
                                                                 >
                                                                     <Trash2 className="size-4" />
@@ -3859,24 +4242,33 @@ export default function PayrollPage() {
                                         type="month"
                                         value={periodState}
                                         onChange={(event) => {
-                                            const nextPeriod = event.target.value;
-                                            const nextRange = getPeriodDateRange(
-                                                nextPeriod,
-                                                payrollSettings?.payroll_cutoff_day,
-                                                payrollSettings?.payroll_period_start_day,
-                                                workingDaysCutoffOptions,
-                                            );
-                                            const nextIds = selectablePayrollEmployeeIds(
-                                                filterPayrollEmployees(employeeOptions, employeeFilters),
-                                                generateForm.data.batch_purpose,
-                                                nextPeriod === period,
-                                            );
+                                            const nextPeriod =
+                                                event.target.value;
+                                            const nextRange =
+                                                getPeriodDateRange(
+                                                    nextPeriod,
+                                                    payrollSettings?.payroll_cutoff_day,
+                                                    payrollSettings?.payroll_period_start_day,
+                                                    workingDaysCutoffOptions,
+                                                );
+                                            const nextIds =
+                                                selectablePayrollEmployeeIds(
+                                                    filterPayrollEmployees(
+                                                        employeeOptions,
+                                                        employeeFilters,
+                                                    ),
+                                                    generateForm.data
+                                                        .batch_purpose,
+                                                    nextPeriod === period,
+                                                );
                                             setPeriodState(nextPeriod);
                                             generateForm.setData((prev) => ({
                                                 ...prev,
                                                 period: nextPeriod,
-                                                period_start: nextRange?.start ?? '',
-                                                period_end: nextRange?.end ?? '',
+                                                period_start:
+                                                    nextRange?.start ?? '',
+                                                period_end:
+                                                    nextRange?.end ?? '',
                                                 selected_employee_ids: nextIds,
                                             }));
                                         }}
@@ -3895,43 +4287,55 @@ export default function PayrollPage() {
                                         payrollSettings?.payroll_period_start_day,
                                         workingDaysCutoffOptions,
                                     );
-                                    const startValue = generateForm.data.period_start;
-                                    const endValue = generateForm.data.period_end;
+                                    const startValue =
+                                        generateForm.data.period_start;
+                                    const endValue =
+                                        generateForm.data.period_end;
                                     const isCustomOverride = Boolean(
                                         defaultRange &&
-                                            (startValue !== defaultRange.start ||
-                                                endValue !== defaultRange.end),
+                                        (startValue !== defaultRange.start ||
+                                            endValue !== defaultRange.end),
                                     );
                                     const totalDays =
                                         startValue && endValue
                                             ? Math.round(
-                                                  (new Date(`${endValue}T00:00:00Z`).getTime() -
-                                                      new Date(`${startValue}T00:00:00Z`).getTime()) /
+                                                  (new Date(
+                                                      `${endValue}T00:00:00Z`,
+                                                  ).getTime() -
+                                                      new Date(
+                                                          `${startValue}T00:00:00Z`,
+                                                      ).getTime()) /
                                                       86_400_000,
                                               ) + 1
-                                            : defaultRange?.days ?? null;
+                                            : (defaultRange?.days ?? null);
 
                                     return (
                                         <div className="space-y-1.5 rounded-lg border bg-muted/30 p-2.5">
                                             <div className="flex items-center justify-between gap-2">
                                                 <span className="text-[11px] font-medium text-muted-foreground">
-                                                    Rentang Cut-off ({cutoffMeta.shortLabel})
+                                                    Rentang Cut-off (
+                                                    {cutoffMeta.shortLabel})
                                                 </span>
-                                                {isCustomOverride && defaultRange && (
-                                                    <button
-                                                        type="button"
-                                                        onClick={() =>
-                                                            generateForm.setData((prev) => ({
-                                                                ...prev,
-                                                                period_start: defaultRange.start,
-                                                                period_end: defaultRange.end,
-                                                            }))
-                                                        }
-                                                        className="text-[11px] font-medium text-primary hover:underline"
-                                                    >
-                                                        Reset ke default
-                                                    </button>
-                                                )}
+                                                {isCustomOverride &&
+                                                    defaultRange && (
+                                                        <button
+                                                            type="button"
+                                                            onClick={() =>
+                                                                generateForm.setData(
+                                                                    (prev) => ({
+                                                                        ...prev,
+                                                                        period_start:
+                                                                            defaultRange.start,
+                                                                        period_end:
+                                                                            defaultRange.end,
+                                                                    }),
+                                                                )
+                                                            }
+                                                            className="text-[11px] font-medium text-primary hover:underline"
+                                                        >
+                                                            Reset ke default
+                                                        </button>
+                                                    )}
                                             </div>
                                             <div className="grid grid-cols-2 gap-2">
                                                 <div>
@@ -3948,7 +4352,8 @@ export default function PayrollPage() {
                                                         onChange={(event) =>
                                                             generateForm.setData(
                                                                 'period_start',
-                                                                event.target.value,
+                                                                event.target
+                                                                    .value,
                                                             )
                                                         }
                                                         className="h-8 text-xs"
@@ -3968,27 +4373,35 @@ export default function PayrollPage() {
                                                         onChange={(event) =>
                                                             generateForm.setData(
                                                                 'period_end',
-                                                                event.target.value,
+                                                                event.target
+                                                                    .value,
                                                             )
                                                         }
                                                         className="h-8 text-xs"
                                                     />
                                                 </div>
                                             </div>
-                                            {totalDays !== null && totalDays > 0 && (
-                                                <p className="text-[11px] text-muted-foreground">
-                                                    Total rentang:{' '}
-                                                    <span className="font-semibold text-foreground">
-                                                        {totalDays} hari
-                                                    </span>
-                                                    {isCustomOverride ? ' (Disesuaikan manual)' : ''}
-                                                </p>
-                                            )}
-                                            {(generateForm.errors.period_start ||
-                                                generateForm.errors.period_end) && (
+                                            {totalDays !== null &&
+                                                totalDays > 0 && (
+                                                    <p className="text-[11px] text-muted-foreground">
+                                                        Total rentang:{' '}
+                                                        <span className="font-semibold text-foreground">
+                                                            {totalDays} hari
+                                                        </span>
+                                                        {isCustomOverride
+                                                            ? ' (Disesuaikan manual)'
+                                                            : ''}
+                                                    </p>
+                                                )}
+                                            {(generateForm.errors
+                                                .period_start ||
+                                                generateForm.errors
+                                                    .period_end) && (
                                                 <p className="text-[11px] text-destructive">
-                                                    {generateForm.errors.period_start ||
-                                                        generateForm.errors.period_end}
+                                                    {generateForm.errors
+                                                        .period_start ||
+                                                        generateForm.errors
+                                                            .period_end}
                                                 </p>
                                             )}
                                         </div>
@@ -4208,7 +4621,9 @@ export default function PayrollPage() {
                                             Pilih Karyawan untuk Diproses
                                         </Label>
                                         <p className="text-xs text-muted-foreground">
-                                            Filter karyawan di tabel kiri dan masukkan ke tabel kanan untuk dihitung gajinya.
+                                            Filter karyawan di tabel kiri dan
+                                            masukkan ke tabel kanan untuk
+                                            dihitung gajinya.
                                         </p>
                                     </div>
                                     <div className="flex items-center gap-2">
@@ -4216,7 +4631,7 @@ export default function PayrollPage() {
                                             type="button"
                                             variant="outline"
                                             size="sm"
-                                            className="h-7 text-xs gap-1.5 border-primary/30 text-primary hover:bg-primary/5"
+                                            className="h-7 gap-1.5 border-primary/30 text-xs text-primary hover:bg-primary/5"
                                             onClick={handleResetToDefault}
                                             title="Kembalikan pilihan ke karyawan Aktif dan Resign Prorata"
                                         >
@@ -4227,26 +4642,36 @@ export default function PayrollPage() {
                                 </div>
 
                                 {/* 2-Column Card Tables */}
-                                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
+                                <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
                                     {/* Kolom Kiri: Karyawan Tersedia */}
                                     <Card className="flex flex-col border shadow-sm">
-                                        <CardHeader className="p-3 pb-2.5 border-b bg-muted/20 space-y-2">
+                                        <CardHeader className="space-y-2 border-b bg-muted/20 p-3 pb-2.5">
                                             <div className="flex items-center justify-between gap-2">
                                                 <div className="flex items-center gap-1.5">
                                                     <Users className="size-3.5 text-primary" />
-                                                    <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                                                    <CardTitle className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
                                                         Karyawan Tersedia
                                                     </CardTitle>
-                                                    <Badge variant="secondary" className="text-[11px] h-4.5 px-1.5 font-normal">
-                                                        {filteredAvailableEmployees.length}
+                                                    <Badge
+                                                        variant="secondary"
+                                                        className="h-4.5 px-1.5 text-[11px] font-normal"
+                                                    >
+                                                        {
+                                                            filteredAvailableEmployees.length
+                                                        }
                                                     </Badge>
                                                 </div>
                                                 {filteredAvailableEmployees.some(
                                                     (e) =>
-                                                        !generateForm.data.selected_employee_ids.includes(e.id) &&
+                                                        !generateForm.data.selected_employee_ids.includes(
+                                                            e.id,
+                                                        ) &&
                                                         !(
-                                                            generateForm.data.batch_purpose === 'regular' &&
-                                                            periodState === period &&
+                                                            generateForm.data
+                                                                .batch_purpose ===
+                                                                'regular' &&
+                                                            periodState ===
+                                                                period &&
                                                             e.regular_paid
                                                         ),
                                                 ) && (
@@ -4254,8 +4679,10 @@ export default function PayrollPage() {
                                                         type="button"
                                                         variant="ghost"
                                                         size="sm"
-                                                        className="h-6 text-[11px] text-primary hover:text-primary px-1.5 gap-1"
-                                                        onClick={handleAddAllFiltered}
+                                                        className="h-6 gap-1 px-1.5 text-[11px] text-primary hover:text-primary"
+                                                        onClick={
+                                                            handleAddAllFiltered
+                                                        }
                                                     >
                                                         <ArrowRight className="size-3" />
                                                         Pindahkan Semua
@@ -4263,51 +4690,83 @@ export default function PayrollPage() {
                                                 )}
                                             </div>
 
-                                            <div className="flex flex-col sm:flex-row gap-2">
-                                                <div className="w-full sm:w-44 shrink-0">
+                                            <div className="flex flex-col gap-2 sm:flex-row">
+                                                <div className="w-full shrink-0 sm:w-44">
                                                     <Select
-                                                        value={employeeStatusFilter}
+                                                        value={
+                                                            employeeStatusFilter
+                                                        }
                                                         onValueChange={(
                                                             val: PayrollEmployeeFilters['status'],
                                                         ) => {
-                                                            setEmployeeStatusFilter(val);
+                                                            setEmployeeStatusFilter(
+                                                                val,
+                                                            );
                                                         }}
                                                     >
                                                         <SelectTrigger className="h-8 text-xs">
                                                             <SelectValue />
                                                         </SelectTrigger>
                                                         <SelectContent>
-                                                            <SelectItem value="default" className="text-xs font-medium">
-                                                                Default (Aktif &amp; Resign)
+                                                            <SelectItem
+                                                                value="default"
+                                                                className="text-xs font-medium"
+                                                            >
+                                                                Default (Aktif
+                                                                &amp; Resign)
                                                             </SelectItem>
-                                                            <SelectItem value="all" className="text-xs">
+                                                            <SelectItem
+                                                                value="all"
+                                                                className="text-xs"
+                                                            >
                                                                 Semua Data
                                                             </SelectItem>
-                                                            <SelectItem value="active" className="text-xs">
+                                                            <SelectItem
+                                                                value="active"
+                                                                className="text-xs"
+                                                            >
                                                                 Aktif
                                                             </SelectItem>
-                                                            <SelectItem value="resigned" className="text-xs">
-                                                                Resign (Ada Prorata)
+                                                            <SelectItem
+                                                                value="resigned"
+                                                                className="text-xs"
+                                                            >
+                                                                Resign (Ada
+                                                                Prorata)
                                                             </SelectItem>
-                                                            <SelectItem value="inactive" className="text-xs">
-                                                                Nonaktif (Tanpa Gaji)
+                                                            <SelectItem
+                                                                value="inactive"
+                                                                className="text-xs"
+                                                            >
+                                                                Nonaktif (Tanpa
+                                                                Gaji)
                                                             </SelectItem>
                                                         </SelectContent>
                                                     </Select>
                                                 </div>
                                                 <div className="relative flex-1">
-                                                    <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 size-3 text-muted-foreground pointer-events-none" />
+                                                    <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3 -translate-y-1/2 text-muted-foreground" />
                                                     <Input
                                                         placeholder="Cari nama atau NIK..."
-                                                        value={availableSearchInput}
-                                                        onChange={(e) => setAvailableSearchInput(e.target.value)}
-                                                        className="h-8 pl-7.5 pr-6 text-xs"
+                                                        value={
+                                                            availableSearchInput
+                                                        }
+                                                        onChange={(e) =>
+                                                            setAvailableSearchInput(
+                                                                e.target.value,
+                                                            )
+                                                        }
+                                                        className="h-8 pr-6 pl-7.5 text-xs"
                                                     />
                                                     {availableSearchInput && (
                                                         <button
                                                             type="button"
-                                                            onClick={() => setAvailableSearchInput('')}
-                                                            className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                                                            onClick={() =>
+                                                                setAvailableSearchInput(
+                                                                    '',
+                                                                )
+                                                            }
+                                                            className="absolute top-1/2 right-2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
                                                         >
                                                             <X className="size-3" />
                                                         </button>
@@ -4316,99 +4775,135 @@ export default function PayrollPage() {
                                             </div>
                                         </CardHeader>
 
-                                        <div className="h-72 overflow-y-auto divide-y text-xs">
-                                            {filteredAvailableEmployees.length === 0 ? (
+                                        <div className="h-72 divide-y overflow-y-auto text-xs">
+                                            {filteredAvailableEmployees.length ===
+                                            0 ? (
                                                 <div className="p-8 text-center text-muted-foreground">
-                                                    Tidak ada karyawan yang sesuai filter.
+                                                    Tidak ada karyawan yang
+                                                    sesuai filter.
                                                 </div>
                                             ) : (
-                                                filteredAvailableEmployees.map((emp) => {
-                                                    const isSelected =
-                                                        generateForm.data.selected_employee_ids.includes(emp.id);
-                                                    const isPaid =
-                                                        generateForm.data.batch_purpose === 'regular' &&
-                                                        periodState === period &&
-                                                        Boolean(emp.regular_paid);
+                                                filteredAvailableEmployees.map(
+                                                    (emp) => {
+                                                        const isSelected =
+                                                            generateForm.data.selected_employee_ids.includes(
+                                                                emp.id,
+                                                            );
+                                                        const isPaid =
+                                                            generateForm.data
+                                                                .batch_purpose ===
+                                                                'regular' &&
+                                                            periodState ===
+                                                                period &&
+                                                            Boolean(
+                                                                emp.regular_paid,
+                                                            );
 
-                                                    return (
-                                                        <div
-                                                            key={emp.id}
-                                                            className={`flex items-center justify-between p-2.5 transition-all duration-300 ${
-                                                                isSelected
-                                                                    ? 'bg-muted/30 opacity-70'
-                                                                    : 'hover:bg-muted/15'
-                                                            }`}
-                                                        >
-                                                            <div className="min-w-0 pr-2">
-                                                                <div className="font-medium text-foreground truncate">
-                                                                    {emp.label}
-                                                                </div>
-                                                                <div className="flex items-center gap-1.5 mt-0.5 text-[11px] text-muted-foreground">
-                                                                    <span>{emp.sub_company_label}</span>
-                                                                    <span>•</span>
-                                                                    {renderStatusBadge(emp.payroll_status)}
-                                                                    {isPaid && (
-                                                                        <span className="text-amber-600 font-medium text-[10px]">
-                                                                            (Sudah dirilis)
+                                                        return (
+                                                            <div
+                                                                key={emp.id}
+                                                                className={`flex items-center justify-between p-2.5 transition-all duration-300 ${
+                                                                    isSelected
+                                                                        ? 'bg-muted/30 opacity-70'
+                                                                        : 'hover:bg-muted/15'
+                                                                }`}
+                                                            >
+                                                                <div className="min-w-0 pr-2">
+                                                                    <div className="truncate font-medium text-foreground">
+                                                                        {
+                                                                            emp.label
+                                                                        }
+                                                                    </div>
+                                                                    <div className="mt-0.5 flex items-center gap-1.5 text-[11px] text-muted-foreground">
+                                                                        <span>
+                                                                            {
+                                                                                emp.sub_company_label
+                                                                            }
                                                                         </span>
+                                                                        <span>
+                                                                            •
+                                                                        </span>
+                                                                        {renderStatusBadge(
+                                                                            emp.payroll_status,
+                                                                        )}
+                                                                        {isPaid && (
+                                                                            <span className="text-[10px] font-medium text-amber-600">
+                                                                                (Sudah
+                                                                                dirilis)
+                                                                            </span>
+                                                                        )}
+                                                                    </div>
+                                                                </div>
+                                                                <div className="shrink-0">
+                                                                    {isSelected ? (
+                                                                        <Badge
+                                                                            variant="secondary"
+                                                                            className="h-6 animate-in gap-1 px-2 text-[10px] font-normal text-muted-foreground duration-200 fade-in-0 zoom-in-95"
+                                                                        >
+                                                                            <Check className="size-3 text-emerald-600" />
+                                                                            Dipilih
+                                                                        </Badge>
+                                                                    ) : (
+                                                                        <Button
+                                                                            type="button"
+                                                                            variant="outline"
+                                                                            size="sm"
+                                                                            disabled={
+                                                                                isPaid
+                                                                            }
+                                                                            onClick={() =>
+                                                                                handleAddEmployee(
+                                                                                    emp.id,
+                                                                                )
+                                                                            }
+                                                                            className="h-6 gap-1 px-2 text-[11px] transition-all hover:border-primary hover:text-primary active:scale-95"
+                                                                            title={
+                                                                                isPaid
+                                                                                    ? 'Sudah dirilis reguler'
+                                                                                    : 'Masukkan ke daftar payroll'
+                                                                            }
+                                                                        >
+                                                                            <Plus className="size-3" />
+                                                                            Pilih
+                                                                        </Button>
                                                                     )}
                                                                 </div>
                                                             </div>
-                                                            <div className="shrink-0">
-                                                                {isSelected ? (
-                                                                    <Badge
-                                                                        variant="secondary"
-                                                                        className="text-[10px] h-6 px-2 gap-1 text-muted-foreground font-normal animate-in fade-in-0 zoom-in-95 duration-200"
-                                                                    >
-                                                                        <Check className="size-3 text-emerald-600" />
-                                                                        Dipilih
-                                                                    </Badge>
-                                                                ) : (
-                                                                    <Button
-                                                                        type="button"
-                                                                        variant="outline"
-                                                                        size="sm"
-                                                                        disabled={isPaid}
-                                                                        onClick={() => handleAddEmployee(emp.id)}
-                                                                        className="h-6 px-2 text-[11px] gap-1 hover:border-primary hover:text-primary transition-all active:scale-95"
-                                                                        title={
-                                                                            isPaid
-                                                                                ? 'Sudah dirilis reguler'
-                                                                                : 'Masukkan ke daftar payroll'
-                                                                        }
-                                                                    >
-                                                                        <Plus className="size-3" />
-                                                                        Pilih
-                                                                    </Button>
-                                                                )}
-                                                            </div>
-                                                        </div>
-                                                    );
-                                                })
+                                                        );
+                                                    },
+                                                )
                                             )}
                                         </div>
                                     </Card>
 
                                     {/* Kolom Kanan: Karyawan Diproses */}
                                     <Card className="flex flex-col border shadow-sm">
-                                        <CardHeader className="p-3 pb-2.5 border-b bg-muted/20 space-y-2">
+                                        <CardHeader className="space-y-2 border-b bg-muted/20 p-3 pb-2.5">
                                             <div className="flex items-center justify-between gap-2">
                                                 <div className="flex items-center gap-1.5">
                                                     <CheckCircle2 className="size-3.5 text-emerald-600" />
-                                                    <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                                                    <CardTitle className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
                                                         Diproses Payroll
                                                     </CardTitle>
-                                                    <Badge variant="default" className="text-[11px] h-4.5 px-1.5 font-normal">
-                                                        {selectedEmployeesList.length}
+                                                    <Badge
+                                                        variant="default"
+                                                        className="h-4.5 px-1.5 text-[11px] font-normal"
+                                                    >
+                                                        {
+                                                            selectedEmployeesList.length
+                                                        }
                                                     </Badge>
                                                 </div>
-                                                {selectedEmployeesList.length > 0 && (
+                                                {selectedEmployeesList.length >
+                                                    0 && (
                                                     <Button
                                                         type="button"
                                                         variant="ghost"
                                                         size="sm"
-                                                        className="h-6 text-[11px] text-destructive hover:text-destructive px-1.5 gap-1"
-                                                        onClick={handleClearSelected}
+                                                        className="h-6 gap-1 px-1.5 text-[11px] text-destructive hover:text-destructive"
+                                                        onClick={
+                                                            handleClearSelected
+                                                        }
                                                     >
                                                         <Trash2 className="size-3" />
                                                         Kosongkan
@@ -4417,18 +4912,26 @@ export default function PayrollPage() {
                                             </div>
 
                                             <div className="relative">
-                                                <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 size-3 text-muted-foreground pointer-events-none" />
+                                                <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3 -translate-y-1/2 text-muted-foreground" />
                                                 <Input
                                                     placeholder="Cari dalam daftar dipilih..."
                                                     value={selectedSearchInput}
-                                                    onChange={(e) => setSelectedSearchInput(e.target.value)}
-                                                    className="h-8 pl-7.5 pr-6 text-xs"
+                                                    onChange={(e) =>
+                                                        setSelectedSearchInput(
+                                                            e.target.value,
+                                                        )
+                                                    }
+                                                    className="h-8 pr-6 pl-7.5 text-xs"
                                                 />
                                                 {selectedSearchInput && (
                                                     <button
                                                         type="button"
-                                                        onClick={() => setSelectedSearchInput('')}
-                                                        className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                                                        onClick={() =>
+                                                            setSelectedSearchInput(
+                                                                '',
+                                                            )
+                                                        }
+                                                        className="absolute top-1/2 right-2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
                                                     >
                                                         <X className="size-3" />
                                                     </button>
@@ -4438,70 +4941,101 @@ export default function PayrollPage() {
 
                                         <div
                                             ref={selectedListContainerRef}
-                                            className="h-72 overflow-y-auto divide-y text-xs"
+                                            className="h-72 divide-y overflow-y-auto text-xs"
                                         >
-                                            {selectedEmployeesList.length === 0 ? (
-                                                <div className="p-6 text-center text-muted-foreground flex flex-col items-center justify-center h-full">
-                                                    <Users className="size-7 text-muted-foreground/30 mb-2" />
-                                                    <p className="font-medium text-xs text-foreground">
-                                                        Belum ada karyawan dipilih
+                                            {selectedEmployeesList.length ===
+                                            0 ? (
+                                                <div className="flex h-full flex-col items-center justify-center p-6 text-center text-muted-foreground">
+                                                    <Users className="mb-2 size-7 text-muted-foreground/30" />
+                                                    <p className="text-xs font-medium text-foreground">
+                                                        Belum ada karyawan
+                                                        dipilih
                                                     </p>
-                                                    <p className="text-[11px] text-muted-foreground mt-1 max-w-[220px]">
-                                                        Pilih karyawan dari tabel di sebelah kiri atau klik tombol &quot;Reset ke Default&quot;.
+                                                    <p className="mt-1 max-w-[220px] text-[11px] text-muted-foreground">
+                                                        Pilih karyawan dari
+                                                        tabel di sebelah kiri
+                                                        atau klik tombol
+                                                        &quot;Reset ke
+                                                        Default&quot;.
                                                     </p>
                                                 </div>
-                                            ) : filteredSelectedEmployees.length === 0 ? (
+                                            ) : filteredSelectedEmployees.length ===
+                                              0 ? (
                                                 <div className="p-8 text-center text-muted-foreground">
-                                                    Tidak ada karyawan yang cocok dengan pencarian.
+                                                    Tidak ada karyawan yang
+                                                    cocok dengan pencarian.
                                                 </div>
                                             ) : (
-                                                filteredSelectedEmployees.map((emp) => {
-                                                    const isRecentlyAdded = recentlyAddedIds.includes(emp.id);
-                                                    return (
-                                                        <div
-                                                            key={emp.id}
-                                                            className={`flex items-center justify-between p-2.5 transition-all duration-500 ${
-                                                                isRecentlyAdded
-                                                                    ? 'animate-in fade-in-0 slide-in-from-left-6 bg-emerald-500/15 dark:bg-emerald-500/20 ring-1 ring-inset ring-emerald-500/30 duration-300'
-                                                                    : 'hover:bg-muted/15'
-                                                            }`}
-                                                        >
-                                                            <div className="min-w-0 pr-2">
-                                                                <div className="font-medium text-foreground truncate flex items-center gap-1.5">
-                                                                    <span>{emp.label}</span>
-                                                                    {isRecentlyAdded && (
-                                                                        <span className="inline-flex items-center text-[10px] text-emerald-600 dark:text-emerald-400 font-medium animate-in fade-in-0 zoom-in-75 duration-200">
-                                                                            Baru
-                                                                        </span>
-                                                                    )}
-                                                                </div>
-                                                                <div className="flex items-center gap-1.5 mt-0.5 text-[11px] text-muted-foreground">
-                                                                    <span>{emp.sub_company_label}</span>
-                                                                    <span>•</span>
-                                                                    {renderStatusBadge(emp.payroll_status)}
-                                                                </div>
-                                                            </div>
-                                                            <Button
-                                                                type="button"
-                                                                variant="ghost"
-                                                                size="sm"
-                                                                onClick={() => handleRemoveEmployee(emp.id)}
-                                                                className="h-6 w-6 p-0 text-muted-foreground hover:text-destructive shrink-0 transition-transform active:scale-90"
-                                                                title="Keluarkan dari daftar payroll"
+                                                filteredSelectedEmployees.map(
+                                                    (emp) => {
+                                                        const isRecentlyAdded =
+                                                            recentlyAddedIds.includes(
+                                                                emp.id,
+                                                            );
+                                                        return (
+                                                            <div
+                                                                key={emp.id}
+                                                                className={`flex items-center justify-between p-2.5 transition-all duration-500 ${
+                                                                    isRecentlyAdded
+                                                                        ? 'animate-in bg-emerald-500/15 ring-1 ring-emerald-500/30 duration-300 fade-in-0 ring-inset slide-in-from-left-6 dark:bg-emerald-500/20'
+                                                                        : 'hover:bg-muted/15'
+                                                                }`}
                                                             >
-                                                                <X className="size-3.5" />
-                                                            </Button>
-                                                        </div>
-                                                    );
-                                                })
+                                                                <div className="min-w-0 pr-2">
+                                                                    <div className="flex items-center gap-1.5 truncate font-medium text-foreground">
+                                                                        <span>
+                                                                            {
+                                                                                emp.label
+                                                                            }
+                                                                        </span>
+                                                                        {isRecentlyAdded && (
+                                                                            <span className="inline-flex animate-in items-center text-[10px] font-medium text-emerald-600 duration-200 fade-in-0 zoom-in-75 dark:text-emerald-400">
+                                                                                Baru
+                                                                            </span>
+                                                                        )}
+                                                                    </div>
+                                                                    <div className="mt-0.5 flex items-center gap-1.5 text-[11px] text-muted-foreground">
+                                                                        <span>
+                                                                            {
+                                                                                emp.sub_company_label
+                                                                            }
+                                                                        </span>
+                                                                        <span>
+                                                                            •
+                                                                        </span>
+                                                                        {renderStatusBadge(
+                                                                            emp.payroll_status,
+                                                                        )}
+                                                                    </div>
+                                                                </div>
+                                                                <Button
+                                                                    type="button"
+                                                                    variant="ghost"
+                                                                    size="sm"
+                                                                    onClick={() =>
+                                                                        handleRemoveEmployee(
+                                                                            emp.id,
+                                                                        )
+                                                                    }
+                                                                    className="h-6 w-6 shrink-0 p-0 text-muted-foreground transition-transform hover:text-destructive active:scale-90"
+                                                                    title="Keluarkan dari daftar payroll"
+                                                                >
+                                                                    <X className="size-3.5" />
+                                                                </Button>
+                                                            </div>
+                                                        );
+                                                    },
+                                                )
                                             )}
                                         </div>
                                     </Card>
                                 </div>
 
                                 <p className="text-xs text-muted-foreground">
-                                    Karyawan di tabel kanan akan dimasukkan ke perhitungan payroll periode ini.
-                                    Karyawan yang sudah menerima gaji reguler hanya dapat dipilih pada batch tambahan.
+                                    Karyawan di tabel kanan akan dimasukkan ke
+                                    perhitungan payroll periode ini. Karyawan
+                                    yang sudah menerima gaji reguler hanya dapat
+                                    dipilih pada batch tambahan.
                                 </p>
                             </div>
                         ) : null}
@@ -4607,10 +5141,12 @@ export default function PayrollPage() {
                     <DialogHeader>
                         <DialogTitle className="flex items-center gap-2 text-lg">
                             <CalendarDays className="size-5 text-primary" />
-                            Periode {type === 'thr' ? 'THR' : 'Payroll'} yang Sudah Ada
+                            Periode {type === 'thr' ? 'THR' : 'Payroll'} yang
+                            Sudah Ada
                         </DialogTitle>
                         <DialogDescription>
-                            Pilih periode di bawah ini untuk melihat rincian batch dan penggajian.
+                            Pilih periode di bawah ini untuk melihat rincian
+                            batch dan penggajian.
                         </DialogDescription>
                     </DialogHeader>
 
@@ -4682,7 +5218,8 @@ export default function PayrollPage() {
                                                     period: p.period,
                                                     type,
                                                     sub_company_id:
-                                                        subCompanyState === '__all'
+                                                        subCompanyState ===
+                                                        '__all'
                                                             ? undefined
                                                             : subCompanyState,
                                                 },
@@ -4698,7 +5235,9 @@ export default function PayrollPage() {
                                         <div className="space-y-1">
                                             <div className="flex flex-wrap items-center gap-2">
                                                 <span className="font-semibold text-foreground">
-                                                    {formatPeriodMonthYear(p.period)}
+                                                    {formatPeriodMonthYear(
+                                                        p.period,
+                                                    )}
                                                 </span>
                                                 <span className="font-mono text-xs text-muted-foreground">
                                                     ({p.period})
@@ -4725,18 +5264,28 @@ export default function PayrollPage() {
                                                 )}
                                             </div>
                                             <div className="flex flex-wrap items-center gap-x-3 text-xs text-muted-foreground">
-                                                <span>{p.batches_count} batch</span>
+                                                <span>
+                                                    {p.batches_count} batch
+                                                </span>
                                                 <span>·</span>
-                                                <span>{p.total_employees} karyawan</span>
+                                                <span>
+                                                    {p.total_employees} karyawan
+                                                </span>
                                                 <span>·</span>
                                                 <span className="font-medium text-foreground">
-                                                    {formatCurrency(p.total_net_salary)}
+                                                    {formatCurrency(
+                                                        p.total_net_salary,
+                                                    )}
                                                 </span>
                                             </div>
                                         </div>
                                         <Button
                                             type="button"
-                                            variant={isCurrent ? 'secondary' : 'outline'}
+                                            variant={
+                                                isCurrent
+                                                    ? 'secondary'
+                                                    : 'outline'
+                                            }
                                             size="sm"
                                         >
                                             {isCurrent ? 'Aktif' : 'Buka'}
@@ -4808,7 +5357,7 @@ export default function PayrollPage() {
                             editingItem.proration_working_days ? (
                                 <div className="grid gap-2 rounded-md border p-3">
                                     <Label htmlFor="edit-payable-days">
-                                        Hari dibayar (pembilang prorate)
+                                        Hari kerja dibayar
                                     </Label>
                                     <div className="flex items-center gap-2">
                                         <Input
@@ -4824,29 +5373,47 @@ export default function PayrollPage() {
                                             }
                                             onChange={(event) => {
                                                 const days = event.target.value;
-                                                editItemForm.setData(
-                                                    'proration_payable_days',
-                                                    days,
+                                                const numericDays = Number(
+                                                    days || 0,
                                                 );
-                                                if (
-                                                    !salaryEdited &&
-                                                    editingItem.calculation_basis &&
-                                                    editingItem.proration_working_days
-                                                )
-                                                    editItemForm.setData(
-                                                        'base_salary',
-                                                        formNumber(
-                                                            (editingItem
-                                                                .calculation_basis
-                                                                .base_salary *
-                                                                Number(
-                                                                    days || 0,
-                                                                )) /
-                                                                editingItem.proration_working_days,
+                                                const workingDays = Number(
+                                                    editingItem.proration_working_days ||
+                                                        0,
+                                                );
+
+                                                const factor =
+                                                    workingDays > 0
+                                                        ? numericDays /
+                                                          workingDays
+                                                        : 1;
+                                                editItemForm.setData({
+                                                    ...editItemForm.data,
+                                                    proration_payable_days:
+                                                        days,
+                                                    base_salary:
+                                                        !salaryEdited &&
+                                                        editingItem.calculation_basis
+                                                            ? formNumber(
+                                                                  editingItem
+                                                                      .calculation_basis
+                                                                      .base_salary *
+                                                                      factor,
+                                                              )
+                                                            : editItemForm.data
+                                                                  .base_salary,
+                                                    fixed_allowances:
+                                                        prorateAllowanceRows(
+                                                            fixedAllowanceBasis,
+                                                            factor,
                                                         ),
-                                                    );
+                                                });
                                             }}
-                                            className="w-28"
+                                            aria-describedby="edit-payable-days-help"
+                                            aria-invalid={Boolean(
+                                                editItemForm.errors
+                                                    .proration_payable_days,
+                                            )}
+                                            className="w-28 tabular-nums"
                                         />
                                         <span>
                                             /{' '}
@@ -4854,8 +5421,11 @@ export default function PayrollPage() {
                                             hari kerja
                                         </span>
                                     </div>
-                                    <p className="text-xs text-muted-foreground">
-                                        Gaji prorate:{' '}
+                                    <p
+                                        id="edit-payable-days-help"
+                                        className="text-sm text-muted-foreground"
+                                    >
+                                        Gaji pokok sesuai hari kerja:{' '}
                                         {formatCurrency(
                                             (editingItem.calculation_basis
                                                 .base_salary *
@@ -4866,8 +5436,9 @@ export default function PayrollPage() {
                                                 )) /
                                                 editingItem.proration_working_days,
                                         )}
-                                        . Tunjangan tetap di bawah diisi dengan
-                                        nominal satu periode penuh.
+                                        . Nilai tunjangan tetap (bulanan &
+                                        harian) di bawah ikut menyesuaikan
+                                        prorata hari kerja.
                                     </p>
                                     {editItemForm.errors
                                         .proration_payable_days && (
@@ -4880,38 +5451,288 @@ export default function PayrollPage() {
                                     )}
                                 </div>
                             ) : null}
-                            <CompensationRowsEditor
-                                title="Tunjangan Tetap"
-                                addLabel="Tambah Tunjangan Tetap"
-                                rows={editItemForm.data.fixed_allowances}
-                                onChange={(rows) =>
-                                    editItemForm.setData(
-                                        'fixed_allowances',
-                                        rows,
-                                    )
-                                }
-                            />
-                            <p className="text-xs text-muted-foreground">
-                                Tunjangan tetap dibayar:{' '}
-                                {formatCurrency(
+                            <fieldset
+                                disabled={Boolean(
+                                    editingItem.calculation_basis?.monthly &&
+                                    run?.batch_purpose !== 'additional' &&
+                                    editingItem.proration_working_days &&
+                                    Number(
+                                        editItemForm.data
+                                            .proration_payable_days || 0,
+                                    ) === 0,
+                                )}
+                                className="min-w-0 disabled:opacity-60"
+                            >
+                                <CompensationRowsEditor
+                                    title="Tunjangan Tetap Bulanan · Nominal Dibayar"
+                                    addLabel="Tambah Tunjangan Tetap"
+                                    rows={editItemForm.data.fixed_allowances}
+                                    onChange={(rows) => {
+                                        setFixedAllowancesEdited(true);
+                                        const factor =
+                                            editingItem.calculation_basis
+                                                ?.monthly &&
+                                            run?.batch_purpose !==
+                                                'additional' &&
+                                            editingItem.proration_working_days
+                                                ? Number(
+                                                      editItemForm.data
+                                                          .proration_payable_days ||
+                                                          0,
+                                                  ) /
+                                                  editingItem.proration_working_days
+                                                : 1;
+                                        setFixedAllowanceBasis(
+                                            allowanceRowsToBasis(rows, factor),
+                                        );
+                                        editItemForm.setData(
+                                            'fixed_allowances',
+                                            rows,
+                                        );
+                                    }}
+                                />
+                            </fieldset>
+                            {editingItem.calculation_basis?.monthly &&
+                            run?.batch_purpose !== 'additional' &&
+                            editingItem.proration_working_days &&
+                            Number(
+                                editItemForm.data.proration_payable_days || 0,
+                            ) === 0 ? (
+                                <p className="text-sm text-muted-foreground">
+                                    Tunjangan dibayar Rp0. Isi hari kerja
+                                    dibayar untuk mengedit nominal tunjangan.
+                                </p>
+                            ) : null}
+
+                            {(() => {
+                                const isMonthlyProratable =
+                                    Boolean(
+                                        editingItem.calculation_basis?.monthly,
+                                    ) &&
+                                    run?.batch_purpose !== 'additional' &&
+                                    Boolean(editingItem.proration_working_days);
+                                const payableDaysNum = Number(
+                                    editItemForm.data.proration_payable_days ||
+                                        0,
+                                );
+                                const workingDaysNum = Number(
+                                    editingItem.proration_working_days || 0,
+                                );
+                                const prorateFactor =
+                                    isMonthlyProratable && workingDaysNum > 0
+                                        ? payableDaysNum / workingDaysNum
+                                        : 1;
+                                const monthlyProratedTotal =
                                     editItemForm.data.fixed_allowances.reduce(
+                                        (sum, row) =>
+                                            sum +
+                                            Number(
+                                                String(
+                                                    row.amount || '0',
+                                                ).replace(/\D/g, ''),
+                                            ),
+                                        0,
+                                    );
+                                const monthlyBasisTotal =
+                                    fixedAllowanceBasis.reduce(
                                         (sum, row) =>
                                             sum + Number(row.amount || 0),
                                         0,
-                                    ) *
-                                        (editingItem.calculation_basis
-                                            ?.monthly &&
-                                        editingItem.proration_working_days
-                                            ? Number(
-                                                  editItemForm.data
-                                                      .proration_payable_days ||
-                                                      0,
-                                              ) /
-                                              editingItem.proration_working_days
-                                            : 1),
-                                )}
-                                . Perubahan hanya berlaku untuk batch ini.
-                            </p>
+                                    );
+
+                                const generatedPayableDays = Number(
+                                    editingItem.calculation_basis
+                                        ?.generated_payable_days ??
+                                        editingItem.proration_payable_days ??
+                                        workingDaysNum,
+                                );
+                                const dailyScale = isMonthlyProratable
+                                    ? generatedPayableDays > 0
+                                        ? payableDaysNum / generatedPayableDays
+                                        : prorateFactor
+                                    : 1;
+
+                                const baseDailyDetails =
+                                    editingItem.calculation_basis
+                                        ?.daily_allowance_details ??
+                                    editingItem.daily_allowance_details ??
+                                    {};
+                                const dailyNames = new Set([
+                                    ...Object.keys(baseDailyDetails),
+                                    ...Object.keys(
+                                        editingItem.calculation_basis
+                                            ?.daily_allowances ?? {},
+                                    ),
+                                ]);
+                                const scaledDailyList = [...dailyNames].map(
+                                    (name) => {
+                                        const detail = baseDailyDetails[
+                                            name
+                                        ] ?? {
+                                            name,
+                                            daily_amount: 0,
+                                            valid_days: 0,
+                                            total: 0,
+                                        };
+                                        const baseTotal = Number(
+                                            editingItem.calculation_basis
+                                                ?.daily_allowances?.[name] ??
+                                                detail.base_total ??
+                                                detail.total ??
+                                                0,
+                                        );
+                                        const proratedTotal =
+                                            Math.round(
+                                                baseTotal * dailyScale * 100,
+                                            ) / 100;
+                                        const proratedDays =
+                                            Math.round(
+                                                Number(detail.valid_days ?? 0) *
+                                                    dailyScale *
+                                                    100,
+                                            ) / 100;
+
+                                        return {
+                                            ...detail,
+                                            baseTotal,
+                                            proratedTotal,
+                                            proratedDays,
+                                            isScaled:
+                                                Math.abs(dailyScale - 1) >
+                                                0.0001,
+                                        };
+                                    },
+                                );
+                                const dailyProratedTotal =
+                                    scaledDailyList.reduce(
+                                        (sum, d) => sum + d.proratedTotal,
+                                        0,
+                                    );
+
+                                return (
+                                    <div className="space-y-3">
+                                        <div
+                                            aria-live="polite"
+                                            className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-muted/50 p-3 text-sm text-muted-foreground"
+                                        >
+                                            <span>
+                                                Tunjangan tetap dibayar (bulanan
+                                                + harian):{' '}
+                                                <span className="font-semibold text-foreground">
+                                                    {formatCurrency(
+                                                        monthlyProratedTotal +
+                                                            dailyProratedTotal,
+                                                    )}
+                                                </span>
+                                            </span>
+                                            {isMonthlyProratable &&
+                                                prorateFactor < 1 &&
+                                                monthlyBasisTotal > 0 && (
+                                                    <span>
+                                                        Basis bulanan penuh:{' '}
+                                                        {formatCurrency(
+                                                            monthlyBasisTotal,
+                                                        )}{' '}
+                                                        ({payableDaysNum}/
+                                                        {workingDaysNum} hr)
+                                                    </span>
+                                                )}
+                                        </div>
+
+                                        {(editingItem.valid_attendance_days !=
+                                            null ||
+                                            scaledDailyList.length > 0) && (
+                                            <div className="space-y-1.5 rounded-md border bg-muted/30 p-3 text-xs">
+                                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                                    <span className="font-medium text-foreground">
+                                                        Ringkasan Kehadiran &
+                                                        Tunjangan Harian
+                                                        (Prorata)
+                                                    </span>
+                                                    <span
+                                                        className={
+                                                            editingItem.has_alpha ||
+                                                            Number(
+                                                                editingItem.alpha_days ??
+                                                                    0,
+                                                            ) > 0
+                                                                ? 'font-medium text-destructive'
+                                                                : 'font-medium text-emerald-600'
+                                                        }
+                                                    >
+                                                        {editingItem.has_alpha ||
+                                                        Number(
+                                                            editingItem.alpha_days ??
+                                                                0,
+                                                        ) > 0
+                                                            ? `Ada Alpha (${editingItem.alpha_days} hari)`
+                                                            : 'Tidak Ada Alpha'}
+                                                    </span>
+                                                </div>
+                                                <p className="text-muted-foreground">
+                                                    Absensi valid:{' '}
+                                                    <span className="font-medium text-foreground">
+                                                        {editingItem.valid_attendance_days ??
+                                                            0}{' '}
+                                                        hari
+                                                    </span>
+                                                    {editingItem.expected_working_days !=
+                                                    null
+                                                        ? ` dari ${editingItem.expected_working_days} hari kerja`
+                                                        : ''}
+                                                </p>
+                                                {scaledDailyList.map(
+                                                    (detail) => (
+                                                        <p
+                                                            key={detail.name}
+                                                            className="text-muted-foreground"
+                                                        >
+                                                            {detail.name}:{' '}
+                                                            <span className="font-medium text-foreground">
+                                                                {baseDailyDetails[
+                                                                    detail.name
+                                                                ] ? (
+                                                                    <>
+                                                                        {
+                                                                            detail.valid_days
+                                                                        }{' '}
+                                                                        hari ×{' '}
+                                                                        {formatCurrency(
+                                                                            detail.daily_amount,
+                                                                        )}
+                                                                    </>
+                                                                ) : (
+                                                                    <>
+                                                                        Basis{' '}
+                                                                        {formatCurrency(
+                                                                            detail.baseTotal,
+                                                                        )}
+                                                                    </>
+                                                                )}
+                                                                {detail.isScaled &&
+                                                                    ` × prorata (${payableDaysNum}/${generatedPayableDays > 0 ? generatedPayableDays : workingDaysNum} hari)`}{' '}
+                                                                ={' '}
+                                                                {formatCurrency(
+                                                                    detail.proratedTotal,
+                                                                )}
+                                                            </span>
+                                                            {detail.isScaled && (
+                                                                <span className="ml-1 text-[11px] text-muted-foreground">
+                                                                    (Basis awal:{' '}
+                                                                    {formatCurrency(
+                                                                        detail.baseTotal,
+                                                                    )}
+                                                                    )
+                                                                </span>
+                                                            )}
+                                                        </p>
+                                                    ),
+                                                )}
+                                            </div>
+                                        )}
+                                    </div>
+                                );
+                            })()}
                             <div className="grid gap-3 md:grid-cols-2">
                                 <PayrollEditField
                                     id="edit_base_salary"
@@ -5333,6 +6154,9 @@ export default function PayrollPage() {
                                       (sum, b) => sum + Number(b.amount || 0),
                                       0,
                                   );
+                              const hasAnyActiveDenda =
+                                  hasLegacyWithoutBreakdown ||
+                                  breakdown.some((b) => !b.is_reverted);
 
                               return (
                                   <div className="min-w-0 space-y-4">
@@ -5415,8 +6239,8 @@ export default function PayrollPage() {
                                                               size="sm"
                                                               variant="destructive"
                                                               disabled={
-                                                                  revertingDendaId ===
-                                                                  'legacy_denda'
+                                                                  revertingDendaId !==
+                                                                  null
                                                               }
                                                               onClick={() =>
                                                                   handleToggleRevertDenda(
@@ -5477,7 +6301,7 @@ export default function PayrollPage() {
                                                                           ? 'Presensi Terlambat'
                                                                           : entry.type ===
                                                                               'unrecorded_cutoff'
-                                                                            ? 'Tidak Absen Cutoff'
+                                                                            ? 'Potongan Alpha'
                                                                             : 'Denda Manual')}
                                                               </Badge>
                                                               {entry.date ? (
@@ -5541,7 +6365,8 @@ export default function PayrollPage() {
                                                                           : 'destructive'
                                                                   }
                                                                   disabled={
-                                                                      isRevertingThis
+                                                                      revertingDendaId !==
+                                                                      null
                                                                   }
                                                                   onClick={() =>
                                                                       handleToggleRevertDenda(
@@ -5572,16 +6397,41 @@ export default function PayrollPage() {
                                                   ? '* Membatalkan denda akan otomatis mengurangi total potongan dan memperbarui gaji bersih karyawan.'
                                                   : '* Payroll sudah disimpan/dikunci. Pembatalan denda hanya bisa dilakukan saat payroll berstatus draft & terbuka.'}
                                           </p>
-                                          <Button
-                                              type="button"
-                                              variant="outline"
-                                              onClick={() =>
-                                                  setDendaModalItem(null)
-                                              }
-                                              className="w-full shrink-0 sm:w-auto"
-                                          >
-                                              Tutup
-                                          </Button>
+                                          <div className="flex w-full shrink-0 flex-col-reverse gap-2 sm:w-auto sm:flex-row">
+                                              {isEditable &&
+                                              hasAnyActiveDenda ? (
+                                                  <Button
+                                                      type="button"
+                                                      variant="destructive"
+                                                      disabled={
+                                                          revertingDendaId !==
+                                                          null
+                                                      }
+                                                      onClick={() =>
+                                                          handleRevertAllDenda(
+                                                              selectedDendaItem,
+                                                          )
+                                                      }
+                                                      className="w-full shrink-0 gap-1.5 sm:w-auto"
+                                                  >
+                                                      <RotateCcw className="size-3.5" />
+                                                      {revertingDendaId ===
+                                                      'all'
+                                                          ? 'Membatalkan...'
+                                                          : 'Batalkan Semua Denda'}
+                                                  </Button>
+                                              ) : null}
+                                              <Button
+                                                  type="button"
+                                                  variant="outline"
+                                                  onClick={() =>
+                                                      setDendaModalItem(null)
+                                                  }
+                                                  className="w-full shrink-0 sm:w-auto"
+                                              >
+                                                  Tutup
+                                              </Button>
+                                          </div>
                                       </div>
                                   </div>
                               );
@@ -5760,7 +6610,8 @@ export default function PayrollPage() {
                     <DialogHeader>
                         <DialogTitle className="flex items-center gap-2 text-destructive">
                             <Trash2 className="size-5" />
-                            Keluarkan {selectedItemIds.length} Staff dari Payroll
+                            Keluarkan {selectedItemIds.length} Staff dari
+                            Payroll
                         </DialogTitle>
                         <DialogDescription>
                             Sebanyak {selectedItemIds.length} staff yang dipilih
@@ -5814,20 +6665,36 @@ export default function PayrollPage() {
                             Tambah Karyawan Resign (Input Nilai Manual)
                         </DialogTitle>
                         <DialogDescription>
-                            Tambahkan karyawan yang telah resign ke batch payroll periode {run?.period} dengan menginputkan komponen gaji secara manual (misalnya uang pesangon, kompensasi sisa cuti, atau hak gaji lainnya).
+                            Tambahkan karyawan yang telah resign ke batch
+                            payroll periode {run?.period} dengan menginputkan
+                            komponen gaji secara manual (misalnya uang pesangon,
+                            kompensasi sisa cuti, atau hak gaji lainnya).
                         </DialogDescription>
                     </DialogHeader>
 
-                    <form onSubmit={handleAddResignedSubmit} className="space-y-4 pt-2">
+                    <form
+                        onSubmit={handleAddResignedSubmit}
+                        className="space-y-4 pt-2"
+                    >
                         <div className="grid gap-2">
-                            <Label htmlFor="resigned_employee_id">Pilih Karyawan Resign</Label>
+                            <Label htmlFor="resigned_employee_id">
+                                Pilih Karyawan Resign
+                            </Label>
                             <Select
                                 value={addResignedForm.data.employee_id}
                                 onValueChange={(value) => {
-                                    addResignedForm.setData('employee_id', value);
-                                    const emp = (resignedEmployeeOptions ?? []).find(e => String(e.id) === value);
+                                    addResignedForm.setData(
+                                        'employee_id',
+                                        value,
+                                    );
+                                    const emp = (
+                                        resignedEmployeeOptions ?? []
+                                    ).find((e) => String(e.id) === value);
                                     if (emp && emp.base_salary > 0) {
-                                        addResignedForm.setData('base_salary', String(emp.base_salary));
+                                        addResignedForm.setData(
+                                            'base_salary',
+                                            String(emp.base_salary),
+                                        );
                                     }
                                 }}
                             >
@@ -5836,34 +6703,58 @@ export default function PayrollPage() {
                                 </SelectTrigger>
                                 <SelectContent>
                                     {(resignedEmployeeOptions ?? [])
-                                        .filter(emp => !items.some(item => item.employee_id === emp.id))
+                                        .filter(
+                                            (emp) =>
+                                                !items.some(
+                                                    (item) =>
+                                                        item.employee_id ===
+                                                        emp.id,
+                                                ),
+                                        )
                                         .map((emp) => (
-                                            <SelectItem key={emp.id} value={String(emp.id)}>
-                                                {emp.label} · {emp.sub_company_label}
+                                            <SelectItem
+                                                key={emp.id}
+                                                value={String(emp.id)}
+                                            >
+                                                {emp.label} ·{' '}
+                                                {emp.sub_company_label}
                                             </SelectItem>
                                         ))}
                                 </SelectContent>
                             </Select>
                             {addResignedForm.errors.employee_id && (
-                                <p className="text-xs text-destructive">{addResignedForm.errors.employee_id}</p>
+                                <p className="text-xs text-destructive">
+                                    {addResignedForm.errors.employee_id}
+                                </p>
                             )}
                         </div>
 
                         {addResignedForm.data.employee_id && (
                             <>
                                 <div className="grid gap-2">
-                                    <Label htmlFor="manual_base_salary">Gaji Pokok / Pesangon / Uang Pisah (Rp)</Label>
+                                    <Label htmlFor="manual_base_salary">
+                                        Gaji Pokok / Pesangon / Uang Pisah (Rp)
+                                    </Label>
                                     <Input
                                         id="manual_base_salary"
                                         inputMode="numeric"
-                                        value={formatThousandDigits(addResignedForm.data.base_salary)}
+                                        value={formatThousandDigits(
+                                            addResignedForm.data.base_salary,
+                                        )}
                                         onChange={(e) =>
-                                            addResignedForm.setData('base_salary', normalizeDigitInput(e.target.value))
+                                            addResignedForm.setData(
+                                                'base_salary',
+                                                normalizeDigitInput(
+                                                    e.target.value,
+                                                ),
+                                            )
                                         }
                                         placeholder="Contoh: 5.000.000"
                                     />
                                     {addResignedForm.errors.base_salary && (
-                                        <p className="text-xs text-destructive">{addResignedForm.errors.base_salary}</p>
+                                        <p className="text-xs text-destructive">
+                                            {addResignedForm.errors.base_salary}
+                                        </p>
                                     )}
                                 </div>
 
@@ -5871,39 +6762,64 @@ export default function PayrollPage() {
                                     title="Tunjangan Tetap"
                                     addLabel="Tambah Tunjangan Tetap"
                                     rows={addResignedForm.data.fixed_allowances}
-                                    onChange={(rows) => addResignedForm.setData('fixed_allowances', rows)}
+                                    onChange={(rows) =>
+                                        addResignedForm.setData(
+                                            'fixed_allowances',
+                                            rows,
+                                        )
+                                    }
                                 />
 
                                 <CompensationRowsEditor
                                     title="Tunjangan Lainnya / Variabel"
                                     addLabel="Tambah Tunjangan Lainnya"
-                                    rows={addResignedForm.data.variable_allowances}
-                                    onChange={(rows) => addResignedForm.setData('variable_allowances', rows)}
+                                    rows={
+                                        addResignedForm.data.variable_allowances
+                                    }
+                                    onChange={(rows) =>
+                                        addResignedForm.setData(
+                                            'variable_allowances',
+                                            rows,
+                                        )
+                                    }
                                 />
 
                                 <CompensationRowsEditor
                                     title="Bonus / Kompensasi / Pesangon Tambahan"
                                     addLabel="Tambah Bonus / Kompensasi"
                                     rows={addResignedForm.data.bonuses}
-                                    onChange={(rows) => addResignedForm.setData('bonuses', rows)}
+                                    onChange={(rows) =>
+                                        addResignedForm.setData('bonuses', rows)
+                                    }
                                 />
 
                                 <CompensationRowsEditor
                                     title="Potongan Manual"
                                     addLabel="Tambah Potongan Manual"
-                                    rows={addResignedForm.data.manual_deductions}
-                                    onChange={(rows) => addResignedForm.setData('manual_deductions', rows)}
+                                    rows={
+                                        addResignedForm.data.manual_deductions
+                                    }
+                                    onChange={(rows) =>
+                                        addResignedForm.setData(
+                                            'manual_deductions',
+                                            rows,
+                                        )
+                                    }
                                 />
 
                                 <div className="rounded-lg border bg-muted/40 p-4">
                                     <div className="flex items-center justify-between text-sm">
-                                        <span className="font-medium text-foreground">Total Gaji Bersih (Take Home Pay)</span>
+                                        <span className="font-medium text-foreground">
+                                            Total Gaji Bersih (Take Home Pay)
+                                        </span>
                                         <span className="text-lg font-bold text-emerald-600 dark:text-emerald-400">
                                             {formatCurrency(manualNetSalary)}
                                         </span>
                                     </div>
                                     <p className="mt-1 text-xs text-muted-foreground">
-                                        Dihitung dari Gaji Pokok + Total Tunjangan + Total Bonus - Total Potongan.
+                                        Dihitung dari Gaji Pokok + Total
+                                        Tunjangan + Total Bonus - Total
+                                        Potongan.
                                     </p>
                                 </div>
                             </>
@@ -5922,9 +6838,14 @@ export default function PayrollPage() {
                             </Button>
                             <Button
                                 type="submit"
-                                disabled={!addResignedForm.data.employee_id || addResignedForm.processing}
+                                disabled={
+                                    !addResignedForm.data.employee_id ||
+                                    addResignedForm.processing
+                                }
                             >
-                                {addResignedForm.processing ? 'Menyimpan...' : 'Tambahkan ke Batch'}
+                                {addResignedForm.processing
+                                    ? 'Menyimpan...'
+                                    : 'Tambahkan ke Batch'}
                             </Button>
                         </div>
                     </form>

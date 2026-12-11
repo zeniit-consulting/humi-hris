@@ -53,7 +53,7 @@ class PayrollController extends Controller
             ->with([
                 'lockedBy:id,name',
                 'releasedBy:id,name',
-                'items.employee:id,employee_code,first_name,last_name,phone,sub_company_id,division_id,hire_date,offboarded_at,base_salary,is_active,employment_status,employment_type',
+                'items.employee:id,employee_code,first_name,last_name,email,phone,sub_company_id,division_id,hire_date,offboarded_at,base_salary,is_active,employment_status,employment_type,is_whitelisted,is_wfa',
                 'items.employee.subCompany:id,code,name',
                 'items.employee.division:id,name',
                 'items.employee.bankAccounts:id,employee_id,bank_name,account_number,account_holder_name,is_primary',
@@ -86,6 +86,47 @@ class PayrollController extends Controller
 
         $payrolls = app(PayrollGenerationService::class);
         [$periodStart, $periodEnd] = $payrolls->calculatePeriodDates($period, $companySetting);
+
+        $fallbackAttendanceSummaries = [];
+        if ($run && $type === 'regular' && $run->batch_purpose !== 'additional') {
+            $missingBasisItems = $items->filter(function ($item): bool {
+                $basis = is_array($item->calculation_basis) ? $item->calculation_basis : [];
+
+                return ! array_key_exists('valid_attendance_days', $basis) && $item->employee !== null;
+            });
+
+            if ($missingBasisItems->isNotEmpty()) {
+                $summaryStart = $run->period_start ? Carbon::parse($run->period_start)->startOfDay() : $periodStart->copy();
+                $summaryEnd = $run->period_end ? Carbon::parse($run->period_end)->endOfDay() : $periodEnd->copy();
+                $missingEmployees = new \Illuminate\Database\Eloquent\Collection(
+                    $missingBasisItems->pluck('employee')->filter()->unique('id')->values()->all()
+                );
+                $missingEmployees->load([
+                    'schedules' => fn ($q) => $q->withoutGlobalScopes()
+                        ->where('user_id', $ownerId)
+                        ->whereDate('work_date', '>=', $summaryStart->toDateString())
+                        ->whereDate('work_date', '<=', $summaryEnd->toDateString()),
+                    'attendances' => fn ($q) => $q->withoutGlobalScopes()
+                        ->where(fn ($w) => $w->where('user_id', $ownerId)->orWhereNull('user_id'))
+                        ->whereDate('attendance_date', '>=', $summaryStart->toDateString())
+                        ->whereDate('attendance_date', '<=', $summaryEnd->toDateString()),
+                    'leaveRequests' => fn ($q) => $q->withoutGlobalScopes()
+                        ->where('user_id', $ownerId)
+                        ->where('status', 'approved')
+                        ->whereDate('start_date', '<=', $summaryEnd->toDateString())
+                        ->whereDate('end_date', '>=', $summaryStart->toDateString()),
+                ]);
+
+                foreach ($missingEmployees as $emp) {
+                    $fallbackAttendanceSummaries[$emp->id] = $payrolls->summarizeAttendanceForPeriod(
+                        $emp,
+                        $summaryStart,
+                        $summaryEnd,
+                        $companySetting,
+                    );
+                }
+            }
+        }
 
         $employeesWithAttendance = DB::table('employee_attendances')
             ->where(function ($q) use ($ownerId) {
@@ -246,7 +287,7 @@ class PayrollController extends Controller
                 'unfiltered_total_net_salary' => $run->total_net_salary,
             ] : null,
             'items' => $items
-                ->map(function ($item) {
+                ->map(function ($item) use ($fallbackAttendanceSummaries, $run, $type) {
                     $primaryBank = $item->employee?->bankAccounts?->firstWhere('is_primary', true)
                         ?? $item->employee?->bankAccounts?->first();
                     [$lateDeduction, $attendanceDeduction] = $this->splitDenda($item);
@@ -261,6 +302,30 @@ class PayrollController extends Controller
                     $overtimePay = (float) $item->overtime_pay;
                     $totalTunjangan = round($fixedAllowancesTotal + $variableAllowancesTotal + $overtimePay + $bonusTotal, 2);
 
+                    $basis = is_array($item->calculation_basis) ? $item->calculation_basis : [];
+                    $fallbackSummary = $fallbackAttendanceSummaries[$item->employee_id] ?? null;
+                    $isRegularItem = $type === 'regular' && ($run?->batch_purpose ?? 'regular') !== 'additional';
+
+                    $validAttendanceDays = $isRegularItem
+                        ? ($basis['valid_attendance_days'] ?? $fallbackSummary['valid_days'] ?? null)
+                        : null;
+                    $expectedWorkingDays = $isRegularItem
+                        ? ($basis['expected_working_days'] ?? $fallbackSummary['expected_working_days'] ?? $item->proration_working_days)
+                        : null;
+                    $alphaDays = $isRegularItem
+                        ? ($basis['alpha_days'] ?? $fallbackSummary['alpha_days'] ?? 0)
+                        : 0;
+                    $alphaDates = $isRegularItem
+                        ? ($basis['alpha_dates'] ?? $fallbackSummary['alpha_dates'] ?? [])
+                        : [];
+                    $hasAlpha = $isRegularItem
+                        ? (bool) ($basis['has_alpha'] ?? $fallbackSummary['has_alpha'] ?? ($alphaDays > 0))
+                        : false;
+                    $leaveDays = $isRegularItem
+                        ? ($basis['leave_days'] ?? $fallbackSummary['leave_days'] ?? 0)
+                        : 0;
+                    $dailyAllowanceDetails = $basis['effective_daily_allowance_details'] ?? $basis['daily_allowance_details'] ?? [];
+
                     return [
                         'id' => $item->id,
                         'employee_id' => $item->employee_id,
@@ -274,6 +339,7 @@ class PayrollController extends Controller
                         'offboarded_at' => $item->employee?->offboarded_at?->format('d M Y'),
                         'employment_status' => $item->employee?->employment_status ?? null,
                         'employment_type' => $item->employee?->employment_type ?? null,
+                        'is_whitelisted' => (bool) ($item->employee?->is_whitelisted ?? false),
                         'bank_name' => $primaryBank?->bank_name ?? null,
                         'account_number' => $primaryBank?->account_number ?? null,
                         'account_holder_name' => $primaryBank?->account_holder_name ?? null,
@@ -291,6 +357,13 @@ class PayrollController extends Controller
                         'total_allowances' => round($totalTunjangan, 2),
                         'is_prorated' => $item->is_prorated,
                         'calculation_basis' => $item->calculation_basis,
+                        'valid_attendance_days' => $validAttendanceDays !== null ? (int) $validAttendanceDays : null,
+                        'expected_working_days' => $expectedWorkingDays !== null ? (int) $expectedWorkingDays : null,
+                        'alpha_days' => (int) $alphaDays,
+                        'alpha_dates' => array_values($alphaDates),
+                        'has_alpha' => $hasAlpha,
+                        'leave_days' => (int) $leaveDays,
+                        'daily_allowance_details' => $dailyAllowanceDetails,
                         'tax_reviewed' => $item->tax_reviewed,
                         'proration_working_days' => $item->proration_working_days,
                         'proration_payable_days' => $item->proration_payable_days,
@@ -874,7 +947,7 @@ class PayrollController extends Controller
                     'is_reverted' => false,
                 ],
             ];
-            if ($dendaId !== 'legacy_denda') {
+            if ($dendaId !== 'legacy_denda' && $dendaId !== 'all') {
                 $dendaId = 'legacy_denda';
             }
         }
@@ -882,28 +955,50 @@ class PayrollController extends Controller
         $itemFound = false;
         $isNowReverted = false;
 
-        foreach ($breakdown as &$entry) {
-            if ((string) ($entry['id'] ?? '') === $dendaId) {
+        if ($dendaId === 'all') {
+            if (! empty($breakdown)) {
                 $itemFound = true;
-                if ($action === 'revert') {
-                    $entry['is_reverted'] = true;
-                } elseif ($action === 'restore') {
-                    $entry['is_reverted'] = false;
-                } else {
-                    $entry['is_reverted'] = ! ((bool) ($entry['is_reverted'] ?? false));
-                }
-                $isNowReverted = (bool) $entry['is_reverted'];
+                $isNowReverted = $action !== 'restore';
 
-                if ($isNowReverted) {
-                    $entry['reverted_at'] = now()->toIso8601String();
-                    $entry['reverted_by'] = $request->user()->name;
-                } else {
-                    unset($entry['reverted_at'], $entry['reverted_by']);
+                foreach ($breakdown as &$entry) {
+                    if ($isNowReverted) {
+                        $wasReverted = (bool) ($entry['is_reverted'] ?? false);
+                        $entry['is_reverted'] = true;
+                        if (! $wasReverted) {
+                            $entry['reverted_at'] = now()->toIso8601String();
+                            $entry['reverted_by'] = $request->user()->name;
+                        }
+                    } else {
+                        $entry['is_reverted'] = false;
+                        unset($entry['reverted_at'], $entry['reverted_by']);
+                    }
                 }
-                break;
+                unset($entry);
             }
+        } else {
+            foreach ($breakdown as &$entry) {
+                if ((string) ($entry['id'] ?? '') === $dendaId) {
+                    $itemFound = true;
+                    if ($action === 'revert') {
+                        $entry['is_reverted'] = true;
+                    } elseif ($action === 'restore') {
+                        $entry['is_reverted'] = false;
+                    } else {
+                        $entry['is_reverted'] = ! ((bool) ($entry['is_reverted'] ?? false));
+                    }
+                    $isNowReverted = (bool) $entry['is_reverted'];
+
+                    if ($isNowReverted) {
+                        $entry['reverted_at'] = now()->toIso8601String();
+                        $entry['reverted_by'] = $request->user()->name;
+                    } else {
+                        unset($entry['reverted_at'], $entry['reverted_by']);
+                    }
+                    break;
+                }
+            }
+            unset($entry);
         }
-        unset($entry);
 
         if (! $itemFound) {
             return back()->with('error', 'Item denda tidak ditemukan.');
@@ -919,9 +1014,15 @@ class PayrollController extends Controller
             'denda_deduction' => $newDendaTotal,
         ]);
 
-        $msg = $isNowReverted
-            ? 'Denda berhasil dibatalkan (tidak di-apply).'
-            : 'Denda berhasil diterapkan kembali.';
+        if ($dendaId === 'all') {
+            $msg = $isNowReverted
+                ? 'Semua denda berhasil dibatalkan (tidak di-apply).'
+                : 'Semua denda berhasil diterapkan kembali.';
+        } else {
+            $msg = $isNowReverted
+                ? 'Denda berhasil dibatalkan (tidak di-apply).'
+                : 'Denda berhasil diterapkan kembali.';
+        }
 
         return back()->with('success', $msg);
     }

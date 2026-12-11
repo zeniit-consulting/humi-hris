@@ -273,7 +273,7 @@ class AttendanceController extends Controller
             ->where('is_active', true)
             ->when($filters['employee_id'] !== '', fn ($q) => $q->where('id', $filters['employee_id']))
             ->orderBy('employee_code')
-            ->get(['id', 'employee_code', 'first_name', 'last_name', 'timezone']);
+            ->get(['id', 'employee_code', 'first_name', 'last_name', 'timezone', 'is_whitelisted']);
 
         $allAttendances = EmployeeAttendance::query()
             ->where('user_id', $ownerId)
@@ -367,6 +367,9 @@ class AttendanceController extends Controller
                         $summary['on_leave']++;
                     } elseif ($isDayOff || $shiftCode === 'OFF' || ($dateInfo['is_weekend'] && ! $sched)) {
                         $status = 'off';
+                    } elseif ((bool) ($emp->is_whitelisted ?? false)) {
+                        $status = 'present';
+                        $summary['present']++;
                     } elseif ($isWfa) {
                         $status = 'wfa';
                         $summary['wfa']++;
@@ -592,9 +595,15 @@ class AttendanceController extends Controller
                     $isMissing = false;
                     $notes = $leaveNote;
                 } else {
-                    $status = $isOff ? 'off' : ($isWfa ? 'wfa' : 'absent');
-                    $isMissing = ! $isWfa && ! $isOff;
-                    $notes = $isWfa ? 'Shift WFA (Bebas Absensi)' : null;
+                    if ((bool) ($employee->is_whitelisted ?? false) && ! $isOff) {
+                        $status = 'present';
+                        $isMissing = false;
+                        $notes = 'Whitelist karyawan (tidak wajib absensi)';
+                    } else {
+                        $status = $isOff ? 'off' : ($isWfa ? 'wfa' : 'absent');
+                        $isMissing = ! $isWfa && ! $isOff;
+                        $notes = $isWfa ? 'Shift WFA (Bebas Absensi)' : null;
+                    }
                 }
 
                 $rows->push([

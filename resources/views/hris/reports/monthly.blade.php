@@ -137,7 +137,7 @@
                 <strong>Toleransi Terlambat:</strong> {{ $sopSummary['attendance']['late_tolerance_minutes'] }} menit<br>
                 <strong>Denda Terlambat:</strong> {{ $sopSummary['attendance']['late_penalty_enabled'] ? ($sopSummary['attendance']['late_penalty_type'] === 'tiered' ? 'Bertahap (Tiered)' : 'Progresif') : 'Nonaktif' }}<br>
                 <strong>Terlambat Maksimal:</strong> {{ $sopSummary['attendance']['late_half_day_enabled'] ? 'Potong 50% Prorata (≥'.$sopSummary['attendance']['late_half_day_cutoff_minutes'].' mnt)' : 'Nonaktif' }}<br>
-                <strong>Tanpa Absen Cut-off:</strong> {{ $sopSummary['attendance']['unrecorded_cutoff_penalty_enabled'] ? 'Potong 50% Prorata' : 'Tidak dipotong' }}
+                <strong>Tanpa Absen Cut-off:</strong> {{ $sopSummary['attendance']['unrecorded_cutoff_penalty_enabled'] ? 'Potong Alpha 1 Hari Prorata' : 'Tidak dipotong' }}
             </td>
             <td style="vertical-align: top;">
                 <strong>Tarif Lembur:</strong> {{ $sopSummary['overtime']['rate_type'] === 'formula' ? 'Formula Standar (1/'.$sopSummary['overtime']['hour_divisor'].')' : 'Nominal Flat' }}<br>

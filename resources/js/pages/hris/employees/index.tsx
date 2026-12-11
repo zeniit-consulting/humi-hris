@@ -250,6 +250,7 @@ type Employee = {
     sub_company_id: number | null;
     attendance_location_ids: string[];
     is_wfa: boolean;
+    is_whitelisted?: boolean;
     timezone: string | null;
     position_id: number | null;
     manager_id: number | null;
@@ -372,6 +373,7 @@ type EmployeeFormData = {
     sub_company_id: string;
     attendance_location_ids: string[];
     is_wfa: boolean;
+    is_whitelisted: boolean;
     timezone: string;
     position_id: string;
     manager_id: string;
@@ -769,6 +771,7 @@ const buildEmployeeDefault = (
     sub_company_id: '',
     attendance_location_ids: [],
     is_wfa: false,
+    is_whitelisted: false,
     timezone: defaultEmployeeTimezone(),
     position_id: '',
     manager_id: '',
@@ -1324,6 +1327,8 @@ export default function EmployeesIndex() {
                 'ptkp_category',
                 'division_id',
                 'sub_company_id',
+                'is_wfa',
+                'is_whitelisted',
                 'position_id',
                 'manager_id',
                 'base_salary',
@@ -1545,6 +1550,7 @@ export default function EmployeesIndex() {
                 : '',
             attendance_location_ids: employee.attendance_location_ids ?? [],
             is_wfa: employee.is_wfa ?? false,
+            is_whitelisted: employee.is_whitelisted ?? false,
             timezone: employee.timezone ?? defaultEmployeeTimezone(),
             position_id: employee.position_id
                 ? String(employee.position_id)
@@ -2922,14 +2928,26 @@ export default function EmployeesIndex() {
                                                                             employee.employee_code
                                                                         }
                                                                     </Badge>
-                                                                ) : employee.is_wfa ? (
-                                                                    <Badge
-                                                                        variant="secondary"
-                                                                        className="h-4 px-1 text-[9px]"
-                                                                    >
-                                                                        WFA
-                                                                    </Badge>
-                                                                ) : null}
+                                                                ) : (
+                                                                    <>
+                                                                        {employee.is_whitelisted ? (
+                                                                            <Badge
+                                                                                variant="outline"
+                                                                                className="h-4 border-emerald-300 bg-emerald-50 px-1 text-[9px] text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300"
+                                                                            >
+                                                                                Whitelist
+                                                                            </Badge>
+                                                                        ) : null}
+                                                                        {employee.is_wfa ? (
+                                                                            <Badge
+                                                                                variant="secondary"
+                                                                                className="h-4 px-1 text-[9px]"
+                                                                            >
+                                                                                WFA
+                                                                            </Badge>
+                                                                        ) : null}
+                                                                    </>
+                                                                )}
                                                             </div>
                                                             {isResignedList ? (
                                                                 <p className="text-[11px] text-muted-foreground">
@@ -3919,11 +3937,21 @@ export default function EmployeesIndex() {
                                 )}
                             </div>
                             <div className="flex flex-col gap-2 rounded-md border p-3">
-                                <div className="flex items-center gap-2">
-                                    <ShieldCheck className="size-4 text-primary" />
-                                    <p className="font-medium text-foreground">
-                                        Aturan Denda Kehadiran
-                                    </p>
+                                <div className="flex items-center justify-between gap-2">
+                                    <div className="flex items-center gap-2">
+                                        <ShieldCheck className="size-4 text-primary" />
+                                        <p className="font-medium text-foreground">
+                                            Aturan Denda Kehadiran
+                                        </p>
+                                    </div>
+                                    {detailEmployee.is_whitelisted ? (
+                                        <Badge
+                                            variant="outline"
+                                            className="border-emerald-300 bg-emerald-50 text-[10px] text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300"
+                                        >
+                                            Whitelist Aktif · Bebas Absensi & Denda
+                                        </Badge>
+                                    ) : null}
                                 </div>
                                 <div className="grid gap-2 text-xs sm:grid-cols-2">
                                     {(['late', 'early_leave'] as PenaltyOverrideKind[]).map(
@@ -6046,30 +6074,80 @@ export default function EmployeesIndex() {
                                         >
                                             Mode Kerja
                                         </Label>
-                                        <label className="flex cursor-pointer items-start gap-3 rounded-md border p-3">
-                                            <Checkbox
-                                                id="is_wfa"
-                                                checked={
-                                                    employeeForm.data.is_wfa
-                                                }
-                                                onCheckedChange={(checked) =>
-                                                    employeeForm.setData(
-                                                        'is_wfa',
-                                                        checked === true,
-                                                    )
+                                        <div className="space-y-2">
+                                            <label className="flex cursor-pointer items-start gap-3 rounded-md border p-3">
+                                                <Checkbox
+                                                    id="is_wfa"
+                                                    checked={
+                                                        employeeForm.data.is_wfa
+                                                    }
+                                                    onCheckedChange={(checked) =>
+                                                        employeeForm.setData(
+                                                            'is_wfa',
+                                                            checked === true,
+                                                        )
+                                                    }
+                                                />
+                                                <span>
+                                                    <span className="block text-sm font-medium">
+                                                        Karyawan WFA
+                                                    </span>
+                                                    <span className="block text-xs text-muted-foreground">
+                                                        Dapat melakukan absensi dari
+                                                        lokasi mana pun. GPS tetap
+                                                        direkam.
+                                                    </span>
+                                                </span>
+                                            </label>
+                                        </div>
+                                    </div>
+
+                                    <div className="grid items-start gap-2 md:grid-cols-[150px_1fr]">
+                                        <Label
+                                            htmlFor="is_whitelisted"
+                                            className="pt-1"
+                                        >
+                                            Whitelist Karyawan
+                                        </Label>
+                                        <div className="space-y-1">
+                                            <label className="flex cursor-pointer items-start gap-3 rounded-md border border-emerald-200 bg-emerald-50/40 p-3 dark:border-emerald-900/60 dark:bg-emerald-950/20">
+                                                <Checkbox
+                                                    id="is_whitelisted"
+                                                    checked={
+                                                        employeeForm.data
+                                                            .is_whitelisted
+                                                    }
+                                                    onCheckedChange={(
+                                                        checked,
+                                                    ) =>
+                                                        employeeForm.setData(
+                                                            'is_whitelisted',
+                                                            checked === true,
+                                                        )
+                                                    }
+                                                />
+                                                <span>
+                                                    <span className="block text-sm font-medium">
+                                                        Masukkan ke Whitelist
+                                                    </span>
+                                                    <span className="block text-xs text-muted-foreground">
+                                                        Karyawan tidak wajib
+                                                        melakukan absensi maupun
+                                                        pengajuan lainnya
+                                                        (cuti/izin/koreksi), dan
+                                                        seluruh denda kehadiran
+                                                        maupun potongan tidak
+                                                        berlaku.
+                                                    </span>
+                                                </span>
+                                            </label>
+                                            <InputError
+                                                message={
+                                                    employeeForm.errors
+                                                        .is_whitelisted
                                                 }
                                             />
-                                            <span>
-                                                <span className="block text-sm font-medium">
-                                                    Karyawan WFA
-                                                </span>
-                                                <span className="block text-xs text-muted-foreground">
-                                                    Dapat melakukan absensi dari
-                                                    lokasi mana pun. GPS tetap
-                                                    direkam.
-                                                </span>
-                                            </span>
-                                        </label>
+                                        </div>
                                     </div>
 
                                     {!employeeForm.data.is_wfa && (
@@ -7296,6 +7374,21 @@ export default function EmployeesIndex() {
                                                 )}
                                             </div>
                                         </div>
+
+                                        {employeeForm.data.is_whitelisted ? (
+                                            <div className="rounded-md border border-emerald-200 bg-emerald-50/60 p-3 text-xs text-emerald-900 dark:border-emerald-900/60 dark:bg-emerald-950/30 dark:text-emerald-200">
+                                                Status{' '}
+                                                <span className="font-semibold">
+                                                    Whitelist Karyawan
+                                                </span>{' '}
+                                                aktif. Karyawan ini tidak wajib
+                                                absensi/pengajuan dan seluruh
+                                                denda keterlambatan, pulang
+                                                mendahului, maupun potongan
+                                                kehadiran dinonaktifkan
+                                                otomatis.
+                                            </div>
+                                        ) : null}
 
                                         {(['late', 'early_leave'] as PenaltyOverrideKind[]).map(
                                             (kind) => {

@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\CompanySetting;
+use App\Models\Employee;
 use App\Models\EmployeeAttendance;
 use App\Models\EmployeeSchedule;
 use App\Models\LeaveRequest;
@@ -24,9 +25,21 @@ class MissingCheckoutLeaveSyncService
             ->whereNull('check_out_at')
             ->get();
 
+        $whitelistedEmployeeIds = Employee::query()
+            ->withoutGlobalScopes()
+            ->whereIn('id', $attendances->pluck('employee_id')->filter()->unique()->all())
+            ->where('is_whitelisted', true)
+            ->pluck('id')
+            ->flip();
+
         $result['checked'] = $attendances->count();
 
         foreach ($attendances as $attendance) {
+            if ($whitelistedEmployeeIds->has($attendance->employee_id)) {
+                $result['skipped']++;
+
+                continue;
+            }
             if ($autoClockOut) {
                 $schedule = EmployeeSchedule::query()->withoutGlobalScopes()
                     ->where('employee_id', $attendance->employee_id)

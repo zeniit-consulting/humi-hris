@@ -12,6 +12,8 @@ use App\Models\PayrollRun;
 use App\Models\Position;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
+use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 class DailyFixedAllowancePayrollTest extends TestCase
@@ -94,7 +96,7 @@ class DailyFixedAllowancePayrollTest extends TestCase
         ]);
     }
 
-    public function test_daily_allowance_calculates_by_effective_working_days_excluding_absent_and_unpaid_leave(): void
+    public function test_daily_allowance_calculates_by_valid_attendance_days_and_surfaces_alpha_status(): void
     {
         $owner = User::factory()->create(['email_verified_at' => now()]);
 
@@ -139,7 +141,26 @@ class DailyFixedAllowancePayrollTest extends TestCase
             'effective_end_date' => '2026-03-31',
         ]);
 
-        // 1 absent day on weekday 2026-03-04 (Wednesday)
+        // Seed 18 valid present attendances on March 2026 weekdays (excluding absent 04, unpaid 11-12, annual leave 18)
+        for ($d = Carbon::parse('2026-03-01'); $d->lte(Carbon::parse('2026-03-31')); $d = $d->addDay()) {
+            if (! $d->isWeekday()) {
+                continue;
+            }
+            $dateStr = $d->toDateString();
+            if (in_array($dateStr, ['2026-03-04', '2026-03-11', '2026-03-12', '2026-03-18'], true)) {
+                continue;
+            }
+            EmployeeAttendance::query()->create([
+                'user_id' => $owner->id,
+                'employee_id' => $employee->id,
+                'attendance_date' => $dateStr,
+                'status' => 'present',
+                'check_in_at' => $dateStr.' 08:00:00',
+                'check_out_at' => $dateStr.' 17:00:00',
+            ]);
+        }
+
+        // 1 absent day (Alpha) on weekday 2026-03-04 (Wednesday)
         EmployeeAttendance::query()->create([
             'user_id' => $owner->id,
             'employee_id' => $employee->id,
@@ -158,7 +179,7 @@ class DailyFixedAllowancePayrollTest extends TestCase
             'status' => 'approved',
         ]);
 
-        // 1 approved annual leave weekday (2026-03-18) -> still eligible!
+        // 1 approved annual leave weekday (2026-03-18) -> not Alpha, but no physical valid attendance
         LeaveRequest::query()->create([
             'user_id' => $owner->id,
             'employee_id' => $employee->id,
@@ -169,7 +190,7 @@ class DailyFixedAllowancePayrollTest extends TestCase
             'status' => 'approved',
         ]);
 
-        // 22 weekdays - 1 absent - 2 unpaid leave = 19 eligible working days => 19 * 25,000 = 475,000
+        // 18 valid attendance days => 18 * 25,000 = 450,000
         $this->actingAs($owner)
             ->post(route('hris.payrolls.generate'), ['period' => '2026-03'])
             ->assertRedirect();
@@ -178,11 +199,212 @@ class DailyFixedAllowancePayrollTest extends TestCase
         $item = $run->items()->where('employee_id', $employee->id)->firstOrFail();
 
         $this->assertEquals(1_100_000.0, (float) $item->allowance_breakdown['Tunjangan Tetap']);
-        $this->assertEquals(475_000.0, (float) $item->allowance_breakdown['Uang Makan']);
-        $this->assertEquals(1_575_000.0, (float) $item->allowances_total);
+        $this->assertEquals(450_000.0, (float) $item->allowance_breakdown['Uang Makan']);
+        $this->assertEquals(1_550_000.0, (float) $item->allowances_total);
 
         // Unpaid leave deduction only uses monthly components (4,400,000 + 1,100,000) / 22 * 2 = 500,000
         $this->assertEquals(500_000.0, (float) $item->unpaid_leave_deduction);
-        $this->assertEquals(['Uang Makan' => 475_000.0], $item->calculation_basis['daily_allowances']);
+        $this->assertEquals(['Uang Makan' => 450_000.0], $item->calculation_basis['daily_allowances']);
+        $this->assertSame(18, $item->calculation_basis['valid_attendance_days']);
+        $this->assertSame(1, $item->calculation_basis['alpha_days']);
+        $this->assertTrue($item->calculation_basis['has_alpha']);
+        $this->assertSame(['2026-03-04'], $item->calculation_basis['alpha_dates']);
+        $this->assertEquals([
+            'Uang Makan' => [
+                'name' => 'Uang Makan',
+                'daily_amount' => 25_000.0,
+                'valid_days' => 18,
+                'total' => 450_000.0,
+            ],
+        ], $item->calculation_basis['daily_allowance_details']);
+
+        $this->actingAs($owner)
+            ->get(route('hris.payrolls.index', ['period' => '2026-03', 'run_id' => $run->id]))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('hris/payrolls/index')
+                ->where('items.0.valid_attendance_days', 18)
+                ->where('items.0.alpha_days', 1)
+                ->where('items.0.has_alpha', true)
+                ->where('items.0.daily_allowance_details.Uang Makan.valid_days', 18)
+                ->where('items.0.daily_allowance_details.Uang Makan.total', 450000)
+            );
+    }
+
+    public function test_whitelisted_employee_counts_scheduled_working_days_as_valid_attendance_without_alpha(): void
+    {
+        $owner = User::factory()->create(['email_verified_at' => now()]);
+
+        CompanySetting::query()->create([
+            'user_id' => $owner->id,
+            'name' => 'PT Whitelist Harian',
+            'working_days_type' => '5_days',
+            'active_working_days' => 22,
+            'unrecorded_cutoff_penalty_enabled' => true,
+        ]);
+
+        $whitelisted = Employee::factory()->create([
+            'user_id' => $owner->id,
+            'hire_date' => '2026-01-01',
+            'base_salary' => 5_000_000,
+            'pph21_method' => 'none',
+            'pph21_enabled' => false,
+            'bpjs_kesehatan_enabled' => false,
+            'bpjs_ketenagakerjaan_enabled' => false,
+            'is_active' => true,
+            'is_whitelisted' => true,
+            'employment_status' => 'active',
+            'employment_type' => 'PKWTT',
+        ]);
+
+        EmployeeAllowance::query()->create([
+            'user_id' => $owner->id,
+            'employee_id' => $whitelisted->id,
+            'name' => 'Uang Transport Harian',
+            'amount' => 30_000,
+            'calculation_type' => 'daily',
+            'is_active' => true,
+        ]);
+
+        // March 2026 has 22 weekdays, whitelisted employee gets 22 valid days automatically
+        $this->actingAs($owner)
+            ->post(route('hris.payrolls.generate'), ['period' => '2026-03'])
+            ->assertRedirect();
+
+        $run = PayrollRun::query()->where('user_id', $owner->id)->where('period', '2026-03')->latest('id')->firstOrFail();
+        $item = $run->items()->where('employee_id', $whitelisted->id)->firstOrFail();
+
+        $this->assertSame(22, $item->calculation_basis['valid_attendance_days']);
+        $this->assertSame(0, $item->calculation_basis['alpha_days']);
+        $this->assertFalse($item->calculation_basis['has_alpha']);
+        $this->assertEquals(660_000.0, (float) $item->allowance_breakdown['Uang Transport Harian']);
+    }
+
+    public function test_editing_proration_payable_days_prorates_both_monthly_and_daily_allowances_and_is_reversible(): void
+    {
+        $owner = User::factory()->create(['email_verified_at' => now()]);
+
+        CompanySetting::query()->create([
+            'user_id' => $owner->id,
+            'name' => 'PT Prorata Harian',
+            'working_days_type' => '5_days',
+            'active_working_days' => 22,
+        ]);
+
+        $employee = Employee::factory()->create([
+            'user_id' => $owner->id,
+            'hire_date' => '2026-01-01',
+            'base_salary' => 4_400_000,
+            'pph21_method' => 'none',
+            'pph21_enabled' => false,
+            'bpjs_kesehatan_enabled' => false,
+            'bpjs_ketenagakerjaan_enabled' => false,
+            'is_active' => true,
+            'employment_status' => 'active',
+            'employment_type' => 'PKWTT',
+        ]);
+
+        EmployeeAllowance::query()->create([
+            'user_id' => $owner->id,
+            'employee_id' => $employee->id,
+            'name' => 'Tunjangan Jabatan',
+            'amount' => 1_000_000,
+            'calculation_type' => 'monthly',
+            'is_active' => true,
+        ]);
+
+        EmployeeAllowance::query()->create([
+            'user_id' => $owner->id,
+            'employee_id' => $employee->id,
+            'name' => 'Uang Kehadiran',
+            'amount' => 30_000,
+            'calculation_type' => 'daily',
+            'is_active' => true,
+        ]);
+
+        // Seed 20 valid present attendances in March 2026 => daily = 20 * 30,000 = 600,000
+        $seeded = 0;
+        for ($d = Carbon::parse('2026-03-01'); $d->lte(Carbon::parse('2026-03-31')) && $seeded < 20; $d = $d->addDay()) {
+            if (! $d->isWeekday()) {
+                continue;
+            }
+            $dateStr = $d->toDateString();
+            EmployeeAttendance::query()->create([
+                'user_id' => $owner->id,
+                'employee_id' => $employee->id,
+                'attendance_date' => $dateStr,
+                'status' => 'present',
+                'check_in_at' => $dateStr.' 08:00:00',
+                'check_out_at' => $dateStr.' 17:00:00',
+            ]);
+            $seeded++;
+        }
+
+        $this->actingAs($owner)
+            ->post(route('hris.payrolls.generate'), ['period' => '2026-03'])
+            ->assertRedirect();
+
+        $run = PayrollRun::query()->where('user_id', $owner->id)->where('period', '2026-03')->latest('id')->firstOrFail();
+        $item = $run->items()->where('employee_id', $employee->id)->firstOrFail();
+
+        $this->assertEquals(1_000_000.0, (float) $item->allowance_breakdown['Tunjangan Jabatan']);
+        $this->assertEquals(600_000.0, (float) $item->allowance_breakdown['Uang Kehadiran']);
+        $this->assertSame(22, $item->calculation_basis['generated_payable_days']);
+
+        // Edit payable days to 11/22 (50% prorate)
+        $this->actingAs($owner)
+            ->put(route('hris.payrolls.items.update', [$run, $item]), [
+                'proration_payable_days' => 11,
+            ])
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $item->refresh();
+        $this->assertSame(11, $item->proration_payable_days);
+        $this->assertTrue($item->is_prorated);
+        $this->assertEquals(2_200_000.0, (float) $item->base_salary);
+        $this->assertEquals(500_000.0, (float) $item->allowance_breakdown['Tunjangan Jabatan']);
+        $this->assertEquals(300_000.0, (float) $item->allowance_breakdown['Uang Kehadiran']);
+        $this->assertEquals(800_000.0, (float) $item->allowances_total);
+        $this->assertTrue((bool) $item->calculation_basis['effective_daily_allowance_details']['Uang Kehadiran']['is_prorated']);
+        $this->assertEquals(300_000.0, $item->calculation_basis['effective_daily_allowance_details']['Uang Kehadiran']['total']);
+
+        // Inertia exposes prorated effective daily details too
+        $this->actingAs($owner)
+            ->get(route('hris.payrolls.index', ['period' => '2026-03', 'run_id' => $run->id]))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('items.0.daily_allowance_details.Uang Kehadiran.total', 300000)
+                ->where('items.0.daily_allowance_details.Uang Kehadiran.is_prorated', true)
+                ->where('items.0.calculation_basis.generated_payable_days', 22)
+            );
+
+        // Editing monthly fixed allowances alongside proration must preserve prorated daily allowance
+        $this->actingAs($owner)
+            ->put(route('hris.payrolls.items.update', [$run, $item]), [
+                'proration_payable_days' => 11,
+                'fixed_allowances' => [
+                    ['name' => 'Tunjangan Jabatan', 'amount' => '1200000'],
+                ],
+            ])
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $item->refresh();
+        $this->assertEquals(600_000.0, (float) $item->allowance_breakdown['Tunjangan Jabatan']);
+        $this->assertEquals(300_000.0, (float) $item->allowance_breakdown['Uang Kehadiran']);
+        $this->assertEquals(900_000.0, (float) $item->allowances_total);
+
+        // Restoring payable days back to 22 restores unprorated totals
+        $this->actingAs($owner)
+            ->put(route('hris.payrolls.items.update', [$run, $item]), [
+                'proration_payable_days' => 22,
+            ])
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $item->refresh();
+        $this->assertEquals(1_200_000.0, (float) $item->allowance_breakdown['Tunjangan Jabatan']);
+        $this->assertEquals(600_000.0, (float) $item->allowance_breakdown['Uang Kehadiran']);
     }
 }

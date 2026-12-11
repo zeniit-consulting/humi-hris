@@ -1789,46 +1789,86 @@ class PayrollGenerationTest extends TestCase
         $this->assertStringContainsString('Potongan PPh 21', $content);
     }
 
-    public function test_unrecorded_attendance_cutoff_applies_half_day_prorate_deduction(): void
+    public function test_unrecorded_attendance_cutoff_applies_full_day_alpha_prorate_deduction(): void
     {
-        $user = User::factory()->create([
-            'email_verified_at' => now(),
-        ]);
+        Carbon::setTestNow('2026-05-26 10:00:00');
 
-        CompanySetting::query()->updateOrCreate(
-            ['user_id' => $user->id],
-            [
-                'active_working_days' => 20,
-                'unrecorded_cutoff_penalty_enabled' => true,
-                'attendance_revision_cutoff_day' => '25',
+        try {
+            $user = User::factory()->create([
+                'email_verified_at' => now(),
+            ]);
+
+            CompanySetting::query()->updateOrCreate(
+                ['user_id' => $user->id],
+                [
+                    'active_working_days' => 20,
+                    'working_days_type' => 'fixed',
+                    'unrecorded_cutoff_penalty_enabled' => true,
+                    'attendance_revision_cutoff_day' => '5',
+                    'bpjs_kesehatan_enabled' => false,
+                    'bpjs_ketenagakerjaan_enabled' => false,
+                ]
+            );
+
+            $employee = Employee::factory()->create([
+                'user_id' => $user->id,
+                'base_salary' => 4_000_000, // per day = 200.000
+                'is_active' => true,
+                'employment_status' => 'active',
+                'hire_date' => '2026-01-01',
+                'pph21_enabled' => false,
+                'pph21_method' => 'none',
+                'pph21_rate' => 0,
                 'bpjs_kesehatan_enabled' => false,
                 'bpjs_ketenagakerjaan_enabled' => false,
-            ]
-        );
+            ]);
 
-        $employee = Employee::factory()->create([
-            'user_id' => $user->id,
-            'base_salary' => 4_000_000, // per day = 200.000, half day = 100.000
-            'is_active' => true,
-            'employment_status' => 'active',
-            'hire_date' => '2026-01-01',
-            'pph21_method' => 'gross',
-            'pph21_rate' => 0,
-            'bpjs_kesehatan_enabled' => false,
-            'bpjs_ketenagakerjaan_enabled' => false,
-        ]);
+            // May 1, 2026 (Fri): clock in only -> not Alpha
+            EmployeeAttendance::query()->create([
+                'user_id' => $user->id,
+                'employee_id' => $employee->id,
+                'attendance_date' => '2026-05-01',
+                'status' => 'present',
+                'check_in_at' => '2026-05-01 08:00:00',
+                'check_out_at' => null,
+            ]);
 
-        // No attendance recorded in May 2026 -> generates unrecorded cutoff penalty
-        $this->actingAs($user)
-            ->post(route('hris.payrolls.generate'), ['period' => '2026-05'])
-            ->assertRedirect();
+            // May 4, 2026 (Mon): clock out only -> not Alpha
+            EmployeeAttendance::query()->create([
+                'user_id' => $user->id,
+                'employee_id' => $employee->id,
+                'attendance_date' => '2026-05-04',
+                'status' => 'present',
+                'check_in_at' => null,
+                'check_out_at' => '2026-05-04 17:00:00',
+            ]);
 
-        $run = PayrollRun::query()->where('user_id', $user->id)->where('period', '2026-05')->firstOrFail();
-        $item = $run->items()->where('employee_id', $employee->id)->firstOrFail();
+            // May 5, 2026 (Tue): marked absent with neither check_in_at nor check_out_at -> 1 day Alpha (200.000)
+            EmployeeAttendance::query()->create([
+                'user_id' => $user->id,
+                'employee_id' => $employee->id,
+                'attendance_date' => '2026-05-05',
+                'status' => 'absent',
+                'check_in_at' => null,
+                'check_out_at' => null,
+            ]);
 
-        // Should have a deduction for unrecorded attendance days up to cutoff
-        $this->assertGreaterThan(0, (float) $item->denda_deduction);
-        $this->assertEquals((float) $item->base_salary - (float) $item->denda_deduction, (float) $item->net_salary);
+            $this->actingAs($user)
+                ->post(route('hris.payrolls.generate'), ['period' => '2026-05'])
+                ->assertRedirect();
+
+            $run = PayrollRun::query()->where('user_id', $user->id)->where('period', '2026-05')->firstOrFail();
+            $item = $run->items()->where('employee_id', $employee->id)->firstOrFail();
+
+            $this->assertSame(200_000.0, (float) $item->denda_deduction);
+            $this->assertCount(1, $item->denda_breakdown);
+            $this->assertSame('2026-05-05', $item->denda_breakdown[0]['date']);
+            $this->assertSame('Potongan Alpha (Tidak Absen Sampai Cutoff)', $item->denda_breakdown[0]['title']);
+            $this->assertSame(200_000.0, (float) $item->denda_breakdown[0]['amount']);
+            $this->assertEquals(4_000_000.0 - 200_000.0, (float) $item->net_salary);
+        } finally {
+            Carbon::setTestNow();
+        }
     }
 
     public function test_unrecorded_attendance_cutoff_skips_days_before_hire_date_and_after_offboarding(): void

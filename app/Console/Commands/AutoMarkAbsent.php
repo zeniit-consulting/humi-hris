@@ -72,6 +72,13 @@ class AutoMarkAbsent extends Command
             return self::SUCCESS;
         }
 
+        $whitelistedEmployeeIds = Employee::query()
+            ->withoutGlobalScopes()
+            ->whereIn('id', $activeEmployeeIds)
+            ->where('is_whitelisted', true)
+            ->pluck('id')
+            ->all();
+
         $approvedLeaves = LeaveRequest::query()
             ->withoutGlobalScopes()
             ->where('status', 'approved')
@@ -81,13 +88,17 @@ class AutoMarkAbsent extends Command
             ->get(['employee_id', 'leave_type', 'reason'])
             ->keyBy('employee_id');
 
-        $rows = $toCreate->map(function ($schedule) use ($date, $approvedLeaves) {
+        $rows = $toCreate->map(function ($schedule) use ($date, $approvedLeaves, $whitelistedEmployeeIds) {
             $leave = $approvedLeaves->get($schedule->employee_id);
             $isWfa = (bool) $schedule->is_wfa;
+            $isWhitelisted = in_array($schedule->employee_id, $whitelistedEmployeeIds, true);
 
             if ($leave) {
                 $status = 'on_leave';
                 $notes = 'Cuti: '.($leave->reason ?: ucfirst($leave->leave_type));
+            } elseif ($isWhitelisted) {
+                $status = 'present';
+                $notes = 'Whitelist karyawan (tidak wajib absensi)';
             } elseif ($isWfa) {
                 $status = 'wfa';
                 $notes = 'Otomatis ditandai WFA (jadwal shift WFA, bebas absensi)';

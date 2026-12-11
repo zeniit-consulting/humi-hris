@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\CompanySetting;
 use App\Models\Employee;
 use App\Models\PlatformAuditLog;
+use App\Models\SubCompany;
 use App\Models\Subscription;
 use App\Models\SubscriptionInvoice;
 use App\Models\SubscriptionPlan;
@@ -47,38 +48,116 @@ class SubscriberManagementController extends Controller
                 $query->where(function ($builder) use ($search): void {
                     $builder->where('name', 'like', "%{$search}%")
                         ->orWhere('email', 'like', "%{$search}%")
-                        ->orWhere('company_name', 'like', "%{$search}%");
+                        ->orWhere('phone', 'like', "%{$search}%")
+                        ->orWhere('company_name', 'like', "%{$search}%")
+                        ->orWhereHas('companySetting', function ($companyQuery) use ($search): void {
+                            $companyQuery->withoutGlobalScope('account_owner')
+                                ->where('name', 'like', "%{$search}%");
+                        });
                 });
             });
 
-        $subscribers = $subscribersQuery
+        $subscriberUsers = $subscribersQuery
             ->orderByDesc('created_at')
-            ->get()
-            ->map(function (User $user): array {
+            ->get();
+
+        $subscriberIds = $subscriberUsers->pluck('id')->all();
+        $planNamesBySlug = SubscriptionPlan::query()->pluck('name', 'slug');
+
+        $companyNamesByUserId = empty($subscriberIds)
+            ? collect()
+            : CompanySetting::query()
+                ->withoutGlobalScope('account_owner')
+                ->whereIn('user_id', $subscriberIds)
+                ->pluck('name', 'user_id');
+
+        $totalEmployeesByUserId = empty($subscriberIds)
+            ? collect()
+            : Employee::query()
+                ->withoutGlobalScope('account_owner')
+                ->whereIn('user_id', $subscriberIds)
+                ->selectRaw('user_id, COUNT(*) as aggregate')
+                ->groupBy('user_id')
+                ->pluck('aggregate', 'user_id');
+
+        $activeEmployeesByUserId = empty($subscriberIds)
+            ? collect()
+            : Employee::query()
+                ->withoutGlobalScope('account_owner')
+                ->whereIn('user_id', $subscriberIds)
+                ->active()
+                ->selectRaw('user_id, COUNT(*) as aggregate')
+                ->groupBy('user_id')
+                ->pluck('aggregate', 'user_id');
+
+        $subCompaniesByUserId = empty($subscriberIds)
+            ? collect()
+            : SubCompany::query()
+                ->withoutGlobalScope('account_owner')
+                ->whereIn('user_id', $subscriberIds)
+                ->selectRaw('user_id, COUNT(*) as aggregate')
+                ->groupBy('user_id')
+                ->pluck('aggregate', 'user_id');
+
+        $latestInvoicesByUserId = empty($subscriberIds)
+            ? collect()
+            : SubscriptionInvoice::query()
+                ->whereIn('user_id', $subscriberIds)
+                ->orderByDesc('created_at')
+                ->orderByDesc('id')
+                ->get()
+                ->unique('user_id')
+                ->keyBy('user_id');
+
+        $paidSummaryByUserId = empty($subscriberIds)
+            ? collect()
+            : SubscriptionInvoice::query()
+                ->whereIn('user_id', $subscriberIds)
+                ->where('status', 'paid')
+                ->selectRaw('user_id, COUNT(*) as paid_count, COALESCE(SUM(amount), 0) as paid_amount')
+                ->groupBy('user_id')
+                ->get()
+                ->keyBy('user_id');
+
+        $subscribers = $subscriberUsers
+            ->map(function (User $user) use (
+                $companyNamesByUserId,
+                $totalEmployeesByUserId,
+                $activeEmployeesByUserId,
+                $subCompaniesByUserId,
+                $latestInvoicesByUserId,
+                $paidSummaryByUserId,
+                $planNamesBySlug,
+            ): array {
                 $subscription = $user->subscription;
-                $company = CompanySetting::query()
-                    ->where('user_id', $user->id)
-                    ->value('name');
-                $activeEmployees = $this->subscriptionService->getEmployeeCount($user);
-                $latestInvoice = SubscriptionInvoice::query()
-                    ->where('user_id', $user->id)
-                    ->latest('created_at')
-                    ->first();
+                $company = $companyNamesByUserId->get($user->id);
+                $totalEmployees = (int) ($totalEmployeesByUserId->get($user->id) ?? 0);
+                $activeEmployees = (int) ($activeEmployeesByUserId->get($user->id) ?? 0);
+                $subCompaniesCount = (int) ($subCompaniesByUserId->get($user->id) ?? 0);
+                $latestInvoice = $latestInvoicesByUserId->get($user->id);
+                $paidSummary = $paidSummaryByUserId->get($user->id);
 
                 return [
                     'id' => $user->id,
                     'name' => $user->name,
                     'email' => $user->email,
                     'phone' => $user->phone,
+                    'email_verified_at' => $user->email_verified_at?->toIso8601String(),
                     'company_name' => $user->company_name ?: $company,
                     'created_at' => optional($user->created_at)?->toIso8601String(),
                     'suspended_at' => $user->suspended_at?->toIso8601String(),
                     'suspension_reason' => $user->suspension_reason,
-                    'sub_users_count' => $user->sub_users_count ?? 0,
+                    'sub_users_count' => (int) ($user->sub_users_count ?? 0),
+                    'sub_companies_count' => $subCompaniesCount,
+                    'total_employees_count' => $totalEmployees,
                     'active_employees_count' => $activeEmployees,
+                    'inactive_employees_count' => max(0, $totalEmployees - $activeEmployees),
+                    'paid_invoices_count' => (int) ($paidSummary?->paid_count ?? 0),
+                    'total_paid_amount' => (int) ($paidSummary?->paid_amount ?? 0),
                     'subscription' => $subscription ? [
                         'id' => $subscription->id,
                         'plan_slug' => $subscription->plan_slug,
+                        'plan_name' => (string) ($planNamesBySlug->get($subscription->plan_slug) ?? strtoupper($subscription->plan_slug)),
                         'status' => $subscription->status,
                         'employee_count' => $subscription->employee_count,
                         'current_period_start' => $subscription->current_period_start?->toDateString(),
@@ -144,6 +223,8 @@ class SubscriberManagementController extends Controller
             'expired_subscribers' => $subscribers->where('subscription.status', 'expired')->count(),
             'suspended_subscribers' => $subscribers->whereNotNull('suspended_at')->count(),
             'pending_invoices' => $pendingInvoices->count(),
+            'total_employees' => $subscribers->sum('total_employees_count'),
+            'active_employees' => $subscribers->sum('active_employees_count'),
         ];
 
         return Inertia::render('admin/subscribers/index', [

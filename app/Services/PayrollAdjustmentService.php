@@ -94,6 +94,9 @@ class PayrollAdjustmentService
                 'monthly' => $item->employee?->employment_type !== 'DW' && $item->payrollRun->type !== 'thr',
             ];
         }
+        if (! isset($basis['generated_payable_days'])) {
+            $basis['generated_payable_days'] = (int) ($item->proration_payable_days ?? $item->proration_working_days ?? 0);
+        }
         $run = $item->payrollRun;
         if (isset($input['base_salary_basis'])) {
             $basis['base_salary'] = (float) $input['base_salary_basis'];
@@ -119,18 +122,39 @@ class PayrollAdjustmentService
         }
         $fixedBasis = isset($input['fixed_allowances']) ? $this->breakdown($input['fixed_allowances']) : ($basis['fixed_allowances'] ?? []);
         $basis['fixed_allowances'] = $fixedBasis;
-        $item->calculation_basis = $basis;
         if (isset($input['fixed_allowances']) || isset($input['proration_payable_days'])) {
             $factor = ($basis['monthly'] ?? false) && $item->proration_working_days > 0
                 ? $item->proration_payable_days / $item->proration_working_days : 1;
+            $generatedPayableDays = (int) ($basis['generated_payable_days'] ?? 0);
+            $dailyScale = ($basis['monthly'] ?? false) && $item->proration_working_days > 0
+                ? ($generatedPayableDays > 0 ? $item->proration_payable_days / $generatedPayableDays : $factor)
+                : 1;
             $proratedFixed = collect($fixedBasis)->map(fn ($v) => round($v * $factor, 2))->all();
-            if (! isset($input['fixed_allowances'])) {
-                foreach (($basis['daily_allowances'] ?? []) as $dailyName => $dailyAmount) {
-                    $proratedFixed[$dailyName] = round(($proratedFixed[$dailyName] ?? 0) + (float) $dailyAmount, 2);
+            foreach (($basis['daily_allowances'] ?? []) as $dailyName => $dailyAmount) {
+                if (isset($input['fixed_allowances']) && array_key_exists($dailyName, $fixedBasis)) {
+                    continue;
                 }
+                $proratedFixed[$dailyName] = round(($proratedFixed[$dailyName] ?? 0) + ((float) $dailyAmount * $dailyScale), 2);
+            }
+            if (! empty($basis['daily_allowance_details'])) {
+                $effectiveDetails = [];
+                foreach ($basis['daily_allowance_details'] as $dailyName => $detail) {
+                    $baseTotal = (float) ($basis['daily_allowances'][$dailyName] ?? $detail['total'] ?? 0);
+                    $effectiveDetails[$dailyName] = [
+                        'name' => $detail['name'] ?? $dailyName,
+                        'daily_amount' => (float) ($detail['daily_amount'] ?? 0),
+                        'valid_days' => (int) ($detail['valid_days'] ?? 0),
+                        'prorated_days' => round(((int) ($detail['valid_days'] ?? 0)) * $dailyScale, 2),
+                        'total' => round($baseTotal * $dailyScale, 2),
+                        'base_total' => $baseTotal,
+                        'is_prorated' => abs($dailyScale - 1.0) > 0.0001,
+                    ];
+                }
+                $basis['effective_daily_allowance_details'] = $effectiveDetails;
             }
             $item->allowance_breakdown = $proratedFixed;
         }
+        $item->calculation_basis = $basis;
         foreach (['variable_allowances' => 'variable_allowance_breakdown', 'bonuses' => 'bonus_breakdown', 'manual_deductions' => 'manual_deduction_breakdown'] as $key => $field) {
             if (array_key_exists($key, $input)) {
                 $item->$field = $this->breakdown($input[$key] ?? []);

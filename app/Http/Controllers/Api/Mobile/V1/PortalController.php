@@ -321,6 +321,7 @@ class PortalController extends Controller
                 'employment_status' => $employee->employment_status,
                 'employment_type' => $employee->employment_type,
                 'is_wfa' => $employee->is_wfa,
+                'is_whitelisted' => (bool) ($employee->is_whitelisted ?? false),
                 'face_enrolled' => ! empty($employee->face_embedding),
                 'face_embedding' => $employee->face_embedding,
                 'face_photo_url' => $employee->face_photo_url,
@@ -445,6 +446,8 @@ class PortalController extends Controller
             ])->values(),
             'attendance_policy' => [
                 'mode' => ($employee?->is_wfa || (bool) ($todayShift?->is_wfa)) ? 'wfa' : 'onsite',
+                'is_whitelisted' => (bool) ($employee?->is_whitelisted ?? false),
+                'attendance_required' => ! (bool) ($employee?->is_whitelisted ?? false),
                 'employee_timezone' => $employee?->timezone,
                 'active_timezone' => $timezone,
                 'radius_meters' => (int) ($companySetting?->attendance_radius_meters ?? 100),

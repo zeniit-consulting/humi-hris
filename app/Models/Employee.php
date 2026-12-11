@@ -38,6 +38,7 @@ class Employee extends Model
         'sub_company_id',
         'attendance_location_ids',
         'is_wfa',
+        'is_whitelisted',
         'timezone',
         'employee_code',
         'first_name',
@@ -153,6 +154,7 @@ class Employee extends Model
             'is_active' => 'boolean',
             'attendance_location_ids' => 'array',
             'is_wfa' => 'boolean',
+            'is_whitelisted' => 'boolean',
             'face_embedding' => 'array',
             'face_enrolled_at' => 'datetime',
             'bpjs_kesehatan_enabled' => 'boolean',
@@ -492,6 +494,14 @@ class Employee extends Model
     public function isOffboardScheduled(): bool
     {
         return $this->offboarded_at !== null && $this->offboarded_at->isFuture();
+    }
+
+    /**
+     * Check if this employee is whitelisted (exempt from mandatory attendance, requests, and penalties).
+     */
+    public function isWhitelisted(): bool
+    {
+        return (bool) $this->is_whitelisted;
     }
 
     /**
