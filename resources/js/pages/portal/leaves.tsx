@@ -1,13 +1,13 @@
 import {
-    ExternalLink,
     Eye,
     FileText,
-    Paperclip,
+    Info,
+    RefreshCw,
     PlaneTakeoff,
     UploadCloud,
     X,
 } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ChangeEvent, FormEvent } from 'react';
 import { AttachmentPreviewDialog } from '@/components/attachment-preview-dialog';
 import { formatWholeDays } from '@/lib/utils';
@@ -59,6 +59,8 @@ export default function PortalLeavesPage({ pageTitle }: Props) {
     const [portal, setPortal] = useState<PortalSummary | null>(null);
     const [policy, setPolicy] = useState<LeavePolicyInfo | null>(null);
     const [items, setItems] = useState<LeavePayload['items']>([]);
+    const [isLoading, setIsLoading] = useState(true);
+    const [hasLoadError, setHasLoadError] = useState(false);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [attachment, setAttachment] = useState<File | null>(null);
     const [previewAttachment, setPreviewAttachment] = useState<{
@@ -79,7 +81,9 @@ export default function PortalLeavesPage({ pageTitle }: Props) {
         reason: '',
     });
 
-    const loadData = async () => {
+    const loadData = useCallback(async () => {
+        setIsLoading(true);
+        setHasLoadError(false);
         try {
             const [portalResponse, leavesResponse] = await Promise.all([
                 requestApi<PortalSummary>('/portal/api/summary'),
@@ -92,6 +96,7 @@ export default function PortalLeavesPage({ pageTitle }: Props) {
             setItems(leavesResponse.data.items);
             setPolicy(leavesResponse.data.policy ?? null);
         } catch (loadError) {
+            setHasLoadError(true);
             notifyPortal(
                 'error',
                 loadError instanceof Error
@@ -101,8 +106,10 @@ export default function PortalLeavesPage({ pageTitle }: Props) {
                       )
                     : 'Data cuti tidak bisa dimuat.',
             );
+        } finally {
+            setIsLoading(false);
         }
-    };
+    }, []);
 
     useEffect(() => {
         const timeoutId = window.setTimeout(() => {
@@ -110,7 +117,7 @@ export default function PortalLeavesPage({ pageTitle }: Props) {
         }, 0);
 
         return () => window.clearTimeout(timeoutId);
-    }, []);
+    }, [loadData]);
 
     const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
         const selectedFile = e.target.files?.[0];
@@ -136,7 +143,7 @@ export default function PortalLeavesPage({ pageTitle }: Props) {
     const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
 
-        if (!portal?.employee) {
+        if (!portal?.employee || isSubmitting || isLoading) {
             return;
         }
 
@@ -200,7 +207,7 @@ export default function PortalLeavesPage({ pageTitle }: Props) {
     const getAttachmentHelperText = () => {
         switch (form.leave_type) {
             case 'sick':
-                return 'Wajib / disarankan melampirkan Surat Keterangan Dokter (SKD) atau surat rawat.';
+                return 'Disarankan melampirkan Surat Keterangan Dokter (SKD) atau surat rawat.';
             case 'other':
                 return 'Lampirkan dokumen pendukung untuk cuti khusus (misal: surat nikah, duka cita, persalinan, dll).';
             default:
@@ -210,9 +217,10 @@ export default function PortalLeavesPage({ pageTitle }: Props) {
 
     return (
         <PortalShell
+            homeStyle
             title={pageTitle}
             eyebrow="Pengajuan cuti"
-            description="Ajukan cuti pribadi dan pantau status persetujuannya."
+            description="Ajukan cuti atau izin dan pantau status persetujuannya."
             active="home"
             links={
                 portal?.links ?? {
@@ -223,27 +231,31 @@ export default function PortalLeavesPage({ pageTitle }: Props) {
                 }
             }
         >
-            <section className="rounded-[16px] bg-white px-5 py-5 shadow-[0_16px_42px_rgba(15,23,42,0.07)]">
+            <section className="portal-workflow-surface rounded-[var(--portal-radius-surface)] border p-5">
                 <div className="flex items-center gap-3">
-                    <span className="portal-primary-soft inline-flex size-11 items-center justify-center rounded-lg">
+                    <span className="portal-primary-soft inline-flex size-11 items-center justify-center rounded-[var(--portal-radius-control)]">
                         <PlaneTakeoff className="size-5" />
                     </span>
                     <div>
-                        <p className="text-xs tracking-[0.22em] text-slate-500 uppercase">
+                        <p className="text-xs font-medium text-[var(--portal-color-muted)]">
                             Pengajuan baru
                         </p>
-                        <h2 className="mt-1 text-xl font-bold tracking-[-0.04em]">
+                        <h2 className="portal-display mt-1 text-xl font-extrabold tracking-[-0.04em]">
                             Ajukan cuti & izin
                         </h2>
                     </div>
                 </div>
 
-                <form onSubmit={handleSubmit} className="mt-5 space-y-3.5">
+                <form onSubmit={handleSubmit} className="mt-5 space-y-4">
                     <div>
-                        <label className="mb-1 block text-xs font-semibold text-slate-700">
+                        <label
+                            htmlFor="leave-type"
+                            className="mb-1.5 block text-sm font-semibold text-[var(--portal-color-ink-soft)]"
+                        >
                             Jenis Cuti / Izin
                         </label>
                         <select
+                            id="leave-type"
                             value={form.leave_type}
                             onChange={(event) =>
                                 setForm((current) => ({
@@ -251,22 +263,32 @@ export default function PortalLeavesPage({ pageTitle }: Props) {
                                     leave_type: event.target.value,
                                 }))
                             }
-                            className="h-12 w-full rounded-[9px] border border-stone-200 bg-stone-50 px-4 text-sm outline-none transition focus:border-teal-500 focus:bg-white"
+                            className="portal-attendance-input portal-focus-ring h-12 w-full max-w-full min-w-0 rounded-[var(--portal-radius-control)] border border-[var(--portal-color-rule)] bg-[var(--portal-color-surface)] px-3 pr-10 text-base text-[var(--portal-color-ink)]"
                         >
-                            <option value="annual">Cuti Tahunan (Annual Leave)</option>
-                            <option value="sick">Izin Sakit (Sick Leave)</option>
+                            <option value="annual">
+                                Cuti Tahunan (Annual Leave)
+                            </option>
+                            <option value="sick">
+                                Izin Sakit (Sick Leave)
+                            </option>
                             <option value="unpaid">Izin (Unpaid Leave)</option>
-                            <option value="other">Cuti Khusus (Special Leave)</option>
+                            <option value="other">
+                                Cuti Khusus (Special Leave)
+                            </option>
                         </select>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-3">
-                        <div>
-                            <label className="mb-1 block text-xs font-semibold text-slate-700">
+                    <div className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2">
+                        <div className="min-w-0">
+                            <label
+                                htmlFor="leave-start-date"
+                                className="mb-1.5 block text-sm font-semibold text-[var(--portal-color-ink-soft)]"
+                            >
                                 Tanggal Mulai
                             </label>
                             <input
                                 type="date"
+                                id="leave-start-date"
                                 value={form.start_date}
                                 min={
                                     form.leave_type === 'annual' &&
@@ -281,25 +303,36 @@ export default function PortalLeavesPage({ pageTitle }: Props) {
                                         start_date: event.target.value,
                                     }))
                                 }
-                                className="h-12 w-full rounded-[9px] border border-stone-200 bg-stone-50 px-4 text-sm outline-none transition focus:border-teal-500 focus:bg-white"
+                                className="portal-attendance-input portal-focus-ring h-12 w-full max-w-full min-w-0 rounded-[var(--portal-radius-control)] border border-[var(--portal-color-rule)] bg-[var(--portal-color-surface)] px-3 text-base text-[var(--portal-color-ink)]"
                                 required
                             />
                         </div>
-                        <div>
-                            <label className="mb-1 block text-xs font-semibold text-slate-700">
+                        <div className="min-w-0">
+                            <label
+                                htmlFor="leave-end-date"
+                                className="mb-1.5 block text-sm font-semibold text-[var(--portal-color-ink-soft)]"
+                            >
                                 Tanggal Selesai
                             </label>
                             <input
                                 type="date"
+                                id="leave-end-date"
                                 value={form.end_date}
-                                min={form.start_date || (form.leave_type === 'annual' && policy && policy.min_notice_days > 0 ? policy.earliest_annual_leave_date : undefined)}
+                                min={
+                                    form.start_date ||
+                                    (form.leave_type === 'annual' &&
+                                    policy &&
+                                    policy.min_notice_days > 0
+                                        ? policy.earliest_annual_leave_date
+                                        : undefined)
+                                }
                                 onChange={(event) =>
                                     setForm((current) => ({
                                         ...current,
                                         end_date: event.target.value,
                                     }))
                                 }
-                                className="h-12 w-full rounded-[9px] border border-stone-200 bg-stone-50 px-4 text-sm outline-none transition focus:border-teal-500 focus:bg-white"
+                                className="portal-attendance-input portal-focus-ring h-12 w-full max-w-full min-w-0 rounded-[var(--portal-radius-control)] border border-[var(--portal-color-rule)] bg-[var(--portal-color-surface)] px-3 text-base text-[var(--portal-color-ink)]"
                                 required
                             />
                         </div>
@@ -308,19 +341,38 @@ export default function PortalLeavesPage({ pageTitle }: Props) {
                     {form.leave_type === 'annual' &&
                     policy &&
                     policy.min_notice_days > 0 ? (
-                        <div className="rounded-[9px] bg-amber-50/80 p-3 text-xs text-amber-800 border border-amber-200/60 flex items-start gap-2">
-                            <span className="font-bold text-amber-600 mt-0.5">ℹ️</span>
+                        <div className="flex items-start gap-2 rounded-[var(--portal-radius-control)] border border-amber-200/60 bg-amber-50/80 p-3 text-xs text-amber-800">
+                            <Info
+                                className="mt-0.5 size-4 shrink-0"
+                                aria-hidden="true"
+                            />
                             <div>
-                                <span className="font-semibold">Ketentuan Pengajuan:</span> Pengajuan cuti tahunan minimal diajukan <span className="font-bold">{policy.min_notice_days} hari kerja</span> sebelumnya. Cuti paling cepat dapat dimulai pada tanggal <span className="font-bold">{policy.earliest_annual_leave_formatted}</span>.
+                                <span className="font-semibold">
+                                    Ketentuan Pengajuan:
+                                </span>{' '}
+                                Pengajuan cuti tahunan minimal diajukan{' '}
+                                <span className="font-bold">
+                                    {policy.min_notice_days} hari kerja
+                                </span>{' '}
+                                sebelumnya. Cuti paling cepat dapat dimulai pada
+                                tanggal{' '}
+                                <span className="font-bold">
+                                    {policy.earliest_annual_leave_formatted}
+                                </span>
+                                .
                             </div>
                         </div>
                     ) : null}
 
                     <div>
-                        <label className="mb-1 block text-xs font-semibold text-slate-700">
+                        <label
+                            htmlFor="leave-reason"
+                            className="mb-1.5 block text-sm font-semibold text-[var(--portal-color-ink-soft)]"
+                        >
                             Alasan / Keterangan
                         </label>
                         <textarea
+                            id="leave-reason"
                             value={form.reason}
                             onChange={(event) =>
                                 setForm((current) => ({
@@ -328,19 +380,22 @@ export default function PortalLeavesPage({ pageTitle }: Props) {
                                     reason: event.target.value,
                                 }))
                             }
-                            className="min-h-24 w-full rounded-[9px] border border-stone-200 bg-stone-50 px-4 py-3 text-sm outline-none transition focus:border-teal-500 focus:bg-white"
+                            className="portal-attendance-input portal-focus-ring min-h-24 w-full max-w-full min-w-0 rounded-[var(--portal-radius-control)] border border-[var(--portal-color-rule)] bg-[var(--portal-color-surface)] px-3 py-3 text-base text-[var(--portal-color-ink)]"
                             placeholder="Tuliskan keterangan permohonan cuti atau kondisi sakit..."
                         />
                     </div>
 
                     {/* File Pendukung Upload Field */}
                     <div>
-                        <div className="mb-1.5 flex items-center justify-between">
-                            <label className="text-xs font-semibold text-slate-700">
+                        <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+                            <label
+                                htmlFor="leave-attachment-input"
+                                className="text-sm font-semibold text-[var(--portal-color-ink-soft)]"
+                            >
                                 File Pendukung (SKD / Dokumen Cuti)
                             </label>
                             {form.leave_type === 'sick' && (
-                                <span className="text-[11px] font-medium text-amber-600">
+                                <span className="text-xs font-medium text-amber-600">
                                     Disarankan SKD
                                 </span>
                             )}
@@ -352,26 +407,31 @@ export default function PortalLeavesPage({ pageTitle }: Props) {
                             id="leave-attachment-input"
                             accept=".jpg,.jpeg,.png,.pdf,.webp"
                             onChange={handleFileChange}
-                            className="hidden"
+                            aria-describedby="leave-attachment-help"
+                            tabIndex={attachment ? -1 : 0}
+                            className="peer sr-only"
                         />
 
                         {!attachment ? (
                             <label
                                 htmlFor="leave-attachment-input"
-                                className="flex cursor-pointer items-center justify-center gap-2 rounded-[9px] border border-dashed border-stone-300 bg-stone-50/70 px-4 py-3.5 text-xs font-medium text-slate-600 transition hover:border-teal-500 hover:bg-stone-50"
+                                className="portal-focus-ring flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-[var(--portal-radius-control)] border border-dashed border-[var(--portal-color-rule)] bg-[var(--portal-color-surface-raised)] px-4 py-3.5 text-xs font-medium text-[var(--portal-color-ink-soft)] transition peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--portal-color-accent-strong)] hover:border-[var(--portal-color-accent-strong)]"
                             >
-                                <UploadCloud className="size-4 text-slate-500" />
-                                <span>Pilih Dokumen Pendukung (PDF, JPG, PNG)</span>
+                                <UploadCloud className="size-4 text-[var(--portal-color-muted)]" />
+                                <span>
+                                    Pilih Dokumen Pendukung (PDF, JPG, PNG,
+                                    WebP)
+                                </span>
                             </label>
                         ) : (
-                            <div className="flex items-center justify-between rounded-[9px] border border-teal-200 bg-teal-50/60 px-3.5 py-2.5 text-xs">
+                            <div className="flex items-center justify-between rounded-[var(--portal-radius-control)] border border-[var(--portal-color-rule)] bg-[var(--portal-color-surface-raised)] px-3.5 py-2.5 text-xs">
                                 <div className="flex items-center gap-2 overflow-hidden">
-                                    <FileText className="size-4 shrink-0 text-teal-600" />
+                                    <FileText className="size-4 shrink-0 text-[var(--portal-color-accent-strong)]" />
                                     <div className="min-w-0">
-                                        <p className="truncate font-medium text-teal-900">
+                                        <p className="truncate font-medium text-[var(--portal-color-ink)]">
                                             {attachment.name}
                                         </p>
-                                        <p className="text-[11px] text-teal-700">
+                                        <p className="text-xs text-[var(--portal-color-ink-soft)]">
                                             {formatFileSize(attachment.size)}
                                         </p>
                                     </div>
@@ -379,7 +439,8 @@ export default function PortalLeavesPage({ pageTitle }: Props) {
                                 <button
                                     type="button"
                                     onClick={handleRemoveFile}
-                                    className="ml-2 flex size-6 shrink-0 items-center justify-center rounded-full text-slate-400 hover:bg-teal-100 hover:text-rose-600"
+                                    className="portal-pressable portal-focus-ring ml-2 flex size-11 shrink-0 items-center justify-center rounded-full text-[var(--portal-color-ink-soft)] hover:bg-[var(--portal-color-accent-soft)] hover:text-rose-600"
+                                    aria-label="Hapus file lampiran"
                                     title="Hapus file"
                                 >
                                     <X className="size-3.5" />
@@ -387,49 +448,85 @@ export default function PortalLeavesPage({ pageTitle }: Props) {
                             </div>
                         )}
 
-                        <p className="mt-1 text-[11px] leading-relaxed text-slate-500">
+                        <p
+                            id="leave-attachment-help"
+                            className="mt-1.5 text-xs leading-relaxed text-[var(--portal-color-muted)]"
+                        >
                             {getAttachmentHelperText()}
                         </p>
                     </div>
 
                     <button
                         type="submit"
-                        disabled={isSubmitting}
-                        className="portal-primary-bg inline-flex h-12 w-full items-center justify-center rounded-[9px] text-sm font-semibold transition disabled:opacity-50"
+                        disabled={
+                            isSubmitting || isLoading || !portal?.employee
+                        }
+                        className="portal-primary-bg portal-pressable portal-focus-ring inline-flex h-12 w-full items-center justify-center rounded-[var(--portal-radius-control)] text-sm font-bold disabled:cursor-not-allowed disabled:opacity-60"
                     >
                         {isSubmitting ? 'Mengirim...' : 'Kirim pengajuan'}
                     </button>
                 </form>
             </section>
 
-            <section className="mt-5 rounded-[16px] bg-white px-5 py-5 shadow-[0_16px_42px_rgba(15,23,42,0.07)]">
-                <p className="text-xs tracking-[0.22em] text-slate-500 uppercase">
-                    Daftar pengajuan
-                </p>
-                <h2 className="mt-2 text-xl font-bold tracking-[-0.04em]">
-                    Riwayat pengajuan
-                </h2>
+            <section className="portal-workflow-surface mt-5 rounded-[var(--portal-radius-surface)] border p-5">
+                <div className="flex items-start justify-between gap-3">
+                    <div>
+                        <p className="text-xs font-medium text-[var(--portal-color-muted)]">
+                            Daftar pengajuan
+                        </p>
+                        <h2 className="portal-display mt-1 text-lg font-extrabold tracking-[-0.04em]">
+                            Riwayat pengajuan
+                        </h2>
+                    </div>
+                    <button
+                        type="button"
+                        disabled={isLoading}
+                        onClick={() => void loadData()}
+                        aria-label="Muat ulang riwayat pengajuan"
+                        className="portal-pressable portal-focus-ring inline-flex size-11 shrink-0 items-center justify-center rounded-full border border-[var(--portal-color-rule)] disabled:opacity-60"
+                    >
+                        <RefreshCw
+                            className={`size-4 ${isLoading ? 'animate-spin motion-reduce:animate-none' : ''}`}
+                        />
+                    </button>
+                </div>
 
-                <div className="mt-5 space-y-3">
-                    {items.length ? (
+                <div className="mt-5 space-y-4">
+                    {isLoading ? (
+                        <p
+                            role="status"
+                            className="py-6 text-sm text-[var(--portal-color-muted)]"
+                        >
+                            Memuat riwayat pengajuan...
+                        </p>
+                    ) : hasLoadError ? (
+                        <p
+                            role="alert"
+                            className="py-4 text-sm text-[var(--portal-color-danger)]"
+                        >
+                            Riwayat belum termuat. Gunakan tombol muat ulang
+                            untuk mencoba lagi.
+                        </p>
+                    ) : items.length ? (
                         items.map((item) => (
                             <article
                                 key={item.id}
-                                className="rounded-[12px] border border-stone-200/80 bg-stone-50 px-4 py-4"
+                                className="rounded-[var(--portal-radius-control)] border border-[var(--portal-color-rule)] bg-[var(--portal-color-surface)] p-4"
                             >
-                                <div className="flex items-start justify-between gap-3">
-                                    <div className="min-w-0 flex-1">
-                                        <p className="text-sm font-semibold text-slate-900">
+                                <div className="flex flex-wrap items-start justify-between gap-3">
+                                    <div className="min-w-0 flex-1 basis-48">
+                                        <p className="text-sm font-semibold text-[var(--portal-color-ink)]">
                                             {leaveTypeLabels[item.leave_type] ??
                                                 item.leave_type}
                                         </p>
-                                        <p className="mt-1 text-sm text-slate-500">
+                                        <p className="mt-1 text-sm text-[var(--portal-color-muted)]">
                                             {formatDate(item.start_date)} -{' '}
                                             {formatDate(item.end_date)} ·{' '}
-                                            {formatWholeDays(item.total_days)} hari
+                                            {formatWholeDays(item.total_days)}{' '}
+                                            hari
                                         </p>
                                         {item.reason ? (
-                                            <p className="mt-2 text-sm text-slate-600">
+                                            <p className="mt-2 text-sm text-[var(--portal-color-ink-soft)]">
                                                 {item.reason}
                                             </p>
                                         ) : null}
@@ -446,25 +543,30 @@ export default function PortalLeavesPage({ pageTitle }: Props) {
                                                             title: `Lampiran ${leaveTypeLabels[item.leave_type] ?? 'Cuti'}`,
                                                         })
                                                     }
-                                                    className="inline-flex items-center gap-1.5 rounded-lg border border-teal-200 bg-teal-50/70 px-2.5 py-1.5 text-xs font-medium text-teal-800 shadow-2xs transition hover:bg-teal-100 hover:text-teal-900"
+                                                    className="portal-pressable portal-focus-ring inline-flex min-h-11 max-w-full items-center gap-1.5 rounded-[var(--portal-radius-control)] border border-[var(--portal-color-rule)] bg-[var(--portal-color-surface-raised)] px-2.5 py-1.5 text-xs font-medium text-[var(--portal-color-accent-strong)] shadow-2xs transition hover:bg-[var(--portal-color-accent-soft)] hover:text-[var(--portal-color-ink)]"
                                                 >
-                                                    <Eye className="size-3.5 text-teal-600" />
-                                                    <span className="max-w-[200px] truncate">
-                                                        {item.attachment_name || 'Lihat Dokumen Pendukung'}
+                                                    <Eye className="size-3.5 text-[var(--portal-color-accent-strong)]" />
+                                                    <span className="min-w-0 text-left break-all">
+                                                        {item.attachment_name ||
+                                                            'Lihat Dokumen Pendukung'}
                                                     </span>
                                                 </button>
                                             </div>
                                         ) : null}
 
                                         {/* Rejection Note */}
-                                        {item.status === 'rejected' && item.rejection_reason ? (
-                                            <p className="mt-2 rounded-lg bg-rose-50 p-2 text-xs text-rose-700">
-                                                <strong className="font-semibold">Catatan penolakan:</strong> {item.rejection_reason}
+                                        {item.status === 'rejected' &&
+                                        item.rejection_reason ? (
+                                            <p className="mt-2 rounded-[var(--portal-radius-control)] bg-rose-50 p-2 text-xs text-rose-700">
+                                                <strong className="font-semibold">
+                                                    Catatan penolakan:
+                                                </strong>{' '}
+                                                {item.rejection_reason}
                                             </p>
                                         ) : null}
                                     </div>
                                     <span
-                                        className={`shrink-0 rounded-full px-3 py-1 text-[11px] font-semibold uppercase ${chips[item.status] ?? 'bg-stone-200 text-stone-800'}`}
+                                        className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold uppercase ${chips[item.status] ?? 'bg-stone-200 text-stone-800'}`}
                                     >
                                         {statusLabels[item.status] ??
                                             item.status}
@@ -473,8 +575,9 @@ export default function PortalLeavesPage({ pageTitle }: Props) {
                             </article>
                         ))
                     ) : (
-                        <div className="rounded-[12px] bg-stone-50 px-4 py-5 text-sm text-slate-500">
-                            Belum ada pengajuan cuti.
+                        <div className="rounded-[var(--portal-radius-control)] bg-[var(--portal-color-surface-raised)] px-4 py-6 text-sm leading-6 text-[var(--portal-color-muted)]">
+                            Belum ada pengajuan cuti atau izin. Pengajuan yang
+                            Anda kirim akan tercatat di sini.
                         </div>
                     )}
                 </div>
@@ -493,4 +596,3 @@ export default function PortalLeavesPage({ pageTitle }: Props) {
         </PortalShell>
     );
 }
-
