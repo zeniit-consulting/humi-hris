@@ -675,8 +675,8 @@ class PayrollGenerationTest extends TestCase
 
         $this->assertDatabaseHas('payroll_items', [
             'employee_id' => $employee->id,
-            'unpaid_leave_deduction' => 600000.00,
-            'deductions_total' => 600000.00,
+            'unpaid_leave_deduction' => 400000.00,
+            'deductions_total' => 400000.00,
             'net_salary' => 6000000.00,
         ]);
     }
@@ -2342,9 +2342,9 @@ class PayrollGenerationTest extends TestCase
         $run = PayrollRun::query()->where('user_id', $user->id)->where('period', '2026-05')->firstOrFail();
         $item = $run->items()->where('employee_id', $employee->id)->firstOrFail();
 
-        $this->assertEquals(125000.00, (float) $item->denda_deduction);
-        $this->assertEquals(5000000.00 - 125000.00, (float) $item->net_salary);
-        $this->assertEquals(125000.00, (float) $att->fresh()->late_penalty);
+        $this->assertEquals(100000.00, (float) $item->denda_deduction);
+        $this->assertEquals(5000000.00 - 100000.00, (float) $item->net_salary);
+        $this->assertEquals(100000.00, (float) $att->fresh()->late_penalty);
         $this->assertTrue((bool) $att->fresh()->is_half_day);
     }
 

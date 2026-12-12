@@ -19,3 +19,13 @@ export function allowanceRowsToBasis(
         amount: String(Number(row.amount || 0) / (factor > 0 ? factor : 1)),
     }));
 }
+
+export function monthlyAllowanceFactor(
+    factor: number,
+    absenceDays: number,
+    workingDays: number,
+): number {
+    return workingDays > 0
+        ? Math.max(0, (factor * workingDays - absenceDays) / workingDays)
+        : factor;
+}

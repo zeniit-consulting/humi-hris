@@ -190,14 +190,13 @@ class AttendanceStatusService
                 return (float) $setting->late_half_day_penalty_amount;
             }
 
-            // Prorate half day: 50% of standard daily wage (base salary + active allowances / active working days)
+            // Half-day attendance deductions apply to base salary only.
             if ($employee) {
                 $baseSalary = (float) ($employee->base_salary ?? 0);
-                $allowances = (float) $employee->allowances->where('is_active', true)->sum('amount');
                 $activeDays = $activeWorkingDays ?? $setting->resolveActiveWorkingDays(null, null, $employee);
                 $dailyRate = $employee->employment_type === 'DW'
                     ? (float) ($employee->daily_wage ?? 0)
-                    : (($baseSalary + $allowances) / $activeDays);
+                    : ($baseSalary / $activeDays);
 
                 return round(0.5 * $dailyRate, 2);
             }

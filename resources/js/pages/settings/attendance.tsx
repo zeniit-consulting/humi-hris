@@ -616,7 +616,7 @@ export default function AttendanceSettings({
                                             Potong Prorata Harian
                                         </span>
                                         <p className="text-xs text-muted-foreground">
-                                            Jika karyawan terlambat melebihi batas menit maksimal yang ditentukan, otomatis potong denda senilai 50% dari prorata harian (gaji pokok + tunjangan tetap dibagi total hari kerja standar).
+                                            Jika karyawan terlambat melebihi batas menit maksimal yang ditentukan, otomatis potong denda senilai 50% dari prorata harian (gaji pokok dibagi total hari kerja standar, tanpa tunjangan).
                                         </p>
                                     </div>
                                 </label>

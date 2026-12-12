@@ -295,19 +295,19 @@ class PayrollGenerationService
                                     $offboarded->whereNotNull('offboarded_at')
                                         ->whereBetween('offboarded_at', [$start->toDateString(), $end->toDateString()]);
                                 })
-                                ->orWhere(function ($withAtt) use ($start, $end): void {
-                                    $withAtt->where(function ($o) use ($start): void {
-                                        $o->whereNull('offboarded_at')
-                                            ->orWhere('offboarded_at', '>=', $start->toDateString());
-                                    })->whereHas('attendances', function ($attQuery) use ($start, $end): void {
-                                        $attQuery->withoutGlobalScopes()
-                                            ->whereBetween('attendance_date', [$start->toDateString(), $end->toDateString()])
-                                            ->where(function ($att): void {
-                                                $att->whereNotNull('check_in_at')
-                                                    ->orWhereIn('status', ['present', 'late', 'wfa']);
-                                            });
+                                    ->orWhere(function ($withAtt) use ($start, $end): void {
+                                        $withAtt->where(function ($o) use ($start): void {
+                                            $o->whereNull('offboarded_at')
+                                                ->orWhere('offboarded_at', '>=', $start->toDateString());
+                                        })->whereHas('attendances', function ($attQuery) use ($start, $end): void {
+                                            $attQuery->withoutGlobalScopes()
+                                                ->whereBetween('attendance_date', [$start->toDateString(), $end->toDateString()])
+                                                ->where(function ($att): void {
+                                                    $att->whereNotNull('check_in_at')
+                                                        ->orWhereIn('status', ['present', 'late', 'wfa']);
+                                                });
+                                        });
                                     });
-                                });
                             });
                     });
 
@@ -448,11 +448,15 @@ class PayrollGenerationService
         $attendanceSummary = $this->summarizeAttendanceForPeriod($employee, $start, $end, $setting, $unrecordedCutoffDates);
         $validAttendanceLookup = array_fill_keys($attendanceSummary['valid_dates'], true);
 
+        $unpaidLeaveDays = $this->unpaidLeaveDays($employee, $start, $end);
+        $monthlyAllowanceAbsenceDays = $attendanceSummary['alpha_days'] + $unpaidLeaveDays;
+        $monthlyAllowanceFactor = max(0.0, $prorationFactor - ($monthlyAllowanceAbsenceDays / $activeWorkingDays));
+
         $allowanceResult = $this->resolveAllowanceBreakdown(
             $employee,
             $start,
             $end,
-            $prorationFactor,
+            $monthlyAllowanceFactor,
             $setting,
             $validAttendanceLookup,
         );
@@ -460,9 +464,8 @@ class PayrollGenerationService
         $allowancesTotal = $allowanceResult['total'];
         $monthlyAllowancesNominal = $allowanceResult['monthly_total_nominal'];
 
-        $unpaidLeaveDays = $isDailyWorker ? 0 : $this->unpaidLeaveDays($employee, $start, $end);
         $unpaidLeaveDeduction = round(
-            (($monthlyBaseSalary + $monthlyAllowancesNominal) / $activeWorkingDays) * $unpaidLeaveDays,
+            $isDailyWorker ? 0 : ($monthlyBaseSalary / $activeWorkingDays) * $unpaidLeaveDays,
             2,
         );
 
@@ -697,7 +700,8 @@ class PayrollGenerationService
             $attendanceEarlyLeaveDeduction = round($attendanceEarlyLeaveDeduction, 2);
 
             // Jika karyawan tidak clock in dan clock out sampai batas cutoff maka berlaku potongan Alpha senilai prorate 1 hari kerja
-            $alphaDailyProrateRate = round(($monthlyBaseSalary + $monthlyAllowancesNominal) / $activeWorkingDays, 2);
+            // Monthly allowances already exclude alpha days in the earnings breakdown.
+            $alphaDailyProrateRate = round($monthlyBaseSalary / $activeWorkingDays, 2);
             $unrecordedCutoffDeduction = round(count($unrecordedCutoffDates) * $alphaDailyProrateRate, 2);
             $unrecordedBreakdownItems = [];
             foreach ($unrecordedCutoffDates as $missingDate) {
@@ -761,6 +765,7 @@ class PayrollGenerationService
                 'generated_payable_days' => $payableDays,
                 'ptkp_category' => $employee->ptkp_category ?: 'TK/0',
                 'unpaid_days' => $unpaidLeaveDays,
+                'monthly_allowance_absence_days' => $monthlyAllowanceAbsenceDays,
                 'valid_attendance_days' => $attendanceSummary['valid_days'],
                 'valid_attendance_dates' => $attendanceSummary['valid_dates'],
                 'alpha_days' => $attendanceSummary['alpha_days'],

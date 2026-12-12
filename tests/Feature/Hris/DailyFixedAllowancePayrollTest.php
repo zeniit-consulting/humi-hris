@@ -198,12 +198,13 @@ class DailyFixedAllowancePayrollTest extends TestCase
         $run = PayrollRun::query()->where('user_id', $owner->id)->where('period', '2026-03')->latest('id')->firstOrFail();
         $item = $run->items()->where('employee_id', $employee->id)->firstOrFail();
 
-        $this->assertEquals(1_100_000.0, (float) $item->allowance_breakdown['Tunjangan Tetap']);
+        $this->assertEquals(950_000.0, (float) $item->allowance_breakdown['Tunjangan Tetap']);
         $this->assertEquals(450_000.0, (float) $item->allowance_breakdown['Uang Makan']);
-        $this->assertEquals(1_550_000.0, (float) $item->allowances_total);
+        $this->assertEquals(1_400_000.0, (float) $item->allowances_total);
 
-        // Unpaid leave deduction only uses monthly components (4,400,000 + 1,100,000) / 22 * 2 = 500,000
-        $this->assertEquals(500_000.0, (float) $item->unpaid_leave_deduction);
+        // Allowance absences are already reflected in earnings; unpaid salary is 4,400,000 / 22 * 2.
+        $this->assertEquals(400_000.0, (float) $item->unpaid_leave_deduction);
+        $this->assertSame(3, $item->calculation_basis['monthly_allowance_absence_days']);
         $this->assertEquals(['Uang Makan' => 450_000.0], $item->calculation_basis['daily_allowances']);
         $this->assertSame(18, $item->calculation_basis['valid_attendance_days']);
         $this->assertSame(1, $item->calculation_basis['alpha_days']);
@@ -229,6 +230,15 @@ class DailyFixedAllowancePayrollTest extends TestCase
                 ->where('items.0.daily_allowance_details.Uang Makan.valid_days', 18)
                 ->where('items.0.daily_allowance_details.Uang Makan.total', 450000)
             );
+        // Editing payroll must preserve the absence reduction, including round trips through zero days.
+        foreach ([11 => 400000.0, 0 => 0.0, 22 => 950000.0] as $payableDays => $expectedAllowance) {
+            $this->actingAs($owner)->put(route('hris.payrolls.items.update', [$run, $item]), [
+                'proration_payable_days' => $payableDays,
+            ])->assertRedirect()->assertSessionHasNoErrors();
+            $item->refresh();
+            $this->assertEquals($expectedAllowance, (float) $item->allowance_breakdown['Tunjangan Tetap']);
+            $this->assertEquals(400000.0, (float) $item->unpaid_leave_deduction);
+        }
     }
 
     public function test_whitelisted_employee_counts_scheduled_working_days_as_valid_attendance_without_alpha(): void

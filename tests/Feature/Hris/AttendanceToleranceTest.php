@@ -572,8 +572,8 @@ class AttendanceToleranceTest extends TestCase
         $this->assertSame(75, $attendance->late_minutes);
         $this->assertSame('half_day', $attendance->late_level);
         $this->assertTrue((bool) $attendance->is_half_day);
-        // 0.5 * (5.500.000 / 22) = 125.000
-        $this->assertEquals(125000.00, (float) $attendance->late_penalty);
+        // 0.5 * (4.400.000 / 22) = 100.000
+        $this->assertEquals(100000.00, (float) $attendance->late_penalty);
     }
 
     public function test_company_max_lateness_half_day_prorate_penalty_works_even_when_general_late_penalty_disabled(): void
@@ -647,8 +647,29 @@ class AttendanceToleranceTest extends TestCase
         $this->assertSame(70, $attendance->late_minutes);
         $this->assertSame('half_day', $attendance->late_level);
         $this->assertTrue((bool) $attendance->is_half_day);
-        // 0.5 * ((6.000.000 + 600.000) / 22) = 0.5 * (6.600.000 / 22) = 0.5 * 300.000 = 150.000
-        $this->assertEquals(150000.00, (float) $attendance->late_penalty);
+        // 0.5 * (6.000.000 / 22) = 136.363,64
+        $this->assertEquals(136363.64, (float) $attendance->late_penalty);
+    }
+
+    public function test_half_day_proration_uses_only_base_salary(): void
+    {
+        $owner = User::factory()->create();
+        $employee = Employee::factory()->create([
+            'user_id' => $owner->id, 'base_salary' => 4000000, 'employment_type' => 'PKWTT',
+        ]);
+        $setting = CompanySetting::query()->updateOrCreate(['user_id' => $owner->id], [
+            'name' => 'Half-day proration', 'late_half_day_enabled' => true,
+            'late_half_day_cutoff_minutes' => 60, 'late_half_day_penalty_type' => 'prorate_half_day',
+        ]);
+        foreach ([['monthly', 654000, true], ['daily', 50000, true], ['monthly', 100000, false]] as [$type, $amount, $active]) {
+            $employee->allowances()->create([
+                'user_id' => $owner->id, 'name' => $type.'-'.$amount,
+                'calculation_type' => $type, 'amount' => $amount, 'is_active' => $active,
+            ]);
+        }
+        $service = app(AttendanceStatusService::class);
+        $this->assertSame(76923.08, $service->calculateLatePenalty(1003, true, $setting, $employee, 26));
+        $this->assertSame(76923.08, $service->calculateLatePenalty(61, true, $setting, $employee, 26));
     }
 
     public function test_admin_can_sync_lateness_for_existing_attendances(): void

@@ -18,6 +18,24 @@ class EarlyLeavePenaltyTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_tiered_early_leave_stops_at_the_last_rule_without_progressive_additions(): void
+    {
+        $setting = new CompanySetting([
+            'early_leave_penalty_enabled' => true, 'early_leave_penalty_type' => 'tiered',
+            'early_leave_penalty_tiers' => [
+                ['from_minute' => 1, 'to_minute' => 60, 'penalty_amount' => 25000],
+                ['from_minute' => 61, 'to_minute' => 180, 'penalty_amount' => 75000],
+            ],
+            'early_leave_base_penalty_amount' => 25000,
+            'early_leave_incremental_penalty_amount' => 15000,
+            'early_leave_incremental_unit_minutes' => 30,
+        ]);
+        $service = app(AttendanceStatusService::class);
+        foreach ([180, 181, 1003] as $minutes) {
+            $this->assertSame(75000.0, $service->calculateEarlyLeavePenalty($minutes, $setting));
+        }
+    }
+
     public function test_admin_can_configure_early_leave_penalty_settings(): void
     {
         $owner = User::factory()->create(['email_verified_at' => now()]);

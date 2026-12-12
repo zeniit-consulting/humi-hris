@@ -1,7 +1,3 @@
-import {
-    allowanceRowsToBasis,
-    prorateAllowanceRows,
-} from '@/lib/payroll-proration';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import {
     CalendarDays,
@@ -76,6 +72,11 @@ import type {
     PayrollEmployeeFilters,
     PayrollEmployeeStatus,
 } from '@/lib/payroll-employee-selection';
+import {
+    allowanceRowsToBasis,
+    prorateAllowanceRows,
+    monthlyAllowanceFactor,
+} from '@/lib/payroll-proration';
 import { formatDeviceDateTime } from '@/lib/utils';
 import {
     generate as generatePayroll,
@@ -184,6 +185,7 @@ type PayrollItem = {
             }
         >;
         generated_payable_days?: number;
+        monthly_allowance_absence_days?: number;
         valid_attendance_days?: number;
         expected_working_days?: number;
         alpha_days?: number;
@@ -1213,6 +1215,11 @@ export default function PayrollPage() {
                   item.proration_payable_days ?? item.proration_working_days,
               ) / Number(item.proration_working_days)
             : 1;
+        const initialMonthlyFactor = monthlyAllowanceFactor(
+            initialFactor,
+            item.calculation_basis?.monthly_allowance_absence_days ?? 0,
+            Number(item.proration_working_days ?? 0),
+        );
         const hasBasisFixedAllowances =
             item.calculation_basis?.fixed_allowances !== undefined;
         const monthlySource =
@@ -1227,7 +1234,9 @@ export default function PayrollPage() {
                     hasBasisFixedAllowances
                         ? Number(amount)
                         : Number(amount) /
-                              (initialFactor > 0 ? initialFactor : 1),
+                              (initialMonthlyFactor > 0
+                                  ? initialMonthlyFactor
+                                  : 1),
                 ),
             })),
         );
@@ -1239,7 +1248,7 @@ export default function PayrollPage() {
                     name,
                     amount: formNumber(
                         hasBasisFixedAllowances
-                            ? Number(amount) * initialFactor
+                            ? Number(amount) * initialMonthlyFactor
                             : amount,
                     ),
                 }),
@@ -1295,18 +1304,18 @@ export default function PayrollPage() {
             return;
         }
 
-        editItemForm.transform(
-            ({ base_salary, fixed_allowances: _fixedAllowances, ...data }) => {
-                const payload: Record<string, any> = { ...data };
-                if (salaryEdited) {
-                    payload.base_salary = base_salary;
-                }
-                if (fixedAllowancesEdited) {
-                    payload.fixed_allowances = fixedAllowanceBasis;
-                }
-                return payload;
-            },
-        );
+        editItemForm.transform((data) => {
+            const payload: Record<string, unknown> = { ...data };
+            delete payload.base_salary;
+            delete payload.fixed_allowances;
+            if (salaryEdited) {
+                payload.base_salary = data.base_salary;
+            }
+            if (fixedAllowancesEdited) {
+                payload.fixed_allowances = fixedAllowanceBasis;
+            }
+            return payload;
+        });
         editItemForm.put(`/hris/payrolls/${run.id}/items/${editingItem.id}`, {
             preserveScroll: true,
             onSuccess: closeEditItem,
@@ -5404,7 +5413,14 @@ export default function PayrollPage() {
                                                     fixed_allowances:
                                                         prorateAllowanceRows(
                                                             fixedAllowanceBasis,
-                                                            factor,
+                                                            monthlyAllowanceFactor(
+                                                                factor,
+                                                                editingItem
+                                                                    .calculation_basis
+                                                                    ?.monthly_allowance_absence_days ??
+                                                                    0,
+                                                                workingDays,
+                                                            ),
                                                         ),
                                                 });
                                             }}
@@ -5459,7 +5475,10 @@ export default function PayrollPage() {
                                     Number(
                                         editItemForm.data
                                             .proration_payable_days || 0,
-                                    ) === 0,
+                                    ) <=
+                                        (editingItem.calculation_basis
+                                            ?.monthly_allowance_absence_days ??
+                                            0),
                                 )}
                                 className="min-w-0 disabled:opacity-60"
                             >
@@ -5483,7 +5502,20 @@ export default function PayrollPage() {
                                                   editingItem.proration_working_days
                                                 : 1;
                                         setFixedAllowanceBasis(
-                                            allowanceRowsToBasis(rows, factor),
+                                            allowanceRowsToBasis(
+                                                rows,
+                                                monthlyAllowanceFactor(
+                                                    factor,
+                                                    editingItem
+                                                        .calculation_basis
+                                                        ?.monthly_allowance_absence_days ??
+                                                        0,
+                                                    Number(
+                                                        editingItem.proration_working_days ??
+                                                            0,
+                                                    ),
+                                                ),
+                                            ),
                                         );
                                         editItemForm.setData(
                                             'fixed_allowances',
@@ -5497,10 +5529,14 @@ export default function PayrollPage() {
                             editingItem.proration_working_days &&
                             Number(
                                 editItemForm.data.proration_payable_days || 0,
-                            ) === 0 ? (
+                            ) <=
+                                (editingItem.calculation_basis
+                                    ?.monthly_allowance_absence_days ?? 0) ? (
                                 <p className="text-sm text-muted-foreground">
-                                    Tunjangan dibayar Rp0. Isi hari kerja
-                                    dibayar untuk mengedit nominal tunjangan.
+                                    Tunjangan bulanan Rp0 setelah
+                                    memperhitungkan alpha dan unpaid leave.
+                                    Tambah hari dibayar untuk mengedit nominal
+                                    tunjangan.
                                 </p>
                             ) : null}
 
@@ -5638,6 +5674,21 @@ export default function PayrollPage() {
                                                     </span>
                                                 )}
                                         </div>
+
+                                        {(editingItem.calculation_basis
+                                            ?.monthly_allowance_absence_days ??
+                                            0) > 0 && (
+                                            <p className="text-sm text-muted-foreground">
+                                                Tunjangan bulanan dikurangi
+                                                prorata{' '}
+                                                {
+                                                    editingItem
+                                                        .calculation_basis
+                                                        ?.monthly_allowance_absence_days
+                                                }{' '}
+                                                hari alpha/unpaid leave.
+                                            </p>
+                                        )}
 
                                         {(editingItem.valid_attendance_days !=
                                             null ||

@@ -298,7 +298,7 @@ class PayrollBatchTest extends TestCase
         $leave->update(['end_date' => '2026-10-06']);
         $service->recalculateRun($run);
         $this->assertEquals(2, $item->fresh()->calculation_basis['unpaid_days']);
-        $this->assertEquals(round(2860000 / 22 * 2, 2), $item->fresh()->unpaid_leave_deduction);
+        $this->assertEquals(round(2600000 / 22 * 2, 2), $item->fresh()->unpaid_leave_deduction);
         $leave->update(['status' => 'rejected']);
         $service->recalculateRun($run);
         $this->assertEquals(0, $item->fresh()->unpaid_leave_deduction);

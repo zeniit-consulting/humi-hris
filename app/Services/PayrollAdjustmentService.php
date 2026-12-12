@@ -129,7 +129,10 @@ class PayrollAdjustmentService
             $dailyScale = ($basis['monthly'] ?? false) && $item->proration_working_days > 0
                 ? ($generatedPayableDays > 0 ? $item->proration_payable_days / $generatedPayableDays : $factor)
                 : 1;
-            $proratedFixed = collect($fixedBasis)->map(fn ($v) => round($v * $factor, 2))->all();
+            $monthlyFactor = $item->proration_working_days > 0
+                ? max(0.0, $factor - (($basis['monthly_allowance_absence_days'] ?? 0) / $item->proration_working_days))
+                : $factor;
+            $proratedFixed = collect($fixedBasis)->map(fn ($v) => round($v * $monthlyFactor, 2))->all();
             foreach (($basis['daily_allowances'] ?? []) as $dailyName => $dailyAmount) {
                 if (isset($input['fixed_allowances']) && array_key_exists($dailyName, $fixedBasis)) {
                     continue;
@@ -180,7 +183,9 @@ class PayrollAdjustmentService
             }
         }
         if ($run->batch_purpose !== 'additional' && ($basis['unpaid_days'] ?? 0) > 0 && $item->proration_working_days > 0) {
-            $item->unpaid_leave_deduction = round((($basis['base_salary'] + array_sum($fixedBasis)) / $item->proration_working_days) * $basis['unpaid_days'], 2);
+            $unpaidWageBasis = $basis['base_salary'] + (array_key_exists('monthly_allowance_absence_days', $basis) ? 0 : array_sum($fixedBasis));
+            $item->unpaid_leave_deduction = ($basis['monthly'] ?? false)
+                ? round(($unpaidWageBasis / $item->proration_working_days) * $basis['unpaid_days'], 2) : 0;
         }
         $taxFields = array_intersect_key($input, array_flip(['pph21_allowance', 'pph21_deduction', 'pph21_company_borne', 'pph21_rate']));
         $this->calculateTax($item);
