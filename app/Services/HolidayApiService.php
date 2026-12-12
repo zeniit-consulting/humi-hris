@@ -2,7 +2,6 @@
 
 namespace App\Services;
 
-use App\Models\PublicHoliday;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Http;
@@ -11,9 +10,15 @@ use Illuminate\Support\Facades\Log;
 class HolidayApiService
 {
     public const BASE_URL = 'https://api.kemendesa.link/libur-nasional/api';
+
     public const LATEST_URL = 'https://api.kemendesa.link/libur-nasional/api/holidays/latest';
+
     public const YEAR_URL_TEMPLATE = 'https://api.kemendesa.link/libur-nasional/api/holidays/%d.json';
+
     public const IS_HOLIDAY_URL = 'https://api.kemendesa.link/libur-nasional/api/is-holiday';
+
+    public const CALENDAR_FALLBACK_URL = 'https://raw.githubusercontent.com/guangrei/APIHariLibur_V2/main/holidays.json';
+
     public const LEGACY_FALLBACK_URL = 'https://libur.deno.dev/api';
 
     /**
@@ -23,71 +28,24 @@ class HolidayApiService
      */
     public function getLatestHolidays(): array
     {
-        $url = (string) config('services.holiday_api.latest_url', self::LATEST_URL);
-        $timeout = (int) config('services.holiday_api.timeout', 15);
+        $year = (int) now()->year;
+        $latest = $this->fetchHolidays((string) config('services.holiday_api.latest_url', self::LATEST_URL), $year);
 
-        try {
-            $response = Http::timeout($timeout)->get($url);
-            if ($response->successful()) {
-                $holidays = $this->extractHolidaysFromResponse($response->json());
-                if (! empty($holidays)) {
-                    return $holidays;
-                }
-            }
-        } catch (\Throwable $e) {
-            Log::warning('Gagal mengambil data libur terbaru dari API Kemendesa', [
-                'url' => $url,
-                'error' => $e->getMessage(),
-            ]);
-        }
-
-        return $this->getLegacyFallbackHolidays();
+        return $latest ?: $this->getFallbackHolidays($year);
     }
 
-    /**
-     * Get holidays for a specific year (e.g. 2026).
-     *
-     * @return array<int, array<string, mixed>>
-     */
+    /** @return array<int, array<string, mixed>> */
     public function getHolidaysByYear(int $year): array
     {
-        $urlTemplate = (string) config('services.holiday_api.year_url_template', self::YEAR_URL_TEMPLATE);
-        $url = sprintf($urlTemplate, $year);
-        $timeout = (int) config('services.holiday_api.timeout', 15);
-
-        try {
-            $response = Http::timeout($timeout)->get($url);
-            if ($response->successful()) {
-                $holidays = $this->extractHolidaysFromResponse($response->json());
-                if (! empty($holidays)) {
-                    return $holidays;
-                }
-            }
-        } catch (\Throwable $e) {
-            Log::warning('Gagal mengambil data libur per tahun dari API Kemendesa', [
-                'year' => $year,
-                'url' => $url,
-                'error' => $e->getMessage(),
-            ]);
+        $url = sprintf((string) config('services.holiday_api.year_url_template', self::YEAR_URL_TEMPLATE), $year);
+        $holidays = $this->fetchHolidays($url, $year);
+        if ($holidays) {
+            return $holidays;
         }
 
-        // Fallback to latest holidays endpoint if year-specific endpoint fails
-        $latest = $this->getLatestHolidays();
-        if (! empty($latest)) {
-            $yearFiltered = array_values(array_filter($latest, function (array $item) use ($year): bool {
-                $date = (string) ($item['date'] ?? '');
+        $latest = $this->fetchHolidays((string) config('services.holiday_api.latest_url', self::LATEST_URL), $year);
 
-                return str_starts_with($date, (string) $year);
-            }));
-
-            if (! empty($yearFiltered)) {
-                return $yearFiltered;
-            }
-
-            return $latest;
-        }
-
-        return $this->getLegacyFallbackHolidays();
+        return $latest ?: $this->getFallbackHolidays($year);
     }
 
     /**
@@ -97,14 +55,9 @@ class HolidayApiService
      */
     public function getHolidays(?int $year = null): array
     {
-        if ($year !== null && $year > 0) {
-            $holidays = $this->getHolidaysByYear($year);
-            if (! empty($holidays)) {
-                return $holidays;
-            }
-        }
-
-        return $this->getLatestHolidays();
+        return $year !== null && $year > 0
+            ? $this->getHolidaysByYear($year)
+            : $this->getLatestHolidays();
     }
 
     /**
@@ -127,13 +80,16 @@ class HolidayApiService
         $timeout = (int) config('services.holiday_api.timeout', 15);
 
         try {
-            $response = Http::timeout($timeout)->get($url, [
+            $response = Http::acceptJson()->connectTimeout(5)->timeout($timeout)->get($url, [
                 'date' => $dateStr,
             ]);
 
             if ($response->successful()) {
                 $json = $response->json();
-                $isHoliday = (bool) ($json['is_holiday'] ?? false);
+                if (! is_array($json) || ! is_bool($json['is_holiday'] ?? null) || ($json['success'] ?? true) !== true) {
+                    throw new \UnexpectedValueException('Respons pengecekan hari libur tidak valid.');
+                }
+                $isHoliday = $json['is_holiday'];
                 $data = $json['data'] ?? null;
                 $isCutiBersama = is_array($data) ? (bool) ($data['is_cuti_bersama'] ?? false) : false;
 
@@ -152,6 +108,23 @@ class HolidayApiService
                 'date' => $dateStr,
                 'error' => $e->getMessage(),
             ]);
+        }
+
+        $holidays = $this->getHolidaysByYear((int) Carbon::parse($dateStr)->year);
+        if ($holidays) {
+            $holiday = collect($holidays)->firstWhere('date', $dateStr);
+            $rows = $this->parseHolidayRows($holiday ? [$holiday] : [], 0);
+            $row = $rows->first();
+
+            return [
+                'success' => true,
+                'is_holiday' => $holiday !== null,
+                'date' => $dateStr,
+                'name' => $row['name'] ?? null,
+                'is_cuti_bersama' => ($row['holiday_type'] ?? null) === 'joint_leave',
+                'holiday_type' => $row['holiday_type'] ?? null,
+                'raw' => $holiday,
+            ];
         }
 
         return [
@@ -206,47 +179,76 @@ class HolidayApiService
             ->values();
     }
 
-    /**
-     * Extract array of holiday items from API JSON response.
-     *
-     * @return array<int, array<string, mixed>>
-     */
+    /** @return array<int, array<string, mixed>> */
     private function extractHolidaysFromResponse(mixed $json): array
     {
         if (! is_array($json)) {
             return [];
         }
 
-        // Format Kemendesa API: {"metadata": {...}, "data": [...]}
-        if (isset($json['data']) && is_array($json['data'])) {
-            return array_values(array_filter($json['data'], fn ($item) => is_array($item)));
+        $items = $json['data'] ?? $json;
+        if (! is_array($items)) {
+            return [];
+        }
+        $holidays = [];
+        foreach ($items as $key => $item) {
+            if (! is_array($item)) {
+                continue;
+            }
+            // The calendar fallback uses dates as keys and summaries as names.
+            if (is_string($key) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $key)) {
+                if (($item['holiday'] ?? true) === false) {
+                    continue;
+                }
+                $summary = $item['summary'] ?? '';
+                $name = is_array($summary) ? implode(' / ', $summary) : $summary;
+                $item = [
+                    'date' => $key,
+                    'name' => $name,
+                    'is_cuti_bersama' => is_string($name) && stripos($name, 'cuti bersama') !== false,
+                ];
+            }
+            if (! is_string($item['date'] ?? null) || ! Carbon::hasFormat($item['date'], 'Y-m-d')
+                || ! is_string($item['name'] ?? null) || trim($item['name']) === '') {
+                continue;
+            }
+            $holidays[] = $item;
         }
 
-        // Format flat array: [{...}, {...}]
-        if (array_is_list($json)) {
-            return array_values(array_filter($json, fn ($item) => is_array($item)));
+        return $holidays;
+    }
+
+    /** @return array<int, array<string, mixed>> */
+    private function fetchHolidays(string $url, int $year): array
+    {
+        try {
+            $response = Http::acceptJson()->connectTimeout(5)
+                ->timeout((int) config('services.holiday_api.timeout', 15))->get($url);
+            if ($response->successful()) {
+                return array_values(array_filter(
+                    $this->extractHolidaysFromResponse($response->json()),
+                    fn (array $item): bool => str_starts_with($item['date'], $year.'-'),
+                ));
+            }
+            Log::warning('API hari libur mengembalikan HTTP error', ['url' => $url, 'status' => $response->status()]);
+        } catch (\Throwable $exception) {
+            Log::warning('Gagal mengambil data API hari libur', ['url' => $url, 'error' => $exception->getMessage()]);
         }
 
         return [];
     }
 
-    /**
-     * Fallback to legacy API if primary Kemendesa endpoints are unreachable.
-     *
-     * @return array<int, array<string, mixed>>
-     */
-    private function getLegacyFallbackHolidays(): array
+    /** @return array<int, array<string, mixed>> */
+    private function getFallbackHolidays(int $year): array
     {
-        try {
-            $legacyUrl = (string) config('services.holiday_api.legacy_url', self::LEGACY_FALLBACK_URL);
-            $timeout = (int) config('services.holiday_api.timeout', 15);
-            $response = Http::timeout($timeout)->get($legacyUrl);
-
-            if ($response->successful()) {
-                return $this->extractHolidaysFromResponse($response->json());
+        foreach ([
+            (string) config('services.holiday_api.calendar_fallback_url', self::CALENDAR_FALLBACK_URL),
+            (string) config('services.holiday_api.legacy_url', self::LEGACY_FALLBACK_URL),
+        ] as $url) {
+            $holidays = $this->fetchHolidays($url, $year);
+            if ($holidays) {
+                return $holidays;
             }
-        } catch (\Throwable) {
-            // Silently ignore legacy fallback failure
         }
 
         return [];

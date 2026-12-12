@@ -741,7 +741,7 @@ export default function AttendanceSettings({
                                 className="gap-1.5"
                             >
                                 <Clock className="size-4" />
-                                Sync Keterlambatan
+                                Sync & Hitung Ulang Denda
                             </Button>
                             {form.recentlySuccessful && (
                                 <span className="text-xs text-emerald-600 font-medium animate-fade-in">
@@ -761,7 +761,7 @@ export default function AttendanceSettings({
                             <DialogTitle>Sinkronisasi Keterlambatan Presensi</DialogTitle>
                         </div>
                         <DialogDescription>
-                            Sistem akan menghitung ulang menit keterlambatan, status kehadiran (hadir / terlambat), level denda, dan aturan cuti setengah hari untuk data presensi yang sudah tercatat berdasarkan jadwal kerja dan toleransi terbaru.
+                            Sistem akan menghitung ulang menit keterlambatan, status kehadiran (hadir / terlambat), nominal denda keterlambatan sesuai aturan terbaru (termasuk aturan khusus karyawan), dan aturan cuti setengah hari untuk data presensi yang sudah tercatat berdasarkan jadwal kerja dan toleransi terbaru.
                         </DialogDescription>
                     </DialogHeader>
 
@@ -861,7 +861,7 @@ export default function AttendanceSettings({
                                 ) : (
                                     <>
                                         <Clock className="size-4 mr-1.5" />
-                                        Mulai Sinkronisasi
+                                        Sync & Hitung Ulang Denda
                                     </>
                                 )}
                             </Button>

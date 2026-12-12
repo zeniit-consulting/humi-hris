@@ -99,6 +99,7 @@ return [
     ],
 
     'holiday_api' => [
+        'calendar_fallback_url' => env('HOLIDAY_API_CALENDAR_FALLBACK_URL', 'https://raw.githubusercontent.com/guangrei/APIHariLibur_V2/main/holidays.json'),
         'base_url' => env('HOLIDAY_API_BASE_URL', 'https://api.kemendesa.link/libur-nasional/api'),
         'latest_url' => env('HOLIDAY_API_LATEST_URL', 'https://api.kemendesa.link/libur-nasional/api/holidays/latest'),
         'year_url_template' => env('HOLIDAY_API_YEAR_URL_TEMPLATE', 'https://api.kemendesa.link/libur-nasional/api/holidays/%d.json'),

@@ -164,7 +164,7 @@ class AttendanceSettingController extends Controller
             ? ($startDate === $endDate ? "tanggal {$startDate}" : "rentang {$startDate} s/d {$endDate}")
             : ($startDate ? "tanggal {$startDate}" : 'seluruh data presensi');
 
-        $detailParts = ["{$result['total']} data diperiksa", "{$result['updated']} diperbarui", "{$result['late']} terlambat", "{$result['on_time']} tepat waktu"];
+        $detailParts = ["{$result['total']} data diperiksa", "{$result['updated']} diperbarui", "{$result['late']} terlambat", "{$result['on_time']} tepat waktu", "{$result['penalty_updated']} nominal denda keterlambatan diperbarui"];
         if ($result['leave_deducted'] > 0) {
             $detailParts[] = "{$result['leave_deducted']} saldo cuti dipotong (setengah hari)";
         }

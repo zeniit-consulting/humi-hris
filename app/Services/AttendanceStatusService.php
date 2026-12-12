@@ -608,7 +608,7 @@ class AttendanceStatusService
     /**
      * Synchronize tardiness / lateness for existing attendance records.
      *
-     * @return array{total: int, updated: int, late: int, on_time: int, half_day: int, leave_deducted: int}
+     * @return array{total: int, updated: int, late: int, on_time: int, half_day: int, leave_deducted: int, penalty_updated: int}
      */
     public function syncLateness(int $ownerId, ?string $startDate = null, ?string $endDate = null, ?int $employeeId = null): array
     {
@@ -634,6 +634,9 @@ class AttendanceStatusService
         }
 
         $records = $query->get();
+        $originalPenalties = $records->mapWithKeys(fn (EmployeeAttendance $attendance): array => [
+            $attendance->id => (float) ($attendance->late_penalty ?? 0),
+        ]);
 
         $result = [
             'total' => $records->count(),
@@ -709,6 +712,15 @@ class AttendanceStatusService
             $newShiftId = $shift?->id ?: $attendance->shift_id;
 
             if (! $shift || (bool) $shift->is_day_off || empty($shift->start_time)) {
+                if (! $shift || (! $shift->is_day_off && ! $shift->is_wfa && empty($shift->start_time))) {
+                    $penalty = $attendance->status === 'late'
+                        ? round($this->calculateLatePenalty((int) ($attendance->late_minutes ?? 0), (bool) $attendance->is_half_day, $effectiveSetting, $employee), 2)
+                        : 0.0;
+                    if ((float) ($attendance->late_penalty ?? 0) !== $penalty) {
+                        $attendance->updateQuietly(['late_penalty' => $penalty]);
+                        $result['updated']++;
+                    }
+                }
                 // Shift has no start time or is day off
                 if ($attendance->status === 'late') {
                     $result['late']++;
@@ -819,6 +831,10 @@ class AttendanceStatusService
                 app(AutoOvertimeService::class)->syncFromAttendance($attendance, $ownerId, $timezone);
             }
         }
+
+        $result['penalty_updated'] = $records->filter(
+            fn (EmployeeAttendance $attendance): bool => (float) ($attendance->late_penalty ?? 0) !== $originalPenalties[$attendance->id],
+        )->count();
 
         return $result;
     }

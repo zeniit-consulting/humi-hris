@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Hris;
 
-use App\Models\PublicHoliday;
 use App\Models\User;
 use App\Services\HolidayApiService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -77,10 +76,12 @@ class HolidayApiTest extends TestCase
         $this->assertSame('Proklamasi Kemerdekaan', $holidays[0]['name']);
     }
 
-    public function test_holiday_service_falls_back_to_latest_when_year_endpoint_returns_404(): void
+    public function test_holiday_service_does_not_return_another_year_when_year_endpoint_returns_404(): void
     {
         Http::fake([
             'https://api.kemendesa.link/libur-nasional/api/holidays/2027.json' => Http::response(['message' => 'Not Found'], 404),
+            'https://libur.deno.dev/api' => Http::response([], 503),
+            'https://raw.githubusercontent.com/guangrei/APIHariLibur_V2/main/holidays.json' => Http::response([], 503),
             'https://api.kemendesa.link/libur-nasional/api/holidays/latest' => Http::response([
                 'metadata' => ['year' => 2026],
                 'data' => [
@@ -97,8 +98,7 @@ class HolidayApiTest extends TestCase
         $service = app(HolidayApiService::class);
         $holidays = $service->getHolidaysByYear(2027);
 
-        $this->assertCount(1, $holidays);
-        $this->assertSame('2026-08-17', $holidays[0]['date']);
+        $this->assertSame([], $holidays);
     }
 
     public function test_holiday_service_check_is_holiday_identifies_holiday_and_non_holiday(): void
@@ -242,5 +242,46 @@ class HolidayApiTest extends TestCase
             'is_national_holiday' => false,
             'holiday_type' => 'joint_leave',
         ]);
+    }
+
+    public function test_sync_uses_the_calendar_fallback_when_primary_and_legacy_are_unavailable(): void
+    {
+        Http::preventStrayRequests();
+        Http::fake([
+            'api.kemendesa.link/*' => Http::response('Not Found', 404),
+            'libur.deno.dev/*' => Http::failedConnection(),
+            'raw.githubusercontent.com/*' => Http::response([
+                '2026-08-17' => ['summary' => 'Hari Kemerdekaan'],
+                '2026-12-24' => ['summary' => 'Cuti Bersama Natal'],
+                '2027-01-01' => ['summary' => 'Tahun Baru'],
+                'info' => ['updated' => '20261201'],
+            ]),
+        ]);
+        $user = User::factory()->create(['role' => 'admin']);
+        $this->actingAs($user)->post(route('hris.schedules.holidays.sync'), ['year' => 2026])
+            ->assertRedirect()->assertSessionHas('success');
+        $this->assertDatabaseHas('public_holidays', ['user_id' => $user->id, 'date' => '2026-08-17', 'holiday_type' => 'national']);
+        $this->assertDatabaseHas('public_holidays', ['user_id' => $user->id, 'date' => '2026-12-24', 'holiday_type' => 'joint_leave']);
+        $this->assertDatabaseMissing('public_holidays', ['user_id' => $user->id, 'date' => '2027-01-01']);
+    }
+
+    public function test_holiday_check_uses_fallback_and_does_not_claim_success_for_an_unavailable_year(): void
+    {
+        Http::preventStrayRequests();
+        Http::fake([
+            'api.kemendesa.link/*' => Http::response('<html>Unavailable</html>'),
+            'libur.deno.dev/*' => Http::response([], 503),
+            'raw.githubusercontent.com/*' => Http::response([
+                '2026-12-24' => ['summary' => 'Cuti Bersama Natal'],
+            ]),
+        ]);
+        $service = app(HolidayApiService::class);
+        $result = $service->checkIsHoliday('2026-12-24');
+        $this->assertTrue($result['success']);
+        $this->assertTrue($result['is_holiday']);
+        $this->assertSame('joint_leave', $result['holiday_type']);
+        $this->assertTrue($service->checkIsHoliday('2026-12-23')['success']);
+        $this->assertFalse($service->checkIsHoliday('2026-12-23')['is_holiday']);
+        $this->assertFalse($service->checkIsHoliday('2028-01-01')['success']);
     }
 }

@@ -749,6 +749,33 @@ class AttendanceToleranceTest extends TestCase
         $this->assertEquals(0.00, (float) $att2->late_penalty);
     }
 
+    public function test_sync_recalculates_stored_lateness_penalties_without_a_shift_and_reports_changes(): void
+    {
+        $owner = User::factory()->create();
+        $employee = Employee::factory()->create(['user_id' => $owner->id]);
+        \App\Models\CompanySetting::query()->updateOrCreate(['user_id' => $owner->id], [
+            'name' => 'Recalculate penalties',
+            'late_penalty_enabled' => true,
+            'late_penalty_type' => 'tiered',
+            'late_penalty_tiers' => [
+                ['from_minute' => 16, 'to_minute' => 60, 'penalty_amount' => 45000],
+            ],
+        ]);
+        $attendance = EmployeeAttendance::query()->create([
+            'user_id' => $owner->id, 'employee_id' => $employee->id,
+            'attendance_date' => '2026-07-01', 'status' => 'late',
+            'check_in_at' => '2026-07-01 08:30:00',
+            'late_minutes' => 30, 'late_penalty' => 10000,
+        ]);
+        WorkShift::query()->where('user_id', $owner->id)->delete();
+        $attendance->updateQuietly(['status' => 'late', 'late_minutes' => 30, 'late_penalty' => 10000]);
+        $service = app(\App\Services\AttendanceStatusService::class);
+        $result = $service->syncLateness($owner->id, '2026-07-01', '2026-07-01', $employee->id);
+        $this->assertEquals(45000, $attendance->fresh()->late_penalty);
+        $this->assertSame(1, $result['penalty_updated']);
+        $this->assertSame(0, $service->syncLateness($owner->id, '2026-07-01', '2026-07-01', $employee->id)['penalty_updated']);
+    }
+
     public function test_admin_can_sync_lateness_from_attendance_settings(): void
     {
         $user = User::factory()->create();
