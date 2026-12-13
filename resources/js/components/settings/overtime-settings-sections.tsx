@@ -53,7 +53,19 @@ export type OvertimeSettingsFormFields = {
     auto_overtime_min_minutes: number;
 };
 
-type OvertimeFormAdapter<T extends OvertimeSettingsFormFields> = {
+export type OvertimeRegularFields = Pick<
+    OvertimeSettingsFormFields,
+    | 'overtime_calculation_mode'
+    | 'overtime_rate_type'
+    | 'overtime_fixed_rate_per_hour'
+    | 'overtime_minute_tiers'
+    | 'overtime_threshold_hours'
+    | 'overtime_hour_divisor'
+    | 'overtime_multiplier_hour1'
+    | 'overtime_multiplier_subsequent'
+>;
+
+type OvertimeFormAdapter<T extends OvertimeRegularFields> = {
     data: T;
     errors: Partial<Record<keyof T | string, string>>;
     setData: {
@@ -62,14 +74,10 @@ type OvertimeFormAdapter<T extends OvertimeSettingsFormFields> = {
     };
 };
 
-export function OvertimeSettingsSections<
-    T extends OvertimeSettingsFormFields,
->({
+export function OvertimeRateSettings<T extends OvertimeRegularFields>({
     form,
-    positions = [],
 }: {
     form: OvertimeFormAdapter<T>;
-    positions?: OvertimePositionOption[];
 }) {
     const isMinuteTiered =
         form.data.overtime_calculation_mode === 'minute_tiered' ||
@@ -120,444 +128,428 @@ export function OvertimeSettingsSections<
     };
 
     return (
-        <>
-            {/* Section 1: Metode & Skema Tarif Lembur */}
-            <div
-                id="overtime-scheme"
-                className="scroll-mt-20 space-y-5 rounded-xl border bg-card p-5 shadow-xs"
-            >
-                <div className="flex items-center gap-2 border-b pb-3">
-                    <Clock className="size-5 shrink-0 text-primary" />
-                    <div>
-                        <h3 className="text-base font-semibold">
-                            Metode &amp; Skema Tarif Lembur
-                        </h3>
-                        <p className="text-xs text-muted-foreground">
-                            Tentukan cara menghitung durasi dan tarif dasar
-                            lembur karyawan per kejadian/jam.
-                        </p>
-                    </div>
+        <div
+            id="overtime-scheme"
+            className="scroll-mt-20 space-y-5 rounded-xl border bg-card p-5 shadow-xs"
+        >
+            <div className="flex items-center gap-2 border-b pb-3">
+                <Clock className="size-5 shrink-0 text-primary" />
+                <div>
+                    <h3 className="text-base font-semibold">
+                        Metode &amp; Skema Tarif Lembur
+                    </h3>
+                    <p className="text-xs text-muted-foreground">
+                        Tentukan cara menghitung durasi dan tarif dasar lembur
+                        karyawan per kejadian/jam.
+                    </p>
+                </div>
+            </div>
+
+            <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+                <div className="w-full min-w-0 space-y-2">
+                    <Label htmlFor="overtime_calculation_mode">
+                        Metode Hitung Lembur
+                    </Label>
+                    <select
+                        id="overtime_calculation_mode"
+                        className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
+                        value={
+                            isMinuteTiered
+                                ? 'minute_tiered'
+                                : form.data.overtime_calculation_mode
+                        }
+                        onChange={(event) => {
+                            const mode = event.target
+                                .value as T['overtime_calculation_mode'];
+                            form.setData((prev) => ({
+                                ...prev,
+                                overtime_calculation_mode: mode,
+                                overtime_rate_type:
+                                    mode === 'minute_tiered'
+                                        ? 'minute_tiered'
+                                        : prev.overtime_rate_type ===
+                                            'minute_tiered'
+                                          ? 'formula'
+                                          : prev.overtime_rate_type,
+                            }));
+                        }}
+                    >
+                        <option value="hourly">Per jam</option>
+                        <option value="threshold_daily">Per ambang jam</option>
+                        <option value="minute_tiered">
+                            Per menit (Tiered Range)
+                        </option>
+                    </select>
+                    <p className="text-xs text-muted-foreground">
+                        {isMinuteTiered
+                            ? 'Mode per menit menghitung nominal lembur berjenjang (tiered range) sesuai rentang durasi menit per kejadian.'
+                            : 'Mode ambang menghitung setiap ambang yang terpenuhi sebagai 8 jam / 1 hari.'}
+                    </p>
+                    <InputError
+                        message={form.errors.overtime_calculation_mode}
+                    />
                 </div>
 
-                <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-                    <div className="w-full min-w-0 space-y-2">
-                        <Label htmlFor="overtime_calculation_mode">
-                            Metode Hitung Lembur
-                        </Label>
-                        <select
-                            id="overtime_calculation_mode"
-                            className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
-                            value={
-                                isMinuteTiered
-                                    ? 'minute_tiered'
-                                    : form.data.overtime_calculation_mode
-                            }
-                            onChange={(event) => {
-                                const mode = event.target
-                                    .value as T['overtime_calculation_mode'];
-                                form.setData((prev) => ({
-                                    ...prev,
-                                    overtime_calculation_mode: mode,
-                                    overtime_rate_type:
-                                        mode === 'minute_tiered'
-                                            ? 'minute_tiered'
-                                            : prev.overtime_rate_type ===
-                                                'minute_tiered'
-                                              ? 'formula'
-                                              : prev.overtime_rate_type,
-                                }));
-                            }}
-                        >
-                            <option value="hourly">Per jam</option>
-                            <option value="threshold_daily">
-                                Per ambang jam
-                            </option>
-                            <option value="minute_tiered">
-                                Per menit (Tiered Range)
-                            </option>
-                        </select>
-                        <p className="text-xs text-muted-foreground">
-                            {isMinuteTiered
-                                ? 'Mode per menit menghitung nominal lembur berjenjang (tiered range) sesuai rentang durasi menit per kejadian.'
-                                : 'Mode ambang menghitung setiap ambang yang terpenuhi sebagai 8 jam / 1 hari.'}
-                        </p>
-                        <InputError
-                            message={form.errors.overtime_calculation_mode}
-                        />
-                    </div>
-
-                    {!isMinuteTiered && (
-                        <>
-                            <div className="w-full min-w-0 space-y-2">
-                                <Label htmlFor="overtime_threshold_hours">
-                                    Ambang Jam
-                                </Label>
-                                <Input
-                                    id="overtime_threshold_hours"
-                                    type="number"
-                                    min="1"
-                                    max="24"
-                                    className="w-full"
-                                    value={form.data.overtime_threshold_hours}
-                                    onChange={(event) =>
-                                        form.setData(
-                                            'overtime_threshold_hours',
-                                            Number(
-                                                event.target.value,
-                                            ) as T['overtime_threshold_hours'],
-                                        )
-                                    }
-                                />
-                                <p className="text-xs text-muted-foreground">
-                                    Contoh: 10 jam dapat dihitung sebagai 8 jam
-                                    / 1 hari.
-                                </p>
-                                <InputError
-                                    message={
-                                        form.errors.overtime_threshold_hours
-                                    }
-                                />
-                            </div>
-                            <div className="w-full min-w-0 space-y-2">
-                                <Label htmlFor="overtime_rate_type">
-                                    Skema Tarif Lembur
-                                </Label>
-                                <select
-                                    id="overtime_rate_type"
-                                    className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
-                                    value={form.data.overtime_rate_type}
-                                    onChange={(event) => {
-                                        const rateType = event.target
-                                            .value as T['overtime_rate_type'];
-                                        form.setData((prev) => ({
-                                            ...prev,
-                                            overtime_rate_type: rateType,
-                                            overtime_calculation_mode:
-                                                rateType === 'minute_tiered'
-                                                    ? 'minute_tiered'
-                                                    : prev.overtime_calculation_mode,
-                                        }));
-                                    }}
-                                >
-                                    <option value="formula">
-                                        Formula Gaji Pokok (Depnaker / Standar)
-                                    </option>
-                                    <option value="fixed">
-                                        Nominal Flat per Jam (Fixed Rate)
-                                    </option>
-                                    <option value="minute_tiered">
-                                        Nominal Berjenjang per Menit (Tiered
-                                        Menit)
-                                    </option>
-                                </select>
-                                <p className="text-xs text-muted-foreground">
-                                    Pilih apakah upah lembur dihitung dari gaji
-                                    pokok, tarif tetap per jam, atau rentang
-                                    menit berjenjang.
-                                </p>
-                                <InputError
-                                    message={form.errors.overtime_rate_type}
-                                />
-                            </div>
-                        </>
-                    )}
-
-                    {isMinuteTiered ? (
-                        <div className="space-y-3 rounded-lg border bg-muted/20 p-4 md:col-span-2">
-                            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                                <div>
-                                    <Label className="font-medium">
-                                        Tabel Jenjang Lembur per Menit
-                                    </Label>
-                                    <p className="text-xs text-muted-foreground">
-                                        Tentukan rentang menit durasi lembur
-                                        (mis. 10-30 menit, 31-60 menit, 61-90
-                                        menit) dan nominal lembur per
-                                        pengajuan/kejadian.
-                                    </p>
-                                </div>
-                                <Button
-                                    type="button"
-                                    variant="outline"
-                                    size="sm"
-                                    onClick={addMinuteTierRow}
-                                    className="h-8 gap-1 self-start text-xs sm:self-auto"
-                                >
-                                    <Plus className="size-3.5" />
-                                    Tambah Jenjang
-                                </Button>
-                            </div>
-                            <div className="overflow-x-auto rounded-md border bg-background">
-                                <table className="w-full min-w-[500px] text-left text-sm">
-                                    <thead className="bg-muted/60 text-xs font-semibold text-muted-foreground uppercase">
-                                        <tr>
-                                            <th className="w-28 px-3 py-2">
-                                                Dari (Menit)
-                                            </th>
-                                            <th className="w-28 px-3 py-2">
-                                                Sampai (Menit)
-                                            </th>
-                                            <th className="w-40 px-3 py-2">
-                                                Nominal Lembur (Rp)
-                                            </th>
-                                            <th className="px-3 py-2">
-                                                Keterangan
-                                            </th>
-                                            <th className="w-14 px-3 py-2 text-center">
-                                                Aksi
-                                            </th>
-                                        </tr>
-                                    </thead>
-                                    <tbody className="divide-y">
-                                        {(
-                                            form.data.overtime_minute_tiers ??
-                                            []
-                                        ).map((tier, index) => (
-                                            <tr key={index}>
-                                                <td className="p-2">
-                                                    <Input
-                                                        type="number"
-                                                        min="0"
-                                                        className="h-8 text-xs"
-                                                        value={tier.from_minute}
-                                                        onChange={(e) =>
-                                                            updateMinuteTierField(
-                                                                index,
-                                                                'from_minute',
-                                                                Number(
-                                                                    e.target
-                                                                        .value,
-                                                                ),
-                                                            )
-                                                        }
-                                                    />
-                                                </td>
-                                                <td className="p-2">
-                                                    <Input
-                                                        type="number"
-                                                        min="0"
-                                                        placeholder="Tak terhingga"
-                                                        className="h-8 text-xs"
-                                                        value={
-                                                            tier.to_minute ?? ''
-                                                        }
-                                                        onChange={(e) =>
-                                                            updateMinuteTierField(
-                                                                index,
-                                                                'to_minute',
-                                                                e.target
-                                                                    .value ===
-                                                                    ''
-                                                                    ? null
-                                                                    : Number(
-                                                                          e
-                                                                              .target
-                                                                              .value,
-                                                                      ),
-                                                            )
-                                                        }
-                                                    />
-                                                </td>
-                                                <td className="p-2">
-                                                    <Input
-                                                        type="number"
-                                                        min="0"
-                                                        step="1000"
-                                                        className="h-8 font-mono text-xs"
-                                                        value={tier.nominal}
-                                                        onChange={(e) =>
-                                                            updateMinuteTierField(
-                                                                index,
-                                                                'nominal',
-                                                                Number(
-                                                                    e.target
-                                                                        .value,
-                                                                ),
-                                                            )
-                                                        }
-                                                    />
-                                                </td>
-                                                <td className="p-2">
-                                                    <Input
-                                                        type="text"
-                                                        className="h-8 text-xs"
-                                                        placeholder="Contoh: Lembur 10-30 menit"
-                                                        value={
-                                                            tier.description ??
-                                                            ''
-                                                        }
-                                                        onChange={(e) =>
-                                                            updateMinuteTierField(
-                                                                index,
-                                                                'description',
-                                                                e.target.value,
-                                                            )
-                                                        }
-                                                    />
-                                                </td>
-                                                <td className="p-2 text-center">
-                                                    <Button
-                                                        type="button"
-                                                        variant="ghost"
-                                                        size="icon"
-                                                        className="h-7 w-7 text-destructive hover:bg-destructive/10"
-                                                        onClick={() =>
-                                                            removeMinuteTierRow(
-                                                                index,
-                                                            )
-                                                        }
-                                                    >
-                                                        <Trash2 className="size-3.5" />
-                                                    </Button>
-                                                </td>
-                                            </tr>
-                                        ))}
-                                        {(
-                                            form.data.overtime_minute_tiers ??
-                                            []
-                                        ).length === 0 && (
-                                            <tr>
-                                                <td
-                                                    colSpan={5}
-                                                    className="py-4 text-center text-xs text-muted-foreground"
-                                                >
-                                                    Belum ada jenjang menit.
-                                                    Klik &quot;Tambah
-                                                    Jenjang&quot; untuk
-                                                    menambahkan tarif lembur per
-                                                    rentang menit.
-                                                </td>
-                                            </tr>
-                                        )}
-                                    </tbody>
-                                </table>
-                            </div>
-                            <InputError
-                                message={
-                                    form.errors.overtime_minute_tiers as string
-                                }
-                            />
-                        </div>
-                    ) : form.data.overtime_rate_type === 'fixed' ? (
-                        <div className="grid gap-2">
-                            <Label htmlFor="overtime_fixed_rate_per_hour">
-                                Nominal Lembur per Jam (Rp)
+                {!isMinuteTiered && (
+                    <>
+                        <div className="w-full min-w-0 space-y-2">
+                            <Label htmlFor="overtime_threshold_hours">
+                                Ambang Jam
                             </Label>
                             <Input
-                                id="overtime_fixed_rate_per_hour"
+                                id="overtime_threshold_hours"
                                 type="number"
-                                min="0"
-                                placeholder="Contoh: 20000"
-                                value={
-                                    form.data.overtime_fixed_rate_per_hour ?? ''
-                                }
+                                min="1"
+                                max="24"
+                                className="w-full"
+                                value={form.data.overtime_threshold_hours}
                                 onChange={(event) =>
                                     form.setData(
-                                        'overtime_fixed_rate_per_hour',
-                                        (event.target.value === ''
-                                            ? ''
-                                            : Number(
-                                                  event.target.value,
-                                              )) as T['overtime_fixed_rate_per_hour'],
+                                        'overtime_threshold_hours',
+                                        Number(
+                                            event.target.value,
+                                        ) as T['overtime_threshold_hours'],
                                     )
                                 }
                             />
                             <p className="text-xs text-muted-foreground">
-                                Nominal tetap per jam yang dibayarkan ke
-                                karyawan tanpa menghitung gaji pokok.
+                                Contoh: 10 jam dapat dihitung sebagai 8 jam / 1
+                                hari.
                             </p>
                             <InputError
+                                message={form.errors.overtime_threshold_hours}
+                            />
+                        </div>
+                        <div className="w-full min-w-0 space-y-2">
+                            <Label htmlFor="overtime_rate_type">
+                                Skema Tarif Lembur
+                            </Label>
+                            <select
+                                id="overtime_rate_type"
+                                className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
+                                value={form.data.overtime_rate_type}
+                                onChange={(event) => {
+                                    const rateType = event.target
+                                        .value as T['overtime_rate_type'];
+                                    form.setData((prev) => ({
+                                        ...prev,
+                                        overtime_rate_type: rateType,
+                                        overtime_calculation_mode:
+                                            rateType === 'minute_tiered'
+                                                ? 'minute_tiered'
+                                                : prev.overtime_calculation_mode,
+                                    }));
+                                }}
+                            >
+                                <option value="formula">
+                                    Formula Gaji Pokok (Depnaker / Standar)
+                                </option>
+                                <option value="fixed">
+                                    Nominal Flat per Jam (Fixed Rate)
+                                </option>
+                                <option value="minute_tiered">
+                                    Nominal Berjenjang per Menit (Tiered Menit)
+                                </option>
+                            </select>
+                            <p className="text-xs text-muted-foreground">
+                                Pilih apakah upah lembur dihitung dari gaji
+                                pokok, tarif tetap per jam, atau rentang menit
+                                berjenjang.
+                            </p>
+                            <InputError
+                                message={form.errors.overtime_rate_type}
+                            />
+                        </div>
+                    </>
+                )}
+
+                {isMinuteTiered ? (
+                    <div className="space-y-3 rounded-lg border bg-muted/20 p-4 md:col-span-2">
+                        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                            <div>
+                                <Label className="font-medium">
+                                    Tabel Jenjang Lembur per Menit
+                                </Label>
+                                <p className="text-xs text-muted-foreground">
+                                    Tentukan rentang menit durasi lembur (mis.
+                                    10-30 menit, 31-60 menit, 61-90 menit) dan
+                                    nominal lembur per pengajuan/kejadian.
+                                </p>
+                            </div>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                onClick={addMinuteTierRow}
+                                className="h-8 gap-1 self-start text-xs sm:self-auto"
+                            >
+                                <Plus className="size-3.5" />
+                                Tambah Jenjang
+                            </Button>
+                        </div>
+                        <div className="overflow-x-auto rounded-md border bg-background">
+                            <table className="w-full min-w-[500px] text-left text-sm">
+                                <thead className="bg-muted/60 text-xs font-semibold text-muted-foreground uppercase">
+                                    <tr>
+                                        <th className="w-28 px-3 py-2">
+                                            Dari (Menit)
+                                        </th>
+                                        <th className="w-28 px-3 py-2">
+                                            Sampai (Menit)
+                                        </th>
+                                        <th className="w-40 px-3 py-2">
+                                            Nominal Lembur (Rp)
+                                        </th>
+                                        <th className="px-3 py-2">
+                                            Keterangan
+                                        </th>
+                                        <th className="w-14 px-3 py-2 text-center">
+                                            Aksi
+                                        </th>
+                                    </tr>
+                                </thead>
+                                <tbody className="divide-y">
+                                    {(
+                                        form.data.overtime_minute_tiers ?? []
+                                    ).map((tier, index) => (
+                                        <tr key={index}>
+                                            <td className="p-2">
+                                                <Input
+                                                    type="number"
+                                                    min="0"
+                                                    className="h-8 text-xs"
+                                                    value={tier.from_minute}
+                                                    onChange={(e) =>
+                                                        updateMinuteTierField(
+                                                            index,
+                                                            'from_minute',
+                                                            Number(
+                                                                e.target.value,
+                                                            ),
+                                                        )
+                                                    }
+                                                />
+                                            </td>
+                                            <td className="p-2">
+                                                <Input
+                                                    type="number"
+                                                    min="0"
+                                                    placeholder="Tak terhingga"
+                                                    className="h-8 text-xs"
+                                                    value={tier.to_minute ?? ''}
+                                                    onChange={(e) =>
+                                                        updateMinuteTierField(
+                                                            index,
+                                                            'to_minute',
+                                                            e.target.value ===
+                                                                ''
+                                                                ? null
+                                                                : Number(
+                                                                      e.target
+                                                                          .value,
+                                                                  ),
+                                                        )
+                                                    }
+                                                />
+                                            </td>
+                                            <td className="p-2">
+                                                <Input
+                                                    type="number"
+                                                    min="0"
+                                                    step="1000"
+                                                    className="h-8 font-mono text-xs"
+                                                    value={tier.nominal}
+                                                    onChange={(e) =>
+                                                        updateMinuteTierField(
+                                                            index,
+                                                            'nominal',
+                                                            Number(
+                                                                e.target.value,
+                                                            ),
+                                                        )
+                                                    }
+                                                />
+                                            </td>
+                                            <td className="p-2">
+                                                <Input
+                                                    type="text"
+                                                    className="h-8 text-xs"
+                                                    placeholder="Contoh: Lembur 10-30 menit"
+                                                    value={
+                                                        tier.description ?? ''
+                                                    }
+                                                    onChange={(e) =>
+                                                        updateMinuteTierField(
+                                                            index,
+                                                            'description',
+                                                            e.target.value,
+                                                        )
+                                                    }
+                                                />
+                                            </td>
+                                            <td className="p-2 text-center">
+                                                <Button
+                                                    type="button"
+                                                    variant="ghost"
+                                                    size="icon"
+                                                    className="h-7 w-7 text-destructive hover:bg-destructive/10"
+                                                    onClick={() =>
+                                                        removeMinuteTierRow(
+                                                            index,
+                                                        )
+                                                    }
+                                                >
+                                                    <Trash2 className="size-3.5" />
+                                                </Button>
+                                            </td>
+                                        </tr>
+                                    ))}
+                                    {(form.data.overtime_minute_tiers ?? [])
+                                        .length === 0 && (
+                                        <tr>
+                                            <td
+                                                colSpan={5}
+                                                className="py-4 text-center text-xs text-muted-foreground"
+                                            >
+                                                Belum ada jenjang menit. Klik
+                                                &quot;Tambah Jenjang&quot; untuk
+                                                menambahkan tarif lembur per
+                                                rentang menit.
+                                            </td>
+                                        </tr>
+                                    )}
+                                </tbody>
+                            </table>
+                        </div>
+                        <InputError
+                            message={
+                                form.errors.overtime_minute_tiers as string
+                            }
+                        />
+                    </div>
+                ) : form.data.overtime_rate_type === 'fixed' ? (
+                    <div className="grid gap-2">
+                        <Label htmlFor="overtime_fixed_rate_per_hour">
+                            Nominal Lembur per Jam (Rp)
+                        </Label>
+                        <Input
+                            id="overtime_fixed_rate_per_hour"
+                            type="number"
+                            min="0"
+                            placeholder="Contoh: 20000"
+                            value={form.data.overtime_fixed_rate_per_hour ?? ''}
+                            onChange={(event) =>
+                                form.setData(
+                                    'overtime_fixed_rate_per_hour',
+                                    (event.target.value === ''
+                                        ? ''
+                                        : Number(
+                                              event.target.value,
+                                          )) as T['overtime_fixed_rate_per_hour'],
+                                )
+                            }
+                        />
+                        <p className="text-xs text-muted-foreground">
+                            Nominal tetap per jam yang dibayarkan ke karyawan
+                            tanpa menghitung gaji pokok.
+                        </p>
+                        <InputError
+                            message={form.errors.overtime_fixed_rate_per_hour}
+                        />
+                    </div>
+                ) : (
+                    <>
+                        <div className="grid gap-2">
+                            <Label htmlFor="overtime_hour_divisor">
+                                Pembagi Jam
+                            </Label>
+                            <Input
+                                id="overtime_hour_divisor"
+                                type="number"
+                                min="1"
+                                value={form.data.overtime_hour_divisor}
+                                onChange={(event) =>
+                                    form.setData(
+                                        'overtime_hour_divisor',
+                                        Number(
+                                            event.target.value,
+                                        ) as T['overtime_hour_divisor'],
+                                    )
+                                }
+                            />
+                            <p className="text-xs text-muted-foreground">
+                                Gaji per jam = gaji pokok dibagi divisor.
+                                Standar: 173 jam/bulan.
+                            </p>
+                            <InputError
+                                message={form.errors.overtime_hour_divisor}
+                            />
+                        </div>
+                        <div className="grid gap-2">
+                            <Label htmlFor="overtime_multiplier_hour1">
+                                Multiplier Jam Pertama
+                            </Label>
+                            <Input
+                                id="overtime_multiplier_hour1"
+                                type="number"
+                                step="0.1"
+                                min="1"
+                                value={form.data.overtime_multiplier_hour1}
+                                onChange={(event) =>
+                                    form.setData(
+                                        'overtime_multiplier_hour1',
+                                        Number(
+                                            event.target.value,
+                                        ) as T['overtime_multiplier_hour1'],
+                                    )
+                                }
+                            />
+                            <InputError
+                                message={form.errors.overtime_multiplier_hour1}
+                            />
+                        </div>
+                        <div className="grid gap-2">
+                            <Label htmlFor="overtime_multiplier_subsequent">
+                                Multiplier Jam Selanjutnya
+                            </Label>
+                            <Input
+                                id="overtime_multiplier_subsequent"
+                                type="number"
+                                step="0.1"
+                                min="1"
+                                value={form.data.overtime_multiplier_subsequent}
+                                onChange={(event) =>
+                                    form.setData(
+                                        'overtime_multiplier_subsequent',
+                                        Number(
+                                            event.target.value,
+                                        ) as T['overtime_multiplier_subsequent'],
+                                    )
+                                }
+                            />
+                            <InputError
                                 message={
-                                    form.errors.overtime_fixed_rate_per_hour
+                                    form.errors.overtime_multiplier_subsequent
                                 }
                             />
                         </div>
-                    ) : (
-                        <>
-                            <div className="grid gap-2">
-                                <Label htmlFor="overtime_hour_divisor">
-                                    Pembagi Jam
-                                </Label>
-                                <Input
-                                    id="overtime_hour_divisor"
-                                    type="number"
-                                    min="1"
-                                    value={form.data.overtime_hour_divisor}
-                                    onChange={(event) =>
-                                        form.setData(
-                                            'overtime_hour_divisor',
-                                            Number(
-                                                event.target.value,
-                                            ) as T['overtime_hour_divisor'],
-                                        )
-                                    }
-                                />
-                                <p className="text-xs text-muted-foreground">
-                                    Gaji per jam = gaji pokok dibagi divisor.
-                                    Standar: 173 jam/bulan.
-                                </p>
-                                <InputError
-                                    message={form.errors.overtime_hour_divisor}
-                                />
-                            </div>
-                            <div className="grid gap-2">
-                                <Label htmlFor="overtime_multiplier_hour1">
-                                    Multiplier Jam Pertama
-                                </Label>
-                                <Input
-                                    id="overtime_multiplier_hour1"
-                                    type="number"
-                                    step="0.1"
-                                    min="1"
-                                    value={form.data.overtime_multiplier_hour1}
-                                    onChange={(event) =>
-                                        form.setData(
-                                            'overtime_multiplier_hour1',
-                                            Number(
-                                                event.target.value,
-                                            ) as T['overtime_multiplier_hour1'],
-                                        )
-                                    }
-                                />
-                                <InputError
-                                    message={
-                                        form.errors.overtime_multiplier_hour1
-                                    }
-                                />
-                            </div>
-                            <div className="grid gap-2">
-                                <Label htmlFor="overtime_multiplier_subsequent">
-                                    Multiplier Jam Selanjutnya
-                                </Label>
-                                <Input
-                                    id="overtime_multiplier_subsequent"
-                                    type="number"
-                                    step="0.1"
-                                    min="1"
-                                    value={
-                                        form.data.overtime_multiplier_subsequent
-                                    }
-                                    onChange={(event) =>
-                                        form.setData(
-                                            'overtime_multiplier_subsequent',
-                                            Number(
-                                                event.target.value,
-                                            ) as T['overtime_multiplier_subsequent'],
-                                        )
-                                    }
-                                />
-                                <InputError
-                                    message={
-                                        form.errors
-                                            .overtime_multiplier_subsequent
-                                    }
-                                />
-                            </div>
-                        </>
-                    )}
-                </div>
+                    </>
+                )}
             </div>
+        </div>
+    );
+}
 
+export function OvertimeSettingsSections<T extends OvertimeSettingsFormFields>({
+    form,
+    positions = [],
+}: {
+    form: OvertimeFormAdapter<T>;
+    positions?: OvertimePositionOption[];
+}) {
+    return (
+        <>
+            <OvertimeRateSettings form={form} />
             {/* Section 2: Event Lembur & Insentif */}
             <div
                 id="overtime-events"
@@ -1009,9 +1001,9 @@ export function OvertimeSettingsSections<
                             selesai shift
                         </span>
                         <span className="mt-1 block text-xs text-muted-foreground">
-                            Saat karyawan absen pulang melebihi jam shift, sistem
-                            otomatis membuat pengajuan lembur dengan status
-                            &quot;Pending&quot; (perlu approval).
+                            Saat karyawan absen pulang melebihi jam shift,
+                            sistem otomatis membuat pengajuan lembur dengan
+                            status &quot;Pending&quot; (perlu approval).
                         </span>
                     </span>
                 </label>

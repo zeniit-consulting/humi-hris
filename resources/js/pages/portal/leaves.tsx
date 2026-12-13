@@ -86,7 +86,7 @@ export default function PortalLeavesPage({ pageTitle }: Props) {
         setHasLoadError(false);
         try {
             const [portalResponse, leavesResponse] = await Promise.all([
-                requestApi<PortalSummary>('/portal/api/summary'),
+                requestApi<PortalSummary>('/portal/api/summary?view=context'),
                 requestApi<LeavePayload>(
                     '/portal/api/leaves?scope=all&per_page=20',
                 ),

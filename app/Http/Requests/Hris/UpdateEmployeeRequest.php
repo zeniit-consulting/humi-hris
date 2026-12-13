@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Hris;
 
+use App\Http\Requests\Hris\Concerns\HasOvertimeOverrideValidation;
 use App\Http\Requests\Hris\Concerns\HasPenaltyOverrideValidation;
 use App\Models\Employee;
 use App\Models\Position;
@@ -13,7 +14,7 @@ use Illuminate\Validation\Rule;
 
 class UpdateEmployeeRequest extends FormRequest
 {
-    use HasPenaltyOverrideValidation;
+    use HasOvertimeOverrideValidation, HasPenaltyOverrideValidation;
 
     /**
      * Determine if the user is authorized to make this request.
@@ -279,6 +280,7 @@ class UpdateEmployeeRequest extends FormRequest
             'private_insurance_name' => ['nullable', 'string', 'max:100'],
             'private_insurance_nominal' => ['nullable', 'numeric', 'min:0'],
             ...$this->penaltyOverrideRules(),
+            ...$this->overtimeOverrideRules(),
             'sim_a_number' => ['nullable', 'string', 'max:32'],
             'sim_b_number' => ['nullable', 'string', 'max:32'],
             'sim_c_number' => ['nullable', 'string', 'max:32'],

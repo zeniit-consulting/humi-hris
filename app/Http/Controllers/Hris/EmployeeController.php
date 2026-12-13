@@ -21,7 +21,6 @@ use App\Support\WhatsAppPhone;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 use Carbon\CarbonImmutable;
-use PhpOffice\PhpSpreadsheet\Shared\Date as ExcelDate;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -36,6 +35,7 @@ use Inertia\Response as InertiaResponse;
 use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
 use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use PhpOffice\PhpSpreadsheet\IOFactory;
+use PhpOffice\PhpSpreadsheet\Shared\Date as ExcelDate;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Style\Alignment;
 use PhpOffice\PhpSpreadsheet\Style\Border;
@@ -244,6 +244,8 @@ class EmployeeController extends Controller
                 'private_insurance_name' => (string) ($employee->private_insurance_name ?? ''),
                 'private_insurance_nominal' => (float) ($employee->private_insurance_nominal ?? 0),
                 ...$this->serializeEmployeePenaltyOverrides($employee),
+                'override_overtime' => (bool) ($employee->override_overtime ?? false),
+                'overtime_settings' => $employee->overtime_settings,
                 'sim_a_number' => $employee->sim_a_number,
                 'sim_b_number' => $employee->sim_b_number,
                 'sim_c_number' => $employee->sim_c_number,
@@ -623,6 +625,7 @@ class EmployeeController extends Controller
                 ],
             ],
             'defaultPenaltySettings' => $this->defaultPenaltySettings($companySetting),
+            'defaultOvertimeSettings' => \App\Support\EmployeeOvertimeRules::companyDefaults($companySetting),
         ]);
     }
 
@@ -1208,7 +1211,7 @@ class EmployeeController extends Controller
         $subCompanyByCode = $subCompanies->keyBy(fn (SubCompany $subCompany) => strtoupper(trim((string) $subCompany->code)));
         $subCompanyByName = $subCompanies->keyBy(fn (SubCompany $subCompany) => strtoupper(trim((string) $subCompany->name)));
 
-        DB::transaction(function () use ($rows, $ownerId, $divisions, $divisionByCode, $divisionByName, $positions, $positionByCode, $positionByName, $subCompanyByCode, $subCompanyByName): void {
+        DB::transaction(function () use ($rows, $ownerId, $divisionByCode, $divisionByName, $positions, $positionByCode, $positionByName, $subCompanyByCode, $subCompanyByName): void {
             foreach ($rows as $rowNumber => $row) {
                 $rawDivision = trim((string) ($row['division_code'] ?? ''));
                 $rawSubCompany = trim((string) ($row['sub_company_code'] ?? ''));
@@ -1562,6 +1565,7 @@ class EmployeeController extends Controller
     {
         $validated = $this->prepareEmploymentLifecycle($request->validated());
         $validated = $this->normalizePenaltyOverrides($request, $validated);
+        $validated = $this->normalizeOvertimeOverride($request, $validated);
         $pph21Enabled = $request->has('pph21_enabled')
             ? $request->boolean('pph21_enabled')
             : (($validated['pph21_method'] ?? null) !== 'none');
@@ -1661,6 +1665,7 @@ class EmployeeController extends Controller
         unset($validated['change_effective_date'], $validated['change_notes'], $validated['fixed_allowances'], $validated['bank_name'], $validated['account_number'], $validated['account_holder_name']);
         $validated = $this->prepareEmploymentLifecycle($validated, $employee);
         $validated = $this->normalizePenaltyOverrides($request, $validated, $employee);
+        $validated = $this->normalizeOvertimeOverride($request, $validated, $employee);
         $pph21Enabled = $request->has('pph21_enabled')
             ? $request->boolean('pph21_enabled')
             : (($validated['pph21_method'] ?? null) !== 'none');
@@ -2690,6 +2695,24 @@ class EmployeeController extends Controller
      * @param  array<string, mixed>  $validated
      * @return array<string, mixed>
      */
+    private function normalizeOvertimeOverride(Request $request, array $validated, ?Employee $employee = null): array
+    {
+        $enabled = (bool) ($validated['override_overtime'] ?? $employee?->override_overtime ?? false);
+        $validated['override_overtime'] = $enabled;
+        if (! $enabled) {
+            $validated['overtime_settings'] = null;
+        } else {
+            $setting = CompanySetting::query()->where('user_id', $request->user()->accountOwnerId())->first();
+            $validated['overtime_settings'] = array_replace(
+                \App\Support\EmployeeOvertimeRules::companyDefaults($setting),
+                $employee?->overtime_settings ?? [],
+                array_filter($validated['overtime_settings'] ?? [], fn ($value) => $value !== null),
+            );
+        }
+
+        return $validated;
+    }
+
     private function normalizePenaltyOverrides(Request $request, array $validated, ?Employee $employee = null): array
     {
         $defaults = [

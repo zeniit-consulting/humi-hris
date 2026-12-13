@@ -200,7 +200,7 @@ export function PortalAttendanceLocationPage({
         const loadData = async () => {
             try {
                 const response = await requestApi<PortalSummary>(
-                    '/portal/api/summary',
+                    '/portal/api/summary?view=attendance',
                 );
 
                 setPortal(response.data);

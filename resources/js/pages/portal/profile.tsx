@@ -260,7 +260,7 @@ export default function PortalProfilePage({ pageTitle }: Props) {
     const loadData = async () => {
         try {
             const [portalResponse, profileResponse] = await Promise.all([
-                requestApi<PortalSummary>('/portal/api/summary'),
+                requestApi<PortalSummary>('/portal/api/summary?view=context'),
                 requestApi<ProfileData>('/portal/api/profile'),
             ]);
 

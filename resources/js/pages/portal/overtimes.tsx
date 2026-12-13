@@ -85,7 +85,7 @@ export default function PortalOvertimesPage({ pageTitle }: Props) {
         setHasLoadError(false);
         try {
             const [portalResponse, overtimeResponse] = await Promise.all([
-                requestApi<PortalSummary>('/portal/api/summary'),
+                requestApi<PortalSummary>('/portal/api/summary?view=context'),
                 requestApi<OvertimePayload>(
                     attendanceContext.work_date
                         ? `/portal/api/overtimes?scope=day&date=${attendanceContext.work_date}&per_page=100`

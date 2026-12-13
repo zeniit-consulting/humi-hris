@@ -119,6 +119,11 @@ class UserPortalAccountService
 
         $user = User::query()
             ->where('parent_user_id', $ownerId)
+            ->where('employee_id', $employee->id)
+            ->first();
+
+        $user ??= User::query()
+            ->where('parent_user_id', $ownerId)
             ->where(function ($query) use ($employee, $normalizedPhone): void {
                 if ($employee->email) {
                     $query->where('email', $employee->email);
@@ -143,6 +148,7 @@ class UserPortalAccountService
                         : str()->random(32)),
                 'role' => 'user',
                 'parent_user_id' => $ownerId,
+                'employee_id' => $employee->id,
                 'email_verified_at' => null,
                 'phone_verified_at' => null,
                 'requires_password_change' => $resetPasswordToDefault,
@@ -162,12 +168,17 @@ class UserPortalAccountService
             'phone' => $normalizedPhone,
             'role' => 'user',
             'parent_user_id' => $ownerId,
+            'employee_id' => $employee->id,
         ]);
 
         if ($user->isDirty('email')) {
             $user->forceFill([
                 'email_verified_at' => null,
             ]);
+        }
+
+        if ($user->isDirty('phone')) {
+            $user->forceFill(['phone_verified_at' => null]);
         }
 
         if ($resetPasswordToDefault) {
@@ -189,6 +200,18 @@ class UserPortalAccountService
         }
 
         return $user;
+    }
+
+    public function markPortalIdentityVerified(User $user): void
+    {
+        $user->forceFill([
+            'email_verified_at' => $user->email_verified_at ?? now(),
+            'phone_verified_at' => $user->phone_verified_at ?? now(),
+            'requires_password_change' => false,
+        ]);
+        if ($user->isDirty()) {
+            $user->save();
+        }
     }
 
     private function sendCredentialMessage(User $user): void

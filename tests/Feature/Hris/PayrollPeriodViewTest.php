@@ -12,6 +12,33 @@ class PayrollPeriodViewTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_payroll_table_uses_the_payroll_working_day_basis_instead_of_calendar_days(): void
+    {
+        foreach ([26 => 26, 22 => 22, 0 => 26] as $storedDays => $displayDays) {
+            $user = User::factory()->create(['email_verified_at' => now()]);
+            \App\Models\CompanySetting::query()->updateOrCreate(['user_id' => $user->id], [
+                'name' => 'Fixed payroll days', 'working_days_type' => 'fixed', 'active_working_days' => 26,
+            ]);
+            $employee = \App\Models\Employee::factory()->create(['user_id' => $user->id]);
+            $run = PayrollRun::factory()->create([
+                'user_id' => $user->id, 'period' => '2026-12', 'type' => 'regular', 'batch_purpose' => 'regular',
+                'period_start' => '2026-12-01', 'period_end' => '2026-12-31',
+            ]);
+            $item = $run->items()->create([
+                'user_id' => $user->id, 'employee_id' => $employee->id,
+                'proration_working_days' => $storedDays ?: null,
+                'calculation_basis' => ['monthly' => true, 'valid_attendance_days' => 20, 'expected_working_days' => 23],
+                'net_salary' => 1000000,
+            ]);
+            $this->actingAs($user)->get(route('hris.payrolls.index', ['period' => '2026-12', 'run_id' => $run->id]))
+                ->assertOk()->assertInertia(fn (Assert $page) => $page
+                ->where('items.0.expected_working_days', $displayDays)
+                ->where('items.0.valid_attendance_days', 20)
+                ->where('items.0.calculation_basis.expected_working_days', 23));
+            $this->assertEquals(1000000, $item->fresh()->net_salary);
+        }
+    }
+
     public function test_payroll_index_returns_empty_existing_periods_when_no_runs_exist(): void
     {
         $user = User::factory()->create(['email_verified_at' => now()]);

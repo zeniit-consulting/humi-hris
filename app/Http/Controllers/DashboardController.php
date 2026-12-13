@@ -26,6 +26,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
@@ -55,6 +56,36 @@ class DashboardController extends Controller
             'outsourcing_sub_company_id' => ['nullable', 'integer', Rule::exists('sub_companies', 'id')->where('user_id', $ownerId)],
         ]);
 
+        $filters = array_replace([
+            'period' => null, 'period_type' => null, 'range' => 'this_week',
+            'outsourcing_period' => null, 'outsourcing_sub_company_id' => null,
+        ], $validated);
+        $key = 'dashboard:snapshot:v1:'.hash('sha256', json_encode([
+            $ownerId, $user->id, $user->role, $user->permissions, $user->client_sub_company_id,
+            app()->getLocale(), config('app.timezone'), now()->toDateString(), $filters,
+        ], JSON_THROW_ON_ERROR));
+        $snapshot = Cache::remember($key, 3 * 60 * 60, function () use ($ownerId, $filters): array {
+            $props = $this->dashboardData($ownerId, $filters);
+            $generatedAt = now();
+
+            return [
+                'props' => $props,
+                'generated_at' => $generatedAt->toIso8601String(),
+                'expires_at' => $generatedAt->copy()->addHours(3)->toIso8601String(),
+            ];
+        });
+
+        return Inertia::render('dashboard', [
+            ...$snapshot['props'],
+            'dashboardCache' => [
+                'generated_at' => $snapshot['generated_at'],
+                'expires_at' => $snapshot['expires_at'],
+            ],
+        ]);
+    }
+
+    private function dashboardData(int $ownerId, array $validated): array
+    {
         $periodInfo = $this->resolvePeriodInfo(
             $ownerId,
             $validated['period'] ?? null,
@@ -186,7 +217,7 @@ class DashboardController extends Controller
             ];
         });
 
-        return Inertia::render('dashboard', [
+        return [
             'filters' => [
                 'period' => $period,
                 'period_type' => $periodInfo['type'],
@@ -236,7 +267,7 @@ class DashboardController extends Controller
                 'reimburse_by_division' => $this->reimburseByDivisionData($ownerId, $periodInfo),
                 'resign_reasons' => $this->resignReasonsData($ownerId, $periodInfo),
             ],
-        ]);
+        ];
     }
 
     private function outsourcingSummary(

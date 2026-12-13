@@ -180,7 +180,7 @@ export default function PortalPerformanceActivityPage({ pageTitle }: Props) {
             try {
                 const [portalResponse, performanceResponse] = await Promise.all(
                     [
-                        requestApi<PortalSummary>('/portal/api/summary'),
+                        requestApi<PortalSummary>('/portal/api/summary?view=context'),
                         requestApi<PerformancePayload>(
                             '/portal/api/performances',
                         ),

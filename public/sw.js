@@ -9,7 +9,7 @@
  * - POST/PUT/DELETE requests: Network-only with background sync queue
  */
 
-const VERSION = 'v2.4.1';
+const VERSION = 'v2.4.2';
 const STATIC_CACHE = `humi-static-${VERSION}`;
 const RUNTIME_CACHE = `humi-runtime-${VERSION}`;
 const API_CACHE = `humi-api-${VERSION}`;
@@ -89,12 +89,9 @@ self.addEventListener('fetch', (event) => {
         return;
     }
 
-    // Skip non-GET requests (handled by background sync if needed)
+    // Always let the browser attempt writes; navigator.onLine is only a connectivity hint.
+    // Never retry or queue mutations automatically, because they may already have reached the server.
     if (request.method !== 'GET') {
-        // For mutating requests, let them pass through but notify offline state
-        if (!self.navigator.onLine) {
-            event.respondWith(handleOfflineMutation(request));
-        }
         return;
     }
 
@@ -180,7 +177,7 @@ async function networkFirstWithCache(request, cacheName) {
         return new Response(
             JSON.stringify({
                 success: false,
-                message: 'Anda sedang offline. Data tidak tersedia.',
+                message: 'Koneksi ke server Humi gagal. Silakan coba lagi.',
                 offline: true,
             }),
             {
@@ -226,25 +223,6 @@ async function navigationStrategy(request) {
     }
 }
 
-/**
- * Handle mutation requests when offline.
- * Returns informative error response.
- */
-async function handleOfflineMutation(request) {
-    return new Response(
-        JSON.stringify({
-            success: false,
-            message:
-                'Anda sedang offline. Silakan coba lagi saat koneksi tersedia.',
-            offline: true,
-            queued: false,
-        }),
-        {
-            status: 503,
-            headers: { 'Content-Type': 'application/json' },
-        },
-    );
-}
 
 // ============================================================================
 // Helpers
@@ -352,7 +330,7 @@ function getOfflineHtml() {
                 <line x1="12" y1="20" x2="12.01" y2="20"/>
             </svg>
         </div>
-        <h1>Anda sedang offline</h1>
+        <h1>Humi belum dapat dihubungi</h1>
         <p>Periksa koneksi internet Anda lalu coba lagi. Beberapa data mungkin masih tersedia dari cache.</p>
         <button onclick="window.location.reload()">Coba Lagi</button>
     </div>

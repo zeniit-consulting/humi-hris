@@ -96,6 +96,8 @@ class Employee extends Model
         'private_insurance_enabled',
         'private_insurance_name',
         'private_insurance_nominal',
+        'override_overtime',
+        'overtime_settings',
         'override_late_penalty',
         'late_penalty_enabled',
         'late_tolerance_minutes',
@@ -166,6 +168,8 @@ class Employee extends Model
             'bpjs_kesehatan_reported_wage' => 'decimal:2',
             'private_insurance_enabled' => 'boolean',
             'private_insurance_nominal' => 'decimal:2',
+            'override_overtime' => 'boolean',
+            'overtime_settings' => 'array',
             'override_late_penalty' => 'boolean',
             'late_penalty_enabled' => 'boolean',
             'late_tolerance_minutes' => 'integer',
@@ -512,4 +516,3 @@ class Employee extends Model
         return $this->age !== null ? "{$this->age} tahun" : '-';
     }
 }
-

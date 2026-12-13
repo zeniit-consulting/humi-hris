@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\Mobile\V1;
 
 use App\Http\Controllers\Api\Concerns\InteractsWithMobileApiResponse;
+use App\Http\Controllers\Api\Mobile\V1\Concerns\GuardsDuplicateEmployeeRequests;
 use App\Http\Controllers\Api\Mobile\V1\Concerns\InteractsWithSelfService;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Hris\StoreOvertimeRequest;
@@ -17,7 +18,7 @@ use Illuminate\Validation\ValidationException;
 
 class OvertimeController extends Controller
 {
-    use InteractsWithMobileApiResponse, InteractsWithSelfService;
+    use GuardsDuplicateEmployeeRequests, InteractsWithMobileApiResponse, InteractsWithSelfService;
 
     public function index(Request $request): JsonResponse
     {
@@ -83,42 +84,45 @@ class OvertimeController extends Controller
             $validated['notes'] = null;
         }
 
-        $totalHours = $this->calculateTotalHours(
-            $validated['start_time'] ?? null,
-            $validated['end_time'] ?? null,
-            (int) ($validated['break_minutes'] ?? 0)
-        );
+        return $this->withEmployeeSubmissionLock($user->accountOwnerId(), (int) $validated['employee_id'], function () use ($request, $validated, $user): JsonResponse {
+            $this->guardDuplicateOvertime($user->accountOwnerId(), $validated);
+            $totalHours = $this->calculateTotalHours(
+                $validated['start_time'] ?? null,
+                $validated['end_time'] ?? null,
+                (int) ($validated['break_minutes'] ?? 0)
+            );
 
-        $eventNominal = null;
-        if (($validated['is_event'] ?? false) && ! empty($validated['event_name'])) {
-            $setting = \App\Models\CompanySetting::query()->where('user_id', $user->accountOwnerId())->first();
-            $events = $setting->overtime_events ?? [];
-            foreach ($events as $event) {
-                if (($event['name'] ?? '') === $validated['event_name']) {
-                    $baseRate = (float) ($event['nominal'] ?? 0);
-                    $unit = $event['unit'] ?? 'kegiatan';
-                    if ($unit === 'jam') {
-                        $eventNominal = round($baseRate * (float) $totalHours, 2);
-                    } else {
-                        $eventNominal = $baseRate;
+            $eventNominal = null;
+            if (($validated['is_event'] ?? false) && ! empty($validated['event_name'])) {
+                $setting = \App\Models\CompanySetting::query()->where('user_id', $user->accountOwnerId())->first();
+                $events = $setting->overtime_events ?? [];
+                foreach ($events as $event) {
+                    if (($event['name'] ?? '') === $validated['event_name']) {
+                        $baseRate = (float) ($event['nominal'] ?? 0);
+                        $unit = $event['unit'] ?? 'kegiatan';
+                        if ($unit === 'jam') {
+                            $eventNominal = round($baseRate * (float) $totalHours, 2);
+                        } else {
+                            $eventNominal = $baseRate;
+                        }
+                        break;
                     }
-                    break;
                 }
             }
-        }
 
-        $overtime = OvertimeRequest::query()->create([
-            ...$validated,
-            'event_nominal' => $eventNominal,
-            'break_minutes' => (int) ($validated['break_minutes'] ?? 0),
-            'total_hours' => $totalHours,
-            'approved_at' => $validated['status'] === 'approved' ? now() : null,
-            'approved_by' => $validated['status'] === 'approved' ? $request->user()?->id : null,
-        ]);
+            $overtime = OvertimeRequest::query()->create([
+                ...$validated,
+                'event_nominal' => $eventNominal,
+                'break_minutes' => (int) ($validated['break_minutes'] ?? 0),
+                'total_hours' => $totalHours,
+                'approved_at' => $validated['status'] === 'approved' ? now() : null,
+                'approved_by' => $validated['status'] === 'approved' ? $request->user()?->id : null,
+            ]);
 
-        $overtime->load('employee:id,employee_code,first_name,last_name');
+            $overtime->load('employee:id,employee_code,first_name,last_name');
 
-        return $this->success($this->payload($overtime), 'Pengajuan lembur berhasil dibuat.', 201);
+            return $this->success($this->payload($overtime), 'Pengajuan lembur berhasil dibuat.', 201);
+        });
     }
 
     public function update(UpdateOvertimeRequest $request, OvertimeRequest $overtime): JsonResponse
@@ -136,42 +140,45 @@ class OvertimeController extends Controller
             $validated['notes'] = null;
         }
 
-        $totalHours = $this->calculateTotalHours(
-            $validated['start_time'] ?? null,
-            $validated['end_time'] ?? null,
-            (int) ($validated['break_minutes'] ?? 0)
-        );
+        return $this->withEmployeeSubmissionLock($user->accountOwnerId(), (int) $validated['employee_id'], function () use ($request, $validated, $user, $overtime): JsonResponse {
+            $this->guardDuplicateOvertime($user->accountOwnerId(), $validated, $overtime->id);
+            $totalHours = $this->calculateTotalHours(
+                $validated['start_time'] ?? null,
+                $validated['end_time'] ?? null,
+                (int) ($validated['break_minutes'] ?? 0)
+            );
 
-        $eventNominal = null;
-        if (($validated['is_event'] ?? false) && ! empty($validated['event_name'])) {
-            $setting = \App\Models\CompanySetting::query()->where('user_id', $user->accountOwnerId())->first();
-            $events = $setting->overtime_events ?? [];
-            foreach ($events as $event) {
-                if (($event['name'] ?? '') === $validated['event_name']) {
-                    $baseRate = (float) ($event['nominal'] ?? 0);
-                    $unit = $event['unit'] ?? 'kegiatan';
-                    if ($unit === 'jam') {
-                        $eventNominal = round($baseRate * (float) $totalHours, 2);
-                    } else {
-                        $eventNominal = $baseRate;
+            $eventNominal = null;
+            if (($validated['is_event'] ?? false) && ! empty($validated['event_name'])) {
+                $setting = \App\Models\CompanySetting::query()->where('user_id', $user->accountOwnerId())->first();
+                $events = $setting->overtime_events ?? [];
+                foreach ($events as $event) {
+                    if (($event['name'] ?? '') === $validated['event_name']) {
+                        $baseRate = (float) ($event['nominal'] ?? 0);
+                        $unit = $event['unit'] ?? 'kegiatan';
+                        if ($unit === 'jam') {
+                            $eventNominal = round($baseRate * (float) $totalHours, 2);
+                        } else {
+                            $eventNominal = $baseRate;
+                        }
+                        break;
                     }
-                    break;
                 }
             }
-        }
 
-        $overtime->update([
-            ...$validated,
-            'event_nominal' => $eventNominal,
-            'break_minutes' => (int) ($validated['break_minutes'] ?? 0),
-            'total_hours' => $totalHours,
-            'approved_at' => $validated['status'] === 'approved' ? ($overtime->approved_at ?? now()) : null,
-            'approved_by' => $validated['status'] === 'approved' ? ($overtime->approved_by ?? $request->user()?->id) : null,
-        ]);
+            $overtime->update([
+                ...$validated,
+                'event_nominal' => $eventNominal,
+                'break_minutes' => (int) ($validated['break_minutes'] ?? 0),
+                'total_hours' => $totalHours,
+                'approved_at' => $validated['status'] === 'approved' ? ($overtime->approved_at ?? now()) : null,
+                'approved_by' => $validated['status'] === 'approved' ? ($overtime->approved_by ?? $request->user()?->id) : null,
+            ]);
 
-        $overtime->refresh()->load('employee:id,employee_code,first_name,last_name');
+            $overtime->refresh()->load('employee:id,employee_code,first_name,last_name');
 
-        return $this->success($this->payload($overtime), 'Pengajuan lembur berhasil diperbarui.');
+            return $this->success($this->payload($overtime), 'Pengajuan lembur berhasil diperbarui.');
+        });
     }
 
     public function destroy(Request $request, OvertimeRequest $overtime): JsonResponse

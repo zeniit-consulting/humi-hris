@@ -341,7 +341,7 @@ export default function PortalPage() {
 
             try {
                 const response = await requestApi<PortalSummary>(
-                    '/portal/api/summary',
+                    '/portal/api/summary?view=home',
                 );
 
                 if (cancelled) {

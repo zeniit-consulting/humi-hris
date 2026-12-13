@@ -16,6 +16,19 @@ class PortalMissingClockOutRequestTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_hss_can_skip_unused_eligible_dates_without_querying_attendance_history(): void
+    {
+        [$user] = $this->portalEmployeeWithMissingCheckout(today()->toDateString());
+        $this->actingAs($user);
+        \Illuminate\Support\Facades\DB::enableQueryLog();
+        \Illuminate\Support\Facades\DB::flushQueryLog();
+        $response = $this->getJson(route('portal.api.attendance-requests.index', ['include_eligible_dates' => 0]));
+        $queries = collect(\Illuminate\Support\Facades\DB::getQueryLog())->pluck('query')->implode("\n");
+        \Illuminate\Support\Facades\DB::disableQueryLog();
+        $response->assertOk()->assertJsonPath('data.eligible_missing_clock_out_dates', []);
+        $this->assertStringNotContainsString('from "employee_attendances"', $queries);
+    }
+
     public function test_portal_user_can_request_missing_clock_out_by_the_inclusive_deadline(): void
     {
         Carbon::setTestNow(Carbon::parse('2026-07-03 09:00:00', 'Asia/Makassar'));

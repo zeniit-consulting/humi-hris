@@ -56,15 +56,13 @@ class AttendanceController extends Controller
             $query->where('employee_id', $employee->id);
         }
 
-        if (isset($validated['date'])) {
-            $query->whereDate('attendance_date', $validated['date']);
-        } elseif (isset($validated['period'])) {
-            $start = Carbon::createFromFormat('Y-m-d', $validated['period'].'-01')->startOfMonth();
-            $end = $start->copy()->endOfMonth();
-            $query->whereBetween('attendance_date', [$start->toDateString(), $end->toDateString()]);
-        } else {
-            $query->whereDate('attendance_date', Carbon::today($timezone)->toDateString());
-        }
+        $start = isset($validated['date'])
+            ? Carbon::parse($validated['date'])->startOfDay()
+            : (isset($validated['period']) ? Carbon::parse($validated['period'].'-01')->startOfMonth() : Carbon::today($timezone));
+        $endExclusive = isset($validated['period']) && ! isset($validated['date'])
+            ? $start->copy()->addMonth()->startOfMonth() : $start->copy()->addDay();
+        $query->where('attendance_date', '>=', $start->toDateString())
+            ->where('attendance_date', '<', $endExclusive->toDateString());
 
         $summary = (clone $query)
             ->selectRaw('status, COUNT(*) as total')

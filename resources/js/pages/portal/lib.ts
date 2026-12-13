@@ -1,3 +1,8 @@
+import {
+    coalescePortalGet,
+    clearPortalGets,
+} from '@/lib/portal-pending-requests';
+
 export type MobileResponse<T> = {
     success: boolean;
     message: string;
@@ -81,7 +86,21 @@ export const localDateString = (date = new Date()) => {
 export const localMonthString = (date = new Date()) =>
     localDateString(date).slice(0, 7);
 
-export async function requestApi<T>(
+export function requestApi<T>(
+    url: string,
+    method: 'GET' | 'POST' | 'PUT' | 'DELETE' = 'GET',
+    body?: Record<string, unknown> | FormData,
+): Promise<MobileResponse<T>> {
+    if (method === 'GET') {
+        return coalescePortalGet(`${deviceTimezone()}:${url}`, () =>
+            performApiRequest<T>(url, method, body),
+        );
+    }
+    clearPortalGets();
+    return performApiRequest<T>(url, method, body).finally(clearPortalGets);
+}
+
+async function performApiRequest<T>(
     url: string,
     method: 'GET' | 'POST' | 'PUT' | 'DELETE' = 'GET',
     body?: Record<string, unknown> | FormData,
@@ -92,7 +111,8 @@ export async function requestApi<T>(
         .find((row) => row.startsWith('XSRF-TOKEN='))
         ?.split('=')[1];
 
-    const isFormData = typeof FormData !== 'undefined' && body instanceof FormData;
+    const isFormData =
+        typeof FormData !== 'undefined' && body instanceof FormData;
 
     const response = await fetch(url, {
         method,
@@ -104,7 +124,9 @@ export async function requestApi<T>(
             ...(xsrfCookie
                 ? { 'X-XSRF-TOKEN': decodeURIComponent(xsrfCookie) }
                 : {}),
-            ...(body && !isFormData ? { 'Content-Type': 'application/json' } : {}),
+            ...(body && !isFormData
+                ? { 'Content-Type': 'application/json' }
+                : {}),
         },
         body: body ? (isFormData ? body : JSON.stringify(body)) : undefined,
     });
@@ -234,7 +256,10 @@ export const translatePortalError = (
     return normalized;
 };
 
-export const formatTime = (value: string | null, targetTimezone?: string | null) => {
+export const formatTime = (
+    value: string | null,
+    targetTimezone?: string | null,
+) => {
     if (!value) {
         return '--:--';
     }
@@ -249,9 +274,11 @@ export const formatTime = (value: string | null, targetTimezone?: string | null)
         return value;
     }
 
-    const tz = targetTimezone && Intl.supportedValuesOf('timeZone').includes(targetTimezone)
-        ? targetTimezone
-        : Intl.DateTimeFormat().resolvedOptions().timeZone;
+    const tz =
+        targetTimezone &&
+        Intl.supportedValuesOf('timeZone').includes(targetTimezone)
+            ? targetTimezone
+            : Intl.DateTimeFormat().resolvedOptions().timeZone;
 
     return new Intl.DateTimeFormat('id-ID', {
         hour: '2-digit',
@@ -313,7 +340,12 @@ export function isCanvasBlank(canvas: HTMLCanvasElement): boolean {
         const sampleSize = 16;
         const stepX = Math.max(1, Math.floor(canvas.width / sampleSize));
         const stepY = Math.max(1, Math.floor(canvas.height / sampleSize));
-        const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+        const imgData = ctx.getImageData(
+            0,
+            0,
+            canvas.width,
+            canvas.height,
+        ).data;
 
         let totalLuminance = 0;
         let minLum = 255;
@@ -347,7 +379,9 @@ export function isCanvasBlank(canvas: HTMLCanvasElement): boolean {
         const avgLum = totalLuminance / samplesCount;
 
         // Black frame or solid flat monochrome frame with no contrast
-        return avgLum < 8 || (maxLum - minLum < 3 && (avgLum < 15 || avgLum > 240));
+        return (
+            avgLum < 8 || (maxLum - minLum < 3 && (avgLum < 15 || avgLum > 240))
+        );
     } catch {
         return false;
     }
@@ -362,7 +396,8 @@ export function captureValidVideoSnapshot(
     }
 
     const isVideo = 'videoWidth' in video;
-    if (isVideo && video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) return null;
+    if (isVideo && video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA)
+        return null;
     const width = isVideo ? video.videoWidth : video.width;
     const height = isVideo ? video.videoHeight : video.height;
     if (width === 0 || height === 0) return null;
@@ -392,4 +427,3 @@ export function captureValidVideoSnapshot(
 
     return { base64, width, height };
 }
-

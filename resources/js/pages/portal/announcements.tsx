@@ -36,7 +36,7 @@ export default function PortalAnnouncementsPage({ pageTitle }: Props) {
             try {
                 const [portalResponse, announcementResponse] =
                     await Promise.all([
-                        requestApi<PortalSummary>('/portal/api/summary'),
+                        requestApi<PortalSummary>('/portal/api/summary?view=context'),
                         requestApi<AnnouncementPayload>(
                             '/portal/api/announcements',
                         ),

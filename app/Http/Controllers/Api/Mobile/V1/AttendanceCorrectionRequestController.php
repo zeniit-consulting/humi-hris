@@ -6,12 +6,14 @@ use App\Http\Controllers\Api\Concerns\InteractsWithMobileApiResponse;
 use App\Http\Controllers\Api\Mobile\V1\Concerns\InteractsWithSelfService;
 use App\Http\Controllers\Controller;
 use App\Models\AttendanceCorrectionRequest;
+use App\Models\Employee;
 use App\Models\EmployeeAttendance;
 use App\Models\User;
 use App\Services\MissingClockOutRequestPolicy;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
@@ -26,6 +28,8 @@ class AttendanceCorrectionRequestController extends Controller
         $employee = $this->resolveRequiredSelfServiceEmployee($user);
         $timezone = $this->deviceTimezone($request, $employee->timezone);
 
+        $request->validate(['include_eligible_dates' => ['sometimes', 'boolean']]);
+
         $requests = AttendanceCorrectionRequest::query()
             ->with('shift:id,code,name,start_time,end_time,is_day_off')
             ->where('user_id', $user->accountOwnerId())
@@ -37,7 +41,8 @@ class AttendanceCorrectionRequestController extends Controller
 
         return $this->success([
             'items' => $requests->map(fn (AttendanceCorrectionRequest $request) => $this->payload($request, $timezone))->values(),
-            'eligible_missing_clock_out_dates' => $this->eligibleMissingClockOutDates($user->accountOwnerId(), $employee->id, $timezone),
+            'eligible_missing_clock_out_dates' => $request->boolean('include_eligible_dates', true)
+                ? $this->eligibleMissingClockOutDates($user->accountOwnerId(), $employee->id, $timezone) : [],
         ]);
     }
 
@@ -58,56 +63,66 @@ class AttendanceCorrectionRequestController extends Controller
             'reason' => ['required', 'string', 'max:1000'],
         ]);
 
-        $requestType = empty($validated['check_in_at']) && ! empty($validated['check_out_at'])
-            ? 'missing_clock_out'
-            : ($validated['request_type'] ?? 'manual_attendance');
-        $attendance = null;
+        return DB::transaction(function () use ($validated, $ownerId, $employee, $timezone): JsonResponse {
+            // Serialize submissions for this employee, including requests handled by other app servers.
+            Employee::query()->select('id')->where('user_id', $ownerId)->whereKey($employee->id)->lockForUpdate()->firstOrFail();
+            $pendingDate = Carbon::parse($validated['attendance_date'])->toDateString();
+            if (AttendanceCorrectionRequest::query()
+                ->where('user_id', $ownerId)->where('employee_id', $employee->id)
+                ->whereDate('attendance_date', $pendingDate)->where('status', 'pending')->exists()) {
+                throw ValidationException::withMessages(['attendance_date' => 'Masih ada pengajuan lupa absen untuk tanggal tersebut yang menunggu persetujuan.']);
+            }
+            $requestType = empty($validated['check_in_at']) && ! empty($validated['check_out_at'])
+                ? 'missing_clock_out'
+                : ($validated['request_type'] ?? 'manual_attendance');
+            $attendance = null;
 
-        if ($requestType === 'missing_clock_out') {
-            if (empty($validated['check_out_at'])) {
-                return $this->error('Jam pulang wajib diisi untuk pengajuan lupa absen pulang.', 422);
+            if ($requestType === 'missing_clock_out') {
+                if (empty($validated['check_out_at'])) {
+                    return $this->error('Jam pulang wajib diisi untuk pengajuan lupa absen pulang.', 422);
+                }
+
+                if (! empty($validated['check_in_at'])) {
+                    return $this->error('Pengajuan lupa absen pulang tidak dapat mengubah jam masuk.', 422);
+                }
+
+                $attendance = app(MissingClockOutRequestPolicy::class)->assertEligible(
+                    $ownerId,
+                    $employee->id,
+                    $validated['attendance_date'],
+                    $timezone,
+                );
+            } elseif (empty($validated['check_in_at']) && empty($validated['check_out_at'])) {
+                return $this->error('Jam masuk atau jam pulang wajib diisi.');
             }
 
-            if (! empty($validated['check_in_at'])) {
-                return $this->error('Pengajuan lupa absen pulang tidak dapat mengubah jam masuk.', 422);
+            $this->normalizeAttendanceTimestamps($validated, $timezone);
+
+            if (
+                $attendance !== null
+                && ! empty($validated['check_out_at'])
+                && Carbon::parse($validated['check_out_at'])->lt($attendance->check_in_at)
+            ) {
+                return $this->error('Jam pulang tidak boleh sebelum jam masuk.', 422);
             }
 
-            $attendance = app(MissingClockOutRequestPolicy::class)->assertEligible(
-                $ownerId,
-                $employee->id,
-                $validated['attendance_date'],
-                $timezone,
-            );
-        } elseif (empty($validated['check_in_at']) && empty($validated['check_out_at'])) {
-            return $this->error('Jam masuk atau jam pulang wajib diisi.');
-        }
+            $attendanceRequest = AttendanceCorrectionRequest::query()->create([
+                'user_id' => $ownerId,
+                'employee_id' => $employee->id,
+                'attendance_date' => $validated['attendance_date'],
+                'timezone' => $attendance?->timezone ?? $timezone,
+                'shift_id' => $attendance !== null ? $attendance->shift_id : ($validated['shift_id'] ?? null),
+                'check_in_at' => $validated['check_in_at'] ?? null,
+                'check_out_at' => $validated['check_out_at'] ?? null,
+                'reason' => $validated['reason'],
+                'request_type' => $requestType,
+                'status' => 'pending',
+            ]);
 
-        $this->normalizeAttendanceTimestamps($validated, $timezone);
+            $attendanceRequest->load('shift:id,code,name,start_time,end_time,is_day_off');
 
-        if (
-            $attendance !== null
-            && ! empty($validated['check_out_at'])
-            && Carbon::parse($validated['check_out_at'])->lt($attendance->check_in_at)
-        ) {
-            return $this->error('Jam pulang tidak boleh sebelum jam masuk.', 422);
-        }
-
-        $attendanceRequest = AttendanceCorrectionRequest::query()->create([
-            'user_id' => $ownerId,
-            'employee_id' => $employee->id,
-            'attendance_date' => $validated['attendance_date'],
-            'timezone' => $attendance?->timezone ?? $timezone,
-            'shift_id' => $attendance !== null ? $attendance->shift_id : ($validated['shift_id'] ?? null),
-            'check_in_at' => $validated['check_in_at'] ?? null,
-            'check_out_at' => $validated['check_out_at'] ?? null,
-            'reason' => $validated['reason'],
-            'request_type' => $requestType,
-            'status' => 'pending',
-        ]);
-
-        $attendanceRequest->load('shift:id,code,name,start_time,end_time,is_day_off');
-
-        return $this->success($this->payload($attendanceRequest, $timezone), 'Pengajuan absensi berhasil dikirim.', 201);
+            return $this->success($this->payload($attendanceRequest, $timezone), 'Pengajuan absensi berhasil dikirim.', 201);
+        }, 3);
     }
 
     /**

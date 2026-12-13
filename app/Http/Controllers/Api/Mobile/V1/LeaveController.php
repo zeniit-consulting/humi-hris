@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\Mobile\V1;
 
 use App\Http\Controllers\Api\Concerns\InteractsWithMobileApiResponse;
+use App\Http\Controllers\Api\Mobile\V1\Concerns\GuardsDuplicateEmployeeRequests;
 use App\Http\Controllers\Api\Mobile\V1\Concerns\InteractsWithSelfService;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Hris\StoreLeaveRequest;
@@ -16,7 +17,7 @@ use Illuminate\Validation\Rule;
 
 class LeaveController extends Controller
 {
-    use InteractsWithMobileApiResponse, InteractsWithSelfService;
+    use GuardsDuplicateEmployeeRequests, InteractsWithMobileApiResponse, InteractsWithSelfService;
 
     public function index(Request $request): JsonResponse
     {
@@ -97,25 +98,28 @@ class LeaveController extends Controller
             $validated['rejection_reason'] = null;
         }
 
-        if ($request->hasFile('attachment')) {
-            $file = $request->file('attachment');
-            $path = $file->store('leave-attachments', 'public');
-            $validated['attachment'] = $path;
-            $validated['attachment_name'] = $file->getClientOriginalName();
-        }
+        return $this->withEmployeeSubmissionLock($user->accountOwnerId(), (int) $validated['employee_id'], function () use ($request, $validated, $user): JsonResponse {
+            $this->guardDuplicateLeave($user->accountOwnerId(), $validated);
+            if ($request->hasFile('attachment')) {
+                $file = $request->file('attachment');
+                $path = $file->store('leave-attachments', 'public');
+                $validated['attachment'] = $path;
+                $validated['attachment_name'] = $file->getClientOriginalName();
+            }
 
-        [$approvedAt, $approvedBy] = $this->resolveApprovalState($validated['status'], $request->user()?->id);
+            [$approvedAt, $approvedBy] = $this->resolveApprovalState($validated['status'], $request->user()?->id);
 
-        $leave = LeaveRequest::query()->create([
-            ...$validated,
-            'total_days' => $this->calculateTotalDays($validated['start_date'], $validated['end_date']),
-            'approved_at' => $approvedAt,
-            'approved_by' => $approvedBy,
-        ]);
+            $leave = LeaveRequest::query()->create([
+                ...$validated,
+                'total_days' => $this->calculateTotalDays($validated['start_date'], $validated['end_date']),
+                'approved_at' => $approvedAt,
+                'approved_by' => $approvedBy,
+            ]);
 
-        $leave->load('employee:id,employee_code,first_name,last_name');
+            $leave->load('employee:id,employee_code,first_name,last_name');
 
-        return $this->success($this->payload($leave), 'Pengajuan cuti berhasil dibuat.', 201);
+            return $this->success($this->payload($leave), 'Pengajuan cuti berhasil dibuat.', 201);
+        });
     }
 
     public function update(UpdateLeaveRequest $request, LeaveRequest $leave): JsonResponse
@@ -133,30 +137,33 @@ class LeaveController extends Controller
             $validated['rejection_reason'] = null;
         }
 
-        if ($request->hasFile('attachment')) {
-            $file = $request->file('attachment');
-            $path = $file->store('leave-attachments', 'public');
-            $validated['attachment'] = $path;
-            $validated['attachment_name'] = $file->getClientOriginalName();
-        }
+        return $this->withEmployeeSubmissionLock($user->accountOwnerId(), (int) $validated['employee_id'], function () use ($request, $validated, $user, $leave): JsonResponse {
+            $this->guardDuplicateLeave($user->accountOwnerId(), $validated, $leave->id);
+            if ($request->hasFile('attachment')) {
+                $file = $request->file('attachment');
+                $path = $file->store('leave-attachments', 'public');
+                $validated['attachment'] = $path;
+                $validated['attachment_name'] = $file->getClientOriginalName();
+            }
 
-        [$approvedAt, $approvedBy] = $this->resolveApprovalState(
-            $validated['status'],
-            $request->user()?->id,
-            $leave->approved_at?->toDateTimeString(),
-            $leave->approved_by
-        );
+            [$approvedAt, $approvedBy] = $this->resolveApprovalState(
+                $validated['status'],
+                $request->user()?->id,
+                $leave->approved_at?->toDateTimeString(),
+                $leave->approved_by
+            );
 
-        $leave->update([
-            ...$validated,
-            'total_days' => $this->calculateTotalDays($validated['start_date'], $validated['end_date']),
-            'approved_at' => $approvedAt,
-            'approved_by' => $approvedBy,
-        ]);
+            $leave->update([
+                ...$validated,
+                'total_days' => $this->calculateTotalDays($validated['start_date'], $validated['end_date']),
+                'approved_at' => $approvedAt,
+                'approved_by' => $approvedBy,
+            ]);
 
-        $leave->refresh()->load('employee:id,employee_code,first_name,last_name');
+            $leave->refresh()->load('employee:id,employee_code,first_name,last_name');
 
-        return $this->success($this->payload($leave), 'Pengajuan cuti berhasil diperbarui.');
+            return $this->success($this->payload($leave), 'Pengajuan cuti berhasil diperbarui.');
+        });
     }
 
     public function destroy(Request $request, LeaveRequest $leave): JsonResponse
@@ -203,7 +210,7 @@ class LeaveController extends Controller
             'end_date' => $leave->end_date?->format('Y-m-d'),
             'total_days' => $leave->total_days,
             'reason' => $leave->reason,
-            'attachment' => $leave->attachment ? asset('storage/' . $leave->attachment) : null,
+            'attachment' => $leave->attachment ? asset('storage/'.$leave->attachment) : null,
             'attachment_name' => $leave->attachment_name,
             'status' => $leave->status,
             'rejection_reason' => $leave->rejection_reason,

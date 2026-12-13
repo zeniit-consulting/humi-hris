@@ -149,7 +149,7 @@ export default function PortalAttendancePage({ pageTitle }: Props) {
 
         try {
             const [portalResponse, attendanceResponse] = await Promise.all([
-                requestApi<PortalSummary>('/portal/api/summary'),
+                requestApi<PortalSummary>('/portal/api/summary?view=attendance'),
                 requestApi<AttendancePayload>(
                     `/portal/api/attendances?period=${period}&per_page=31`,
                 ),

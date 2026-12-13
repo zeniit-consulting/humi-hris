@@ -156,8 +156,8 @@
             </svg>
         </div>
 
-        <h1>Anda sedang offline</h1>
-        <p>Periksa koneksi internet Anda lalu coba lagi. Beberapa fitur dan data mungkin masih tersedia dari cache lokal.</p>
+        <h1>Humi belum dapat dihubungi</h1>
+        <p>Permintaan ke server belum berhasil. Koneksi perangkat, jaringan, atau server mungkin sedang mengalami gangguan. Silakan coba lagi.</p>
 
         <div class="actions">
             <button onclick="window.location.reload()">Coba Lagi</button>
@@ -166,7 +166,7 @@
 
         <div class="status">
             <span class="status-dot" id="statusDot"></span>
-            <span id="statusText">Tidak ada koneksi internet</span>
+            <span id="statusText">Koneksi perangkat terindikasi terputus</span>
         </div>
     </div>
 
@@ -176,11 +176,11 @@
             const text = document.getElementById('statusText');
             if (navigator.onLine) {
                 dot.classList.add('online');
-                text.textContent = 'Koneksi tersambung kembali!';
-                setTimeout(() => window.location.reload(), 1000);
+                text.textContent = 'Jaringan perangkat tersedia. Tekan Coba Lagi.';
+                // Retry only when the user chooses Coba Lagi; avoid reload loops when the server is unavailable.
             } else {
                 dot.classList.remove('online');
-                text.textContent = 'Tidak ada koneksi internet';
+                text.textContent = 'Koneksi perangkat terindikasi terputus';
             }
         }
 

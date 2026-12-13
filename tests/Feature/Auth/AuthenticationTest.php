@@ -82,6 +82,47 @@ class AuthenticationTest extends TestCase
         $this->assertNotNull($portalUser->phone_verified_at);
     }
 
+    public function test_repeat_portal_login_keeps_verification_dates_and_links_employee_without_rewriting_user(): void
+    {
+        $owner = User::factory()->create();
+        $employee = Employee::factory()->create([
+            'user_id' => $owner->id, 'employee_code' => 'LOGIN-FAST',
+            'email' => 'fast-login@example.test', 'phone' => '081234567891',
+        ]);
+        $credentials = ['employee_code' => $employee->employee_code, 'phone' => $employee->phone];
+        $this->post(route('portal.login.authenticate'), $credentials)->assertRedirect(route('portal.index'));
+        $user = auth()->user()->fresh();
+        $this->assertSame($employee->id, $user->employee_id);
+        $verifiedAt = $user->phone_verified_at->toDateTimeString();
+        $updatedAt = $user->updated_at->toDateTimeString();
+        $this->post(route('logout'));
+        $this->travel(5)->minutes();
+        $this->post(route('portal.login.authenticate'), $credentials)->assertRedirect(route('portal.index'));
+        $this->assertSame($verifiedAt, auth()->user()->fresh()->phone_verified_at->toDateTimeString());
+        $this->assertSame($updatedAt, auth()->user()->fresh()->updated_at->toDateTimeString());
+    }
+
+    public function test_linked_portal_user_keeps_identity_when_employee_phone_changes_and_rejects_old_phone(): void
+    {
+        $owner = User::factory()->create();
+        $employee = Employee::factory()->create([
+            'user_id' => $owner->id, 'employee_code' => 'LOGIN-PHONE',
+            'email' => null, 'phone' => '081234567892',
+        ]);
+        $this->post(route('portal.login.authenticate'), ['employee_code' => $employee->employee_code, 'phone' => $employee->phone])
+            ->assertRedirect(route('portal.index'));
+        $portalUserId = auth()->id();
+        $this->post(route('logout'));
+        $employee->updateQuietly(['phone' => '081234567893']);
+        $this->post(route('portal.login.authenticate'), ['employee_code' => $employee->employee_code, 'phone' => '081234567892'])
+            ->assertSessionHasErrors('phone');
+        $this->assertGuest();
+        $this->post(route('portal.login.authenticate'), ['employee_code' => $employee->employee_code, 'phone' => $employee->phone])
+            ->assertRedirect(route('portal.index'));
+        $this->assertSame($portalUserId, auth()->id());
+        $this->assertSame(1, User::query()->where('parent_user_id', $owner->id)->where('employee_id', $employee->id)->count());
+    }
+
     public function test_employee_portal_login_rejects_unmatched_whatsapp_number(): void
     {
         $owner = User::factory()->create();

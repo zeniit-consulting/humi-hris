@@ -47,7 +47,7 @@ export default function PortalAssetsPage({ pageTitle }: Props) {
         const loadData = async () => {
             try {
                 const [portalResponse, assetResponse] = await Promise.all([
-                    requestApi<PortalSummary>('/portal/api/summary'),
+                    requestApi<PortalSummary>('/portal/api/summary?view=context'),
                     requestApi<AssetPayload>('/portal/api/assets'),
                 ]);
 

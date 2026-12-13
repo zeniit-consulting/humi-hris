@@ -684,7 +684,8 @@ class DashboardTest extends TestCase
         // 2. Lock the payroll run
         $run->update(['is_locked' => true, 'locked_at' => now()]);
 
-        // Locked payroll MUST enter chart
+        // The next snapshot includes the locked payroll after the 3-hour cache expires.
+        $this->travel(181)->minutes();
         $this->actingAs($user)
             ->get(route('dashboard'))
             ->assertOk()
@@ -763,7 +764,8 @@ class DashboardTest extends TestCase
             'created_at' => now(),
         ]);
 
-        // Paid reimbursement MUST enter the chart
+        // The next snapshot includes paid reimbursement after the 3-hour cache expires.
+        $this->travel(181)->minutes();
         $this->actingAs($user)
             ->get(route('dashboard'))
             ->assertOk()

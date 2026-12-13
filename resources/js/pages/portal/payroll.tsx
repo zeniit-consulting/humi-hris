@@ -97,7 +97,7 @@ export default function PortalPayrollPage({ pageTitle }: Props) {
         const loadPortal = async () => {
             try {
                 const portalResponse = await requestApi<PortalSummary>(
-                    '/portal/api/summary',
+                    '/portal/api/summary?view=context',
                 );
                 setPortal(portalResponse.data);
             } catch (loadError) {

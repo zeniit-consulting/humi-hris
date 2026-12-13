@@ -9,7 +9,27 @@ import {
     UsersRound,
     WalletCards,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import {
+    EmployeeMobilityCard,
+    InsuranceBurnrateCard,
+    PayrollBurnrateCard,
+    ReimburseRateCard
+
+
+
+
+} from '@/components/dashboard-analytics-charts';
+import type {EmployeeMobilitySummary, InsuranceBurnrateSummary, PayrollBurnrateSummary, ReimburseRateSummary} from '@/components/dashboard-analytics-charts';
+import type {ExecutiveInsightsData} from '@/components/dashboard-executive-qa';
+import {
+    GenderByDivisionCard,
+    PayrollByDivisionCard,
+    ReimburseByCategoryCard,
+    ResignReasonsCard
+
+} from '@/components/dashboard-pie-charts';
+import type {PieChartsData} from '@/components/dashboard-pie-charts';
 import { Button } from '@/components/ui/button';
 import {
     Card,
@@ -32,28 +52,8 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
-import {
-    EmployeeMobilityCard,
-    InsuranceBurnrateCard,
-    PayrollBurnrateCard,
-    ReimburseRateCard,
-    type EmployeeMobilitySummary,
-    type InsuranceBurnrateSummary,
-    type PayrollBurnrateSummary,
-    type ReimburseRateSummary,
-} from '@/components/dashboard-analytics-charts';
-import {
-    type ExecutiveInsightsData,
-} from '@/components/dashboard-executive-qa';
-import {
-    GenderByDivisionCard,
-    PayrollByDivisionCard,
-    ReimburseByCategoryCard,
-    ReimburseByDivisionCard,
-    ResignReasonsCard,
-    type PieChartsData,
-} from '@/components/dashboard-pie-charts';
 import AppLayout from '@/layouts/app-layout';
+import { watchDashboardRefresh } from '@/lib/dashboard-refresh';
 import { dashboard } from '@/routes';
 import type { BreadcrumbItem } from '@/types';
 
@@ -227,8 +227,6 @@ const formatRupiahCompact = (value: number | string) => {
 
 export default function Dashboard({
     stats,
-    attendanceChart,
-    executiveInsights,
     payrollBurnrate,
     insuranceBurnrate,
     employeeMobility,
@@ -237,12 +235,11 @@ export default function Dashboard({
     availablePeriods = [],
     availablePeriodOptions,
     actionQueue,
-    attendanceFocus,
-    recentRequests,
-    contractReminders,
     outsourcing,
     pieCharts,
+    dashboardCache,
 }: {
+    dashboardCache?: { generated_at: string; expires_at: string };
     stats: DashboardStats;
     attendanceChart: AttendancePoint[];
     executiveInsights: ExecutiveInsightsData;
@@ -264,6 +261,12 @@ export default function Dashboard({
     outsourcing: OutsourcingSummary;
     pieCharts?: PieChartsData;
 }) {
+    const cacheExpiresAt = dashboardCache?.expires_at;
+    useEffect(() => {
+        if (!cacheExpiresAt) return;
+        return watchDashboardRefresh(cacheExpiresAt, (onFinish) => router.reload({ onFinish }));
+    }, [cacheExpiresAt]);
+
     const { auth, companyFeatures } = usePage().props as {
         auth?: { user?: { name?: string | null } | null };
         companyFeatures?: { show_outsourcing_dashboard?: boolean };
@@ -373,6 +376,9 @@ export default function Dashboard({
                         <p className="text-sm text-muted-foreground">
                             Pantau kondisi tim, kehadiran, dan pekerjaan HR hari ini dari satu dashboard.
                         </p>
+                        {dashboardCache && <p className="mt-1 text-xs text-muted-foreground">
+                            Ringkasan disimpan hingga 3 jam · Diperbarui {new Date(dashboardCache.generated_at).toLocaleString('id-ID', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}
+                        </p>}
                     </div>
                     <div className="flex flex-wrap items-center gap-2.5">
                         {/* Segmented Period Type Filter: Per Bulan, Per Kuartal, Per Semester */}

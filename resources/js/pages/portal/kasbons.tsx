@@ -60,7 +60,7 @@ export default function PortalKasbonsPage({ pageTitle }: Props) {
     const loadData = useCallback(async () => {
         try {
             const [portalResponse, kasbonResponse] = await Promise.all([
-                requestApi<PortalSummary>('/portal/api/summary'),
+                requestApi<PortalSummary>('/portal/api/summary?view=context'),
                 requestApi<KasbonPayload>(
                     `/portal/api/kasbons?period=${period}&per_page=20`,
                 ),

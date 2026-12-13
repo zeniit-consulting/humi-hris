@@ -59,7 +59,7 @@ export default function PortalSurveysPage({ pageTitle }: Props) {
     const loadData = async () => {
         try {
             const [portalResponse, surveyResponse] = await Promise.all([
-                requestApi<PortalSummary>('/portal/api/summary'),
+                requestApi<PortalSummary>('/portal/api/summary?view=context'),
                 requestApi<SurveyPayload>('/portal/api/surveys'),
             ]);
 

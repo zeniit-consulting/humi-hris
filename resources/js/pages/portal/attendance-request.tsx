@@ -86,9 +86,9 @@ export default function PortalAttendanceRequestPage({ pageTitle }: Props) {
         setLoadError(false);
         try {
             const [portalResponse, requestsResponse] = await Promise.all([
-                requestApi<PortalSummary>('/portal/api/summary'),
+                requestApi<PortalSummary>('/portal/api/summary?view=context'),
                 requestApi<AttendanceRequestPayload>(
-                    '/portal/api/attendance-requests',
+                    '/portal/api/attendance-requests?include_eligible_dates=0',
                 ),
             ]);
 

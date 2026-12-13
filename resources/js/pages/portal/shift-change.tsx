@@ -85,7 +85,7 @@ export default function PortalShiftChangePage({ pageTitle }: Props) {
         setLoadError(false);
         try {
             const [portalResponse, requestsResponse] = await Promise.all([
-                requestApi<PortalSummary>('/portal/api/summary'),
+                requestApi<PortalSummary>('/portal/api/summary?view=context'),
                 requestApi<ShiftChangePayload>(
                     '/portal/api/shift-change-requests',
                 ),

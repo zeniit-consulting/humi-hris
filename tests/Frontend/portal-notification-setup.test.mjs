@@ -2,18 +2,37 @@ import assert from 'node:assert/strict';
 import { Buffer } from 'node:buffer';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { transformSync } from 'esbuild';
+import { dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { buildSync } from 'esbuild';
 
 const source = readFileSync(
     new URL('../../resources/js/pages/portal/lib.ts', import.meta.url),
     'utf8',
 );
 
-const compiled = transformSync(source, {
+const compiled = buildSync({
+    stdin: {
+        contents: source,
+        loader: 'ts',
+        resolveDir: dirname(
+            fileURLToPath(
+                new URL(
+                    '../../resources/js/pages/portal/lib.ts',
+                    import.meta.url,
+                ),
+            ),
+        ),
+    },
+    bundle: true,
+    write: false,
+    alias: {
+        '@': fileURLToPath(new URL('../../resources/js', import.meta.url)),
+    },
     format: 'esm',
-    loader: 'ts',
+    platform: 'node',
     target: 'es2022',
-}).code;
+}).outputFiles[0].text;
 
 const moduleUrl = `data:text/javascript;base64,${Buffer.from(compiled).toString('base64')}`;
 const portalLib = await import(moduleUrl);

@@ -287,7 +287,7 @@ class PayrollController extends Controller
                 'unfiltered_total_net_salary' => $run->total_net_salary,
             ] : null,
             'items' => $items
-                ->map(function ($item) use ($fallbackAttendanceSummaries, $run, $type) {
+                ->map(function ($item) use ($fallbackAttendanceSummaries, $run, $type, $companySetting, $periodStart, $periodEnd) {
                     $primaryBank = $item->employee?->bankAccounts?->firstWhere('is_primary', true)
                         ?? $item->employee?->bankAccounts?->first();
                     [$lateDeduction, $attendanceDeduction] = $this->splitDenda($item);
@@ -309,8 +309,13 @@ class PayrollController extends Controller
                     $validAttendanceDays = $isRegularItem
                         ? ($basis['valid_attendance_days'] ?? $fallbackSummary['valid_days'] ?? null)
                         : null;
+                    // Display the denominator used by payroll, rather than the attendance calendar count.
+                    $payrollWorkingDays = (int) ($item->proration_working_days ?? 0);
                     $expectedWorkingDays = $isRegularItem
-                        ? ($basis['expected_working_days'] ?? $fallbackSummary['expected_working_days'] ?? $item->proration_working_days)
+                        ? ($payrollWorkingDays > 0 ? $payrollWorkingDays : (
+                            $companySetting?->resolveActiveWorkingDays($run?->period_start ?? $periodStart, $run?->period_end ?? $periodEnd, $item->employee)
+                            ?? $basis['expected_working_days'] ?? $fallbackSummary['expected_working_days'] ?? null
+                        ))
                         : null;
                     $alphaDays = $isRegularItem
                         ? ($basis['alpha_days'] ?? $fallbackSummary['alpha_days'] ?? 0)

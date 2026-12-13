@@ -1321,6 +1321,7 @@ class PayrollGenerationService
         float $dailyWage,
         int $activeWorkingDays,
     ): array {
+        $setting = \App\Support\EmployeeOvertimeRules::effectiveSetting($setting, $employee);
         $entries = [];
         $coveredDates = [];
 
@@ -1389,7 +1390,7 @@ class PayrollGenerationService
             return [$overtimeHours, 0.0];
         }
 
-        if ($rateType === 'fixed' && (float) ($setting?->overtime_fixed_rate_per_hour ?? 0) > 0) {
+        if ($rateType === 'fixed' && ($employee->override_overtime || (float) ($setting?->overtime_fixed_rate_per_hour ?? 0) > 0)) {
             return [$overtimeHours, round($overtimeHours * (float) $setting->overtime_fixed_rate_per_hour, 2)];
         }
 

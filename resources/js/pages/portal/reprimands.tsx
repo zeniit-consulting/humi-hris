@@ -57,7 +57,7 @@ export default function PortalReprimandsPage({ pageTitle }: Props) {
         const loadData = async () => {
             try {
                 const [portalResponse, reprimandResponse] = await Promise.all([
-                    requestApi<PortalSummary>('/portal/api/summary'),
+                    requestApi<PortalSummary>('/portal/api/summary?view=context'),
                     requestApi<ReprimandPayload>('/portal/api/reprimands'),
                 ]);
 

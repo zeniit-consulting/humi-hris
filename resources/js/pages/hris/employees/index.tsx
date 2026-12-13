@@ -25,6 +25,7 @@ import {
 import { useEffect, useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
 import ActionIconButton from '@/components/action-icon-button';
+import { EmployeeOvertimeSettings, DEFAULT_EMPLOYEE_OVERTIME } from '@/components/employee-overtime-settings';
 import { showToast } from '@/components/global-toast';
 import {
     appendPenaltyTierRow,
@@ -34,6 +35,7 @@ import {
 } from '@/components/hris/minute-penalty-rule-section';
 import type { PenaltyTier } from '@/components/hris/minute-penalty-rule-section';
 import InputError from '@/components/input-error';
+import type { OvertimeRegularFields } from '@/components/settings/overtime-settings-sections';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -276,6 +278,8 @@ type Employee = {
     private_insurance_enabled?: boolean;
     private_insurance_name?: string | null;
     private_insurance_nominal?: string | number | null;
+    override_overtime?: boolean;
+    overtime_settings?: Partial<OvertimeRegularFields> | null;
     override_late_penalty?: boolean;
     late_penalty_enabled?: boolean | null;
     late_tolerance_minutes?: number | null;
@@ -409,6 +413,8 @@ type EmployeeFormData = {
     private_insurance_enabled: boolean;
     private_insurance_name: string;
     private_insurance_nominal: string;
+    override_overtime: boolean;
+    overtime_settings: OvertimeRegularFields;
     override_late_penalty: boolean;
     late_penalty_enabled: boolean;
     late_tolerance_minutes: number;
@@ -564,6 +570,7 @@ type PageProps = {
         }>;
     };
     defaultPenaltySettings: DefaultPenaltySettings;
+    defaultOvertimeSettings?: OvertimeRegularFields;
 };
 
 type PenaltySettingConfig = {
@@ -741,6 +748,7 @@ const defaultEmployeeTimezone = () => {
 
 const buildEmployeeDefault = (
     defaults?: DefaultPenaltySettings,
+    overtimeDefaults: OvertimeRegularFields = DEFAULT_EMPLOYEE_OVERTIME,
 ): EmployeeFormData => {
     const lateDefault = defaults?.late ?? FALLBACK_PENALTY_DEFAULTS.late;
     const earlyDefault =
@@ -803,6 +811,8 @@ const buildEmployeeDefault = (
     private_insurance_enabled: false,
     private_insurance_name: '',
     private_insurance_nominal: '0',
+    override_overtime: false,
+    overtime_settings: structuredClone(overtimeDefaults),
     override_late_penalty: false,
     late_penalty_enabled: lateDefault.enabled,
     late_tolerance_minutes: lateDefault.tolerance_minutes,
@@ -1211,6 +1221,7 @@ export default function EmployeesIndex() {
         stats,
         options,
         defaultPenaltySettings,
+        defaultOvertimeSettings,
     } = usePage<PageProps>().props;
     const isResignedList = employeeList === 'resigned';
     const employeeListUrl = isResignedList
@@ -1271,8 +1282,9 @@ export default function EmployeesIndex() {
 
     const resolvedPenaltyDefaults =
         defaultPenaltySettings ?? FALLBACK_PENALTY_DEFAULTS;
+    const resolvedOvertimeDefaults = defaultOvertimeSettings ?? DEFAULT_EMPLOYEE_OVERTIME;
     const employeeForm = useForm<EmployeeFormData>(
-        buildEmployeeDefault(resolvedPenaltyDefaults),
+        buildEmployeeDefault(resolvedPenaltyDefaults, resolvedOvertimeDefaults),
     );
     const bankAccountForm = useForm<BankAccountFormData>(BANK_ACCOUNT_DEFAULT);
     const allowanceForm = useForm<AllowanceFormData>(ALLOWANCE_DEFAULT);
@@ -1347,6 +1359,8 @@ export default function EmployeesIndex() {
                 'npwp_number',
                 'bpjs_kesehatan_number',
                 'bpjs_ketenagakerjaan_number',
+                'override_overtime',
+                'overtime_settings',
                 'override_late_penalty',
                 'late_penalty_enabled',
                 'late_tolerance_minutes',
@@ -1491,7 +1505,7 @@ export default function EmployeesIndex() {
         employeeForm.clearErrors();
         setContractEndMode('duration');
         employeeForm.setData({
-            ...buildEmployeeDefault(resolvedPenaltyDefaults),
+            ...buildEmployeeDefault(resolvedPenaltyDefaults, resolvedOvertimeDefaults),
             sub_company_id: defaultScopedSubCompanyId,
             employment_type: defaultScopedSubCompanyId !== '' ? 'OS' : 'PKWTT',
         });
@@ -1596,6 +1610,8 @@ export default function EmployeesIndex() {
             private_insurance_enabled: employee.private_insurance_enabled ?? false,
             private_insurance_name: employee.private_insurance_name ?? '',
             private_insurance_nominal: normalizeStoredCurrencyValue(employee.private_insurance_nominal),
+            override_overtime: employee.override_overtime ?? false,
+            overtime_settings: structuredClone({ ...resolvedOvertimeDefaults, ...employee.overtime_settings }),
             override_late_penalty: employee.override_late_penalty ?? false,
             late_penalty_enabled:
                 employee.late_penalty_enabled ??
@@ -3953,6 +3969,10 @@ export default function EmployeesIndex() {
                                         </Badge>
                                     ) : null}
                                 </div>
+                                <p className="rounded border bg-muted/20 p-2.5 text-xs">
+                                    <span className="font-medium">Lembur reguler: </span>
+                                    {detailEmployee.override_overtime ? `Aturan khusus karyawan (${detailEmployee.overtime_settings?.overtime_rate_type === 'fixed' ? `${formatCurrencyDisplay(String(detailEmployee.overtime_settings?.overtime_fixed_rate_per_hour ?? 0))}/jam` : detailEmployee.overtime_settings?.overtime_calculation_mode === 'minute_tiered' ? 'tarif bertingkat per menit' : 'rumus gaji pokok'})` : 'Mengikuti pengaturan perusahaan'}
+                                </p>
                                 <div className="grid gap-2 text-xs sm:grid-cols-2">
                                     {(['late', 'early_leave'] as PenaltyOverrideKind[]).map(
                                         (kind) => {
@@ -7389,6 +7409,14 @@ export default function EmployeesIndex() {
                                                 otomatis.
                                             </div>
                                         ) : null}
+
+                                        <EmployeeOvertimeSettings
+                                            enabled={employeeForm.data.override_overtime}
+                                            value={employeeForm.data.overtime_settings}
+                                            onEnabledChange={(enabled) => employeeForm.setData('override_overtime', enabled)}
+                                            onChange={(value) => employeeForm.setData('overtime_settings', value)}
+                                            errors={employeeForm.errors as Record<string, string>}
+                                        />
 
                                         {(['late', 'early_leave'] as PenaltyOverrideKind[]).map(
                                             (kind) => {

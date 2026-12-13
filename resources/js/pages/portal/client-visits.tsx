@@ -124,7 +124,7 @@ export default function PortalClientVisitsPage({ pageTitle }: Props) {
         const load = async () => {
             try {
                 const [portalResponse, visitResponse] = await Promise.all([
-                    requestApi<PortalSummary>('/portal/api/summary'),
+                    requestApi<PortalSummary>('/portal/api/summary?view=context'),
                     requestApi<ClientVisitPayload>(
                         `/portal/api/client-visits?date=${visitDate}`,
                     ),

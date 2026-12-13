@@ -71,11 +71,7 @@ class PortalOtpLoginController extends Controller
             ]);
         }
 
-        $user->forceFill([
-            'email_verified_at' => now(),
-            'phone_verified_at' => now(),
-            'requires_password_change' => false,
-        ])->save();
+        $this->portalAccounts->markPortalIdentityVerified($user);
 
         $request->session()->forget([
             'portal_login_user_id',

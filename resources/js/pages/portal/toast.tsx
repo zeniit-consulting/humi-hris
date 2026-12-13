@@ -85,19 +85,22 @@ export function PortalToastViewport() {
             pushToast(payload);
         };
 
+        let offlineTimeout: ReturnType<typeof window.setTimeout> | undefined;
+        let offlineNotified = false;
         const handleOffline = () => {
-            pushToast({
-                type: 'error',
-                message:
-                    'Anda sedang offline. Data yang tersedia berasal dari cache.',
-            });
+            window.clearTimeout(offlineTimeout);
+            offlineTimeout = window.setTimeout(() => {
+                if (navigator.onLine || document.visibilityState !== 'visible') return;
+                offlineNotified = true;
+                pushToast({ type: 'error', message: 'Browser mendeteksi koneksi terputus. Coba muat ulang jika data tidak muncul.' });
+            }, 3000);
         };
 
         const handleOnline = () => {
-            pushToast({
-                type: 'success',
-                message: 'Koneksi tersambung kembali.',
-            });
+            window.clearTimeout(offlineTimeout);
+            if (!offlineNotified) return;
+            offlineNotified = false;
+            pushToast({ type: 'success', message: 'Koneksi tersedia kembali. Silakan coba ulang tindakan yang gagal.' });
         };
 
         const storedToast = window.sessionStorage.getItem('portal-toast');
@@ -118,6 +121,7 @@ export function PortalToastViewport() {
         window.addEventListener('online', handleOnline);
 
         return () => {
+            window.clearTimeout(offlineTimeout);
             window.removeEventListener('portal-toast', handleToast);
             window.removeEventListener('offline', handleOffline);
             window.removeEventListener('online', handleOnline);

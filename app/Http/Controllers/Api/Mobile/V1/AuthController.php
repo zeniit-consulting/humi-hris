@@ -103,11 +103,7 @@ class AuthController extends Controller
             ]);
         }
 
-        $user->forceFill([
-            'email_verified_at' => now(),
-            'phone_verified_at' => now(),
-            'requires_password_change' => false,
-        ])->save();
+        $portalAccounts->markPortalIdentityVerified($user);
 
         if ($request->boolean('revoke_other_tokens', true)) {
             $user->tokens()->delete();

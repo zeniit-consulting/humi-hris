@@ -82,7 +82,7 @@ export default function PortalActivityPage({ pageTitle }: Props) {
         const load = async () => {
             try {
                 const response = await requestApi<PortalSummary>(
-                    '/portal/api/summary',
+                    '/portal/api/summary?view=context',
                 );
 
                 if (!cancelled) {
