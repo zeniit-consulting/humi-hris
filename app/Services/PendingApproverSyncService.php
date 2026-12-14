@@ -34,7 +34,7 @@ class PendingApproverSyncService
         if ($maxId === null) {
             return $result;
         }
-        $employees = Employee::query()->where('user_id', $ownerId)->with('position:id,level')->orderBy('id')->get(['id', 'user_id', 'manager_id', 'division_id', 'position_id', 'is_active'])->keyBy('id');
+        $employees = Employee::query()->where('user_id', $ownerId)->with('position:id,level,parent_position_id')->orderBy('id')->get(['id', 'user_id', 'manager_id', 'division_id', 'position_id', 'is_active'])->keyBy('id');
         $setting = ApprovalSetting::query()->where('user_id', $ownerId)->where('request_type', $type)->first();
         $legacyLevels = $setting === null && $type === 'leave' ? LeavePolicy::query()->where('user_id', $ownerId)->where('is_active', true)->pluck('approval_levels', 'leave_type')->all() : [];
         $workflow = app(ApprovalWorkflowService::class);

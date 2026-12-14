@@ -100,6 +100,18 @@ class ApprovalWorkflowService
                 return (int) $manager->id;
             }
 
+            $parentPositionId = $requester->position?->parent_position_id;
+            if ($parentPositionId !== null) {
+                $parentPositionEmployee = $companyEmployees->first(
+                    fn ($employee) => $employee->is_active
+                        && (int) $employee->id !== (int) $requester->id
+                        && (int) $employee->position_id === (int) $parentPositionId
+                );
+                if ($parentPositionEmployee) {
+                    return (int) $parentPositionEmployee->id;
+                }
+            }
+
             return $companyEmployees->first(fn ($employee) => $employee->is_active && $employee->division_id === $requester->division_id && (string) $employee->position?->level === '1')?->id;
         }
         if ($requester->manager_id && (int) $requester->manager_id !== (int) $requester->id) {
@@ -107,6 +119,19 @@ class ApprovalWorkflowService
                 ->whereKey($requester->manager_id)->where('is_active', true)->value('id');
             if ($managerId !== null) {
                 return (int) $managerId;
+            }
+        }
+
+        $requester->loadMissing('position:id,level,parent_position_id');
+        if ($requester->position?->parent_position_id !== null) {
+            $parentPositionEmployeeId = Employee::query()
+                ->where('user_id', $requester->user_id)
+                ->where('position_id', $requester->position->parent_position_id)
+                ->where('is_active', true)
+                ->whereKeyNot($requester->id)
+                ->value('id');
+            if ($parentPositionEmployeeId !== null) {
+                return (int) $parentPositionEmployeeId;
             }
         }
 
