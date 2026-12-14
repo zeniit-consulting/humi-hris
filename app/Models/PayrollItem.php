@@ -69,6 +69,7 @@ class PayrollItem extends Model
         'bonus_breakdown',
         'thr_months_of_service',
         'thr_amount',
+        'employee_confirmed_at',
     ];
 
     /**
@@ -80,6 +81,7 @@ class PayrollItem extends Model
     {
         return [
             'company_identity' => 'array',
+            'employee_confirmed_at' => 'datetime',
             'calculation_basis' => 'array',
             'manual_overrides' => 'array',
             'tax_reviewed' => 'boolean',

@@ -1,7 +1,63 @@
 import { queryParams, type RouteQueryOptions, type RouteDefinition, type RouteFormDefinition } from './../../../wayfinder'
 /**
-* @see \App\Http\Controllers\UserPortalSectionController::exportMethod
+* @see \App\Http\Controllers\UserPortalSectionController::confirm
 * @see app/Http/Controllers/UserPortalSectionController.php:175
+* @route '/portal/payroll/confirm'
+*/
+export const confirm = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
+    url: confirm.url(options),
+    method: 'post',
+})
+
+confirm.definition = {
+    methods: ["post"],
+    url: '/portal/payroll/confirm',
+} satisfies RouteDefinition<["post"]>
+
+/**
+* @see \App\Http\Controllers\UserPortalSectionController::confirm
+* @see app/Http/Controllers/UserPortalSectionController.php:175
+* @route '/portal/payroll/confirm'
+*/
+confirm.url = (options?: RouteQueryOptions) => {
+    return confirm.definition.url + queryParams(options)
+}
+
+/**
+* @see \App\Http\Controllers\UserPortalSectionController::confirm
+* @see app/Http/Controllers/UserPortalSectionController.php:175
+* @route '/portal/payroll/confirm'
+*/
+confirm.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
+    url: confirm.url(options),
+    method: 'post',
+})
+
+/**
+* @see \App\Http\Controllers\UserPortalSectionController::confirm
+* @see app/Http/Controllers/UserPortalSectionController.php:175
+* @route '/portal/payroll/confirm'
+*/
+const confirmForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+    action: confirm.url(options),
+    method: 'post',
+})
+
+/**
+* @see \App\Http\Controllers\UserPortalSectionController::confirm
+* @see app/Http/Controllers/UserPortalSectionController.php:175
+* @route '/portal/payroll/confirm'
+*/
+confirmForm.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+    action: confirm.url(options),
+    method: 'post',
+})
+
+confirm.form = confirmForm
+
+/**
+* @see \App\Http\Controllers\UserPortalSectionController::exportMethod
+* @see app/Http/Controllers/UserPortalSectionController.php:215
 * @route '/portal/payroll/export'
 */
 export const exportMethod = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -16,7 +72,7 @@ exportMethod.definition = {
 
 /**
 * @see \App\Http\Controllers\UserPortalSectionController::exportMethod
-* @see app/Http/Controllers/UserPortalSectionController.php:175
+* @see app/Http/Controllers/UserPortalSectionController.php:215
 * @route '/portal/payroll/export'
 */
 exportMethod.url = (options?: RouteQueryOptions) => {
@@ -25,7 +81,7 @@ exportMethod.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\UserPortalSectionController::exportMethod
-* @see app/Http/Controllers/UserPortalSectionController.php:175
+* @see app/Http/Controllers/UserPortalSectionController.php:215
 * @route '/portal/payroll/export'
 */
 exportMethod.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -35,7 +91,7 @@ exportMethod.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
 
 /**
 * @see \App\Http\Controllers\UserPortalSectionController::exportMethod
-* @see app/Http/Controllers/UserPortalSectionController.php:175
+* @see app/Http/Controllers/UserPortalSectionController.php:215
 * @route '/portal/payroll/export'
 */
 const exportMethodForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -45,7 +101,7 @@ const exportMethodForm = (options?: RouteQueryOptions): RouteFormDefinition<'pos
 
 /**
 * @see \App\Http\Controllers\UserPortalSectionController::exportMethod
-* @see app/Http/Controllers/UserPortalSectionController.php:175
+* @see app/Http/Controllers/UserPortalSectionController.php:215
 * @route '/portal/payroll/export'
 */
 exportMethodForm.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -56,6 +112,7 @@ exportMethodForm.post = (options?: RouteQueryOptions): RouteFormDefinition<'post
 exportMethod.form = exportMethodForm
 
 const payroll = {
+    confirm: Object.assign(confirm, confirm),
     export: Object.assign(exportMethod, exportMethod),
 }
 

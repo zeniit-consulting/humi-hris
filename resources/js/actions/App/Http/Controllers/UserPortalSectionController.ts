@@ -1676,8 +1676,64 @@ previewPayslipForm.post = (options?: RouteQueryOptions): RouteFormDefinition<'po
 previewPayslip.form = previewPayslipForm
 
 /**
-* @see \App\Http\Controllers\UserPortalSectionController::exportPayslip
+* @see \App\Http\Controllers\UserPortalSectionController::confirmPayslip
 * @see app/Http/Controllers/UserPortalSectionController.php:175
+* @route '/portal/payroll/confirm'
+*/
+export const confirmPayslip = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
+    url: confirmPayslip.url(options),
+    method: 'post',
+})
+
+confirmPayslip.definition = {
+    methods: ["post"],
+    url: '/portal/payroll/confirm',
+} satisfies RouteDefinition<["post"]>
+
+/**
+* @see \App\Http\Controllers\UserPortalSectionController::confirmPayslip
+* @see app/Http/Controllers/UserPortalSectionController.php:175
+* @route '/portal/payroll/confirm'
+*/
+confirmPayslip.url = (options?: RouteQueryOptions) => {
+    return confirmPayslip.definition.url + queryParams(options)
+}
+
+/**
+* @see \App\Http\Controllers\UserPortalSectionController::confirmPayslip
+* @see app/Http/Controllers/UserPortalSectionController.php:175
+* @route '/portal/payroll/confirm'
+*/
+confirmPayslip.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
+    url: confirmPayslip.url(options),
+    method: 'post',
+})
+
+/**
+* @see \App\Http\Controllers\UserPortalSectionController::confirmPayslip
+* @see app/Http/Controllers/UserPortalSectionController.php:175
+* @route '/portal/payroll/confirm'
+*/
+const confirmPayslipForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+    action: confirmPayslip.url(options),
+    method: 'post',
+})
+
+/**
+* @see \App\Http\Controllers\UserPortalSectionController::confirmPayslip
+* @see app/Http/Controllers/UserPortalSectionController.php:175
+* @route '/portal/payroll/confirm'
+*/
+confirmPayslipForm.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+    action: confirmPayslip.url(options),
+    method: 'post',
+})
+
+confirmPayslip.form = confirmPayslipForm
+
+/**
+* @see \App\Http\Controllers\UserPortalSectionController::exportPayslip
+* @see app/Http/Controllers/UserPortalSectionController.php:215
 * @route '/portal/payroll/export'
 */
 export const exportPayslip = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -1692,7 +1748,7 @@ exportPayslip.definition = {
 
 /**
 * @see \App\Http\Controllers\UserPortalSectionController::exportPayslip
-* @see app/Http/Controllers/UserPortalSectionController.php:175
+* @see app/Http/Controllers/UserPortalSectionController.php:215
 * @route '/portal/payroll/export'
 */
 exportPayslip.url = (options?: RouteQueryOptions) => {
@@ -1701,7 +1757,7 @@ exportPayslip.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\UserPortalSectionController::exportPayslip
-* @see app/Http/Controllers/UserPortalSectionController.php:175
+* @see app/Http/Controllers/UserPortalSectionController.php:215
 * @route '/portal/payroll/export'
 */
 exportPayslip.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -1711,7 +1767,7 @@ exportPayslip.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => (
 
 /**
 * @see \App\Http\Controllers\UserPortalSectionController::exportPayslip
-* @see app/Http/Controllers/UserPortalSectionController.php:175
+* @see app/Http/Controllers/UserPortalSectionController.php:215
 * @route '/portal/payroll/export'
 */
 const exportPayslipForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -1721,7 +1777,7 @@ const exportPayslipForm = (options?: RouteQueryOptions): RouteFormDefinition<'po
 
 /**
 * @see \App\Http\Controllers\UserPortalSectionController::exportPayslip
-* @see app/Http/Controllers/UserPortalSectionController.php:175
+* @see app/Http/Controllers/UserPortalSectionController.php:215
 * @route '/portal/payroll/export'
 */
 exportPayslipForm.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -1731,6 +1787,6 @@ exportPayslipForm.post = (options?: RouteQueryOptions): RouteFormDefinition<'pos
 
 exportPayslip.form = exportPayslipForm
 
-const UserPortalSectionController = { attendance, checkIn, checkOut, shiftChange, attendanceRequest, backupAttendance, leaves, overtimes, kasbons, reimbursements, payroll, activity, clientVisits, performanceActivity, profile, announcements, surveys, assets, reprimands, approvals, previewPayslip, exportPayslip }
+const UserPortalSectionController = { attendance, checkIn, checkOut, shiftChange, attendanceRequest, backupAttendance, leaves, overtimes, kasbons, reimbursements, payroll, activity, clientVisits, performanceActivity, profile, announcements, surveys, assets, reprimands, approvals, previewPayslip, confirmPayslip, exportPayslip }
 
 export default UserPortalSectionController

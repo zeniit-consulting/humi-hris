@@ -55,7 +55,7 @@ class UserPortalSectionController extends Controller
     {
         $ownerId = $request->user()?->accountOwnerId();
         $allowedLeaveTypes = $ownerId
-            ? (\App\Models\CompanySetting::forAccount($ownerId)->value('allowed_leave_types') ?? \App\Models\CompanySetting::DEFAULT_LEAVE_TYPES)
+            ? (\App\Models\CompanySetting::forAccount($ownerId)->first()?->allowed_leave_types ?? \App\Models\CompanySetting::DEFAULT_LEAVE_TYPES)
             : \App\Models\CompanySetting::DEFAULT_LEAVE_TYPES;
 
         return $this->renderForUser($request, 'portal/leaves', 'Leave', [
@@ -172,6 +172,46 @@ class UserPortalSectionController extends Controller
         ]);
     }
 
+    public function confirmPayslip(HttpRequest $request): JsonResponse
+    {
+        $employee = $this->resolveSelfServiceEmployee($request->user());
+        if (! $employee) {
+            return response()->json(['message' => 'Data karyawan tidak ditemukan.'], 404);
+        }
+
+        $validated = $request->validate([
+            'period' => ['required', 'date_format:Y-m'],
+            'run_id' => ['nullable', 'integer'],
+        ]);
+
+        $run = PayrollRun::query()
+            ->where('user_id', $employee->user_id)
+            ->where('period', $validated['period'])
+            ->released()
+            ->when(! empty($validated['run_id']), fn ($q) => $q->whereKey((int) $validated['run_id']))
+            ->whereHas('items', fn ($q) => $q->where('employee_id', $employee->id))
+            ->latest('id')
+            ->first();
+
+        if (! $run) {
+            return response()->json(['message' => 'Payslip untuk periode ini belum tersedia.'], 404);
+        }
+
+        $item = $run->items()->where('employee_id', $employee->id)->first();
+        if (! $item) {
+            return response()->json(['message' => 'Data payslip tidak ditemukan.'], 404);
+        }
+
+        if ($item->employee_confirmed_at === null) {
+            $item->forceFill(['employee_confirmed_at' => now()])->save();
+        }
+
+        return response()->json([
+            'message' => 'Payslip berhasil dikonfirmasi.',
+            'confirmed_at' => $item->employee_confirmed_at->toIso8601String(),
+        ]);
+    }
+
     public function exportPayslip(HttpRequest $request, PayslipPdfService $payslipPdfService): HttpResponse|RedirectResponse
     {
         /** @var User $user */
@@ -247,6 +287,7 @@ class UserPortalSectionController extends Controller
 
         return [
             'period' => $period,
+            'confirmed_at' => $items->first()?->employee_confirmed_at?->toIso8601String(),
             'batches' => PayrollRun::query()->where('user_id', $employee->user_id)->where('period', $period)->released()->whereHas('items', fn ($q) => $q->where('employee_id', $employee->id))->latest('id')->get(['id', 'code', 'batch_purpose', 'period', 'type']),
             'run' => $run ? [
                 'id' => $run->id,
@@ -302,7 +343,7 @@ class UserPortalSectionController extends Controller
         ];
     }
 
-    private function renderForUser(Request $request, string $page, string $title): Response|RedirectResponse
+    private function renderForUser(Request $request, string $page, string $title, array $extraProps = []): Response|RedirectResponse
     {
         /** @var User $user */
         $user = $request->user();
@@ -311,9 +352,9 @@ class UserPortalSectionController extends Controller
             return redirect()->to(RoleRedirect::for($user));
         }
 
-        return Inertia::render($page, [
+        return Inertia::render($page, array_merge([
             'pageTitle' => $title,
-        ]);
+        ], $extraProps));
     }
 
     private function resolveSelfServiceEmployee(User $user): ?Employee

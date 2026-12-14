@@ -1,4 +1,4 @@
-import { Download, ReceiptText } from 'lucide-react';
+import { CheckCircle2, Download, ReceiptText } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import {
     formatCurrency,
@@ -22,6 +22,7 @@ type PortalSummary = {
 
 type PayrollPayload = {
     period: string;
+    confirmed_at?: string | null;
     batches?: Array<{
         id: number;
         code: string;
@@ -91,6 +92,7 @@ export default function PortalPayrollPage({ pageTitle }: Props) {
     const [currentPassword, setCurrentPassword] = useState('');
     const [isLoadingSlip, setIsLoadingSlip] = useState(false);
     const [isExporting, setIsExporting] = useState(false);
+    const [isConfirming, setIsConfirming] = useState(false);
     const [hasAttemptedPreview, setHasAttemptedPreview] = useState(false);
 
     useEffect(() => {
@@ -233,6 +235,7 @@ export default function PortalPayrollPage({ pageTitle }: Props) {
             eyebrow="Slip gaji"
             description="Pilih periode dan verifikasi password untuk membuka slip gaji."
             active="payroll"
+            homeStyle
             links={
                 portal?.links ?? {
                     attendance: '/portal/attendance',
@@ -324,489 +327,88 @@ export default function PortalPayrollPage({ pageTitle }: Props) {
             {slip ? (
                 <>
                     <section className="mt-5 rounded-[16px] border border-slate-200 bg-white px-5 py-5 text-slate-900">
-                        <div className="flex items-start justify-between gap-4">
-                            <div>
-                                <p className="mb-2 text-xs text-slate-600">
-                                    {payroll?.run?.code} ·{' '}
-                                    {payroll?.run?.type === 'thr'
-                                        ? 'THR'
-                                        : payroll?.run?.batch_purpose ===
-                                            'additional'
-                                          ? 'Pembayaran tambahan'
-                                          : 'Payroll reguler'}
-                                </p>
-                                <p className="text-xs tracking-[0.22em] text-slate-500 uppercase">
-                                    Gaji bersih
-                                </p>
-                                <h2 className="mt-2 text-3xl font-bold tracking-[-0.05em]">
-                                    {formatCurrency(slip.net_salary)}
-                                </h2>
-                                <p className="mt-2 text-sm text-slate-600">
-                                    {payroll?.run?.period_start
-                                        ? `${formatDate(payroll.run.period_start)} - ${formatDate(payroll.run.period_end)}`
-                                        : payroll?.period}
-                                </p>
-                            </div>
+                        <div className="text-right">
+                            <h2 className="text-3xl font-bold tracking-[-0.05em]">
+                                {formatCurrency(slip.net_salary)}
+                            </h2>
+                            <p className="mt-1 text-sm text-slate-600">
+                                {payroll?.run?.period_start
+                                    ? `${formatDate(payroll.run.period_start)} - ${formatDate(payroll.run.period_end)}`
+                                    : payroll?.period}
+                            </p>
+                        </div>
+                    </section>
+
+                    <div className="mt-4 flex flex-wrap items-center gap-2.5">
                             <button
                                 type="button"
                                 onClick={() => void handleExport()}
                                 disabled={isExporting}
-                                className="inline-flex h-11 items-center gap-2 rounded-full border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-900 disabled:opacity-60"
+                                className="portal-pressable portal-focus-ring inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-[var(--portal-radius-control)] border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-900 disabled:opacity-60"
                             >
                                 <Download className="size-4" />
-                                {isExporting ? 'Mengunduh...' : 'Unduh'}
+                                {isExporting ? 'Mengunduh...' : 'Unduh Payslip'}
+                            </button>
+                            <button
+                                type="button"
+                                onClick={async () => {
+                                    if (isConfirming || payroll?.confirmed_at) {
+                                        return;
+                                    }
+                                    setIsConfirming(true);
+                                    try {
+                                        const res = await fetch('/portal/payroll/confirm', {
+                                            method: 'POST',
+                                            headers: {
+                                                'Content-Type': 'application/json',
+                                                Accept: 'application/json',
+                                                'X-CSRF-TOKEN':
+                                                    document
+                                                        .querySelector<HTMLMetaElement>(
+                                                            'meta[name="csrf-token"]',
+                                                        )
+                                                        ?.content ?? '',
+                                            },
+                                            body: JSON.stringify({
+                                                period: payroll?.period ?? period,
+                                                run_id: payroll?.run?.id,
+                                            }),
+                                        });
+                                        const json = (await res.json()) as {
+                                            confirmed_at?: string;
+                                            message?: string;
+                                        };
+                                        if (res.ok && json.confirmed_at) {
+                                            setPayroll((prev) =>
+                                                prev
+                                                    ? {
+                                                          ...prev,
+                                                          confirmed_at:
+                                                              json.confirmed_at,
+                                                      }
+                                                    : prev,
+                                            );
+                                            notifyPortal('success', json.message ?? 'Payslip berhasil dikonfirmasi.');
+                                        }
+                                    } finally {
+                                        setIsConfirming(false);
+                                    }
+                                }}
+                                disabled={isConfirming || Boolean(payroll?.confirmed_at)}
+                                className={`portal-pressable portal-focus-ring inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-[var(--portal-radius-control)] px-4 text-sm font-semibold transition-colors ${
+                                    payroll?.confirmed_at
+                                        ? 'border border-emerald-200 bg-emerald-50 text-emerald-700'
+                                        : 'portal-primary-bg text-white disabled:opacity-60'
+                                }`}
+                            >
+                                <CheckCircle2 className="size-4" />
+                                {payroll?.confirmed_at
+                                    ? 'Terkonfirmasi'
+                                    : isConfirming
+                                      ? 'Mengonfirmasi...'
+                                      : 'Confirm Payslip'}
                             </button>
                         </div>
-                    </section>
-
-                    <section className="mt-5 rounded-[16px] bg-white px-5 py-5 shadow-[0_16px_42px_rgba(15,23,42,0.07)]">
-                        <p className="text-xs tracking-[0.22em] text-slate-500 uppercase">
-                            Pratinjau slip gaji
-                        </p>
-                        <div className="mt-4 overflow-hidden rounded-[14px] border border-stone-200">
-                            <div className="portal-primary-bg px-5 py-5 text-white">
-                                <p className="text-xs tracking-[0.22em] text-white/70 uppercase">
-                                    Slip gaji resmi
-                                </p>
-                                <h3 className="mt-2 text-2xl font-bold tracking-[-0.05em]">
-                                    {payroll?.period}
-                                </h3>
-                                <p className="mt-2 text-sm text-white/80">
-                                    Draft slip gaji untuk periode terpilih
-                                </p>
-                            </div>
-
-                            <div className="space-y-5 bg-white px-5 py-5">
-                                <div className="grid gap-3 rounded-[12px] bg-stone-50 p-4 text-sm">
-                                    <div className="flex items-center justify-between gap-3">
-                                        <span className="text-slate-500">
-                                            Karyawan
-                                        </span>
-                                        <span className="text-right font-semibold text-slate-900">
-                                            {slip.employee_label}
-                                        </span>
-                                    </div>
-                                    <div className="flex items-center justify-between gap-3">
-                                        <span className="text-slate-500">
-                                            Periode
-                                        </span>
-                                        <span className="font-semibold text-slate-900">
-                                            {payroll?.run?.period_start
-                                                ? `${formatDate(payroll.run.period_start)} - ${formatDate(payroll.run.period_end)}`
-                                                : payroll?.period}
-                                        </span>
-                                    </div>
-                                    <div className="flex items-center justify-between gap-3">
-                                        <span className="text-slate-500">
-                                            Status
-                                        </span>
-                                        <span className="font-semibold text-slate-900">
-                                            {payroll?.run?.is_saved
-                                                ? 'Final'
-                                                : 'Draf'}
-                                        </span>
-                                    </div>
-                                </div>
-
-                                <div>
-                                    <p className="text-xs tracking-[0.22em] text-slate-500 uppercase">
-                                        Pendapatan
-                                    </p>
-                                    <div className="mt-3 space-y-3 text-sm">
-                                        <div className="flex items-center justify-between rounded-[10px] bg-stone-50 px-4 py-3">
-                                            <span>Gaji pokok</span>
-                                            <span className="font-semibold">
-                                                {formatCurrency(
-                                                    slip.base_salary,
-                                                )}
-                                            </span>
-                                        </div>
-                                        {Object.entries(
-                                            slip.allowance_breakdown ?? {},
-                                        ).map(([name, amount]) => (
-                                            <div
-                                                key={name}
-                                                className="flex items-center justify-between rounded-[10px] bg-stone-50 px-4 py-3"
-                                            >
-                                                <span>{name}</span>
-                                                <span className="font-semibold">
-                                                    {formatCurrency(amount)}
-                                                </span>
-                                            </div>
-                                        ))}
-                                        {Object.entries(
-                                            slip.variable_allowance_breakdown ??
-                                                {},
-                                        ).map(([name, amount]) => (
-                                            <div
-                                                key={`variable-${name}`}
-                                                className="flex items-center justify-between rounded-[10px] bg-stone-50 px-4 py-3"
-                                            >
-                                                <span>
-                                                    {name} (Tidak Tetap)
-                                                </span>
-                                                <span className="font-semibold">
-                                                    {formatCurrency(amount)}
-                                                </span>
-                                            </div>
-                                        ))}
-                                        {Object.entries(
-                                            slip.bonus_breakdown ?? {},
-                                        ).map(([name, amount]) => (
-                                            <div
-                                                key={`bonus-${name}`}
-                                                className="flex items-center justify-between rounded-[10px] bg-stone-50 px-4 py-3"
-                                            >
-                                                <span>{name} (Bonus)</span>
-                                                <span className="font-semibold">
-                                                    {formatCurrency(amount)}
-                                                </span>
-                                            </div>
-                                        ))}
-                                        {Number(slip.overtime_pay ?? 0) > 0 && (
-                                            <div className="space-y-1.5 rounded-[10px] bg-stone-50 px-4 py-3">
-                                                <div className="flex items-center justify-between">
-                                                    <span>
-                                                        Upah Lembur
-                                                        {Number(
-                                                            slip.overtime_hours ??
-                                                                0,
-                                                        ) > 0 && (
-                                                            <span className="ml-1 text-xs text-slate-500">
-                                                                (
-                                                                {Number(
-                                                                    slip.overtime_hours,
-                                                                ).toFixed(
-                                                                    1,
-                                                                )}{' '}
-                                                                jam)
-                                                            </span>
-                                                        )}
-                                                    </span>
-                                                    <span className="font-semibold">
-                                                        {formatCurrency(
-                                                            slip.overtime_pay ??
-                                                                0,
-                                                        )}
-                                                    </span>
-                                                </div>
-                                                {slip.event_overtimes &&
-                                                    slip.event_overtimes
-                                                        .length > 0 && (
-                                                        <div className="space-y-1 border-t border-stone-200/80 pt-1.5">
-                                                            {slip.event_overtimes.map(
-                                                                (ev) => (
-                                                                    <div
-                                                                        key={
-                                                                            ev.id
-                                                                        }
-                                                                        className="flex items-center justify-between pl-2 text-xs text-slate-600"
-                                                                    >
-                                                                        <span>
-                                                                            •{' '}
-                                                                            {
-                                                                                ev.event_name
-                                                                            }
-                                                                            {ev.total_hours >
-                                                                                0 && (
-                                                                                <span className="ml-1 text-slate-400">
-                                                                                    (
-                                                                                    {
-                                                                                        ev.total_hours
-                                                                                    }{' '}
-                                                                                    jam)
-                                                                                </span>
-                                                                            )}
-                                                                        </span>
-                                                                        <span className="font-medium text-slate-700">
-                                                                            {formatCurrency(
-                                                                                ev.event_nominal,
-                                                                            )}
-                                                                        </span>
-                                                                    </div>
-                                                                ),
-                                                            )}
-                                                        </div>
-                                                    )}
-                                            </div>
-                                        )}
-                                        <div className="flex items-center justify-between rounded-[10px] bg-emerald-50 px-4 py-3">
-                                            <span>Total tunjangan</span>
-                                            <span className="portal-primary-text font-semibold">
-                                                {formatCurrency(
-                                                    slip.allowances_total,
-                                                )}
-                                            </span>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                {(Number(slip.bpjs_kesehatan_company ?? 0) >
-                                    0 ||
-                                    Number(slip.bpjs_jkk_company ?? 0) > 0 ||
-                                    Number(slip.bpjs_jkm_company ?? 0) > 0 ||
-                                    Number(slip.bpjs_jht_company ?? 0) > 0 ||
-                                    Number(slip.bpjs_jp_company ?? 0) > 0 ||
-                                    Number(slip.pph21_allowance ?? 0) > 0) && (
-                                    <div>
-                                        <div className="flex items-center justify-between">
-                                            <p className="text-xs tracking-[0.22em] text-slate-500 uppercase">
-                                                Benefit (Ditanggung Perusahaan)
-                                            </p>
-                                            <span className="text-[10px] text-slate-400">
-                                                * Tidak dihitung ke dalam gaji
-                                            </span>
-                                        </div>
-                                        <div className="mt-3 space-y-3 text-sm">
-                                            {Number(
-                                                slip.bpjs_kesehatan_company ??
-                                                    0,
-                                            ) > 0 && (
-                                                <div className="flex items-center justify-between rounded-[10px] bg-stone-50 px-4 py-3">
-                                                    <span>
-                                                        BPJS Kesehatan
-                                                        (Perusahaan 4%)
-                                                    </span>
-                                                    <span className="font-semibold text-sky-700">
-                                                        {formatCurrency(
-                                                            slip.bpjs_kesehatan_company ??
-                                                                0,
-                                                        )}
-                                                    </span>
-                                                </div>
-                                            )}
-                                            {Number(
-                                                slip.bpjs_jkk_company ?? 0,
-                                            ) > 0 && (
-                                                <div className="flex items-center justify-between rounded-[10px] bg-stone-50 px-4 py-3">
-                                                    <span>
-                                                        BPJS TK JKK (Perusahaan)
-                                                    </span>
-                                                    <span className="font-semibold text-sky-700">
-                                                        {formatCurrency(
-                                                            slip.bpjs_jkk_company ??
-                                                                0,
-                                                        )}
-                                                    </span>
-                                                </div>
-                                            )}
-                                            {Number(
-                                                slip.bpjs_jkm_company ?? 0,
-                                            ) > 0 && (
-                                                <div className="flex items-center justify-between rounded-[10px] bg-stone-50 px-4 py-3">
-                                                    <span>
-                                                        BPJS TK JKM (Perusahaan)
-                                                    </span>
-                                                    <span className="font-semibold text-sky-700">
-                                                        {formatCurrency(
-                                                            slip.bpjs_jkm_company ??
-                                                                0,
-                                                        )}
-                                                    </span>
-                                                </div>
-                                            )}
-                                            {Number(
-                                                slip.bpjs_jht_company ?? 0,
-                                            ) > 0 && (
-                                                <div className="flex items-center justify-between rounded-[10px] bg-stone-50 px-4 py-3">
-                                                    <span>
-                                                        BPJS TK JHT (Perusahaan
-                                                        3.7%)
-                                                    </span>
-                                                    <span className="font-semibold text-sky-700">
-                                                        {formatCurrency(
-                                                            slip.bpjs_jht_company ??
-                                                                0,
-                                                        )}
-                                                    </span>
-                                                </div>
-                                            )}
-                                            {Number(slip.bpjs_jp_company ?? 0) >
-                                                0 && (
-                                                <div className="flex items-center justify-between rounded-[10px] bg-stone-50 px-4 py-3">
-                                                    <span>
-                                                        BPJS TK JP (Perusahaan
-                                                        2%)
-                                                    </span>
-                                                    <span className="font-semibold text-sky-700">
-                                                        {formatCurrency(
-                                                            slip.bpjs_jp_company ??
-                                                                0,
-                                                        )}
-                                                    </span>
-                                                </div>
-                                            )}
-                                            {Number(slip.pph21_allowance ?? 0) >
-                                                0 && (
-                                                <div className="flex items-center justify-between rounded-[10px] bg-stone-50 px-4 py-3">
-                                                    <span>
-                                                        Tunjangan PPh21
-                                                        (Perusahaan)
-                                                    </span>
-                                                    <span className="font-semibold text-sky-700">
-                                                        {formatCurrency(
-                                                            slip.pph21_allowance ??
-                                                                0,
-                                                        )}
-                                                    </span>
-                                                </div>
-                                            )}
-                                        </div>
-                                    </div>
-                                )}
-
-                                <div>
-                                    <p className="text-xs tracking-[0.22em] text-slate-500 uppercase">
-                                        Potongan
-                                    </p>
-                                    <div className="mt-3 space-y-3 text-sm">
-                                        {slip.pph21_method !== 'gross_up' &&
-                                            Number(slip.pph21_deduction ?? 0) >
-                                                0 && (
-                                                <>
-                                                    <div className="flex items-center justify-between rounded-[10px] bg-stone-50 px-4 py-3">
-                                                        <span>PPh21</span>
-                                                        <span className="font-semibold">
-                                                            {Number(
-                                                                slip.pph21_rate ??
-                                                                    0,
-                                                            )}
-                                                            %
-                                                        </span>
-                                                    </div>
-                                                    <div className="flex items-center justify-between rounded-[10px] bg-stone-50 px-4 py-3">
-                                                        <span>
-                                                            Potongan PPh21
-                                                        </span>
-                                                        <span className="font-semibold text-rose-700">
-                                                            {formatCurrency(
-                                                                slip.pph21_deduction,
-                                                            )}
-                                                        </span>
-                                                    </div>
-                                                </>
-                                            )}
-                                        {Number(
-                                            slip.bpjs_kesehatan_employee ?? 0,
-                                        ) > 0 && (
-                                            <div className="flex items-center justify-between rounded-[10px] bg-stone-50 px-4 py-3">
-                                                <span>
-                                                    BPJS Kesehatan (Karyawan 1%)
-                                                </span>
-                                                <span className="font-semibold text-rose-700">
-                                                    {formatCurrency(
-                                                        slip.bpjs_kesehatan_employee ??
-                                                            0,
-                                                    )}
-                                                </span>
-                                            </div>
-                                        )}
-                                        {Number(slip.bpjs_jht_employee ?? 0) >
-                                            0 && (
-                                            <div className="flex items-center justify-between rounded-[10px] bg-stone-50 px-4 py-3">
-                                                <span>
-                                                    BPJS TK JHT (Karyawan 2%)
-                                                </span>
-                                                <span className="font-semibold text-rose-700">
-                                                    {formatCurrency(
-                                                        slip.bpjs_jht_employee ??
-                                                            0,
-                                                    )}
-                                                </span>
-                                            </div>
-                                        )}
-                                        {Number(slip.bpjs_jp_employee ?? 0) >
-                                            0 && (
-                                            <div className="flex items-center justify-between rounded-[10px] bg-stone-50 px-4 py-3">
-                                                <span>
-                                                    BPJS TK JP (Karyawan 1%)
-                                                </span>
-                                                <span className="font-semibold text-rose-700">
-                                                    {formatCurrency(
-                                                        slip.bpjs_jp_employee ??
-                                                            0,
-                                                    )}
-                                                </span>
-                                            </div>
-                                        )}
-                                        {Number(
-                                            slip.private_insurance_nominal ?? 0,
-                                        ) > 0 && (
-                                            <div className="flex items-center justify-between rounded-[10px] bg-stone-50 px-4 py-3">
-                                                <span>
-                                                    {slip.private_insurance_name ||
-                                                        'Asuransi Swasta'}
-                                                </span>
-                                                <span className="font-semibold text-rose-700">
-                                                    {formatCurrency(
-                                                        slip.private_insurance_nominal ??
-                                                            0,
-                                                    )}
-                                                </span>
-                                            </div>
-                                        )}
-                                        {portal?.features?.kasbon !== false && (
-                                            <div className="flex items-center justify-between rounded-[10px] bg-stone-50 px-4 py-3">
-                                                <span>Kasbon</span>
-                                                <span className="font-semibold">
-                                                    {formatCurrency(
-                                                        slip.kasbon_deduction,
-                                                    )}
-                                                </span>
-                                            </div>
-                                        )}
-                                        <div className="flex items-center justify-between rounded-[10px] bg-stone-50 px-4 py-3">
-                                            <span>Denda</span>
-                                            <span className="font-semibold">
-                                                {formatCurrency(
-                                                    slip.denda_deduction,
-                                                )}
-                                            </span>
-                                        </div>
-                                        <div className="flex items-center justify-between rounded-[10px] bg-stone-50 px-4 py-3">
-                                            <span>Cuti tanpa gaji</span>
-                                            <span className="font-semibold">
-                                                {formatCurrency(
-                                                    slip.unpaid_leave_deduction,
-                                                )}
-                                            </span>
-                                        </div>
-                                        {Object.entries(
-                                            slip.manual_deduction_breakdown ??
-                                                {},
-                                        ).map(([name, amount]) => (
-                                            <div
-                                                key={`manual-deduction-${name}`}
-                                                className="flex items-center justify-between rounded-[10px] bg-stone-50 px-4 py-3"
-                                            >
-                                                <span>{name}</span>
-                                                <span className="font-semibold text-rose-700">
-                                                    {formatCurrency(amount)}
-                                                </span>
-                                            </div>
-                                        ))}
-                                        <div className="flex items-center justify-between rounded-[10px] bg-rose-50 px-4 py-3">
-                                            <span>Total potongan</span>
-                                            <span className="font-semibold text-rose-900">
-                                                {formatCurrency(
-                                                    slip.deductions_total,
-                                                )}
-                                            </span>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div className="portal-primary-bg rounded-[12px] px-4 py-4 text-white">
-                                    <p className="text-xs tracking-[0.22em] text-white/70 uppercase">
-                                        Gaji diterima
-                                    </p>
-                                    <p className="mt-2 text-2xl font-bold tracking-[-0.05em]">
-                                        {formatCurrency(slip.net_salary)}
-                                    </p>
-                                </div>
-                            </div>
-                        </div>
-                    </section>
                 </>
             ) : hasAttemptedPreview ? (
                 <section className="mt-5 rounded-[16px] bg-white px-5 py-8 text-sm text-slate-500 shadow-[0_16px_42px_rgba(15,23,42,0.07)]">
