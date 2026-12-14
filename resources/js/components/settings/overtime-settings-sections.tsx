@@ -40,6 +40,7 @@ export type OvertimePositionOption = {
 };
 
 export type OvertimeSettingsFormFields = {
+    use_scheduled_daily_payroll?: boolean;
     overtime_calculation_mode: 'hourly' | 'threshold_daily' | 'minute_tiered';
     overtime_rate_type: 'formula' | 'fixed' | 'minute_tiered';
     overtime_fixed_rate_per_hour: number | string | null;
@@ -549,6 +550,15 @@ export function OvertimeSettingsSections<T extends OvertimeSettingsFormFields>({
 }) {
     return (
         <>
+            {form.data.use_scheduled_daily_payroll && (
+                <p className="rounded-md border bg-muted/30 p-3 text-sm text-muted-foreground">
+                    Skema jadwal 26 hari aktif: tarif lembur otomatis dari gapok
+                    ÷ 26 ÷ 7, dibulatkan naik ke Rp500, kelipatan 30 menit dan
+                    maksimal 3 jam/hari. Pengaturan tarif perusahaan di bawah
+                    dipakai saat skema dimatikan. Aturan khusus per karyawan
+                    tetap berlaku.
+                </p>
+            )}
             <OvertimeRateSettings form={form} />
             {/* Section 2: Event Lembur & Insentif */}
             <div

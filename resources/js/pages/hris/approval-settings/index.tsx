@@ -1,5 +1,6 @@
 import { Head, router, usePage } from '@inertiajs/react';
 import { Settings2 } from 'lucide-react';
+import { useId } from 'react';
 import Heading from '@/components/heading';
 import {
     Card,
@@ -11,7 +12,6 @@ import {
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import AppLayout from '@/layouts/app-layout';
-import SettingsLayout from '@/layouts/settings/layout';
 import type { BreadcrumbItem } from '@/types';
 
 type Setting = {
@@ -45,78 +45,85 @@ export default function ApprovalSettingsPage() {
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Pengaturan Approval" />
-            <SettingsLayout>
-                <div className="space-y-5">
-                    <div className="flex items-center gap-2">
-                        <Settings2 className="size-5 text-primary" />
+            <div className="min-w-0 px-4 py-6 md:px-6">
+                <div className="min-w-0 space-y-5">
+                    <div className="flex min-w-0 items-start gap-2">
+                        <Settings2 className="mt-1 size-5 shrink-0 text-primary" />
                         <Heading
                             variant="small"
                             title="Pengaturan Approval"
                             description="Atur approval satu atau dua tahap untuk setiap jenis pengajuan baru."
                         />
                     </div>
-                    <div className="grid gap-4 lg:grid-cols-2">
-                    {settings.map((setting) => (
-                        <Card key={setting.request_type}>
-                            <CardHeader>
-                                <CardTitle>
-                                    {labels[setting.request_type]}
-                                </CardTitle>
-                                <CardDescription>
-                                    Default tahap 1: Kepala/Direktur Divisi
-                                    (level 1). Tahap 2: President Director
-                                    (level 0).
-                                </CardDescription>
-                            </CardHeader>
-                            <CardContent className="space-y-4">
-                                <div className="flex items-center gap-2">
-                                    <Checkbox
-                                        id={`${setting.request_type}-two`}
-                                        checked={setting.two_line_enabled}
-                                        onCheckedChange={(checked) =>
-                                            save(setting, {
-                                                two_line_enabled:
-                                                    checked === true,
-                                            })
-                                        }
-                                    />
-                                    <Label
-                                        htmlFor={`${setting.request_type}-two`}
-                                    >
-                                        Gunakan 2 line approval
-                                    </Label>
-                                </div>
-                                <ApproverSelect
-                                    label="Approver tahap 1 (opsional override)"
-                                    value={setting.first_approver_employee_id}
-                                    employees={employees}
-                                    onChange={(value) =>
-                                        save(setting, {
-                                            first_approver_employee_id: value,
-                                        })
-                                    }
-                                />
-                                {setting.two_line_enabled && (
+                    <div className="grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-2">
+                        {settings.map((setting) => (
+                            <Card
+                                key={setting.request_type}
+                                className="min-w-0"
+                            >
+                                <CardHeader>
+                                    <CardTitle>
+                                        {labels[setting.request_type]}
+                                    </CardTitle>
+                                    <CardDescription>
+                                        Default tahap 1: Atasan langsung. Jika
+                                        tidak tersedia, Kepala/Direktur Divisi
+                                        (level 1). Tahap 2: President Director
+                                        (level 0).
+                                    </CardDescription>
+                                </CardHeader>
+                                <CardContent className="min-w-0 space-y-4">
+                                    <div className="flex items-center gap-2">
+                                        <Checkbox
+                                            id={`${setting.request_type}-two`}
+                                            checked={setting.two_line_enabled}
+                                            onCheckedChange={(checked) =>
+                                                save(setting, {
+                                                    two_line_enabled:
+                                                        checked === true,
+                                                })
+                                            }
+                                        />
+                                        <Label
+                                            htmlFor={`${setting.request_type}-two`}
+                                        >
+                                            Gunakan 2 line approval
+                                        </Label>
+                                    </div>
                                     <ApproverSelect
-                                        label="Approver tahap 2 (opsional override)"
+                                        label="Approver tahap 1 (opsional override)"
                                         value={
-                                            setting.second_approver_employee_id
+                                            setting.first_approver_employee_id
                                         }
                                         employees={employees}
                                         onChange={(value) =>
                                             save(setting, {
-                                                second_approver_employee_id:
+                                                first_approver_employee_id:
                                                     value,
                                             })
                                         }
                                     />
-                                )}
-                            </CardContent>
-                        </Card>
-                    ))}
+                                    {setting.two_line_enabled && (
+                                        <ApproverSelect
+                                            label="Approver tahap 2 (opsional override)"
+                                            value={
+                                                setting.second_approver_employee_id
+                                            }
+                                            employees={employees}
+                                            onChange={(value) =>
+                                                save(setting, {
+                                                    second_approver_employee_id:
+                                                        value,
+                                                })
+                                            }
+                                        />
+                                    )}
+                                </CardContent>
+                            </Card>
+                        ))}
+                    </div>
                 </div>
-                </div>
-            </SettingsLayout>
+            </div>
         </AppLayout>
     );
 }
@@ -131,11 +138,15 @@ function ApproverSelect({
     employees: Employee[];
     onChange: (value: number | null) => void;
 }) {
+    const inputId = useId();
     return (
-        <div className="grid gap-2">
-            <Label>{label}</Label>
+        <div className="grid min-w-0 gap-2">
+            <Label htmlFor={inputId} className="leading-5">
+                {label}
+            </Label>
             <select
-                className="h-9 rounded-md border bg-background px-3 text-sm"
+                id={inputId}
+                className="block h-11 w-full max-w-full min-w-0 rounded-md border bg-background px-3 pr-10 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                 value={value ?? ''}
                 onChange={(event) =>
                     onChange(
@@ -143,7 +154,7 @@ function ApproverSelect({
                     )
                 }
             >
-                <option value="">Gunakan default jabatan</option>
+                <option value="">Gunakan default</option>
                 {employees.map((employee) => (
                     <option key={employee.id} value={employee.id}>
                         {employee.label}

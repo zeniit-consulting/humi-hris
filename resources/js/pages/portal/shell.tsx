@@ -94,36 +94,26 @@ export function PortalShell({
                     }`}
                 >
                     {homeStyle ? (
-                        <header className="portal-top-header -mx-4 -mt-[max(1rem,env(safe-area-inset-top))] rounded-b-[var(--portal-radius-surface)] bg-[var(--portal-color-accent-strong)] px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-12 text-white shadow-[var(--portal-shadow-raised)] sm:-mx-6 sm:px-6">
-                            <div className="flex min-h-12 items-center justify-between gap-3">
-                                <a
-                                    href="/portal"
-                                    className="portal-pressable portal-focus-ring inline-flex min-h-11 items-center gap-2 rounded-[var(--portal-radius-control)] pr-3 text-sm font-semibold"
-                                >
-                                    <ArrowLeft
-                                        className="size-5"
-                                        aria-hidden="true"
-                                    />
-                                    HOME
-                                </a>
-                                {headerAction}
-                            </div>
-                            <div className="mt-4">
-                                <p className="text-sm font-medium text-white/80">
-                                    Humi Self Service
-                                </p>
-                                <h1 className="portal-display mt-1 text-3xl font-extrabold tracking-[-0.04em]">
+                        <header className="portal-top-header -mx-4 -mt-[max(1rem,env(safe-area-inset-top))] rounded-b-[var(--portal-radius-surface)] bg-[var(--portal-color-accent-strong)] px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[160px] text-white shadow-[var(--portal-shadow-raised)] sm:-mx-6 sm:px-6">
+                            <div className="grid min-h-12 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2">
+                                <div className="justify-self-start">
+                                    <a
+                                        href="/portal"
+                                        aria-label="Kembali ke beranda"
+                                        className="portal-pressable portal-focus-ring inline-flex min-h-11 items-center rounded-[var(--portal-radius-control)] pr-3 text-sm font-semibold"
+                                    >
+                                        <ArrowLeft
+                                            className="size-[23px]"
+                                            aria-hidden="true"
+                                        />
+                                    </a>
+                                </div>
+                                <h1 className="portal-display justify-self-center text-center text-2xl font-extrabold tracking-[-0.04em]">
                                     {title}
                                 </h1>
-                                {description ? (
-                                    <p className="mt-2 max-w-lg text-sm leading-6 text-white/85">
-                                        {description}
-                                    </p>
-                                ) : (
-                                    <p className="mt-2 text-sm text-white/85">
-                                        {eyebrow}
-                                    </p>
-                                )}
+                                <div className="justify-self-end">
+                                    {headerAction}
+                                </div>
                             </div>
                         </header>
                     ) : (
@@ -159,7 +149,7 @@ export function PortalShell({
                     <main
                         className={
                             homeStyle
-                                ? 'relative -mt-6 min-w-0 flex-1 space-y-5'
+                                ? 'relative -mt-[140px] min-w-0 flex-1 space-y-5'
                                 : 'flex-1'
                         }
                     >

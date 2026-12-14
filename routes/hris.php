@@ -40,6 +40,7 @@ Route::middleware(['auth', 'account.activated', 'account.not_suspended', 'admin.
     // Approval Settings (Accessible if user has access to any approval module)
     Route::middleware('module.access:attendances,schedules,leaves,overtimes')->group(function () {
         Route::get('approval-settings', [ApprovalSettingController::class, 'index'])->name('approval-settings.index');
+        Route::post('approval-settings/{type}/sync-approvers', [ApprovalSettingController::class, 'sync'])->name('approval-settings.sync');
         Route::put('approval-settings/{type}', [ApprovalSettingController::class, 'update'])->name('approval-settings.update');
     });
 

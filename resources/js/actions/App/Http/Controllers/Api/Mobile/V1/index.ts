@@ -1,5 +1,6 @@
 import AuthController from './AuthController'
 import DashboardController from './DashboardController'
+import EmployeeNotificationController from './EmployeeNotificationController'
 import PortalController from './PortalController'
 import AttendanceCorrectionRequestController from './AttendanceCorrectionRequestController'
 import BackupAttendanceController from './BackupAttendanceController'
@@ -16,6 +17,7 @@ import ProfileController from './ProfileController'
 const V1 = {
     AuthController: Object.assign(AuthController, AuthController),
     DashboardController: Object.assign(DashboardController, DashboardController),
+    EmployeeNotificationController: Object.assign(EmployeeNotificationController, EmployeeNotificationController),
     PortalController: Object.assign(PortalController, PortalController),
     AttendanceCorrectionRequestController: Object.assign(AttendanceCorrectionRequestController, AttendanceCorrectionRequestController),
     BackupAttendanceController: Object.assign(BackupAttendanceController, BackupAttendanceController),

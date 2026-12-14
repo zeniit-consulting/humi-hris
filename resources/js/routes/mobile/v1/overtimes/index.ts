@@ -1,7 +1,7 @@
 import { queryParams, type RouteQueryOptions, type RouteDefinition, type RouteFormDefinition, applyUrlDefaults } from './../../../../wayfinder'
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\OvertimeController::index
-* @see app/Http/Controllers/Api/Mobile/V1/OvertimeController.php:22
+* @see app/Http/Controllers/Api/Mobile/V1/OvertimeController.php:23
 * @route '/api/mobile/v1/overtimes'
 */
 export const index = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -16,7 +16,7 @@ index.definition = {
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\OvertimeController::index
-* @see app/Http/Controllers/Api/Mobile/V1/OvertimeController.php:22
+* @see app/Http/Controllers/Api/Mobile/V1/OvertimeController.php:23
 * @route '/api/mobile/v1/overtimes'
 */
 index.url = (options?: RouteQueryOptions) => {
@@ -25,7 +25,7 @@ index.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\OvertimeController::index
-* @see app/Http/Controllers/Api/Mobile/V1/OvertimeController.php:22
+* @see app/Http/Controllers/Api/Mobile/V1/OvertimeController.php:23
 * @route '/api/mobile/v1/overtimes'
 */
 index.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -35,7 +35,7 @@ index.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\OvertimeController::index
-* @see app/Http/Controllers/Api/Mobile/V1/OvertimeController.php:22
+* @see app/Http/Controllers/Api/Mobile/V1/OvertimeController.php:23
 * @route '/api/mobile/v1/overtimes'
 */
 index.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -45,7 +45,7 @@ index.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\OvertimeController::index
-* @see app/Http/Controllers/Api/Mobile/V1/OvertimeController.php:22
+* @see app/Http/Controllers/Api/Mobile/V1/OvertimeController.php:23
 * @route '/api/mobile/v1/overtimes'
 */
 const indexForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -55,7 +55,7 @@ const indexForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => (
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\OvertimeController::index
-* @see app/Http/Controllers/Api/Mobile/V1/OvertimeController.php:22
+* @see app/Http/Controllers/Api/Mobile/V1/OvertimeController.php:23
 * @route '/api/mobile/v1/overtimes'
 */
 indexForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -65,7 +65,7 @@ indexForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\OvertimeController::index
-* @see app/Http/Controllers/Api/Mobile/V1/OvertimeController.php:22
+* @see app/Http/Controllers/Api/Mobile/V1/OvertimeController.php:23
 * @route '/api/mobile/v1/overtimes'
 */
 indexForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -82,7 +82,7 @@ index.form = indexForm
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\OvertimeController::store
-* @see app/Http/Controllers/Api/Mobile/V1/OvertimeController.php:73
+* @see app/Http/Controllers/Api/Mobile/V1/OvertimeController.php:74
 * @route '/api/mobile/v1/overtimes'
 */
 export const store = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -97,7 +97,7 @@ store.definition = {
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\OvertimeController::store
-* @see app/Http/Controllers/Api/Mobile/V1/OvertimeController.php:73
+* @see app/Http/Controllers/Api/Mobile/V1/OvertimeController.php:74
 * @route '/api/mobile/v1/overtimes'
 */
 store.url = (options?: RouteQueryOptions) => {
@@ -106,7 +106,7 @@ store.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\OvertimeController::store
-* @see app/Http/Controllers/Api/Mobile/V1/OvertimeController.php:73
+* @see app/Http/Controllers/Api/Mobile/V1/OvertimeController.php:74
 * @route '/api/mobile/v1/overtimes'
 */
 store.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -116,7 +116,7 @@ store.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\OvertimeController::store
-* @see app/Http/Controllers/Api/Mobile/V1/OvertimeController.php:73
+* @see app/Http/Controllers/Api/Mobile/V1/OvertimeController.php:74
 * @route '/api/mobile/v1/overtimes'
 */
 const storeForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -126,7 +126,7 @@ const storeForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => 
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\OvertimeController::store
-* @see app/Http/Controllers/Api/Mobile/V1/OvertimeController.php:73
+* @see app/Http/Controllers/Api/Mobile/V1/OvertimeController.php:74
 * @route '/api/mobile/v1/overtimes'
 */
 storeForm.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -138,7 +138,7 @@ store.form = storeForm
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\OvertimeController::update
-* @see app/Http/Controllers/Api/Mobile/V1/OvertimeController.php:124
+* @see app/Http/Controllers/Api/Mobile/V1/OvertimeController.php:128
 * @route '/api/mobile/v1/overtimes/{overtime}'
 */
 export const update = (args: { overtime: number | { id: number } } | [overtime: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'put'> => ({
@@ -153,7 +153,7 @@ update.definition = {
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\OvertimeController::update
-* @see app/Http/Controllers/Api/Mobile/V1/OvertimeController.php:124
+* @see app/Http/Controllers/Api/Mobile/V1/OvertimeController.php:128
 * @route '/api/mobile/v1/overtimes/{overtime}'
 */
 update.url = (args: { overtime: number | { id: number } } | [overtime: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -186,7 +186,7 @@ update.url = (args: { overtime: number | { id: number } } | [overtime: number | 
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\OvertimeController::update
-* @see app/Http/Controllers/Api/Mobile/V1/OvertimeController.php:124
+* @see app/Http/Controllers/Api/Mobile/V1/OvertimeController.php:128
 * @route '/api/mobile/v1/overtimes/{overtime}'
 */
 update.put = (args: { overtime: number | { id: number } } | [overtime: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'put'> => ({
@@ -196,7 +196,7 @@ update.put = (args: { overtime: number | { id: number } } | [overtime: number | 
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\OvertimeController::update
-* @see app/Http/Controllers/Api/Mobile/V1/OvertimeController.php:124
+* @see app/Http/Controllers/Api/Mobile/V1/OvertimeController.php:128
 * @route '/api/mobile/v1/overtimes/{overtime}'
 */
 const updateForm = (args: { overtime: number | { id: number } } | [overtime: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -211,7 +211,7 @@ const updateForm = (args: { overtime: number | { id: number } } | [overtime: num
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\OvertimeController::update
-* @see app/Http/Controllers/Api/Mobile/V1/OvertimeController.php:124
+* @see app/Http/Controllers/Api/Mobile/V1/OvertimeController.php:128
 * @route '/api/mobile/v1/overtimes/{overtime}'
 */
 updateForm.put = (args: { overtime: number | { id: number } } | [overtime: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -228,7 +228,7 @@ update.form = updateForm
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\OvertimeController::destroy
-* @see app/Http/Controllers/Api/Mobile/V1/OvertimeController.php:177
+* @see app/Http/Controllers/Api/Mobile/V1/OvertimeController.php:184
 * @route '/api/mobile/v1/overtimes/{overtime}'
 */
 export const destroy = (args: { overtime: number | { id: number } } | [overtime: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
@@ -243,7 +243,7 @@ destroy.definition = {
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\OvertimeController::destroy
-* @see app/Http/Controllers/Api/Mobile/V1/OvertimeController.php:177
+* @see app/Http/Controllers/Api/Mobile/V1/OvertimeController.php:184
 * @route '/api/mobile/v1/overtimes/{overtime}'
 */
 destroy.url = (args: { overtime: number | { id: number } } | [overtime: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -276,7 +276,7 @@ destroy.url = (args: { overtime: number | { id: number } } | [overtime: number |
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\OvertimeController::destroy
-* @see app/Http/Controllers/Api/Mobile/V1/OvertimeController.php:177
+* @see app/Http/Controllers/Api/Mobile/V1/OvertimeController.php:184
 * @route '/api/mobile/v1/overtimes/{overtime}'
 */
 destroy.delete = (args: { overtime: number | { id: number } } | [overtime: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
@@ -286,7 +286,7 @@ destroy.delete = (args: { overtime: number | { id: number } } | [overtime: numbe
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\OvertimeController::destroy
-* @see app/Http/Controllers/Api/Mobile/V1/OvertimeController.php:177
+* @see app/Http/Controllers/Api/Mobile/V1/OvertimeController.php:184
 * @route '/api/mobile/v1/overtimes/{overtime}'
 */
 const destroyForm = (args: { overtime: number | { id: number } } | [overtime: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -301,7 +301,7 @@ const destroyForm = (args: { overtime: number | { id: number } } | [overtime: nu
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\OvertimeController::destroy
-* @see app/Http/Controllers/Api/Mobile/V1/OvertimeController.php:177
+* @see app/Http/Controllers/Api/Mobile/V1/OvertimeController.php:184
 * @route '/api/mobile/v1/overtimes/{overtime}'
 */
 destroyForm.delete = (args: { overtime: number | { id: number } } | [overtime: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({

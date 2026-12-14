@@ -290,7 +290,7 @@ class DailyFixedAllowancePayrollTest extends TestCase
         $this->assertEquals(660_000.0, (float) $item->allowance_breakdown['Uang Transport Harian']);
     }
 
-    public function test_editing_proration_payable_days_prorates_both_monthly_and_daily_allowances_and_is_reversible(): void
+    public function test_editing_proration_days_prorates_monthly_allowances_and_multiplies_daily_rates_by_days(): void
     {
         $owner = User::factory()->create(['email_verified_at' => now()]);
 
@@ -374,22 +374,22 @@ class DailyFixedAllowancePayrollTest extends TestCase
         $this->assertTrue($item->is_prorated);
         $this->assertEquals(2_200_000.0, (float) $item->base_salary);
         $this->assertEquals(500_000.0, (float) $item->allowance_breakdown['Tunjangan Jabatan']);
-        $this->assertEquals(300_000.0, (float) $item->allowance_breakdown['Uang Kehadiran']);
-        $this->assertEquals(800_000.0, (float) $item->allowances_total);
-        $this->assertTrue((bool) $item->calculation_basis['effective_daily_allowance_details']['Uang Kehadiran']['is_prorated']);
-        $this->assertEquals(300_000.0, $item->calculation_basis['effective_daily_allowance_details']['Uang Kehadiran']['total']);
+        $this->assertEquals(330_000.0, (float) $item->allowance_breakdown['Uang Kehadiran']);
+        $this->assertEquals(830_000.0, (float) $item->allowances_total);
+        $this->assertFalse((bool) $item->calculation_basis['effective_daily_allowance_details']['Uang Kehadiran']['is_prorated']);
+        $this->assertEquals(330_000.0, $item->calculation_basis['effective_daily_allowance_details']['Uang Kehadiran']['total']);
 
-        // Inertia exposes prorated effective daily details too
+        // Inertia exposes daily rate times the edited payable days.
         $this->actingAs($owner)
             ->get(route('hris.payrolls.index', ['period' => '2026-03', 'run_id' => $run->id]))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->where('items.0.daily_allowance_details.Uang Kehadiran.total', 300000)
-                ->where('items.0.daily_allowance_details.Uang Kehadiran.is_prorated', true)
+                ->where('items.0.daily_allowance_details.Uang Kehadiran.total', 330000)
+                ->where('items.0.daily_allowance_details.Uang Kehadiran.is_prorated', false)
                 ->where('items.0.calculation_basis.generated_payable_days', 22)
             );
 
-        // Editing monthly fixed allowances alongside proration must preserve prorated daily allowance
+        // Editing monthly fixed allowances must preserve daily rate times edited days.
         $this->actingAs($owner)
             ->put(route('hris.payrolls.items.update', [$run, $item]), [
                 'proration_payable_days' => 11,
@@ -402,10 +402,10 @@ class DailyFixedAllowancePayrollTest extends TestCase
 
         $item->refresh();
         $this->assertEquals(600_000.0, (float) $item->allowance_breakdown['Tunjangan Jabatan']);
-        $this->assertEquals(300_000.0, (float) $item->allowance_breakdown['Uang Kehadiran']);
-        $this->assertEquals(900_000.0, (float) $item->allowances_total);
+        $this->assertEquals(330_000.0, (float) $item->allowance_breakdown['Uang Kehadiran']);
+        $this->assertEquals(930_000.0, (float) $item->allowances_total);
 
-        // Restoring payable days back to 22 restores unprorated totals
+        // Restoring the numerator pays 22 days at the daily rate.
         $this->actingAs($owner)
             ->put(route('hris.payrolls.items.update', [$run, $item]), [
                 'proration_payable_days' => 22,
@@ -415,6 +415,8 @@ class DailyFixedAllowancePayrollTest extends TestCase
 
         $item->refresh();
         $this->assertEquals(1_200_000.0, (float) $item->allowance_breakdown['Tunjangan Jabatan']);
-        $this->assertEquals(600_000.0, (float) $item->allowance_breakdown['Uang Kehadiran']);
+        $this->assertEquals(660_000.0, (float) $item->allowance_breakdown['Uang Kehadiran']);
+        app(\App\Services\PayrollGenerationService::class)->recalculateRun($run);
+        $this->assertEquals(660_000.0, (float) $item->fresh()->allowance_breakdown['Uang Kehadiran']);
     }
 }

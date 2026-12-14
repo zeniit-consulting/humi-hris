@@ -16,20 +16,21 @@ trait InteractsWithSelfService
     private function resolveSelfServiceEmployee(User $user): ?Employee
     {
         if ($user->employee_id) {
-            $employee = Employee::query()
-                ->with(['division:id,name', 'position:id,name'])
+            $employee = Employee::query()->where('user_id', $user->accountOwnerId())
+                ->with(['division:id,name', 'position:id,name,level'])
                 ->find($user->employee_id);
             if ($employee) {
                 return $employee;
             }
         }
 
-        if (! $user->email && ! $user->phone) {
+        $hasRealEmail = $user->email && ! str_ends_with($user->email, '@local.portal');
+        if (! $hasRealEmail && ! $user->phone) {
             return null;
         }
 
-        return Employee::query()
-            ->with(['division:id,name', 'position:id,name'])
+        return Employee::query()->where('user_id', $user->accountOwnerId())
+            ->with(['division:id,name', 'position:id,name,level'])
             ->where(function ($query) use ($user): void {
                 if ($user->email && ! str_ends_with($user->email, '@local.portal')) {
                     $query->where('email', $user->email);

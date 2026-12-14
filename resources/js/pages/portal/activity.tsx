@@ -180,31 +180,22 @@ export default function PortalActivityPage({ pageTitle }: Props) {
                         </h3>
                     </div>
 
-                    <div className="min-w-0 divide-y divide-[var(--portal-color-rule)] rounded-[var(--portal-radius-surface)] border border-[var(--portal-color-rule)] bg-[var(--portal-color-surface)] shadow-[var(--portal-shadow-subtle)]">
+                    <div className="grid grid-cols-4 gap-3">
                         {secondaryActivities.map((item) => (
                             <a
                                 key={item.title}
                                 href={item.href}
-                                className="portal-pressable portal-focus-ring group flex min-h-18 min-w-0 items-center gap-3.5 px-4 py-3.5 first:rounded-t-[var(--portal-radius-surface)] last:rounded-b-[var(--portal-radius-surface)]"
+                                className="portal-pressable portal-focus-ring flex flex-col items-center gap-1.5 rounded-[20%] p-1 text-center"
                             >
-                                <span className="portal-primary-soft inline-flex size-10.5 shrink-0 items-center justify-center rounded-xl">
+                                <span className="portal-primary-soft inline-flex size-13 items-center justify-center rounded-[20%] shadow-[var(--portal-shadow-subtle)]">
                                     <item.icon
-                                        className="portal-primary-text size-5"
+                                        className="portal-primary-text size-5.5"
                                         aria-hidden="true"
                                     />
                                 </span>
-                                <div className="min-w-0 flex-1">
-                                    <span className="block truncate font-bold text-sm text-[var(--portal-color-ink)]">
-                                        {item.title}
-                                    </span>
-                                    <span className="mt-0.5 block text-xs leading-relaxed text-[var(--portal-color-muted)]">
-                                        {item.description}
-                                    </span>
-                                </div>
-                                <ChevronRight
-                                    className="size-4 shrink-0 text-[var(--portal-color-muted)] transition-transform duration-[var(--portal-duration-press)] group-hover:translate-x-0.5 motion-reduce:transition-none"
-                                    aria-hidden="true"
-                                />
+                                <span className="text-xs leading-tight font-semibold text-[var(--portal-color-ink)]">
+                                    {item.title}
+                                </span>
                             </a>
                         ))}
                     </div>

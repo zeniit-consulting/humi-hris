@@ -397,6 +397,8 @@ Route::middleware(['auth', 'account.activated', 'account.not_suspended'])->prefi
 
 Route::middleware(['auth', 'account.activated', 'account.not_suspended'])->group(function () {
     Route::get('portal', UserPortalController::class)->name('portal.index');
+    Route::get('portal/api/notifications', [\App\Http\Controllers\Api\Mobile\V1\EmployeeNotificationController::class, 'index'])->name('portal.api.notifications.index');
+    Route::post('portal/api/notifications/{notification}/read', [\App\Http\Controllers\Api\Mobile\V1\EmployeeNotificationController::class, 'read'])->whereNumber('notification')->name('portal.api.notifications.read');
     Route::get('portal/api/summary', [PortalController::class, 'summary'])->name('portal.api.summary');
     Route::post('portal/api/push-devices', [PortalPushDeviceController::class, 'store'])->name('portal.api.push-devices.store');
     Route::delete('portal/api/push-devices', [PortalPushDeviceController::class, 'destroy'])->name('portal.api.push-devices.destroy');

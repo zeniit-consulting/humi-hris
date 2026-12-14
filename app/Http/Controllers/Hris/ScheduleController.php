@@ -19,7 +19,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -122,18 +122,21 @@ class ScheduleController extends Controller
             ->all();
 
         if (! empty($rows)) {
-            EmployeeSchedule::query()->upsert(
-                $rows,
-                ['employee_id', 'work_date'],
-                ['shift_code', 'start_time', 'end_time', 'is_day_off', 'is_wfa', 'notes', 'updated_at']
-            );
+            DB::transaction(function () use ($ownerId, $rows, $validated, $monthStart, $monthEnd): void {
+                EmployeeSchedule::query()->upsert(
+                    $rows,
+                    ['employee_id', 'work_date'],
+                    ['shift_code', 'start_time', 'end_time', 'is_day_off', 'is_wfa', 'notes', 'updated_at']
+                );
 
-            app(AutoOvertimeService::class)->syncForScheduleDates(
-                $ownerId,
-                [(int) $validated['employee_id']],
-                $monthStart->toDateString(),
-                $monthEnd->toDateString(),
-            );
+                app(AutoOvertimeService::class)->syncForScheduleDates(
+                    $ownerId,
+                    [(int) $validated['employee_id']],
+                    $monthStart->toDateString(),
+                    $monthEnd->toDateString(),
+                );
+                app(\App\Services\EmployeeInAppNotificationService::class)->schedulesCreated($ownerId, $rows);
+            });
         }
 
         return back();
@@ -196,20 +199,23 @@ class ScheduleController extends Controller
         }
 
         if (! empty($rows)) {
-            foreach (array_chunk($rows, 500) as $chunk) {
-                EmployeeSchedule::query()->upsert(
-                    $chunk,
-                    ['employee_id', 'work_date'],
-                    ['user_id', 'shift_code', 'start_time', 'end_time', 'is_day_off', 'is_wfa', 'notes', 'updated_at']
-                );
-            }
+            DB::transaction(function () use ($ownerId, $rows, $employeeIds, $start, $end): void {
+                foreach (array_chunk($rows, 500) as $chunk) {
+                    EmployeeSchedule::query()->upsert(
+                        $chunk,
+                        ['employee_id', 'work_date'],
+                        ['user_id', 'shift_code', 'start_time', 'end_time', 'is_day_off', 'is_wfa', 'notes', 'updated_at']
+                    );
+                }
 
-            app(AutoOvertimeService::class)->syncForScheduleDates(
-                $ownerId,
-                $employeeIds,
-                $start->toDateString(),
-                $end->toDateString(),
-            );
+                app(AutoOvertimeService::class)->syncForScheduleDates(
+                    $ownerId,
+                    $employeeIds,
+                    $start->toDateString(),
+                    $end->toDateString(),
+                );
+                app(\App\Services\EmployeeInAppNotificationService::class)->schedulesCreated($ownerId, $rows);
+            });
         }
 
         return back()->with('success', 'Jadwal roster berhasil diterapkan.');
@@ -431,11 +437,14 @@ class ScheduleController extends Controller
                 ->values();
 
             if ($scheduleRows->isNotEmpty()) {
-                EmployeeSchedule::query()->upsert(
-                    $scheduleRows->all(),
-                    ['employee_id', 'work_date'],
-                    ['shift_code', 'start_time', 'end_time', 'is_day_off', 'notes', 'updated_at'],
-                );
+                DB::transaction(function () use ($ownerId, $scheduleRows): void {
+                    EmployeeSchedule::query()->upsert(
+                        $scheduleRows->all(),
+                        ['employee_id', 'work_date'],
+                        ['shift_code', 'start_time', 'end_time', 'is_day_off', 'notes', 'updated_at'],
+                    );
+                    app(\App\Services\EmployeeInAppNotificationService::class)->schedulesCreated($ownerId, $scheduleRows->all());
+                });
                 $scheduleCount = $scheduleRows->count();
             }
 
@@ -586,11 +595,14 @@ class ScheduleController extends Controller
             ])->all();
 
             if (! empty($scheduleRows)) {
-                EmployeeSchedule::query()->upsert(
-                    $scheduleRows,
-                    ['employee_id', 'work_date'],
-                    ['user_id', 'shift_code', 'start_time', 'end_time', 'is_day_off', 'notes', 'updated_at']
-                );
+                DB::transaction(function () use ($ownerId, $scheduleRows): void {
+                    EmployeeSchedule::query()->upsert(
+                        $scheduleRows,
+                        ['employee_id', 'work_date'],
+                        ['user_id', 'shift_code', 'start_time', 'end_time', 'is_day_off', 'notes', 'updated_at']
+                    );
+                    app(\App\Services\EmployeeInAppNotificationService::class)->schedulesCreated($ownerId, $scheduleRows);
+                });
                 $appliedCount = count($scheduleRows);
             }
         }
@@ -683,7 +695,7 @@ class ScheduleController extends Controller
     /**
      * Build horizontal monthly matrix for all active employees.
      *
-     * @param \Illuminate\Support\Collection<int, Employee> $employees
+     * @param  \Illuminate\Support\Collection<int, Employee>  $employees
      * @return array{days: array<int, array<string, mixed>>, rows: array<int, array<string, mixed>>}
      */
     private function buildMonthlyMatrix(string $month, $employees, int $ownerId): array
@@ -836,7 +848,7 @@ class ScheduleController extends Controller
             ->get(['employee_id', 'work_date', 'shift_code', 'is_day_off'])
             ->groupBy('employee_id');
 
-        $spreadsheet = new Spreadsheet();
+        $spreadsheet = new Spreadsheet;
         $sheet = $spreadsheet->getActiveSheet();
         $sheet->setTitle('Jadwal '.$month);
 
@@ -949,7 +961,7 @@ class ScheduleController extends Controller
         $daysInMonth = $end->day;
 
         $companySetting = \App\Models\CompanySetting::query()->where('user_id', $ownerId)->first();
-        $internalCompanyName = ($companySetting?->name ?: 'Internal') . ' (Internal)';
+        $internalCompanyName = ($companySetting?->name ?: 'Internal').' (Internal)';
 
         $employees = $this->sortedActiveEmployees($ownerId);
 
@@ -961,7 +973,7 @@ class ScheduleController extends Controller
             ->mapWithKeys(fn (WorkShift $shift): array => [$shift->code => ($shift->name ?: $shift->code)])
             ->all();
 
-        $spreadsheet = new Spreadsheet();
+        $spreadsheet = new Spreadsheet;
         $sheet = $spreadsheet->getActiveSheet();
         $sheet->setTitle('Template Jadwal');
 
@@ -1303,6 +1315,7 @@ class ScheduleController extends Controller
                 if ($hasAnyData) {
                     $errors[] = "Baris {$row}: Karyawan '{$rawId}' - '{$rawName}' tidak ditemukan.";
                 }
+
                 continue;
             }
 
@@ -1336,6 +1349,7 @@ class ScheduleController extends Controller
 
                 if (! $template) {
                     $errors[] = "Baris {$row}, Tanggal {$day}: Nama atau kode shift '{$shiftInput}' tidak valid.";
+
                     continue;
                 }
 
@@ -1356,27 +1370,30 @@ class ScheduleController extends Controller
         }
 
         if (! empty($errors)) {
-            return back()->withErrors(['file' => implode(' ', array_slice($errors, 0, 5)) . (count($errors) > 5 ? ' ...dan ' . (count($errors) - 5) . ' kesalahan lainnya.' : '')]);
+            return back()->withErrors(['file' => implode(' ', array_slice($errors, 0, 5)).(count($errors) > 5 ? ' ...dan '.(count($errors) - 5).' kesalahan lainnya.' : '')]);
         }
 
         if (empty($rows)) {
             return back()->withErrors(['file' => 'Tidak ada data jadwal yang berhasil diimpor. Pastikan baris karyawan dan nama atau kode shift sudah terisi.']);
         }
 
-        foreach (array_chunk($rows, 500) as $chunk) {
-            EmployeeSchedule::query()->upsert(
-                $chunk,
-                ['employee_id', 'work_date'],
-                ['shift_code', 'start_time', 'end_time', 'is_day_off', 'is_wfa', 'notes', 'updated_at']
-            );
-        }
+        DB::transaction(function () use ($ownerId, $rows, $start): void {
+            foreach (array_chunk($rows, 500) as $chunk) {
+                EmployeeSchedule::query()->upsert(
+                    $chunk,
+                    ['employee_id', 'work_date'],
+                    ['shift_code', 'start_time', 'end_time', 'is_day_off', 'is_wfa', 'notes', 'updated_at']
+                );
+            }
 
-        app(AutoOvertimeService::class)->syncForScheduleDates(
-            $ownerId,
-            array_values(array_unique(array_map('intval', array_column($rows, 'employee_id')))),
-            $start->toDateString(),
-            $start->copy()->endOfMonth()->toDateString(),
-        );
+            app(AutoOvertimeService::class)->syncForScheduleDates(
+                $ownerId,
+                array_values(array_unique(array_map('intval', array_column($rows, 'employee_id')))),
+                $start->toDateString(),
+                $start->copy()->endOfMonth()->toDateString(),
+            );
+            app(\App\Services\EmployeeInAppNotificationService::class)->schedulesCreated($ownerId, $rows);
+        });
 
         return back()->with('success', sprintf('Berhasil mengimpor %d jadwal karyawan untuk bulan %s.', count($rows), $month));
     }

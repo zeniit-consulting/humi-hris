@@ -67,6 +67,7 @@ class PayrollSettingController extends Controller
                 'payroll_cutoff_working_days' => (int) ($setting->payroll_cutoff_working_days ?? $setting->active_working_days ?? PayrollCutoffPeriod::DEFAULT_WORKING_DAYS),
                 'payroll_cutoff_workweek' => (string) ($setting->payroll_cutoff_workweek ?? ($setting->working_days_type === '6_days' ? '6_days' : PayrollCutoffPeriod::DEFAULT_WORKWEEK)),
                 'payroll_cutoff_skip_holidays' => (bool) ($setting->payroll_cutoff_skip_holidays ?? true),
+                'use_scheduled_daily_payroll' => (bool) ($setting->use_scheduled_daily_payroll ?? false),
                 'auto_deduct_leave_for_missing_checkout' => (bool) ($setting->auto_deduct_leave_for_missing_checkout ?? false),
                 'overtime_calculation_mode' => $setting->overtime_calculation_mode ?? 'hourly',
                 'overtime_rate_type' => $setting->overtime_rate_type ?? 'formula',

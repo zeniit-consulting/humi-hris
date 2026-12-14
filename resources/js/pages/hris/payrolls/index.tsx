@@ -184,6 +184,7 @@ type PayrollItem = {
                 is_prorated?: boolean;
             }
         >;
+        daily_allowance_manual_days?: number;
         generated_payable_days?: number;
         monthly_allowance_absence_days?: number;
         valid_attendance_days?: number;
@@ -5452,9 +5453,10 @@ export default function PayrollPage() {
                                                 )) /
                                                 editingItem.proration_working_days,
                                         )}
-                                        . Nilai tunjangan tetap (bulanan &
-                                        harian) di bawah ikut menyesuaikan
-                                        prorata hari kerja.
+                                        . Tunjangan bulanan mengikuti prorata.
+                                        Jika pembilang diedit, tunjangan harian
+                                        = tarif harian × jumlah hari yang
+                                        diinput.
                                     </p>
                                     {editItemForm.errors
                                         .proration_payable_days && (
@@ -5576,18 +5578,17 @@ export default function PayrollPage() {
                                         0,
                                     );
 
-                                const generatedPayableDays = Number(
-                                    editingItem.calculation_basis
-                                        ?.generated_payable_days ??
-                                        editingItem.proration_payable_days ??
-                                        workingDaysNum,
-                                );
-                                const dailyScale = isMonthlyProratable
-                                    ? generatedPayableDays > 0
-                                        ? payableDaysNum / generatedPayableDays
-                                        : prorateFactor
-                                    : 1;
-
+                                const manualDailyDays =
+                                    isMonthlyProratable &&
+                                    (editingItem.calculation_basis
+                                        ?.daily_allowance_manual_days != null ||
+                                        payableDaysNum !==
+                                            Number(
+                                                editingItem.proration_payable_days ??
+                                                    workingDaysNum,
+                                            ))
+                                        ? payableDaysNum
+                                        : null;
                                 const baseDailyDetails =
                                     editingItem.calculation_basis
                                         ?.daily_allowance_details ??
@@ -5619,23 +5620,21 @@ export default function PayrollPage() {
                                         );
                                         const proratedTotal =
                                             Math.round(
-                                                baseTotal * dailyScale * 100,
+                                                (manualDailyDays !== null
+                                                    ? detail.daily_amount *
+                                                      manualDailyDays
+                                                    : baseTotal) * 100,
                                             ) / 100;
                                         const proratedDays =
-                                            Math.round(
-                                                Number(detail.valid_days ?? 0) *
-                                                    dailyScale *
-                                                    100,
-                                            ) / 100;
-
+                                            manualDailyDays ??
+                                            Number(detail.valid_days ?? 0);
                                         return {
                                             ...detail,
+                                            valid_days: proratedDays,
                                             baseTotal,
                                             proratedTotal,
                                             proratedDays,
-                                            isScaled:
-                                                Math.abs(dailyScale - 1) >
-                                                0.0001,
+                                            isScaled: false,
                                         };
                                     },
                                 );
@@ -5759,9 +5758,7 @@ export default function PayrollPage() {
                                                                             detail.baseTotal,
                                                                         )}
                                                                     </>
-                                                                )}
-                                                                {detail.isScaled &&
-                                                                    ` × prorata (${payableDaysNum}/${generatedPayableDays > 0 ? generatedPayableDays : workingDaysNum} hari)`}{' '}
+                                                                )}{' '}
                                                                 ={' '}
                                                                 {formatCurrency(
                                                                     detail.proratedTotal,

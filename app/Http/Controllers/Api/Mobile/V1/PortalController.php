@@ -296,7 +296,10 @@ class PortalController extends Controller
         $kasbonEnabled = (bool) ($companySetting?->portal_kasbon_enabled ?? true);
         $backupEnabled = (bool) ($companySetting?->backup_attendance_enabled ?? true);
 
+        $inbox = $employee && $includeHome ? app(\App\Services\EmployeeInAppNotificationService::class)->inbox($user->accountOwnerId(), $employee->id) : ['items' => collect(), 'unread_count' => 0];
         $payload = [
+            'notifications' => $inbox['items'],
+            'notification_unread_count' => $inbox['unread_count'],
             'user' => $this->userPayload($user),
             'company' => [
                 'name' => $companySetting?->name,
@@ -486,7 +489,7 @@ class PortalController extends Controller
             ]),
         ];
         if (! $includeHome) {
-            foreach (['cards', 'announcements', 'surveys', 'assets', 'timeline'] as $key) {
+            foreach (['cards', 'announcements', 'surveys', 'assets', 'timeline', 'notifications', 'notification_unread_count'] as $key) {
                 unset($payload[$key]);
             }
         }

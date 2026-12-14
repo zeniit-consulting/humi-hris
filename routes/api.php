@@ -79,6 +79,8 @@ Route::prefix('mobile/v1')->name('mobile.v1.')->group(function (): void {
         Route::get('auth/me', [AuthController::class, 'me'])->name('auth.me');
 
         Route::get('dashboard/summary', [DashboardController::class, 'summary'])->name('dashboard.summary');
+        Route::get('portal/notifications', [\App\Http\Controllers\Api\Mobile\V1\EmployeeNotificationController::class, 'index'])->name('portal.notifications.index');
+        Route::post('portal/notifications/{notification}/read', [\App\Http\Controllers\Api\Mobile\V1\EmployeeNotificationController::class, 'read'])->whereNumber('notification')->name('portal.notifications.read');
         Route::get('portal/summary', [PortalController::class, 'summary'])->name('portal.summary');
         Route::get('portal/attendance-requests', [AttendanceCorrectionRequestController::class, 'index'])->name('portal.attendance-requests.index');
         Route::post('portal/attendance-requests', [AttendanceCorrectionRequestController::class, 'store'])->name('portal.attendance-requests.store');

@@ -1,7 +1,7 @@
 import { queryParams, type RouteQueryOptions, type RouteDefinition, type RouteFormDefinition } from './../../../../../../../wayfinder'
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\AttendanceCorrectionRequestController::index
-* @see app/Http/Controllers/Api/Mobile/V1/AttendanceCorrectionRequestController.php:22
+* @see app/Http/Controllers/Api/Mobile/V1/AttendanceCorrectionRequestController.php:24
 * @route '/api/mobile/v1/portal/attendance-requests'
 */
 const indexd5ee8999dbf306e0cd78dd91319ac59c = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -16,7 +16,7 @@ indexd5ee8999dbf306e0cd78dd91319ac59c.definition = {
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\AttendanceCorrectionRequestController::index
-* @see app/Http/Controllers/Api/Mobile/V1/AttendanceCorrectionRequestController.php:22
+* @see app/Http/Controllers/Api/Mobile/V1/AttendanceCorrectionRequestController.php:24
 * @route '/api/mobile/v1/portal/attendance-requests'
 */
 indexd5ee8999dbf306e0cd78dd91319ac59c.url = (options?: RouteQueryOptions) => {
@@ -25,7 +25,7 @@ indexd5ee8999dbf306e0cd78dd91319ac59c.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\AttendanceCorrectionRequestController::index
-* @see app/Http/Controllers/Api/Mobile/V1/AttendanceCorrectionRequestController.php:22
+* @see app/Http/Controllers/Api/Mobile/V1/AttendanceCorrectionRequestController.php:24
 * @route '/api/mobile/v1/portal/attendance-requests'
 */
 indexd5ee8999dbf306e0cd78dd91319ac59c.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -35,7 +35,7 @@ indexd5ee8999dbf306e0cd78dd91319ac59c.get = (options?: RouteQueryOptions): Route
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\AttendanceCorrectionRequestController::index
-* @see app/Http/Controllers/Api/Mobile/V1/AttendanceCorrectionRequestController.php:22
+* @see app/Http/Controllers/Api/Mobile/V1/AttendanceCorrectionRequestController.php:24
 * @route '/api/mobile/v1/portal/attendance-requests'
 */
 indexd5ee8999dbf306e0cd78dd91319ac59c.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -45,7 +45,7 @@ indexd5ee8999dbf306e0cd78dd91319ac59c.head = (options?: RouteQueryOptions): Rout
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\AttendanceCorrectionRequestController::index
-* @see app/Http/Controllers/Api/Mobile/V1/AttendanceCorrectionRequestController.php:22
+* @see app/Http/Controllers/Api/Mobile/V1/AttendanceCorrectionRequestController.php:24
 * @route '/api/mobile/v1/portal/attendance-requests'
 */
 const indexd5ee8999dbf306e0cd78dd91319ac59cForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -55,7 +55,7 @@ const indexd5ee8999dbf306e0cd78dd91319ac59cForm = (options?: RouteQueryOptions):
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\AttendanceCorrectionRequestController::index
-* @see app/Http/Controllers/Api/Mobile/V1/AttendanceCorrectionRequestController.php:22
+* @see app/Http/Controllers/Api/Mobile/V1/AttendanceCorrectionRequestController.php:24
 * @route '/api/mobile/v1/portal/attendance-requests'
 */
 indexd5ee8999dbf306e0cd78dd91319ac59cForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -65,7 +65,7 @@ indexd5ee8999dbf306e0cd78dd91319ac59cForm.get = (options?: RouteQueryOptions): R
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\AttendanceCorrectionRequestController::index
-* @see app/Http/Controllers/Api/Mobile/V1/AttendanceCorrectionRequestController.php:22
+* @see app/Http/Controllers/Api/Mobile/V1/AttendanceCorrectionRequestController.php:24
 * @route '/api/mobile/v1/portal/attendance-requests'
 */
 indexd5ee8999dbf306e0cd78dd91319ac59cForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -81,7 +81,7 @@ indexd5ee8999dbf306e0cd78dd91319ac59cForm.head = (options?: RouteQueryOptions): 
 indexd5ee8999dbf306e0cd78dd91319ac59c.form = indexd5ee8999dbf306e0cd78dd91319ac59cForm
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\AttendanceCorrectionRequestController::index
-* @see app/Http/Controllers/Api/Mobile/V1/AttendanceCorrectionRequestController.php:22
+* @see app/Http/Controllers/Api/Mobile/V1/AttendanceCorrectionRequestController.php:24
 * @route '/portal/api/attendance-requests'
 */
 const indexcc3d5e13a1c4fef61d1e4c65543679da = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -96,7 +96,7 @@ indexcc3d5e13a1c4fef61d1e4c65543679da.definition = {
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\AttendanceCorrectionRequestController::index
-* @see app/Http/Controllers/Api/Mobile/V1/AttendanceCorrectionRequestController.php:22
+* @see app/Http/Controllers/Api/Mobile/V1/AttendanceCorrectionRequestController.php:24
 * @route '/portal/api/attendance-requests'
 */
 indexcc3d5e13a1c4fef61d1e4c65543679da.url = (options?: RouteQueryOptions) => {
@@ -105,7 +105,7 @@ indexcc3d5e13a1c4fef61d1e4c65543679da.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\AttendanceCorrectionRequestController::index
-* @see app/Http/Controllers/Api/Mobile/V1/AttendanceCorrectionRequestController.php:22
+* @see app/Http/Controllers/Api/Mobile/V1/AttendanceCorrectionRequestController.php:24
 * @route '/portal/api/attendance-requests'
 */
 indexcc3d5e13a1c4fef61d1e4c65543679da.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -115,7 +115,7 @@ indexcc3d5e13a1c4fef61d1e4c65543679da.get = (options?: RouteQueryOptions): Route
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\AttendanceCorrectionRequestController::index
-* @see app/Http/Controllers/Api/Mobile/V1/AttendanceCorrectionRequestController.php:22
+* @see app/Http/Controllers/Api/Mobile/V1/AttendanceCorrectionRequestController.php:24
 * @route '/portal/api/attendance-requests'
 */
 indexcc3d5e13a1c4fef61d1e4c65543679da.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -125,7 +125,7 @@ indexcc3d5e13a1c4fef61d1e4c65543679da.head = (options?: RouteQueryOptions): Rout
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\AttendanceCorrectionRequestController::index
-* @see app/Http/Controllers/Api/Mobile/V1/AttendanceCorrectionRequestController.php:22
+* @see app/Http/Controllers/Api/Mobile/V1/AttendanceCorrectionRequestController.php:24
 * @route '/portal/api/attendance-requests'
 */
 const indexcc3d5e13a1c4fef61d1e4c65543679daForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -135,7 +135,7 @@ const indexcc3d5e13a1c4fef61d1e4c65543679daForm = (options?: RouteQueryOptions):
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\AttendanceCorrectionRequestController::index
-* @see app/Http/Controllers/Api/Mobile/V1/AttendanceCorrectionRequestController.php:22
+* @see app/Http/Controllers/Api/Mobile/V1/AttendanceCorrectionRequestController.php:24
 * @route '/portal/api/attendance-requests'
 */
 indexcc3d5e13a1c4fef61d1e4c65543679daForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -145,7 +145,7 @@ indexcc3d5e13a1c4fef61d1e4c65543679daForm.get = (options?: RouteQueryOptions): R
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\AttendanceCorrectionRequestController::index
-* @see app/Http/Controllers/Api/Mobile/V1/AttendanceCorrectionRequestController.php:22
+* @see app/Http/Controllers/Api/Mobile/V1/AttendanceCorrectionRequestController.php:24
 * @route '/portal/api/attendance-requests'
 */
 indexcc3d5e13a1c4fef61d1e4c65543679daForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -167,7 +167,7 @@ export const index = {
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\AttendanceCorrectionRequestController::store
-* @see app/Http/Controllers/Api/Mobile/V1/AttendanceCorrectionRequestController.php:44
+* @see app/Http/Controllers/Api/Mobile/V1/AttendanceCorrectionRequestController.php:49
 * @route '/api/mobile/v1/portal/attendance-requests'
 */
 const stored5ee8999dbf306e0cd78dd91319ac59c = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -182,7 +182,7 @@ stored5ee8999dbf306e0cd78dd91319ac59c.definition = {
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\AttendanceCorrectionRequestController::store
-* @see app/Http/Controllers/Api/Mobile/V1/AttendanceCorrectionRequestController.php:44
+* @see app/Http/Controllers/Api/Mobile/V1/AttendanceCorrectionRequestController.php:49
 * @route '/api/mobile/v1/portal/attendance-requests'
 */
 stored5ee8999dbf306e0cd78dd91319ac59c.url = (options?: RouteQueryOptions) => {
@@ -191,7 +191,7 @@ stored5ee8999dbf306e0cd78dd91319ac59c.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\AttendanceCorrectionRequestController::store
-* @see app/Http/Controllers/Api/Mobile/V1/AttendanceCorrectionRequestController.php:44
+* @see app/Http/Controllers/Api/Mobile/V1/AttendanceCorrectionRequestController.php:49
 * @route '/api/mobile/v1/portal/attendance-requests'
 */
 stored5ee8999dbf306e0cd78dd91319ac59c.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -201,7 +201,7 @@ stored5ee8999dbf306e0cd78dd91319ac59c.post = (options?: RouteQueryOptions): Rout
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\AttendanceCorrectionRequestController::store
-* @see app/Http/Controllers/Api/Mobile/V1/AttendanceCorrectionRequestController.php:44
+* @see app/Http/Controllers/Api/Mobile/V1/AttendanceCorrectionRequestController.php:49
 * @route '/api/mobile/v1/portal/attendance-requests'
 */
 const stored5ee8999dbf306e0cd78dd91319ac59cForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -211,7 +211,7 @@ const stored5ee8999dbf306e0cd78dd91319ac59cForm = (options?: RouteQueryOptions):
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\AttendanceCorrectionRequestController::store
-* @see app/Http/Controllers/Api/Mobile/V1/AttendanceCorrectionRequestController.php:44
+* @see app/Http/Controllers/Api/Mobile/V1/AttendanceCorrectionRequestController.php:49
 * @route '/api/mobile/v1/portal/attendance-requests'
 */
 stored5ee8999dbf306e0cd78dd91319ac59cForm.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -222,7 +222,7 @@ stored5ee8999dbf306e0cd78dd91319ac59cForm.post = (options?: RouteQueryOptions): 
 stored5ee8999dbf306e0cd78dd91319ac59c.form = stored5ee8999dbf306e0cd78dd91319ac59cForm
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\AttendanceCorrectionRequestController::store
-* @see app/Http/Controllers/Api/Mobile/V1/AttendanceCorrectionRequestController.php:44
+* @see app/Http/Controllers/Api/Mobile/V1/AttendanceCorrectionRequestController.php:49
 * @route '/portal/api/attendance-requests'
 */
 const storecc3d5e13a1c4fef61d1e4c65543679da = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -237,7 +237,7 @@ storecc3d5e13a1c4fef61d1e4c65543679da.definition = {
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\AttendanceCorrectionRequestController::store
-* @see app/Http/Controllers/Api/Mobile/V1/AttendanceCorrectionRequestController.php:44
+* @see app/Http/Controllers/Api/Mobile/V1/AttendanceCorrectionRequestController.php:49
 * @route '/portal/api/attendance-requests'
 */
 storecc3d5e13a1c4fef61d1e4c65543679da.url = (options?: RouteQueryOptions) => {
@@ -246,7 +246,7 @@ storecc3d5e13a1c4fef61d1e4c65543679da.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\AttendanceCorrectionRequestController::store
-* @see app/Http/Controllers/Api/Mobile/V1/AttendanceCorrectionRequestController.php:44
+* @see app/Http/Controllers/Api/Mobile/V1/AttendanceCorrectionRequestController.php:49
 * @route '/portal/api/attendance-requests'
 */
 storecc3d5e13a1c4fef61d1e4c65543679da.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -256,7 +256,7 @@ storecc3d5e13a1c4fef61d1e4c65543679da.post = (options?: RouteQueryOptions): Rout
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\AttendanceCorrectionRequestController::store
-* @see app/Http/Controllers/Api/Mobile/V1/AttendanceCorrectionRequestController.php:44
+* @see app/Http/Controllers/Api/Mobile/V1/AttendanceCorrectionRequestController.php:49
 * @route '/portal/api/attendance-requests'
 */
 const storecc3d5e13a1c4fef61d1e4c65543679daForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -266,7 +266,7 @@ const storecc3d5e13a1c4fef61d1e4c65543679daForm = (options?: RouteQueryOptions):
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\AttendanceCorrectionRequestController::store
-* @see app/Http/Controllers/Api/Mobile/V1/AttendanceCorrectionRequestController.php:44
+* @see app/Http/Controllers/Api/Mobile/V1/AttendanceCorrectionRequestController.php:49
 * @route '/portal/api/attendance-requests'
 */
 storecc3d5e13a1c4fef61d1e4c65543679daForm.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({

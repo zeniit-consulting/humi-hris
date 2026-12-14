@@ -1,7 +1,7 @@
 import { queryParams, type RouteQueryOptions, type RouteDefinition, type RouteFormDefinition, applyUrlDefaults } from './../../../../../../../wayfinder'
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\OvertimeController::index
-* @see app/Http/Controllers/Api/Mobile/V1/OvertimeController.php:22
+* @see app/Http/Controllers/Api/Mobile/V1/OvertimeController.php:23
 * @route '/api/mobile/v1/overtimes'
 */
 const indexc41e6875ebeba9b64963337d70cda7f6 = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -16,7 +16,7 @@ indexc41e6875ebeba9b64963337d70cda7f6.definition = {
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\OvertimeController::index
-* @see app/Http/Controllers/Api/Mobile/V1/OvertimeController.php:22
+* @see app/Http/Controllers/Api/Mobile/V1/OvertimeController.php:23
 * @route '/api/mobile/v1/overtimes'
 */
 indexc41e6875ebeba9b64963337d70cda7f6.url = (options?: RouteQueryOptions) => {
@@ -25,7 +25,7 @@ indexc41e6875ebeba9b64963337d70cda7f6.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\OvertimeController::index
-* @see app/Http/Controllers/Api/Mobile/V1/OvertimeController.php:22
+* @see app/Http/Controllers/Api/Mobile/V1/OvertimeController.php:23
 * @route '/api/mobile/v1/overtimes'
 */
 indexc41e6875ebeba9b64963337d70cda7f6.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -35,7 +35,7 @@ indexc41e6875ebeba9b64963337d70cda7f6.get = (options?: RouteQueryOptions): Route
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\OvertimeController::index
-* @see app/Http/Controllers/Api/Mobile/V1/OvertimeController.php:22
+* @see app/Http/Controllers/Api/Mobile/V1/OvertimeController.php:23
 * @route '/api/mobile/v1/overtimes'
 */
 indexc41e6875ebeba9b64963337d70cda7f6.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -45,7 +45,7 @@ indexc41e6875ebeba9b64963337d70cda7f6.head = (options?: RouteQueryOptions): Rout
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\OvertimeController::index
-* @see app/Http/Controllers/Api/Mobile/V1/OvertimeController.php:22
+* @see app/Http/Controllers/Api/Mobile/V1/OvertimeController.php:23
 * @route '/api/mobile/v1/overtimes'
 */
 const indexc41e6875ebeba9b64963337d70cda7f6Form = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -55,7 +55,7 @@ const indexc41e6875ebeba9b64963337d70cda7f6Form = (options?: RouteQueryOptions):
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\OvertimeController::index
-* @see app/Http/Controllers/Api/Mobile/V1/OvertimeController.php:22
+* @see app/Http/Controllers/Api/Mobile/V1/OvertimeController.php:23
 * @route '/api/mobile/v1/overtimes'
 */
 indexc41e6875ebeba9b64963337d70cda7f6Form.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -65,7 +65,7 @@ indexc41e6875ebeba9b64963337d70cda7f6Form.get = (options?: RouteQueryOptions): R
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\OvertimeController::index
-* @see app/Http/Controllers/Api/Mobile/V1/OvertimeController.php:22
+* @see app/Http/Controllers/Api/Mobile/V1/OvertimeController.php:23
 * @route '/api/mobile/v1/overtimes'
 */
 indexc41e6875ebeba9b64963337d70cda7f6Form.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -81,7 +81,7 @@ indexc41e6875ebeba9b64963337d70cda7f6Form.head = (options?: RouteQueryOptions): 
 indexc41e6875ebeba9b64963337d70cda7f6.form = indexc41e6875ebeba9b64963337d70cda7f6Form
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\OvertimeController::index
-* @see app/Http/Controllers/Api/Mobile/V1/OvertimeController.php:22
+* @see app/Http/Controllers/Api/Mobile/V1/OvertimeController.php:23
 * @route '/portal/api/overtimes'
 */
 const index200b34c1c4a90c3d482a2edb15b09f8c = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -96,7 +96,7 @@ index200b34c1c4a90c3d482a2edb15b09f8c.definition = {
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\OvertimeController::index
-* @see app/Http/Controllers/Api/Mobile/V1/OvertimeController.php:22
+* @see app/Http/Controllers/Api/Mobile/V1/OvertimeController.php:23
 * @route '/portal/api/overtimes'
 */
 index200b34c1c4a90c3d482a2edb15b09f8c.url = (options?: RouteQueryOptions) => {
@@ -105,7 +105,7 @@ index200b34c1c4a90c3d482a2edb15b09f8c.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\OvertimeController::index
-* @see app/Http/Controllers/Api/Mobile/V1/OvertimeController.php:22
+* @see app/Http/Controllers/Api/Mobile/V1/OvertimeController.php:23
 * @route '/portal/api/overtimes'
 */
 index200b34c1c4a90c3d482a2edb15b09f8c.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -115,7 +115,7 @@ index200b34c1c4a90c3d482a2edb15b09f8c.get = (options?: RouteQueryOptions): Route
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\OvertimeController::index
-* @see app/Http/Controllers/Api/Mobile/V1/OvertimeController.php:22
+* @see app/Http/Controllers/Api/Mobile/V1/OvertimeController.php:23
 * @route '/portal/api/overtimes'
 */
 index200b34c1c4a90c3d482a2edb15b09f8c.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -125,7 +125,7 @@ index200b34c1c4a90c3d482a2edb15b09f8c.head = (options?: RouteQueryOptions): Rout
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\OvertimeController::index
-* @see app/Http/Controllers/Api/Mobile/V1/OvertimeController.php:22
+* @see app/Http/Controllers/Api/Mobile/V1/OvertimeController.php:23
 * @route '/portal/api/overtimes'
 */
 const index200b34c1c4a90c3d482a2edb15b09f8cForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -135,7 +135,7 @@ const index200b34c1c4a90c3d482a2edb15b09f8cForm = (options?: RouteQueryOptions):
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\OvertimeController::index
-* @see app/Http/Controllers/Api/Mobile/V1/OvertimeController.php:22
+* @see app/Http/Controllers/Api/Mobile/V1/OvertimeController.php:23
 * @route '/portal/api/overtimes'
 */
 index200b34c1c4a90c3d482a2edb15b09f8cForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -145,7 +145,7 @@ index200b34c1c4a90c3d482a2edb15b09f8cForm.get = (options?: RouteQueryOptions): R
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\OvertimeController::index
-* @see app/Http/Controllers/Api/Mobile/V1/OvertimeController.php:22
+* @see app/Http/Controllers/Api/Mobile/V1/OvertimeController.php:23
 * @route '/portal/api/overtimes'
 */
 index200b34c1c4a90c3d482a2edb15b09f8cForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -167,7 +167,7 @@ export const index = {
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\OvertimeController::store
-* @see app/Http/Controllers/Api/Mobile/V1/OvertimeController.php:73
+* @see app/Http/Controllers/Api/Mobile/V1/OvertimeController.php:74
 * @route '/api/mobile/v1/overtimes'
 */
 const storec41e6875ebeba9b64963337d70cda7f6 = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -182,7 +182,7 @@ storec41e6875ebeba9b64963337d70cda7f6.definition = {
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\OvertimeController::store
-* @see app/Http/Controllers/Api/Mobile/V1/OvertimeController.php:73
+* @see app/Http/Controllers/Api/Mobile/V1/OvertimeController.php:74
 * @route '/api/mobile/v1/overtimes'
 */
 storec41e6875ebeba9b64963337d70cda7f6.url = (options?: RouteQueryOptions) => {
@@ -191,7 +191,7 @@ storec41e6875ebeba9b64963337d70cda7f6.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\OvertimeController::store
-* @see app/Http/Controllers/Api/Mobile/V1/OvertimeController.php:73
+* @see app/Http/Controllers/Api/Mobile/V1/OvertimeController.php:74
 * @route '/api/mobile/v1/overtimes'
 */
 storec41e6875ebeba9b64963337d70cda7f6.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -201,7 +201,7 @@ storec41e6875ebeba9b64963337d70cda7f6.post = (options?: RouteQueryOptions): Rout
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\OvertimeController::store
-* @see app/Http/Controllers/Api/Mobile/V1/OvertimeController.php:73
+* @see app/Http/Controllers/Api/Mobile/V1/OvertimeController.php:74
 * @route '/api/mobile/v1/overtimes'
 */
 const storec41e6875ebeba9b64963337d70cda7f6Form = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -211,7 +211,7 @@ const storec41e6875ebeba9b64963337d70cda7f6Form = (options?: RouteQueryOptions):
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\OvertimeController::store
-* @see app/Http/Controllers/Api/Mobile/V1/OvertimeController.php:73
+* @see app/Http/Controllers/Api/Mobile/V1/OvertimeController.php:74
 * @route '/api/mobile/v1/overtimes'
 */
 storec41e6875ebeba9b64963337d70cda7f6Form.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -222,7 +222,7 @@ storec41e6875ebeba9b64963337d70cda7f6Form.post = (options?: RouteQueryOptions): 
 storec41e6875ebeba9b64963337d70cda7f6.form = storec41e6875ebeba9b64963337d70cda7f6Form
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\OvertimeController::store
-* @see app/Http/Controllers/Api/Mobile/V1/OvertimeController.php:73
+* @see app/Http/Controllers/Api/Mobile/V1/OvertimeController.php:74
 * @route '/portal/api/overtimes'
 */
 const store200b34c1c4a90c3d482a2edb15b09f8c = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -237,7 +237,7 @@ store200b34c1c4a90c3d482a2edb15b09f8c.definition = {
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\OvertimeController::store
-* @see app/Http/Controllers/Api/Mobile/V1/OvertimeController.php:73
+* @see app/Http/Controllers/Api/Mobile/V1/OvertimeController.php:74
 * @route '/portal/api/overtimes'
 */
 store200b34c1c4a90c3d482a2edb15b09f8c.url = (options?: RouteQueryOptions) => {
@@ -246,7 +246,7 @@ store200b34c1c4a90c3d482a2edb15b09f8c.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\OvertimeController::store
-* @see app/Http/Controllers/Api/Mobile/V1/OvertimeController.php:73
+* @see app/Http/Controllers/Api/Mobile/V1/OvertimeController.php:74
 * @route '/portal/api/overtimes'
 */
 store200b34c1c4a90c3d482a2edb15b09f8c.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -256,7 +256,7 @@ store200b34c1c4a90c3d482a2edb15b09f8c.post = (options?: RouteQueryOptions): Rout
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\OvertimeController::store
-* @see app/Http/Controllers/Api/Mobile/V1/OvertimeController.php:73
+* @see app/Http/Controllers/Api/Mobile/V1/OvertimeController.php:74
 * @route '/portal/api/overtimes'
 */
 const store200b34c1c4a90c3d482a2edb15b09f8cForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -266,7 +266,7 @@ const store200b34c1c4a90c3d482a2edb15b09f8cForm = (options?: RouteQueryOptions):
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\OvertimeController::store
-* @see app/Http/Controllers/Api/Mobile/V1/OvertimeController.php:73
+* @see app/Http/Controllers/Api/Mobile/V1/OvertimeController.php:74
 * @route '/portal/api/overtimes'
 */
 store200b34c1c4a90c3d482a2edb15b09f8cForm.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -283,7 +283,7 @@ export const store = {
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\OvertimeController::update
-* @see app/Http/Controllers/Api/Mobile/V1/OvertimeController.php:124
+* @see app/Http/Controllers/Api/Mobile/V1/OvertimeController.php:128
 * @route '/api/mobile/v1/overtimes/{overtime}'
 */
 const update65de6934cedaf072cb04235584a096d9 = (args: { overtime: number | { id: number } } | [overtime: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'put'> => ({
@@ -298,7 +298,7 @@ update65de6934cedaf072cb04235584a096d9.definition = {
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\OvertimeController::update
-* @see app/Http/Controllers/Api/Mobile/V1/OvertimeController.php:124
+* @see app/Http/Controllers/Api/Mobile/V1/OvertimeController.php:128
 * @route '/api/mobile/v1/overtimes/{overtime}'
 */
 update65de6934cedaf072cb04235584a096d9.url = (args: { overtime: number | { id: number } } | [overtime: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -331,7 +331,7 @@ update65de6934cedaf072cb04235584a096d9.url = (args: { overtime: number | { id: n
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\OvertimeController::update
-* @see app/Http/Controllers/Api/Mobile/V1/OvertimeController.php:124
+* @see app/Http/Controllers/Api/Mobile/V1/OvertimeController.php:128
 * @route '/api/mobile/v1/overtimes/{overtime}'
 */
 update65de6934cedaf072cb04235584a096d9.put = (args: { overtime: number | { id: number } } | [overtime: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'put'> => ({
@@ -341,7 +341,7 @@ update65de6934cedaf072cb04235584a096d9.put = (args: { overtime: number | { id: n
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\OvertimeController::update
-* @see app/Http/Controllers/Api/Mobile/V1/OvertimeController.php:124
+* @see app/Http/Controllers/Api/Mobile/V1/OvertimeController.php:128
 * @route '/api/mobile/v1/overtimes/{overtime}'
 */
 const update65de6934cedaf072cb04235584a096d9Form = (args: { overtime: number | { id: number } } | [overtime: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -356,7 +356,7 @@ const update65de6934cedaf072cb04235584a096d9Form = (args: { overtime: number | {
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\OvertimeController::update
-* @see app/Http/Controllers/Api/Mobile/V1/OvertimeController.php:124
+* @see app/Http/Controllers/Api/Mobile/V1/OvertimeController.php:128
 * @route '/api/mobile/v1/overtimes/{overtime}'
 */
 update65de6934cedaf072cb04235584a096d9Form.put = (args: { overtime: number | { id: number } } | [overtime: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -372,7 +372,7 @@ update65de6934cedaf072cb04235584a096d9Form.put = (args: { overtime: number | { i
 update65de6934cedaf072cb04235584a096d9.form = update65de6934cedaf072cb04235584a096d9Form
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\OvertimeController::update
-* @see app/Http/Controllers/Api/Mobile/V1/OvertimeController.php:124
+* @see app/Http/Controllers/Api/Mobile/V1/OvertimeController.php:128
 * @route '/portal/api/overtimes/{overtime}'
 */
 const update94a26eae2636bc900f7cbcf2e424008d = (args: { overtime: number | { id: number } } | [overtime: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'put'> => ({
@@ -387,7 +387,7 @@ update94a26eae2636bc900f7cbcf2e424008d.definition = {
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\OvertimeController::update
-* @see app/Http/Controllers/Api/Mobile/V1/OvertimeController.php:124
+* @see app/Http/Controllers/Api/Mobile/V1/OvertimeController.php:128
 * @route '/portal/api/overtimes/{overtime}'
 */
 update94a26eae2636bc900f7cbcf2e424008d.url = (args: { overtime: number | { id: number } } | [overtime: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -420,7 +420,7 @@ update94a26eae2636bc900f7cbcf2e424008d.url = (args: { overtime: number | { id: n
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\OvertimeController::update
-* @see app/Http/Controllers/Api/Mobile/V1/OvertimeController.php:124
+* @see app/Http/Controllers/Api/Mobile/V1/OvertimeController.php:128
 * @route '/portal/api/overtimes/{overtime}'
 */
 update94a26eae2636bc900f7cbcf2e424008d.put = (args: { overtime: number | { id: number } } | [overtime: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'put'> => ({
@@ -430,7 +430,7 @@ update94a26eae2636bc900f7cbcf2e424008d.put = (args: { overtime: number | { id: n
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\OvertimeController::update
-* @see app/Http/Controllers/Api/Mobile/V1/OvertimeController.php:124
+* @see app/Http/Controllers/Api/Mobile/V1/OvertimeController.php:128
 * @route '/portal/api/overtimes/{overtime}'
 */
 const update94a26eae2636bc900f7cbcf2e424008dForm = (args: { overtime: number | { id: number } } | [overtime: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -445,7 +445,7 @@ const update94a26eae2636bc900f7cbcf2e424008dForm = (args: { overtime: number | {
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\OvertimeController::update
-* @see app/Http/Controllers/Api/Mobile/V1/OvertimeController.php:124
+* @see app/Http/Controllers/Api/Mobile/V1/OvertimeController.php:128
 * @route '/portal/api/overtimes/{overtime}'
 */
 update94a26eae2636bc900f7cbcf2e424008dForm.put = (args: { overtime: number | { id: number } } | [overtime: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -467,7 +467,7 @@ export const update = {
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\OvertimeController::destroy
-* @see app/Http/Controllers/Api/Mobile/V1/OvertimeController.php:177
+* @see app/Http/Controllers/Api/Mobile/V1/OvertimeController.php:184
 * @route '/api/mobile/v1/overtimes/{overtime}'
 */
 const destroy65de6934cedaf072cb04235584a096d9 = (args: { overtime: number | { id: number } } | [overtime: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
@@ -482,7 +482,7 @@ destroy65de6934cedaf072cb04235584a096d9.definition = {
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\OvertimeController::destroy
-* @see app/Http/Controllers/Api/Mobile/V1/OvertimeController.php:177
+* @see app/Http/Controllers/Api/Mobile/V1/OvertimeController.php:184
 * @route '/api/mobile/v1/overtimes/{overtime}'
 */
 destroy65de6934cedaf072cb04235584a096d9.url = (args: { overtime: number | { id: number } } | [overtime: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -515,7 +515,7 @@ destroy65de6934cedaf072cb04235584a096d9.url = (args: { overtime: number | { id: 
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\OvertimeController::destroy
-* @see app/Http/Controllers/Api/Mobile/V1/OvertimeController.php:177
+* @see app/Http/Controllers/Api/Mobile/V1/OvertimeController.php:184
 * @route '/api/mobile/v1/overtimes/{overtime}'
 */
 destroy65de6934cedaf072cb04235584a096d9.delete = (args: { overtime: number | { id: number } } | [overtime: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
@@ -525,7 +525,7 @@ destroy65de6934cedaf072cb04235584a096d9.delete = (args: { overtime: number | { i
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\OvertimeController::destroy
-* @see app/Http/Controllers/Api/Mobile/V1/OvertimeController.php:177
+* @see app/Http/Controllers/Api/Mobile/V1/OvertimeController.php:184
 * @route '/api/mobile/v1/overtimes/{overtime}'
 */
 const destroy65de6934cedaf072cb04235584a096d9Form = (args: { overtime: number | { id: number } } | [overtime: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -540,7 +540,7 @@ const destroy65de6934cedaf072cb04235584a096d9Form = (args: { overtime: number | 
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\OvertimeController::destroy
-* @see app/Http/Controllers/Api/Mobile/V1/OvertimeController.php:177
+* @see app/Http/Controllers/Api/Mobile/V1/OvertimeController.php:184
 * @route '/api/mobile/v1/overtimes/{overtime}'
 */
 destroy65de6934cedaf072cb04235584a096d9Form.delete = (args: { overtime: number | { id: number } } | [overtime: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -556,7 +556,7 @@ destroy65de6934cedaf072cb04235584a096d9Form.delete = (args: { overtime: number |
 destroy65de6934cedaf072cb04235584a096d9.form = destroy65de6934cedaf072cb04235584a096d9Form
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\OvertimeController::destroy
-* @see app/Http/Controllers/Api/Mobile/V1/OvertimeController.php:177
+* @see app/Http/Controllers/Api/Mobile/V1/OvertimeController.php:184
 * @route '/portal/api/overtimes/{overtime}'
 */
 const destroy94a26eae2636bc900f7cbcf2e424008d = (args: { overtime: number | { id: number } } | [overtime: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
@@ -571,7 +571,7 @@ destroy94a26eae2636bc900f7cbcf2e424008d.definition = {
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\OvertimeController::destroy
-* @see app/Http/Controllers/Api/Mobile/V1/OvertimeController.php:177
+* @see app/Http/Controllers/Api/Mobile/V1/OvertimeController.php:184
 * @route '/portal/api/overtimes/{overtime}'
 */
 destroy94a26eae2636bc900f7cbcf2e424008d.url = (args: { overtime: number | { id: number } } | [overtime: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -604,7 +604,7 @@ destroy94a26eae2636bc900f7cbcf2e424008d.url = (args: { overtime: number | { id: 
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\OvertimeController::destroy
-* @see app/Http/Controllers/Api/Mobile/V1/OvertimeController.php:177
+* @see app/Http/Controllers/Api/Mobile/V1/OvertimeController.php:184
 * @route '/portal/api/overtimes/{overtime}'
 */
 destroy94a26eae2636bc900f7cbcf2e424008d.delete = (args: { overtime: number | { id: number } } | [overtime: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
@@ -614,7 +614,7 @@ destroy94a26eae2636bc900f7cbcf2e424008d.delete = (args: { overtime: number | { i
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\OvertimeController::destroy
-* @see app/Http/Controllers/Api/Mobile/V1/OvertimeController.php:177
+* @see app/Http/Controllers/Api/Mobile/V1/OvertimeController.php:184
 * @route '/portal/api/overtimes/{overtime}'
 */
 const destroy94a26eae2636bc900f7cbcf2e424008dForm = (args: { overtime: number | { id: number } } | [overtime: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -629,7 +629,7 @@ const destroy94a26eae2636bc900f7cbcf2e424008dForm = (args: { overtime: number | 
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\OvertimeController::destroy
-* @see app/Http/Controllers/Api/Mobile/V1/OvertimeController.php:177
+* @see app/Http/Controllers/Api/Mobile/V1/OvertimeController.php:184
 * @route '/portal/api/overtimes/{overtime}'
 */
 destroy94a26eae2636bc900f7cbcf2e424008dForm.delete = (args: { overtime: number | { id: number } } | [overtime: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({

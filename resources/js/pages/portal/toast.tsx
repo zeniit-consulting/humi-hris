@@ -85,7 +85,7 @@ export function PortalToastViewport() {
             pushToast(payload);
         };
 
-        let offlineTimeout: ReturnType<typeof window.setTimeout> | undefined;
+        let offlineTimeout: number | undefined;
         let offlineNotified = false;
         const handleOffline = () => {
             window.clearTimeout(offlineTimeout);

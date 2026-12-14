@@ -1,4 +1,5 @@
 import { queryParams, type RouteQueryOptions, type RouteDefinition, type RouteFormDefinition } from './../../../wayfinder'
+import notifications from './notifications'
 import pushDevices from './push-devices'
 import webPushSubscriptions from './web-push-subscriptions'
 import attendances from './attendances'
@@ -100,6 +101,7 @@ summaryForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => 
 summary.form = summaryForm
 
 const api = {
+    notifications: Object.assign(notifications, notifications),
     summary: Object.assign(summary, summary),
     pushDevices: Object.assign(pushDevices, pushDevices),
     webPushSubscriptions: Object.assign(webPushSubscriptions, webPushSubscriptions),

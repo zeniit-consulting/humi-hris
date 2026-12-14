@@ -3,11 +3,6 @@ import { CalendarClock } from 'lucide-react';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import {
-    describeCutoffDay,
-    parseEndOfMonthOffset,
-    previewCutoffSchedule,
-} from '@/lib/payroll-cutoff';
-import {
     OvertimeSettingsSections,
 } from '@/components/settings/overtime-settings-sections';
 import type {
@@ -21,6 +16,11 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import AppLayout from '@/layouts/app-layout';
 import SettingsLayout from '@/layouts/settings/layout';
+import {
+    describeCutoffDay,
+    parseEndOfMonthOffset,
+    previewCutoffSchedule,
+} from '@/lib/payroll-cutoff';
 import { edit } from '@/routes/profile';
 import type { BreadcrumbItem } from '@/types';
 
@@ -29,6 +29,7 @@ export type { OvertimeEventItem, OvertimeMinuteTier };
 type PositionOption = OvertimePositionOption;
 
 type Settings = {
+    use_scheduled_daily_payroll?: boolean;
     active_working_days: number;
     working_days_type?: 'fixed' | '5_days' | '6_days' | 'shift_count';
     payroll_cutoff_day?: string;
@@ -87,6 +88,7 @@ export default function PayrollSettings({
     })();
     const form = useForm({
         ...settings,
+        use_scheduled_daily_payroll: settings.use_scheduled_daily_payroll ?? false,
         working_days_type: settings.working_days_type ?? 'fixed',
         payroll_cutoff_day: settings.payroll_cutoff_day ?? 'end_of_month',
         payroll_period_start_day: settings.payroll_period_start_day ?? '',
@@ -513,12 +515,19 @@ export default function PayrollSettings({
                                     );
                                 })()}
 
+                                <div className="space-y-2 rounded-md border bg-muted/20 p-4 md:col-span-2">
+                                    <label className="flex min-h-11 cursor-pointer items-start gap-3 text-sm">
+                                        <input type="checkbox" className="mt-1 size-4" checked={form.data.use_scheduled_daily_payroll} onChange={(event) => form.setData((previous) => ({...previous, use_scheduled_daily_payroll: event.target.checked, ...(event.target.checked ? { active_working_days: 26, working_days_type: 'fixed' as const } : {})}))} />
+                                        <span><span className="font-semibold">Skema gaji sesuai jadwal — maksimal 26 hari</span><span className="mt-1 block text-muted-foreground">OFF, alpha, dan unpaid tidak dibayar; cuti berbayar tetap mendapat gapok. Lengkapi jadwal kerja periode tersebut. Tarif lembur = gapok ÷ 26 ÷ 7 dibulatkan naik ke Rp500, kelipatan 30 menit dibulatkan turun, maksimal 3 jam/hari. Override tarif per karyawan tetap dipakai bila aktif. Tambahan hari libur nasional masuk bonus.</span></span>
+                                    </label>
+                                </div>
                                 <div className="space-y-2 min-w-0 w-full">
                                     <Label htmlFor="working_days_type">
                                         Metode Hari Kerja Aktif
                                     </Label>
                                     <select
                                         id="working_days_type"
+                                        disabled={form.data.use_scheduled_daily_payroll}
                                         className="h-9 w-full min-w-0 max-w-full rounded-md border border-input bg-background px-3 text-sm focus:ring-1 focus:ring-primary truncate"
                                         value={form.data.working_days_type}
                                         onChange={(event) =>
@@ -564,6 +573,7 @@ export default function PayrollSettings({
                                     <div className="relative">
                                         <Input
                                             id="active_working_days"
+                                            disabled={form.data.use_scheduled_daily_payroll}
                                             type="number"
                                             min="1"
                                             max="31"

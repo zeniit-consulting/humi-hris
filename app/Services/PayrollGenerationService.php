@@ -107,6 +107,11 @@ class PayrollGenerationService
                 $old = $previous->get($data['employee_id']);
                 $item = $run->items()->updateOrCreate(['employee_id' => $data['employee_id']], $data);
                 if ($old) {
+                    if (array_key_exists('daily_allowance_manual_days', $old->calculation_basis ?? []) && isset($old->manual_overrides['proration_payable_days'])) {
+                        $basis = $item->calculation_basis;
+                        $basis['daily_allowance_manual_days'] = (int) $old->manual_overrides['proration_payable_days'];
+                        $item->calculation_basis = $basis;
+                    }
                     $item->forceFill([
                         'manual_overrides' => $old->manual_overrides,
                         'company_name' => $old->company_name ?: $item->company_name,
@@ -259,8 +264,9 @@ class PayrollGenerationService
         $religiousHolidaysByDate = PublicHoliday::query()
             ->withoutGlobalScopes()
             ->where('user_id', $ownerId)
-            ->whereNotNull('religion')
-            ->whereBetween('date', [$start->toDateString(), $end->toDateString()])
+            ->when(! ($setting?->use_scheduled_daily_payroll ?? false), fn ($query) => $query->whereNotNull('religion'))
+            ->where('date', '>=', $start->toDateString())
+            ->where('date', '<', $end->copy()->addDay()->toDateString())
             ->get()
             ->groupBy(fn (PublicHoliday $holiday): string => $holiday->date->toDateString());
 
@@ -425,7 +431,8 @@ class PayrollGenerationService
         [$prorationFactor, $workingDays, $payableDays] = $this->prorationDetails($employee, $start, $end, $setting);
         $activeWorkingDays = $setting ? $setting->resolveActiveWorkingDays($start, $end, $employee) : 22;
 
-        $qualifyingHolidayDates = $this->qualifyingReligiousHolidayDates($employee, $religiousHolidaysByDate);
+        $scheduledScheme = \App\Support\ScheduledPayrollRules::enabled($setting, $employee);
+        $qualifyingHolidayDates = $scheduledScheme ? [] : $this->qualifyingReligiousHolidayDates($employee, $religiousHolidaysByDate);
 
         $isDailyWorker = $employee->employment_type === 'DW';
         $dailyWage = (float) ($employee->daily_wage ?? 0);
@@ -448,8 +455,31 @@ class PayrollGenerationService
         $attendanceSummary = $this->summarizeAttendanceForPeriod($employee, $start, $end, $setting, $unrecordedCutoffDates);
         $validAttendanceLookup = array_fill_keys($attendanceSummary['valid_dates'], true);
 
-        $unpaidLeaveDays = $this->unpaidLeaveDays($employee, $start, $end);
-        $monthlyAllowanceAbsenceDays = $attendanceSummary['alpha_days'] + $unpaidLeaveDays;
+        $holidayBonus = [];
+        $schemeDays = null;
+        if ($scheduledScheme) {
+            [$employmentStart, $employmentEnd] = $this->employmentBounds($employee, $start, $end);
+            $nationalDates = ($religiousHolidaysByDate ?? collect())->filter(fn ($rows) => $rows->contains(fn ($holiday) => $holiday->is_national_holiday && $holiday->holiday_type === 'national'))->keys()->all();
+            $schemeDays = \App\Support\ScheduledPayrollRules::days($employee, $employmentStart, $employmentEnd, $attendanceSummary, array_fill_keys($nationalDates, true));
+            $workingDays = $activeWorkingDays = 26;
+            $payableDays = $schemeDays['payable_days'];
+            $prorationFactor = $payableDays / 26;
+            $baseSalary = round($monthlyBaseSalary * $prorationFactor, 2);
+            $validAttendanceLookup = $schemeDays['worked_dates'];
+            foreach ($schemeDays['holiday_dates'] as $date) {
+                $extra = $monthlyBaseSalary / 26;
+                foreach ($employee->allowances as $allowance) {
+                    if (EmployeeAllowance::normalizeCalculationType($allowance->calculation_type) === 'daily' && $this->eligibleDailyAllowanceDays($allowance, $employmentStart, $employmentEnd, [$date => true]) > 0) {
+                        $extra += (float) $allowance->amount;
+                    }
+                }
+                $holidayBonus['Bonus Kerja Hari Libur Nasional ('.$date.')'] = round($extra, 2);
+            }
+            $unrecordedCutoffDates = [];
+        }
+
+        $unpaidLeaveDays = $scheduledScheme ? 0 : $this->unpaidLeaveDays($employee, $start, $end);
+        $monthlyAllowanceAbsenceDays = $scheduledScheme ? 0 : $attendanceSummary['alpha_days'] + $unpaidLeaveDays;
         $monthlyAllowanceFactor = max(0.0, $prorationFactor - ($monthlyAllowanceAbsenceDays / $activeWorkingDays));
 
         $allowanceResult = $this->resolveAllowanceBreakdown(
@@ -461,7 +491,7 @@ class PayrollGenerationService
             $validAttendanceLookup,
         );
         $allowanceGrouped = collect($allowanceResult['breakdown']);
-        $allowancesTotal = $allowanceResult['total'];
+        $allowancesTotal = $allowanceResult['total'] + array_sum($holidayBonus);
         $monthlyAllowancesNominal = $allowanceResult['monthly_total_nominal'];
 
         $unpaidLeaveDeduction = round(
@@ -479,6 +509,7 @@ class PayrollGenerationService
             $isDailyWorker,
             $dailyWage,
             $activeWorkingDays,
+            array_fill_keys($schemeDays['holiday_dates'] ?? [], true),
         );
         $overtimePay = round($eventOvertimePay + $regularOvertimePay, 2);
 
@@ -762,6 +793,7 @@ class PayrollGenerationService
                 'daily_allowances' => $allowanceResult['daily_breakdown'],
                 'daily_allowance_details' => $allowanceResult['daily_details'],
                 'monthly' => ! $isDailyWorker,
+                'scheduled_daily_payroll' => $scheduledScheme,
                 'generated_payable_days' => $payableDays,
                 'ptkp_category' => $employee->ptkp_category ?: 'TK/0',
                 'unpaid_days' => $unpaidLeaveDays,
@@ -812,7 +844,7 @@ class PayrollGenerationService
             'net_salary' => $netSalary,
             'allowance_breakdown' => $allowanceGrouped->toArray(),
             'variable_allowance_breakdown' => [],
-            'bonus_breakdown' => [],
+            'bonus_breakdown' => $holidayBonus,
             'created_at' => now(),
             'updated_at' => now(),
         ];
@@ -1320,13 +1352,18 @@ class PayrollGenerationService
         bool $isDailyWorker,
         float $dailyWage,
         int $activeWorkingDays,
+        array $nationalHolidayDates = [],
     ): array {
+        $scheduledScheme = \App\Support\ScheduledPayrollRules::enabled($setting, $employee);
         $setting = \App\Support\EmployeeOvertimeRules::effectiveSetting($setting, $employee);
         $entries = [];
         $coveredDates = [];
 
         foreach ($employee->overtimeRequests->where('is_event', false) as $ot) {
             $dateStr = $ot->work_date?->toDateString();
+            if ($scheduledScheme && isset($nationalHolidayDates[$dateStr]) && str_starts_with((string) $ot->reason, 'Lembur masuk hari libur keagamaan')) {
+                continue;
+            }
             if ($dateStr) {
                 $coveredDates[$dateStr] = true;
             }
@@ -1335,6 +1372,7 @@ class PayrollGenerationService
             $minutes = $this->resolveOvertimeRequestMinutes($ot);
             if ($minutes > 0 || $hours > 0) {
                 $entries[] = [
+                    'date' => $dateStr,
                     'hours' => $hours,
                     'minutes' => $minutes,
                 ];
@@ -1371,6 +1409,14 @@ class PayrollGenerationService
             return [0.0, 0.0];
         }
 
+        if ($scheduledScheme) {
+            $entries = \App\Support\ScheduledPayrollRules::overtimeEntries($entries);
+            if (! $employee->override_overtime) {
+                $hours = array_sum(array_column($entries, 'hours'));
+
+                return [$hours, round($hours * \App\Support\ScheduledPayrollRules::hourlyRate($monthlyBaseSalary), 2)];
+            }
+        }
         $actualHours = round(collect($entries)->sum('hours'), 2);
         $calculationMode = (string) ($setting?->overtime_calculation_mode ?? 'hourly');
         $rateType = (string) ($setting?->overtime_rate_type ?? 'formula');
@@ -1385,7 +1431,7 @@ class PayrollGenerationService
             return [$actualHours, round($pay, 2)];
         }
 
-        $overtimeHours = $this->payableOvertimeHours($actualHours, $setting);
+        $overtimeHours = $scheduledScheme ? $actualHours : $this->payableOvertimeHours($actualHours, $setting);
         if ($overtimeHours <= 0) {
             return [$overtimeHours, 0.0];
         }

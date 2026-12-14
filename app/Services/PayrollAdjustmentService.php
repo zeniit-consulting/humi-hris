@@ -108,6 +108,9 @@ class PayrollAdjustmentService
         }
         if (isset($input['proration_payable_days'])) {
             $days = (int) $input['proration_payable_days'];
+            if ($days !== (int) $item->proration_payable_days) {
+                $basis['daily_allowance_manual_days'] = $days;
+            }
             $denominator = (int) $item->proration_working_days;
             if ($denominator < 1 || $days < 0 || $days > $denominator) {
                 throw ValidationException::withMessages(['proration_payable_days' => 'Pembilang harus antara 0 dan jumlah hari kerja aktif.']);
@@ -125,10 +128,7 @@ class PayrollAdjustmentService
         if (isset($input['fixed_allowances']) || isset($input['proration_payable_days'])) {
             $factor = ($basis['monthly'] ?? false) && $item->proration_working_days > 0
                 ? $item->proration_payable_days / $item->proration_working_days : 1;
-            $generatedPayableDays = (int) ($basis['generated_payable_days'] ?? 0);
-            $dailyScale = ($basis['monthly'] ?? false) && $item->proration_working_days > 0
-                ? ($generatedPayableDays > 0 ? $item->proration_payable_days / $generatedPayableDays : $factor)
-                : 1;
+            $dailyManualDays = $basis['daily_allowance_manual_days'] ?? null;
             $monthlyFactor = $item->proration_working_days > 0
                 ? max(0.0, $factor - (($basis['monthly_allowance_absence_days'] ?? 0) / $item->proration_working_days))
                 : $factor;
@@ -137,7 +137,10 @@ class PayrollAdjustmentService
                 if (isset($input['fixed_allowances']) && array_key_exists($dailyName, $fixedBasis)) {
                     continue;
                 }
-                $proratedFixed[$dailyName] = round(($proratedFixed[$dailyName] ?? 0) + ((float) $dailyAmount * $dailyScale), 2);
+                $detail = $basis['daily_allowance_details'][$dailyName] ?? [];
+                $rate = (float) ($detail['daily_amount'] ?? (($basis['valid_attendance_days'] ?? 0) > 0 ? $dailyAmount / $basis['valid_attendance_days'] : 0));
+                $paidAmount = $dailyManualDays !== null ? $rate * $dailyManualDays : (float) $dailyAmount;
+                $proratedFixed[$dailyName] = round(($proratedFixed[$dailyName] ?? 0) + $paidAmount, 2);
             }
             if (! empty($basis['daily_allowance_details'])) {
                 $effectiveDetails = [];
@@ -147,10 +150,11 @@ class PayrollAdjustmentService
                         'name' => $detail['name'] ?? $dailyName,
                         'daily_amount' => (float) ($detail['daily_amount'] ?? 0),
                         'valid_days' => (int) ($detail['valid_days'] ?? 0),
-                        'prorated_days' => round(((int) ($detail['valid_days'] ?? 0)) * $dailyScale, 2),
-                        'total' => round($baseTotal * $dailyScale, 2),
+                        'prorated_days' => $dailyManualDays ?? (int) ($detail['valid_days'] ?? 0),
+                        'paid_days' => $dailyManualDays ?? (int) ($detail['valid_days'] ?? 0),
+                        'total' => $dailyManualDays !== null ? round((float) ($detail['daily_amount'] ?? 0) * $dailyManualDays, 2) : $baseTotal,
                         'base_total' => $baseTotal,
-                        'is_prorated' => abs($dailyScale - 1.0) > 0.0001,
+                        'is_prorated' => false,
                     ];
                 }
                 $basis['effective_daily_allowance_details'] = $effectiveDetails;
@@ -182,7 +186,7 @@ class PayrollAdjustmentService
                 $item->$field = 0;
             }
         }
-        if ($run->batch_purpose !== 'additional' && ($basis['unpaid_days'] ?? 0) > 0 && $item->proration_working_days > 0) {
+        if (! ($basis['scheduled_daily_payroll'] ?? false) && $run->batch_purpose !== 'additional' && ($basis['unpaid_days'] ?? 0) > 0 && $item->proration_working_days > 0) {
             $unpaidWageBasis = $basis['base_salary'] + (array_key_exists('monthly_allowance_absence_days', $basis) ? 0 : array_sum($fixedBasis));
             $item->unpaid_leave_deduction = ($basis['monthly'] ?? false)
                 ? round(($unpaidWageBasis / $item->proration_working_days) * $basis['unpaid_days'], 2) : 0;
@@ -299,6 +303,7 @@ class PayrollAdjustmentService
                 'saved_at' => $run->saved_at ?? now(), 'saved_by' => $run->saved_by ?? $actorId,
                 'released_at' => now(), 'released_by' => $actorId,
             ]);
+            app(EmployeeInAppNotificationService::class)->payrollReleased($run);
         });
     }
 }

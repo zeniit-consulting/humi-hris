@@ -15,6 +15,9 @@ class PayrollSettingUpdateRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
+        if ($this->boolean('use_scheduled_daily_payroll')) {
+            $this->merge(['active_working_days' => 26, 'working_days_type' => 'fixed']);
+        }
         $this->merge([
             'auto_deduct_leave_for_missing_checkout' => $this->boolean('auto_deduct_leave_for_missing_checkout'),
             'auto_overtime_from_attendance' => $this->boolean('auto_overtime_from_attendance'),
@@ -34,6 +37,7 @@ class PayrollSettingUpdateRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'use_scheduled_daily_payroll' => ['sometimes', 'boolean'],
             'active_working_days' => ['required', 'integer', 'min:1', 'max:31'],
             'working_days_type' => ['nullable', 'string', 'in:fixed,5_days,6_days,shift_count'],
             'payroll_cutoff_day' => [
