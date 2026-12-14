@@ -1,7 +1,8 @@
 import { Head, router, usePage } from '@inertiajs/react';
-import { Settings2 } from 'lucide-react';
+import { RefreshCw, Settings2 } from 'lucide-react';
 import { useId } from 'react';
 import Heading from '@/components/heading';
+import { Button } from '@/components/ui/button';
 import {
     Card,
     CardContent,
@@ -19,6 +20,7 @@ type Setting = {
     two_line_enabled: boolean;
     first_approver_employee_id: number | null;
     second_approver_employee_id: number | null;
+    syncable_count?: number;
 };
 type Employee = { id: number; label: string };
 const labels: Record<string, string> = {
@@ -40,6 +42,12 @@ export default function ApprovalSettingsPage() {
         router.put(
             `/hris/approval-settings/${setting.request_type}`,
             { ...setting, ...patch },
+            { preserveScroll: true },
+        );
+    const syncApprovers = (requestType: string) =>
+        router.post(
+            `/hris/approval-settings/${requestType}/sync-approvers`,
+            {},
             { preserveScroll: true },
         );
     return (
@@ -118,6 +126,30 @@ export default function ApprovalSettingsPage() {
                                             }
                                         />
                                     )}
+                                    <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-3">
+                                        <span className="text-xs text-muted-foreground">
+                                            {setting.syncable_count ?? 0}{' '}
+                                            pengajuan pending tahap 1 dapat
+                                            disinkronkan
+                                        </span>
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            size="sm"
+                                            onClick={() =>
+                                                syncApprovers(
+                                                    setting.request_type,
+                                                )
+                                            }
+                                            disabled={
+                                                (setting.syncable_count ?? 0) ===
+                                                0
+                                            }
+                                        >
+                                            <RefreshCw className="size-3.5" />
+                                            Sync Approver
+                                        </Button>
+                                    </div>
                                 </CardContent>
                             </Card>
                         ))}
