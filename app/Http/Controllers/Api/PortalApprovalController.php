@@ -140,7 +140,7 @@ class PortalApprovalController extends Controller
                     'created_at' => $createdAtFormatted ?? $row->created_at?->toDateString(),
                     'created_at_raw' => $row->created_at?->timestamp ?? 0,
                     'title' => $row->is_event ? 'Lembur Event: '.($row->event_name ?? 'Kegiatan Khusus') : 'Lembur Reguler',
-                    'subtitle' => $dateFormatted.' • '.$start.' - '.$end.' '.$activeTzLabel.' ('.$hours.' jam)',
+                    'subtitle' => $dateFormatted.' • '.$start.' - '.$end.' '.$activeTzLabel.' ('.$this->formatDurationHours($hours).')',
                     'reason' => $row->reason,
                     'badge' => $row->is_event ? 'Event' : 'Lembur',
                 ];
@@ -300,6 +300,24 @@ class PortalApprovalController extends Controller
 
         // 5. Default Indonesian timezone
         return 'Asia/Jakarta';
+    }
+
+    private function formatDurationHours(float $totalHours): string
+    {
+        $totalMinutes = (int) round($totalHours * 60);
+        if ($totalMinutes <= 0) {
+            return '0 menit';
+        }
+        $hours = intdiv($totalMinutes, 60);
+        $minutes = $totalMinutes % 60;
+        if ($hours > 0 && $minutes > 0) {
+            return "{$hours} jam {$minutes} menit";
+        }
+        if ($hours > 0) {
+            return "{$hours} jam";
+        }
+
+        return "{$minutes} menit";
     }
 
     private function timezoneLabel(string $tz): string

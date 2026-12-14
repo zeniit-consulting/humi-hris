@@ -46,6 +46,23 @@ type OvertimePayload = {
     }>;
 };
 
+function formatDurationHours(totalHours: number): string {
+    const totalMinutes = Math.round(Number(totalHours) * 60);
+    if (!Number.isFinite(totalMinutes) || totalMinutes <= 0) {
+        return '0 menit';
+    }
+    const hours = Math.floor(totalMinutes / 60);
+    const minutes = totalMinutes % 60;
+    if (hours > 0 && minutes > 0) {
+        return `${hours} jam ${minutes} menit`;
+    }
+    if (hours > 0) {
+        return `${hours} jam`;
+    }
+
+    return `${minutes} menit`;
+}
+
 export default function PortalOvertimesPage({ pageTitle }: Props) {
     const [attendanceContext] = useState(() => {
         const query = new URLSearchParams(
@@ -474,7 +491,7 @@ export default function PortalOvertimesPage({ pageTitle }: Props) {
                                         </div>
                                         <p className="mt-1 text-sm text-[var(--portal-color-muted)]">
                                             {item.start_time} - {item.end_time}{' '}
-                                            · {item.total_hours} jam
+                                            · {formatDurationHours(item.total_hours)}
                                         </p>
                                         {item.reason ? (
                                             <p className="mt-2 text-sm text-[var(--portal-color-ink-soft)]">

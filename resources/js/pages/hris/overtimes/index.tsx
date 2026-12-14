@@ -149,6 +149,23 @@ const statusLabelMap: Record<string, string> = {
     rejected: 'Rejected',
 };
 
+function formatDurationHours(totalHours: number | string): string {
+    const totalMinutes = Math.round(Number(totalHours) * 60);
+    if (!Number.isFinite(totalMinutes) || totalMinutes <= 0) {
+        return '0 menit';
+    }
+    const hours = Math.floor(totalMinutes / 60);
+    const minutes = totalMinutes % 60;
+    if (hours > 0 && minutes > 0) {
+        return `${hours} jam ${minutes} menit`;
+    }
+    if (hours > 0) {
+        return `${hours} jam`;
+    }
+
+    return `${minutes} menit`;
+}
+
 export default function OvertimePage() {
     const { overtimes, employees, filters, statusOptions, stats, overtimeEvents = [] } =
         usePage<PageProps>().props;
@@ -536,7 +553,7 @@ export default function OvertimePage() {
                                                 {row.break_minutes} menit
                                             </td>
                                             <td className="px-3 py-3">
-                                                {row.total_hours} jam
+                                                {formatDurationHours(row.total_hours)}
                                             </td>
                                             <td className="px-3 py-3">
                                                 {row.is_event && row.event_nominal !== null ? (
@@ -622,7 +639,7 @@ export default function OvertimePage() {
                                 {detailRow.end_time}
                             </p>
                             <p><strong>Break:</strong> {detailRow.break_minutes} menit</p>
-                            <p><strong>Total:</strong> {detailRow.total_hours} jam</p>
+                            <p><strong>Total:</strong> {formatDurationHours(detailRow.total_hours)}</p>
                             <p>
                                 <strong>Status:</strong>{' '}
                                 {statusLabelMap[detailRow.status] ??
