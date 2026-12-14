@@ -53,7 +53,14 @@ class UserPortalSectionController extends Controller
 
     public function leaves(Request $request): Response|RedirectResponse
     {
-        return $this->renderForUser($request, 'portal/leaves', 'Leave');
+        $ownerId = $request->user()?->accountOwnerId();
+        $allowedLeaveTypes = $ownerId
+            ? (\App\Models\CompanySetting::forAccount($ownerId)->value('allowed_leave_types') ?? \App\Models\CompanySetting::DEFAULT_LEAVE_TYPES)
+            : \App\Models\CompanySetting::DEFAULT_LEAVE_TYPES;
+
+        return $this->renderForUser($request, 'portal/leaves', 'Leave', [
+            'allowedLeaveTypes' => $allowedLeaveTypes,
+        ]);
     }
 
     public function overtimes(Request $request): Response|RedirectResponse

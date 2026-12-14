@@ -2,6 +2,7 @@ import { Link, usePage } from '@inertiajs/react';
 import {
     Building2,
     CalendarCheck,
+    CalendarDays,
     Clock,
     KeyRound,
     Palette,
@@ -40,6 +41,11 @@ const settingsNavGroups: SettingsNavGroup[] = [
                 title: 'Pengaturan Absensi',
                 href: '/settings/attendance',
                 icon: CalendarCheck,
+            },
+            {
+                title: 'Pengaturan Cuti',
+                href: '/settings/leave',
+                icon: CalendarDays,
             },
             {
                 title: 'Pengaturan Lembur',

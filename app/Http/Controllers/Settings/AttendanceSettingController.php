@@ -39,6 +39,7 @@ class AttendanceSettingController extends Controller
                 'missing_clock_out_request_days' => $setting->missing_clock_out_request_days ?? 2,
                 'require_face_recognition' => (bool) ($setting->require_face_recognition ?? false),
                 'require_attendance_photo' => (bool) ($setting->require_attendance_photo ?? false),
+                'allowed_leave_types' => $setting->allowed_leave_types ?? \App\Models\CompanySetting::DEFAULT_LEAVE_TYPES,
                 'backup_attendance_enabled' => (bool) ($setting->backup_attendance_enabled ?? false),
                 'break_tracking_enabled' => (bool) ($setting->break_tracking_enabled ?? false),
                 'attendance_revision_cutoff_day' => $cutoffDay,

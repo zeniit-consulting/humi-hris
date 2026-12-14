@@ -65,7 +65,7 @@ class TelegramWebhookController extends Controller
             return;
         }
 
-        $employee = Employee::withoutGlobalScopes()->where('telegram_chat_id', (string) $chatId)->first();
+        $employee = Employee::withoutGlobalScope('account_owner')->where('telegram_chat_id', (string) $chatId)->first();
 
         if (! $employee) {
             $this->bot->sendMessage(

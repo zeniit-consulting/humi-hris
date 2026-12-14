@@ -40,6 +40,20 @@ trait BelongsToAccount
         });
     }
 
+    /**
+     * Scope query explicitly to a specific account owner, bypassing only the auth-based account_owner scope.
+     */
+    public function scopeForAccount(Builder $query, int $ownerId): Builder
+    {
+        $query->withoutGlobalScope('account_owner');
+
+        if (static::hasUserIdColumn()) {
+            $query->where($query->qualifyColumn('user_id'), $ownerId);
+        }
+
+        return $query;
+    }
+
     private static function hasUserIdColumn(): bool
     {
         $table = (new static())->getTable();

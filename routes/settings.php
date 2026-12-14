@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Settings\CompanySettingController;
 use App\Http\Controllers\Settings\AttendanceSettingController;
+use App\Http\Controllers\Settings\LeaveSettingController;
 use App\Http\Controllers\Settings\PasswordController;
 use App\Http\Controllers\Settings\PayrollSettingController;
 use App\Http\Controllers\Settings\ProfileController;
@@ -19,6 +20,8 @@ Route::middleware(['auth', 'account.not_suspended', 'admin.access'])->group(func
     Route::get('settings/attendance', [AttendanceSettingController::class, 'edit'])->name('settings.attendance.edit');
     Route::patch('settings/attendance', [AttendanceSettingController::class, 'update'])->name('settings.attendance.update');
     Route::post('settings/attendance/sync-lateness', [AttendanceSettingController::class, 'syncLateness'])->name('settings.attendance.sync-lateness');
+    Route::get('settings/leave', [LeaveSettingController::class, 'edit'])->name('settings.leave.edit');
+    Route::patch('settings/leave', [LeaveSettingController::class, 'update'])->name('settings.leave.update');
     Route::get('settings/overtime', [PayrollSettingController::class, 'editOvertime'])->name('settings.overtime.edit');
     Route::patch('settings/overtime', [PayrollSettingController::class, 'updateOvertime'])->name('settings.overtime.update');
     Route::get('settings/payroll', [PayrollSettingController::class, 'edit'])->name('settings.payroll.edit');

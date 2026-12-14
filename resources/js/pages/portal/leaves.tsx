@@ -25,6 +25,7 @@ import { PortalShell } from './shell';
 
 type Props = {
     pageTitle: string;
+    allowedLeaveTypes?: string[];
 };
 
 type PortalSummary = {
@@ -55,7 +56,10 @@ type LeavePayload = {
     policy?: LeavePolicyInfo;
 };
 
-export default function PortalLeavesPage({ pageTitle }: Props) {
+export default function PortalLeavesPage({
+    pageTitle,
+    allowedLeaveTypes = ['annual', 'sick', 'unpaid', 'other'],
+}: Props) {
     const [portal, setPortal] = useState<PortalSummary | null>(null);
     const [policy, setPolicy] = useState<LeavePolicyInfo | null>(null);
     const [items, setItems] = useState<LeavePayload['items']>([]);
@@ -265,16 +269,32 @@ export default function PortalLeavesPage({ pageTitle }: Props) {
                             }
                             className="portal-attendance-input portal-focus-ring h-12 w-full max-w-full min-w-0 rounded-[var(--portal-radius-control)] border border-[var(--portal-color-rule)] bg-[var(--portal-color-surface)] px-3 pr-10 text-base text-[var(--portal-color-ink)]"
                         >
-                            <option value="annual">
-                                Cuti Tahunan (Annual Leave)
-                            </option>
-                            <option value="sick">
-                                Izin Sakit (Sick Leave)
-                            </option>
-                            <option value="unpaid">Izin (Unpaid Leave)</option>
-                            <option value="other">
-                                Cuti Khusus (Special Leave)
-                            </option>
+                            {[
+                                {
+                                    value: 'annual',
+                                    label: 'Cuti Tahunan (Annual Leave)',
+                                },
+                                {
+                                    value: 'sick',
+                                    label: 'Izin Sakit (Sick Leave)',
+                                },
+                                {
+                                    value: 'unpaid',
+                                    label: 'Izin (Unpaid Leave)',
+                                },
+                                {
+                                    value: 'other',
+                                    label: 'Cuti Khusus (Special Leave)',
+                                },
+                            ]
+                                .filter((opt) =>
+                                    allowedLeaveTypes.includes(opt.value),
+                                )
+                                .map((opt) => (
+                                    <option key={opt.value} value={opt.value}>
+                                        {opt.label}
+                                    </option>
+                                ))}
                         </select>
                     </div>
 

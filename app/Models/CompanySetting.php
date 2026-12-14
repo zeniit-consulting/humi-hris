@@ -18,6 +18,8 @@ class CompanySetting extends Model
      *
      * @var list<string>
      */
+    public const array DEFAULT_LEAVE_TYPES = ['annual', 'sick', 'unpaid', 'other'];
+
     protected $fillable = [
         'user_id',
         'name',
@@ -28,6 +30,7 @@ class CompanySetting extends Model
         'kasbon_max_salary_percentage',
         'kasbon_max_installments',
         'backup_attendance_enabled',
+        'allowed_leave_types',
         'break_tracking_enabled',
         'employee_activation_otp_enabled',
         'show_sub_company_menu',
@@ -111,6 +114,7 @@ class CompanySetting extends Model
     protected function casts(): array
     {
         return [
+            'allowed_leave_types' => 'array',
             'location_latitude' => 'decimal:7',
             'location_longitude' => 'decimal:7',
             'attendance_radius_meters' => 'integer',

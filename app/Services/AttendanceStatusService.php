@@ -611,10 +611,9 @@ class AttendanceStatusService
      */
     public function syncLateness(int $ownerId, ?string $startDate = null, ?string $endDate = null, ?int $employeeId = null): array
     {
-        $setting = CompanySetting::query()->withoutGlobalScopes()->where('user_id', $ownerId)->first();
+        $setting = CompanySetting::forAccount($ownerId)->first();
 
-        $query = EmployeeAttendance::query()->withoutGlobalScope('account_owner')
-            ->where('user_id', $ownerId)
+        $query = EmployeeAttendance::forAccount($ownerId)
             ->with(['employee.allowances', 'shift']);
 
         if (! empty($startDate) && ! empty($endDate)) {
