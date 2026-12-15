@@ -75,7 +75,7 @@ class Pph21TerCalculatorService
         $terCategory = $this->getCategoryByPtkp($ptkpCategory);
         $cleanGross = max(round($grossIncome, 2), 0.0);
 
-        if (in_array($method, ['ter_bulanan_gross_up', 'gross_up', 'ter_bulanan_net', 'net'], true)) {
+        if (in_array($method, ['ter_bulanan_gross_up', 'gross_up'], true)) {
             $result = $this->calculateMonthlyGrossUp($ptkpCategory, $terCategory, $cleanGross);
             if (in_array($method, ['ter_bulanan_net', 'net'], true)) {
                 $result['company_borne'] = $result['tax_amount'];
