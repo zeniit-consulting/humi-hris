@@ -31,6 +31,7 @@ type PositionOption = OvertimePositionOption;
 type Settings = {
     use_scheduled_daily_payroll?: boolean;
     active_working_days: number;
+    payslip_template?: string;
     working_days_type?: 'fixed' | '5_days' | '6_days' | 'shift_count';
     payroll_cutoff_day?: string;
     payroll_period_start_day?: string | null;
@@ -94,6 +95,7 @@ export default function PayrollSettings({
         payroll_period_start_day: settings.payroll_period_start_day ?? '',
         payroll_cutoff_anchor_date: settings.payroll_cutoff_anchor_date ?? defaultAnchorDate,
         payroll_cutoff_working_days: settings.payroll_cutoff_working_days ?? settings.active_working_days ?? 22,
+        payslip_template: settings.payslip_template ?? 'default',
         payroll_cutoff_workweek: settings.payroll_cutoff_workweek ?? '5_days',
         payroll_cutoff_skip_holidays: settings.payroll_cutoff_skip_holidays ?? true,
         overtime_events: (settings.overtime_events ?? []).map((e) => ({
@@ -562,6 +564,30 @@ export default function PayrollSettings({
                                     <InputError
                                         message={form.errors.working_days_type}
                                     />
+                                </div>
+
+                                <div className="space-y-2 min-w-0 w-full">
+                                    <Label htmlFor="payslip_template">
+                                        Model / Template Slip Gaji
+                                    </Label>
+                                    <select
+                                        id="payslip_template"
+                                        className="block h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                        value={form.data.payslip_template ?? 'default'}
+                                        onChange={(event) =>
+                                            form.setData(
+                                                'payslip_template',
+                                                event.target.value,
+                                            )
+                                        }
+                                    >
+                                        <option value="default">
+                                            Standar (A5 Ringkas)
+                                        </option>
+                                        <option value="corporate">
+                                            Corporate / Lengkap (A4)
+                                        </option>
+                                    </select>
                                 </div>
 
                                 <div className="space-y-2 min-w-0 w-full">

@@ -7,6 +7,7 @@ use App\Models\Employee;
 use App\Services\UserPortalAccountService;
 use App\Support\RoleRedirect;
 use App\Support\WhatsAppPhone;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -57,7 +58,15 @@ class PortalOtpLoginController extends Controller
             ]);
         }
 
-        $user = $this->portalAccounts->createOrSyncFromEmployee($employee);
+        try {
+            $user = $this->portalAccounts->createOrSyncFromEmployee($employee);
+        } catch (QueryException $e) {
+            report($e);
+
+            throw ValidationException::withMessages([
+                'phone' => 'Kredensial tidak sesuai. Silakan hubungi admin/HRD untuk pemeriksaan data akun Anda.',
+            ]);
+        }
 
         if (! $user) {
             throw ValidationException::withMessages([

@@ -37,6 +37,7 @@ class PayrollSettingUpdateRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'payslip_template' => ['sometimes', 'string', 'in:default,corporate'],
             'use_scheduled_daily_payroll' => ['sometimes', 'boolean'],
             'active_working_days' => ['required', 'integer', 'min:1', 'max:31'],
             'working_days_type' => ['nullable', 'string', 'in:fixed,5_days,6_days,shift_count'],

@@ -17,19 +17,34 @@ class PayslipPdfService
     public function download(PayrollRun $run, PayrollItem $slip, int $ownerId): Response
     {
         $documentTitle = $this->documentTitle($slip->employee, $run->period, $run->code);
+        [$view, $paper] = $this->templateConfig($ownerId);
 
-        return Pdf::loadView('hris.payrolls.payslip', $this->viewData($run, $slip, $ownerId, $documentTitle))
-            ->setPaper('a5')
+        return Pdf::loadView($view, $this->viewData($run, $slip, $ownerId, $documentTitle))
+            ->setPaper($paper)
             ->download($documentTitle);
     }
 
     public function output(PayrollRun $run, PayrollItem $slip, int $ownerId): string
     {
         $documentTitle = $this->documentTitle($slip->employee, $run->period, $run->code);
+        [$view, $paper] = $this->templateConfig($ownerId);
 
-        return Pdf::loadView('hris.payrolls.payslip', $this->viewData($run, $slip, $ownerId, $documentTitle))
-            ->setPaper('a5')
+        return Pdf::loadView($view, $this->viewData($run, $slip, $ownerId, $documentTitle))
+            ->setPaper($paper)
             ->output();
+    }
+
+    /**
+     * @return array{0: string, 1: string}
+     */
+    private function templateConfig(int $ownerId): array
+    {
+        $template = CompanySetting::forAccount($ownerId)->value('payslip_template');
+        if ($template === 'corporate') {
+            return ['hris.payrolls.payslip-corporate', 'a4'];
+        }
+
+        return ['hris.payrolls.payslip', 'a5'];
     }
 
     public function documentTitle(?Employee $employee, string $period, ?string $code = null): string

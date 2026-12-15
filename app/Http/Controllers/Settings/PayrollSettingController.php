@@ -60,6 +60,7 @@ class PayrollSettingController extends Controller
             'publicHolidayDates' => PayrollCutoffPeriod::publicHolidayDatesForSetting($setting),
             'settings' => [
                 'active_working_days' => $setting->active_working_days ?? 22,
+                'payslip_template' => (string) ($setting->payslip_template ?? 'default'),
                 'working_days_type' => (string) ($setting->working_days_type ?? 'fixed'),
                 'payroll_cutoff_day' => (string) ($setting->payroll_cutoff_day ?? 'end_of_month'),
                 'payroll_period_start_day' => $setting->payroll_period_start_day ? (string) $setting->payroll_period_start_day : null,

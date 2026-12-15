@@ -7372,20 +7372,41 @@ export default function EmployeesIndex() {
                                                             </Label>
                                                             <Input
                                                                 id="emp_private_insurance_nominal"
-                                                                type="number"
-                                                                min="0"
+                                                                type="text"
+                                                                inputMode="numeric"
                                                                 value={
                                                                     employeeForm
                                                                         .data
-                                                                        .private_insurance_nominal
+                                                                        .private_insurance_nominal ===
+                                                                        '' ||
+                                                                    employeeForm
+                                                                        .data
+                                                                        .private_insurance_nominal ===
+                                                                        null ||
+                                                                    employeeForm
+                                                                        .data
+                                                                        .private_insurance_nominal ===
+                                                                        undefined
+                                                                        ? ''
+                                                                        : Number(
+                                                                              employeeForm
+                                                                                  .data
+                                                                                  .private_insurance_nominal,
+                                                                          ).toLocaleString(
+                                                                              'id-ID',
+                                                                          )
                                                                 }
-                                                                onChange={(e) =>
+                                                                onChange={(e) => {
+                                                                    const raw =
+                                                                        e.target.value.replace(
+                                                                            /\D/g,
+                                                                            '',
+                                                                        );
                                                                     employeeForm.setData(
                                                                         'private_insurance_nominal',
-                                                                        e.target
-                                                                            .value,
-                                                                    )
-                                                                }
+                                                                        raw,
+                                                                    );
+                                                                }}
                                                                 placeholder="0"
                                                                 className="mt-1 h-8 text-xs"
                                                             />

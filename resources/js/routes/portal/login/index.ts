@@ -1,7 +1,7 @@
 import { queryParams, type RouteQueryOptions, type RouteDefinition, type RouteFormDefinition } from './../../../wayfinder'
 /**
 * @see \App\Http\Controllers\Auth\PortalOtpLoginController::authenticate
-* @see app/Http/Controllers/Auth/PortalOtpLoginController.php:32
+* @see app/Http/Controllers/Auth/PortalOtpLoginController.php:33
 * @route '/portal/login/authenticate'
 */
 export const authenticate = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -16,7 +16,7 @@ authenticate.definition = {
 
 /**
 * @see \App\Http\Controllers\Auth\PortalOtpLoginController::authenticate
-* @see app/Http/Controllers/Auth/PortalOtpLoginController.php:32
+* @see app/Http/Controllers/Auth/PortalOtpLoginController.php:33
 * @route '/portal/login/authenticate'
 */
 authenticate.url = (options?: RouteQueryOptions) => {
@@ -25,7 +25,7 @@ authenticate.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\Auth\PortalOtpLoginController::authenticate
-* @see app/Http/Controllers/Auth/PortalOtpLoginController.php:32
+* @see app/Http/Controllers/Auth/PortalOtpLoginController.php:33
 * @route '/portal/login/authenticate'
 */
 authenticate.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -35,7 +35,7 @@ authenticate.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
 
 /**
 * @see \App\Http\Controllers\Auth\PortalOtpLoginController::authenticate
-* @see app/Http/Controllers/Auth/PortalOtpLoginController.php:32
+* @see app/Http/Controllers/Auth/PortalOtpLoginController.php:33
 * @route '/portal/login/authenticate'
 */
 const authenticateForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -45,7 +45,7 @@ const authenticateForm = (options?: RouteQueryOptions): RouteFormDefinition<'pos
 
 /**
 * @see \App\Http\Controllers\Auth\PortalOtpLoginController::authenticate
-* @see app/Http/Controllers/Auth/PortalOtpLoginController.php:32
+* @see app/Http/Controllers/Auth/PortalOtpLoginController.php:33
 * @route '/portal/login/authenticate'
 */
 authenticateForm.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({

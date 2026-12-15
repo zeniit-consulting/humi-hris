@@ -355,20 +355,34 @@ export function OvertimeRateSettings<T extends OvertimeRegularFields>({
                                             </td>
                                             <td className="p-2">
                                                 <Input
-                                                    type="number"
-                                                    min="0"
-                                                    step="1000"
-                                                    className="h-8 font-mono text-xs"
-                                                    value={tier.nominal}
-                                                    onChange={(e) =>
+                                                    type="text"
+                                                    inputMode="numeric"
+                                                    placeholder="0"
+                                                    className="h-8 text-xs"
+                                                    value={
+                                                        tier.nominal === 0 ||
+                                                        tier.nominal === null ||
+                                                        tier.nominal === undefined
+                                                            ? ''
+                                                            : Number(
+                                                                  tier.nominal,
+                                                              ).toLocaleString(
+                                                                  'id-ID',
+                                                              )
+                                                    }
+                                                    onChange={(e) => {
+                                                        const raw =
+                                                            normalizeDigitInput(
+                                                                e.target.value,
+                                                            );
                                                         updateMinuteTierField(
                                                             index,
                                                             'nominal',
-                                                            Number(
-                                                                e.target.value,
-                                                            ),
-                                                        )
-                                                    }
+                                                            raw
+                                                                ? Number(raw)
+                                                                : 0,
+                                                        );
+                                                    }}
                                                 />
                                             </td>
                                             <td className="p-2">
@@ -435,20 +449,31 @@ export function OvertimeRateSettings<T extends OvertimeRegularFields>({
                         </Label>
                         <Input
                             id="overtime_fixed_rate_per_hour"
-                            type="number"
-                            min="0"
-                            placeholder="Contoh: 20000"
-                            value={form.data.overtime_fixed_rate_per_hour ?? ''}
-                            onChange={(event) =>
+                            type="text"
+                            inputMode="numeric"
+                            placeholder="Contoh: 20.000"
+                            value={
+                                form.data.overtime_fixed_rate_per_hour === '' ||
+                                form.data.overtime_fixed_rate_per_hour === null ||
+                                form.data.overtime_fixed_rate_per_hour === undefined
+                                    ? ''
+                                    : Number(
+                                          form.data.overtime_fixed_rate_per_hour,
+                                      ).toLocaleString('id-ID')
+                            }
+                            onChange={(event) => {
+                                const raw = normalizeDigitInput(
+                                    event.target.value,
+                                );
                                 form.setData(
                                     'overtime_fixed_rate_per_hour',
-                                    (event.target.value === ''
+                                    (raw === ''
                                         ? ''
                                         : Number(
-                                              event.target.value,
+                                              raw,
                                           )) as T['overtime_fixed_rate_per_hour'],
-                                )
-                            }
+                                );
+                            }}
                         />
                         <p className="text-xs text-muted-foreground">
                             Nominal tetap per jam yang dibayarkan ke karyawan

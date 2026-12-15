@@ -31,6 +31,7 @@ class CompanySetting extends Model
         'kasbon_max_installments',
         'backup_attendance_enabled',
         'allowed_leave_types',
+        'payslip_template',
         'break_tracking_enabled',
         'employee_activation_otp_enabled',
         'show_sub_company_menu',
