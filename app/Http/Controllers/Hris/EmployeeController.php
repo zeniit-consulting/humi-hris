@@ -243,6 +243,7 @@ class EmployeeController extends Controller
                 'private_insurance_enabled' => (bool) ($employee->private_insurance_enabled ?? false),
                 'private_insurance_name' => (string) ($employee->private_insurance_name ?? ''),
                 'private_insurance_nominal' => (float) ($employee->private_insurance_nominal ?? 0),
+                'company_saving_initial_balance' => (float) ($employee->company_saving_initial_balance ?? 0),
                 ...$this->serializeEmployeePenaltyOverrides($employee),
                 'override_overtime' => (bool) ($employee->override_overtime ?? false),
                 'overtime_settings' => $employee->overtime_settings,

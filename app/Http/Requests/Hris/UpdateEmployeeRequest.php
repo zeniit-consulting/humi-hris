@@ -279,6 +279,7 @@ class UpdateEmployeeRequest extends FormRequest
             'private_insurance_enabled' => ['sometimes', 'boolean'],
             'private_insurance_name' => ['nullable', 'string', 'max:100'],
             'private_insurance_nominal' => ['nullable', 'numeric', 'min:0'],
+            'company_saving_initial_balance' => ['nullable', 'numeric', 'min:0'],
             ...$this->penaltyOverrideRules(),
             ...$this->overtimeOverrideRules(),
             'sim_a_number' => ['nullable', 'string', 'max:32'],

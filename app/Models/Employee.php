@@ -81,6 +81,7 @@ class Employee extends Model
         'family_card_number',
         'ktp_number',
         'npwp_number',
+        'company_saving_initial_balance',
         'blood_type',
         'religion',
         'bpjs_kesehatan_number',
