@@ -35,6 +35,9 @@ type Settings = {
     company_saving_enabled?: boolean;
     company_saving_employee_amount?: number;
     company_saving_company_amount?: number;
+    company_saving_min_balance?: number;
+    company_saving_disbursement_period?: string;
+    company_saving_resign_amount?: number;
     working_days_type?: 'fixed' | '5_days' | '6_days' | 'shift_count';
     payroll_cutoff_day?: string;
     payroll_period_start_day?: string | null;
@@ -102,6 +105,9 @@ export default function PayrollSettings({
         company_saving_enabled: settings.company_saving_enabled ?? false,
         company_saving_employee_amount: settings.company_saving_employee_amount ?? 0,
         company_saving_company_amount: settings.company_saving_company_amount ?? 0,
+        company_saving_min_balance: settings.company_saving_min_balance ?? 0,
+        company_saving_disbursement_period: settings.company_saving_disbursement_period ?? 'end_of_year',
+        company_saving_resign_amount: settings.company_saving_resign_amount ?? 0,
         payroll_cutoff_workweek: settings.payroll_cutoff_workweek ?? '5_days',
         payroll_cutoff_skip_holidays: settings.payroll_cutoff_skip_holidays ?? true,
         overtime_events: (settings.overtime_events ?? []).map((e) => ({
@@ -667,6 +673,88 @@ export default function PayrollSettings({
                                                         const raw = e.target.value.replace(/\D/g, '');
                                                         form.setData(
                                                             'company_saving_company_amount',
+                                                            raw ? Number(raw) : 0,
+                                                        );
+                                                    }}
+                                                />
+                                            </div>
+                                            <div className="space-y-1.5">
+                                                <Label htmlFor="company_saving_min_balance">
+                                                    Minimum Saldo Mengendap (Rp)
+                                                </Label>
+                                                <Input
+                                                    id="company_saving_min_balance"
+                                                    type="text"
+                                                    inputMode="numeric"
+                                                    placeholder="0"
+                                                    value={
+                                                        !form.data.company_saving_min_balance
+                                                            ? ''
+                                                            : Number(
+                                                                  form.data.company_saving_min_balance,
+                                                              ).toLocaleString('id-ID')
+                                                    }
+                                                    onChange={(e) => {
+                                                        const raw = e.target.value.replace(/\D/g, '');
+                                                        form.setData(
+                                                            'company_saving_min_balance',
+                                                            raw ? Number(raw) : 0,
+                                                        );
+                                                    }}
+                                                />
+                                            </div>
+                                            <div className="space-y-1.5">
+                                                <Label htmlFor="company_saving_disbursement_period">
+                                                    Periode Tabungan Dicairkan
+                                                </Label>
+                                                <select
+                                                    id="company_saving_disbursement_period"
+                                                    className="block h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                                    value={
+                                                        form.data.company_saving_disbursement_period ??
+                                                        'end_of_year'
+                                                    }
+                                                    onChange={(e) =>
+                                                        form.setData(
+                                                            'company_saving_disbursement_period',
+                                                            e.target.value,
+                                                        )
+                                                    }
+                                                >
+                                                    <option value="end_of_year">
+                                                        Setiap Akhir Tahun
+                                                    </option>
+                                                    <option value="12_months">
+                                                        Per 12 Bulan
+                                                    </option>
+                                                    <option value="6_months">
+                                                        Per 6 Bulan
+                                                    </option>
+                                                    <option value="resign">
+                                                        Saat Resign
+                                                    </option>
+                                                </select>
+                                            </div>
+                                            <div className="space-y-1.5 sm:col-span-2">
+                                                <Label htmlFor="company_saving_resign_amount">
+                                                    Nominal Dicairkan Jika Resign (Rp)
+                                                </Label>
+                                                <Input
+                                                    id="company_saving_resign_amount"
+                                                    type="text"
+                                                    inputMode="numeric"
+                                                    placeholder="0"
+                                                    value={
+                                                        !form.data.company_saving_resign_amount
+                                                            ? ''
+                                                            : Number(
+                                                                  form.data.company_saving_resign_amount,
+                                                              ).toLocaleString('id-ID')
+                                                    }
+                                                    onChange={(e) => {
+                                                        const raw = e.target.value.replace(/\D/g, '');
+                                                        form.setData(
+                                                            'company_saving_resign_amount',
                                                             raw ? Number(raw) : 0,
                                                         );
                                                     }}
