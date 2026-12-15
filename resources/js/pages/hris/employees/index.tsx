@@ -3611,26 +3611,32 @@ export default function EmployeesIndex() {
                         </DialogDescription>
                     </DialogHeader>
                     {detailEmployee && (
-                        <div className="grid gap-3 text-sm">
-                            <div className="flex items-center gap-3 rounded-md border p-3">
-                                <Avatar className="size-10">
-                                    <AvatarFallback>
+                        <div className="space-y-5 text-sm">
+                            <div className="flex flex-wrap items-center gap-3.5 rounded-lg border bg-muted/30 p-4">
+                                <Avatar className="size-12 border">
+                                    <AvatarFallback className="text-sm font-semibold">
                                         {getInitials(detailEmployee.full_name)}
                                     </AvatarFallback>
                                 </Avatar>
-                                <div>
-                                    <p className="font-medium">
+                                <div className="min-w-0 flex-1">
+                                    <p className="truncate text-base font-semibold text-foreground">
                                         {detailEmployee.full_name}
                                     </p>
-                                    <p className="text-xs text-muted-foreground">
-                                        {detailEmployee.employee_code}
+                                    <p className="mt-0.5 truncate text-xs text-muted-foreground">
+                                        {[
+                                            detailEmployee.employee_code,
+                                            detailEmployee.position?.name,
+                                            detailEmployee.division?.name,
+                                        ]
+                                            .filter(Boolean)
+                                            .join(' · ')}
                                     </p>
                                 </div>
                                 <Button
                                     type="button"
                                     size="sm"
                                     variant="outline"
-                                    className="ml-auto"
+                                    className="ml-auto shrink-0"
                                     onClick={() =>
                                         openEmployeeContract(detailEmployee.id)
                                     }
@@ -3639,7 +3645,11 @@ export default function EmployeesIndex() {
                                     Generate Kontrak
                                 </Button>
                             </div>
-                            <dl className="grid grid-cols-1 gap-x-4 gap-y-4 rounded-md border p-4 sm:grid-cols-2">
+                            <div className="space-y-2">
+                                <h4 className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
+                                    Informasi Karyawan
+                                </h4>
+                                <dl className="grid grid-cols-1 gap-x-6 gap-y-3.5 rounded-lg border bg-card p-4 sm:grid-cols-2">
                                 <div className="flex flex-col">
                                     <dt className="text-sm text-muted-foreground">
                                         Email
@@ -3906,8 +3916,9 @@ export default function EmployeesIndex() {
                                             '-'}
                                     </dd>
                                 </div>
-                            </dl>
-                            <div className="flex flex-col gap-2 rounded-md border p-3">
+                                </dl>
+                            </div>
+                            <div className="flex flex-col gap-2 rounded-lg border bg-card p-4">
                                 <div className="flex items-center gap-2">
                                     <Landmark className="size-4 text-primary" />
                                     <p className="font-medium text-foreground">
@@ -8888,6 +8899,7 @@ export default function EmployeesIndex() {
                     )}
                 </DialogContent>
             </Dialog>
+
         </AppLayout>
     );
 }

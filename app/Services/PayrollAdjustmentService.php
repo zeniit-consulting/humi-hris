@@ -228,8 +228,9 @@ class PayrollAdjustmentService
     {
         $method = $item->pph21_method;
         $additional = $item->payrollRun->batch_purpose === 'additional';
-        $previous = $item->payrollRun->type === 'regular' ? $this->previousItems($item) : collect();
-        $item->tax_basis_hash = hash('sha256', $previous->map(fn ($row) => $row->getAttributes())->toJson());
+        $tax = app(PayrollPph21Service::class);
+        $previous = $tax->isAutomatic($method) ? $tax->history($item) : $this->previousItems($item);
+        $item->tax_basis_hash = $tax->historyHash($previous);
         if ($method === 'none') {
             $item->pph21_rate = $item->pph21_allowance = $item->pph21_deduction = $item->pph21_company_borne = 0;
             $item->tax_reviewed = true;
@@ -243,17 +244,7 @@ class PayrollAdjustmentService
 
             return;
         }
-        $gross = fn ($row) => (float) $row->base_salary + (float) $row->allowances_total + (float) $row->overtime_pay
-            + (float) $row->bpjs_jkk_company + (float) $row->bpjs_jkm_company + (float) $row->bpjs_kesehatan_company;
-        $result = app(Pph21TerCalculatorService::class)->calculateMonthly(
-            ($item->calculation_basis['ptkp_category'] ?? $item->employee?->ptkp_category) ?: 'TK/0', $gross($item) + $previous->sum($gross), $method,
-        );
-        $item->pph21_rate = $result['tax_rate_percent'];
-        foreach (['allowance', 'deduction', 'company_borne'] as $key) {
-            $field = 'pph21_'.$key;
-            $item->$field = round(max(0, $result[$key] - (float) $previous->sum($field)), 2);
-        }
-        $item->tax_reviewed = true;
+        $tax->calculate($item, $previous);
     }
 
     public function itemTotals(PayrollItem $item): void
@@ -262,7 +253,9 @@ class PayrollAdjustmentService
         $item->bpjs_total_employee = round((float) $item->bpjs_kesehatan_employee + (float) $item->bpjs_jht_employee + (float) $item->bpjs_jp_employee + (float) $item->private_insurance_nominal, 2);
         $item->deductions_total = round((float) $item->pph21_deduction + (float) $item->kasbon_deduction + (float) $item->denda_deduction + (float) $item->unpaid_leave_deduction + (float) $item->manual_deduction_total + (float) $item->bpjs_total_employee, 2);
         $grossUp = in_array($item->pph21_method, ['gross_up', 'ter_bulanan_gross_up'], true);
-        $item->net_salary = round(max(0, (float) $item->base_salary + (float) $item->allowances_total + (float) $item->overtime_pay - (float) $item->deductions_total + ($grossUp ? (float) $item->pph21_deduction : 0)), 2);
+        $income = $item->payrollRun->type === 'thr' ? (float) $item->thr_amount
+            : (float) $item->base_salary + (float) $item->allowances_total + (float) $item->overtime_pay;
+        $item->net_salary = round(max(0, $income - (float) $item->deductions_total + ($grossUp ? max(0, (float) $item->pph21_deduction) : 0)), 2);
     }
 
     public function refreshTotals(PayrollRun $run): void
@@ -293,7 +286,9 @@ class PayrollAdjustmentService
                     throw ValidationException::withMessages(['payroll' => 'Karyawan sudah menerima payroll reguler periode ini. Gunakan batch tambahan.']);
                 }
                 if ($run->batch_purpose === 'additional' || in_array($item->pph21_method, ['ter_bulanan', 'ter_bulanan_net', 'ter_bulanan_gross_up'], true) && $item->tax_basis_hash) {
-                    if (! $item->tax_reviewed || $item->tax_basis_hash !== hash('sha256', $previous->map(fn ($row) => $row->getAttributes())->toJson())) {
+                    $tax = app(PayrollPph21Service::class);
+                    $taxHistory = $tax->isAutomatic($item->pph21_method) ? $tax->history($item) : $previous;
+                    if (! $item->tax_reviewed || $item->tax_basis_hash !== $tax->historyHash($taxHistory)) {
                         throw ValidationException::withMessages(['payroll' => 'Payroll sebelumnya berubah atau pajak tambahan belum ditinjau. Edit dan simpan kembali komponen pajak sebelum release.']);
                     }
                 }

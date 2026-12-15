@@ -41,6 +41,31 @@ class DirectManagerApprovalTest extends TestCase
         $this->assertSame($decoy->id, $overridden->first_approver_employee_id);
     }
 
+    public function test_default_uses_only_employee_manager_for_every_request_type_and_snapshot_path(): void
+    {
+        $owner = User::factory()->create();
+        $division = Division::factory()->create(['user_id' => $owner->id]);
+        $directorPosition = Position::factory()->create(['user_id' => $owner->id, 'division_id' => $division->id, 'level' => '0']);
+        $headPosition = Position::factory()->create(['user_id' => $owner->id, 'division_id' => $division->id, 'level' => '1', 'parent_position_id' => $directorPosition->id]);
+        $manager = Employee::factory()->create(['user_id' => $owner->id, 'position_id' => $directorPosition->id, 'is_active' => true]);
+        $staff = Employee::factory()->create(['user_id' => $owner->id, 'division_id' => $division->id, 'position_id' => $headPosition->id, 'manager_id' => $manager->id, 'is_active' => true]);
+        $foreign = Employee::factory()->create(['is_active' => true]);
+        $inactive = Employee::factory()->create(['user_id' => $owner->id, 'is_active' => false]);
+        $workflow = app(ApprovalWorkflowService::class);
+
+        foreach ([$manager->id => $manager->id, '' => null, $staff->id => null, $foreign->id => null, $inactive->id => null] as $managerId => $expectedId) {
+            $staff->update(['manager_id' => $managerId ?: null]);
+            $employees = Employee::query()->with('position')->get()->keyBy('id');
+            foreach ([AttendanceCorrectionRequest::class, \App\Models\LeaveRequest::class, \App\Models\OvertimeRequest::class, \App\Models\ShiftChangeRequest::class] as $model) {
+                foreach ([null, $employees] as $prefetched) {
+                    $request = new $model(['user_id' => $owner->id, 'employee_id' => $staff->id]);
+                    $workflow->snapshot($request, $prefetched);
+                    $this->assertSame($expectedId, $request->first_approver_employee_id);
+                }
+            }
+        }
+    }
+
     public function test_unlinked_placeholder_account_cannot_read_another_employees_approval_queue(): void
     {
         $owner = User::factory()->create(['email_verified_at' => now()]);

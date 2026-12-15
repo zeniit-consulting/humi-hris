@@ -74,10 +74,11 @@ export default function ApprovalSettingsPage() {
                                         {labels[setting.request_type]}
                                     </CardTitle>
                                     <CardDescription>
-                                        Default tahap 1: Atasan langsung. Jika
-                                        tidak tersedia, Kepala/Direktur Divisi
-                                        (level 1). Tahap 2: President Director
-                                        (level 0).
+                                        Default tahap 1 menggunakan field Atasan
+                                        pada data karyawan. Jika kosong atau
+                                        atasan tidak aktif, approver belum
+                                        ditetapkan. Default tahap 2: President
+                                        Director (level 0).
                                     </CardDescription>
                                 </CardHeader>
                                 <CardContent className="min-w-0 space-y-4">
@@ -100,6 +101,7 @@ export default function ApprovalSettingsPage() {
                                     </div>
                                     <ApproverSelect
                                         label="Approver tahap 1 (opsional override)"
+                                        defaultLabel="Default atasan dari data karyawan"
                                         value={
                                             setting.first_approver_employee_id
                                         }
@@ -161,11 +163,13 @@ export default function ApprovalSettingsPage() {
 }
 function ApproverSelect({
     label,
+    defaultLabel = 'Gunakan default',
     value,
     employees,
     onChange,
 }: {
     label: string;
+    defaultLabel?: string;
     value: number | null;
     employees: Employee[];
     onChange: (value: number | null) => void;
@@ -186,7 +190,7 @@ function ApproverSelect({
                     )
                 }
             >
-                <option value="">Gunakan default</option>
+                <option value="">{defaultLabel}</option>
                 {employees.map((employee) => (
                     <option key={employee.id} value={employee.id}>
                         {employee.label}

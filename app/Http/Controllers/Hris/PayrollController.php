@@ -31,6 +31,51 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class PayrollController extends Controller
 {
+    public function bulkAssignCompensation(Request $request): RedirectResponse
+    {
+        $ownerId = $request->user()->accountOwnerId();
+
+        $validated = $request->validate([
+            'employee_ids' => ['required', 'array', 'min:1'],
+            'employee_ids.*' => ['required', 'integer', 'distinct', Rule::exists('employees', 'id')->where('user_id', $ownerId)],
+            'component_type' => ['required', 'in:allowance,deduction'],
+            'name' => ['required', 'string', 'max:255'],
+            'amount' => ['required', 'numeric', 'min:0'],
+            'calculation_type' => ['required', 'in:monthly,daily'],
+            'effective_start_date' => ['nullable', 'date'],
+            'effective_end_date' => ['nullable', 'date', 'after_or_equal:effective_start_date'],
+        ]);
+
+        $employees = Employee::query()
+            ->where('user_id', $ownerId)
+            ->whereIn('id', $validated['employee_ids'])
+            ->get(['id']);
+
+        $amount = $validated['component_type'] === 'deduction'
+            ? -abs((float) $validated['amount'])
+            : abs((float) $validated['amount']);
+
+        DB::transaction(function () use ($employees, $ownerId, $validated, $amount): void {
+            foreach ($employees as $employee) {
+                \App\Models\EmployeeAllowance::query()->create([
+                    'user_id' => $ownerId,
+                    'employee_id' => $employee->id,
+                    'name' => $validated['name'],
+                    'amount' => $amount,
+                    'calculation_type' => \App\Models\EmployeeAllowance::normalizeCalculationType($validated['calculation_type']),
+                    'is_active' => true,
+                    'effective_start_date' => $validated['effective_start_date'] ?? null,
+                    'effective_end_date' => $validated['effective_end_date'] ?? null,
+                ]);
+            }
+        });
+        $count = $employees->count();
+
+        $label = $validated['component_type'] === 'deduction' ? 'potongan' : 'tunjangan';
+
+        return back()->with('status', "Berhasil menambahkan {$label} untuk {$count} karyawan.");
+    }
+
     /**
      * Display payroll generation and preview page.
      */
@@ -488,6 +533,33 @@ class PayrollController extends Controller
     /**
      * Release the locked draft payroll so employees can access their payslips.
      */
+    public function void(PayrollRun $payrollRun, Request $request): RedirectResponse
+    {
+        abort_unless((int) $payrollRun->user_id === (int) $request->user()->accountOwnerId(), 403);
+
+        $payrollRun->forceFill([
+            'status' => 'void',
+            'released_at' => null,
+            'is_locked' => true,
+        ])->save();
+
+        return back()->with('status', "Payroll {$payrollRun->code} berhasil di-set Void.");
+    }
+
+    public function revertToDraft(PayrollRun $payrollRun, Request $request): RedirectResponse
+    {
+        abort_unless((int) $payrollRun->user_id === (int) $request->user()->accountOwnerId(), 403);
+
+        $payrollRun->forceFill([
+            'status' => 'draft',
+            'released_at' => null,
+            'released_by_user_id' => null,
+            'is_locked' => false,
+        ])->save();
+
+        return back()->with('status', "Payroll {$payrollRun->code} berhasil dikembalikan ke Draft.");
+    }
+
     public function release(PayrollRun $payrollRun, Request $request, PayrollReadinessService $readiness): RedirectResponse
     {
         $ownerId = $request->user()->accountOwnerId();

@@ -2,6 +2,8 @@
 
 namespace App\Services;
 
+use App\Support\PayrollTax;
+
 class Pph21TerCalculatorService
 {
     /**
@@ -73,8 +75,14 @@ class Pph21TerCalculatorService
         $terCategory = $this->getCategoryByPtkp($ptkpCategory);
         $cleanGross = max(round($grossIncome, 2), 0.0);
 
-        if ($method === 'ter_bulanan_gross_up' || $method === 'gross_up') {
-            return $this->calculateMonthlyGrossUp($ptkpCategory, $terCategory, $cleanGross);
+        if (in_array($method, ['ter_bulanan_gross_up', 'gross_up', 'ter_bulanan_net', 'net'], true)) {
+            $result = $this->calculateMonthlyGrossUp($ptkpCategory, $terCategory, $cleanGross);
+            if (in_array($method, ['ter_bulanan_net', 'net'], true)) {
+                $result['company_borne'] = $result['tax_amount'];
+                $result['allowance'] = $result['deduction'] = 0.0;
+            }
+
+            return $result;
         }
 
         $ratePercent = $this->getMonthlyRate($terCategory, $cleanGross);
@@ -191,6 +199,58 @@ class Pph21TerCalculatorService
     }
 
     /**
+     * PMK 168/2023 Articles 8, 10 and 15: resident permanent employee,
+     * actual income for the year/part-year (not annualized on resignation).
+     * Prior gross includes tax allowances/benefits already paid.
+     * @return array<string, float|int|string>
+     */
+    public function calculateFinalPeriod(
+        string $ptkpCategory,
+        float $grossBeforeCurrentTaxBenefit,
+        float $pensionContributions,
+        int $employmentMonths,
+        float $previousTax,
+        string $method = 'ter_bulanan',
+    ): array {
+        $months = max(1, min(12, $employmentMonths));
+        $subsidized = in_array($method, ['ter_bulanan_net', 'ter_bulanan_gross_up'], true);
+        $calculate = function (float $benefit) use ($grossBeforeCurrentTaxBenefit, $pensionContributions, $months, $ptkpCategory): array {
+            $gross = max(0, round($grossBeforeCurrentTaxBenefit + $benefit, 2));
+            $expense = min($gross * 0.05, 500_000 * $months);
+            $net = max(0, $gross - $expense - max(0, $pensionContributions));
+            $ptkp = PayrollTax::getPtkp(strtoupper(trim($ptkpCategory)));
+            $pkp = floor(max(0, $net - $ptkp) / 1000) * 1000;
+
+            return ['gross_income' => $gross, 'job_expense' => $expense, 'net_income' => $net,
+                'ptkp' => $ptkp, 'pkp' => $pkp, 'annual_tax' => $this->calculatePasal17($pkp)];
+        };
+        $benefit = 0.0;
+        for ($i = 0; $i < 200; $i++) {
+            $result = $calculate($benefit);
+            $difference = round($result['annual_tax'] - $previousTax, 2);
+            // Refunds reverse withholding, not benefits already received in earlier months.
+            $next = $subsidized ? max(0, $difference) : 0.0;
+            if (abs($next - $benefit) < 0.01) {
+                break;
+            }
+            $benefit = $next;
+        }
+        if ($i === 200) {
+            throw new \RuntimeException('Perhitungan gross-up masa terakhir tidak konvergen.');
+        }
+        $netMethod = $method === 'ter_bulanan_net';
+        $grossUp = $method === 'ter_bulanan_gross_up';
+
+        return $result + [
+            'employment_months' => $months, 'pension_contributions' => $pensionContributions,
+            'previous_tax' => $previousTax, 'tax_amount' => $difference, 'tax_rate_percent' => 0.0,
+            'allowance' => $grossUp ? max(0, $difference) : 0.0,
+            'deduction' => $netMethod ? min(0, $difference) : $difference,
+            'company_borne' => $netMethod ? max(0, $difference) : 0.0,
+        ];
+    }
+
+    /**
      * Get daily TER rate percentage for a daily wage.
      */
     public function getDailyRate(float $dailyWage): float
@@ -224,8 +284,14 @@ class Pph21TerCalculatorService
     {
         $cleanWage = max(round($dailyWage, 2), 0.0);
         $ratePercent = $this->getDailyRate($cleanWage);
-        $taxPerDay = round($cleanWage * ($ratePercent / 100), 2);
-        $totalTax = round($taxPerDay * max($days, 1), 2);
+        $taxPerDay = $cleanWage > 2_500_000
+            ? $this->calculatePasal17($cleanWage * 0.5)
+            : round($cleanWage * ($ratePercent / 100), 2);
+        if ($cleanWage > 2_500_000) {
+            $ratePercent = round($taxPerDay / $cleanWage * 100, 6);
+        }
+        $days = max($days, 0);
+        $totalTax = round($taxPerDay * $days, 2);
 
         return [
             'daily_wage' => $cleanWage,

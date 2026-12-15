@@ -208,13 +208,16 @@ class PayrollGenerationService
                 $run->items()->createMany($items->toArray());
             }
 
-            $run->update([
-                'employees_count' => $items->count(),
-                'total_base_salary' => round((float) $items->sum('base_salary'), 2),
-                'total_allowances' => 0,
-                'total_deductions' => 0,
-                'total_net_salary' => round((float) $items->sum('net_salary'), 2),
-            ]);
+            $adjustments = app(PayrollAdjustmentService::class);
+            foreach ($run->items()->with('employee')->get() as $item) {
+                $employee = $item->employee;
+                $item->pph21_method = $employee?->pph21_enabled ? $employee->pph21_method : 'none';
+                $item->calculation_basis = ['ptkp_category' => $employee?->ptkp_category ?: 'TK/0'];
+                $adjustments->calculateTax($item);
+                $adjustments->itemTotals($item);
+                $item->save();
+            }
+            $adjustments->refreshTotals($run);
 
             return $run->refresh();
         });
@@ -622,7 +625,13 @@ class PayrollGenerationService
             );
         }
 
-        $kasbonDeduction = $this->deductionTotal($ownerId, $employee, $start, $end, 'kasbon');
+        $kasbonInstallments = EmployeeDeduction::query()->withoutGlobalScopes()
+            ->where('user_id', $ownerId)->where('employee_id', $employee->id)
+            ->where('type', 'kasbon')
+            ->whereBetween('deduction_date', [$start->toDateString(), $end->toDateString()])
+            ->orderBy('deduction_date')->orderBy('id')
+            ->get(['id', 'amount', 'installment_number', 'installment_count']);
+        $kasbonDeduction = round((float) $kasbonInstallments->sum('amount'), 2);
 
         if ($isWhitelisted) {
             $manualDendaDeduction = 0.0;
@@ -792,6 +801,7 @@ class PayrollGenerationService
                 'fixed_allowances' => $allowanceResult['monthly_basis'],
                 'daily_allowances' => $allowanceResult['daily_breakdown'],
                 'daily_allowance_details' => $allowanceResult['daily_details'],
+                'kasbon_installments' => $kasbonInstallments->toArray(),
                 'monthly' => ! $isDailyWorker,
                 'scheduled_daily_payroll' => $scheduledScheme,
                 'generated_payable_days' => $payableDays,

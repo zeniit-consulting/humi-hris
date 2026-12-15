@@ -312,10 +312,12 @@
                                     </tr>
                                 @endif
                                 @if ((float) ($slip->kasbon_deduction ?? 0) > 0)
-                                    <tr>
-                                        <td>Kasbon</td>
-                                        <td>(Rp {{ number_format((float) $slip->kasbon_deduction, 0, ',', '.') }})</td>
-                                    </tr>
+                                    @foreach (($kasbonRows ?? [['name' => 'Kasbon', 'amount' => $slip->kasbon_deduction]]) as $kasbonRow)
+                                        <tr>
+                                            <td>{{ $kasbonRow['name'] }}</td>
+                                            <td>(Rp {{ number_format((float) $kasbonRow['amount'], 0, ',', '.') }})</td>
+                                        </tr>
+                                    @endforeach
                                 @endif
                                 @php
                                     $slipBreakdown = $slip->denda_breakdown ?? [];

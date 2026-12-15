@@ -301,18 +301,35 @@ export function MinutePenaltyRuleSection({
                                         </td>
                                         <td className="p-2">
                                             <Input
-                                                type="number"
-                                                min="0"
-                                                step="1000"
-                                                className="h-8 w-28 font-mono text-xs sm:w-36"
-                                                value={tier.penalty_amount}
-                                                onChange={(e) =>
+                                                type="text"
+                                                inputMode="numeric"
+                                                placeholder="0"
+                                                className="h-8 w-28 text-xs sm:w-36"
+                                                value={
+                                                    tier.penalty_amount === 0 ||
+                                                    tier.penalty_amount ===
+                                                        null ||
+                                                    tier.penalty_amount ===
+                                                        undefined
+                                                        ? ''
+                                                        : Number(
+                                                              tier.penalty_amount,
+                                                          ).toLocaleString(
+                                                              'id-ID',
+                                                          )
+                                                }
+                                                onChange={(e) => {
+                                                    const raw =
+                                                        e.target.value.replace(
+                                                            /\D/g,
+                                                            '',
+                                                        );
                                                     onUpdateTier(
                                                         index,
                                                         'penalty_amount',
-                                                        Number(e.target.value),
-                                                    )
-                                                }
+                                                        raw ? Number(raw) : 0,
+                                                    );
+                                                }}
                                             />
                                         </td>
                                         <td className="p-2">
@@ -402,14 +419,21 @@ export function MinutePenaltyRuleSection({
                         </Label>
                         <Input
                             id={`${idPrefix}_base_penalty_amount`}
-                            type="number"
-                            min="0"
-                            step="1000"
-                            className="h-8 w-full font-mono text-xs"
-                            value={baseAmount}
-                            onChange={(e) =>
-                                onBaseAmountChange(Number(e.target.value))
+                            type="text"
+                            inputMode="numeric"
+                            placeholder="0"
+                            className="h-8 w-full text-xs"
+                            value={
+                                baseAmount === 0 ||
+                                baseAmount === null ||
+                                baseAmount === undefined
+                                    ? ''
+                                    : Number(baseAmount).toLocaleString('id-ID')
                             }
+                            onChange={(e) => {
+                                const raw = e.target.value.replace(/\D/g, '');
+                                onBaseAmountChange(raw ? Number(raw) : 0);
+                            }}
                         />
                         <span className="text-[11px] text-muted-foreground">
                             Contoh: Rp 25.000
@@ -425,16 +449,25 @@ export function MinutePenaltyRuleSection({
                         </Label>
                         <Input
                             id={`${idPrefix}_incremental_penalty_amount`}
-                            type="number"
-                            min="0"
-                            step="500"
-                            className="h-8 w-full font-mono text-xs"
-                            value={incrementalAmount}
-                            onChange={(e) =>
-                                onIncrementalAmountChange(
-                                    Number(e.target.value),
-                                )
+                            type="text"
+                            inputMode="numeric"
+                            placeholder="0"
+                            className="h-8 w-full text-xs"
+                            value={
+                                incrementalAmount === 0 ||
+                                incrementalAmount === null ||
+                                incrementalAmount === undefined
+                                    ? ''
+                                    : Number(incrementalAmount).toLocaleString(
+                                          'id-ID',
+                                      )
                             }
+                            onChange={(e) => {
+                                const raw = e.target.value.replace(/\D/g, '');
+                                onIncrementalAmountChange(
+                                    raw ? Number(raw) : 0,
+                                );
+                            }}
                         />
                         <span className="text-[11px] text-muted-foreground">
                             Nominal per kelipatan

@@ -570,6 +570,28 @@ export default function PayrollPage() {
     const [selectedSearchInput, setSelectedSearchInput] = useState('');
     const [recentlyAddedIds, setRecentlyAddedIds] = useState<number[]>([]);
     const selectedListContainerRef = useRef<HTMLDivElement>(null);
+    const [bulkCompOpen, setBulkCompOpen] = useState(false);
+    const bulkCompForm = useForm<{
+        employee_ids: number[];
+        component_type: 'allowance' | 'deduction';
+        name: string;
+        amount: string;
+        calculation_type: 'monthly' | 'daily';
+        effective_start_date: string;
+        effective_end_date: string;
+    }>({
+        employee_ids: [],
+        component_type: 'allowance',
+        name: '',
+        amount: '',
+        calculation_type: 'monthly',
+        effective_start_date: '',
+        effective_end_date: '',
+    });
+    const bulkCompEmployees = employeeOptions.filter(
+        (employee) => employee.payroll_status !== 'inactive' &&
+            (subCompanyState === '__all' || String(employee.sub_company_id) === subCompanyState),
+    );
     const [generateDialogOpen, setGenerateDialogOpen] = useState(false);
     const [viewPeriodsDialogOpen, setViewPeriodsDialogOpen] = useState(false);
     const [noDataDialogOpen, setNoDataDialogOpen] = useState(false);
@@ -1540,6 +1562,15 @@ export default function PayrollPage() {
                     <div className="flex flex-wrap items-center gap-2">
                         <Button
                             type="button"
+                            size="sm"
+                            variant="outline"
+                            onClick={() => setBulkCompOpen(true)}
+                            disabled={isLocked}
+                        >
+                            Bulk Tunjangan / Potongan
+                        </Button>
+                        <Button
+                            type="button"
                             variant="outline"
                             size="sm"
                             onClick={handleOpenViewPeriods}
@@ -1716,15 +1747,57 @@ export default function PayrollPage() {
                             {type === 'regular' ? (
                                 <>
                                     {isPayrollReleased ? (
-                                        <Button
-                                            type="button"
-                                            variant="outline"
-                                            disabled
-                                            className="border-emerald-300 bg-emerald-50 whitespace-nowrap text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300"
-                                        >
-                                            <CheckCircle2 className="size-4" />
-                                            Payroll Telah Dirilis
-                                        </Button>
+                                        <>
+                                            <Button
+                                                type="button"
+                                                variant="outline"
+                                                disabled
+                                                className="border-emerald-300 bg-emerald-50 whitespace-nowrap text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300"
+                                            >
+                                                <CheckCircle2 className="size-4" />
+                                                Payroll Telah Dirilis
+                                            </Button>
+                                            <Button
+                                                type="button"
+                                                variant="outline"
+                                                onClick={() => {
+                                                    if (!run) return;
+                                                    if (
+                                                        window.confirm(
+                                                            `Kembalikan payroll ${run.code} ke status Draft?`,
+                                                        )
+                                                    ) {
+                                                        router.post(
+                                                            `/hris/payrolls/${run.id}/revert-draft`,
+                                                            {},
+                                                            { preserveScroll: true },
+                                                        );
+                                                    }
+                                                }}
+                                            >
+                                                Kembalikan ke Draft
+                                            </Button>
+                                            <Button
+                                                type="button"
+                                                variant="destructive"
+                                                onClick={() => {
+                                                    if (!run) return;
+                                                    if (
+                                                        window.confirm(
+                                                            `Set Void payroll ${run.code}? Payroll yang di-void tidak dapat dirilis ulang.`,
+                                                        )
+                                                    ) {
+                                                        router.post(
+                                                            `/hris/payrolls/${run.id}/void`,
+                                                            {},
+                                                            { preserveScroll: true },
+                                                        );
+                                                    }
+                                                }}
+                                            >
+                                                Set Void
+                                            </Button>
+                                        </>
                                     ) : (
                                         run &&
                                         (run.is_locked ? (
@@ -6894,6 +6967,199 @@ export default function PayrollPage() {
                                 {addResignedForm.processing
                                     ? 'Menyimpan...'
                                     : 'Tambahkan ke Batch'}
+                            </Button>
+                        </div>
+                    </form>
+                </DialogContent>
+            </Dialog>
+            <Dialog open={bulkCompOpen} onOpenChange={setBulkCompOpen}>
+                <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
+                    <DialogHeader>
+                        <DialogTitle>Bulk Tunjangan / Potongan</DialogTitle>
+                        <DialogDescription>
+                            Tambahkan komponen untuk perhitungan payroll karyawan terpilih. Komponen berlaku pada generate berikutnya; payroll yang sudah dibuat perlu digenerate ulang.
+                        </DialogDescription>
+                    </DialogHeader>
+                    <form
+                        onSubmit={(e) => {
+                            e.preventDefault();
+                            bulkCompForm.post('/hris/payrolls/bulk-compensation', {
+                                preserveScroll: true,
+                                onSuccess: () => {
+                                    bulkCompForm.reset();
+                                    setBulkCompOpen(false);
+                                },
+                            });
+                        }}
+                        className="space-y-4 text-sm"
+                    >
+                        <div className="grid grid-cols-2 gap-3">
+                            <div className="space-y-1.5">
+                                <Label>Jenis</Label>
+                                <select
+                                    className="block h-9 w-full rounded-md border bg-background pl-3 pr-8 text-sm"
+                                    value={bulkCompForm.data.component_type}
+                                    onChange={(e) =>
+                                        bulkCompForm.setData(
+                                            'component_type',
+                                            e.target.value as 'allowance' | 'deduction',
+                                        )
+                                    }
+                                >
+                                    <option value="allowance">Tunjangan</option>
+                                    <option value="deduction">Potongan</option>
+                                </select>
+                            </div>
+                            <div className="space-y-1.5">
+                                <Label>Tipe Perhitungan</Label>
+                                <select
+                                    className="block h-9 w-full rounded-md border bg-background pl-3 pr-8 text-sm"
+                                    value={bulkCompForm.data.calculation_type}
+                                    onChange={(e) =>
+                                        bulkCompForm.setData(
+                                            'calculation_type',
+                                            e.target.value as 'monthly' | 'daily',
+                                        )
+                                    }
+                                >
+                                    <option value="monthly">Bulanan</option>
+                                    <option value="daily">Harian</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-3">
+                            <div className="space-y-1.5">
+                                <Label>Nama Komponen</Label>
+                                <Input
+                                    value={bulkCompForm.data.name}
+                                    onChange={(e) =>
+                                        bulkCompForm.setData('name', e.target.value)
+                                    }
+                                    placeholder="Contoh: Tunjangan Makan"
+                                    required
+                                />
+                            </div>
+                            <div className="space-y-1.5">
+                                <Label>Nominal (Rp)</Label>
+                                <Input
+                                    type="text"
+                                    inputMode="numeric"
+                                    placeholder="0"
+                                    value={
+                                        bulkCompForm.data.amount === ''
+                                            ? ''
+                                            : Number(
+                                                  bulkCompForm.data.amount,
+                                              ).toLocaleString('id-ID')
+                                    }
+                                    onChange={(e) => {
+                                        const raw = e.target.value.replace(
+                                            /\D/g,
+                                            '',
+                                        );
+                                        bulkCompForm.setData('amount', raw);
+                                    }}
+                                    required
+                                />
+                            </div>
+                        </div>
+
+                        <div className="space-y-2">
+                            <div className="flex items-center justify-between">
+                                <Label>
+                                    Pilih Karyawan ({bulkCompForm.data.employee_ids.length} dipilih)
+                                </Label>
+                                <button
+                                    type="button"
+                                    className="text-xs font-medium text-primary hover:underline"
+                                    onClick={() => {
+                                        const allIds = bulkCompEmployees.map((emp) => emp.id);
+                                        const allSelected =
+                                            allIds.length > 0 &&
+                                            allIds.every((id) =>
+                                                bulkCompForm.data.employee_ids.includes(id),
+                                            );
+                                        bulkCompForm.setData(
+                                            'employee_ids',
+                                            allSelected ? [] : allIds,
+                                        );
+                                    }}
+                                >
+                                    {bulkCompEmployees.length > 0 &&
+                                    bulkCompEmployees.every((emp) =>
+                                        bulkCompForm.data.employee_ids.includes(emp.id),
+                                    )
+                                        ? 'Batal Pilih Semua'
+                                        : 'Pilih Semua'}
+                                </button>
+                            </div>
+                            <div className="max-h-48 space-y-1 overflow-y-auto rounded-md border p-2">
+                                {bulkCompEmployees.map((emp) => {
+                                    const checked =
+                                        bulkCompForm.data.employee_ids.includes(emp.id);
+                                    return (
+                                        <label
+                                            key={emp.id}
+                                            className="flex cursor-pointer items-center gap-2 rounded px-2 py-1.5 hover:bg-muted/50"
+                                        >
+                                            <input
+                                                type="checkbox"
+                                                className="size-4 rounded border-gray-300"
+                                                checked={checked}
+                                                onChange={(e) => {
+                                                    const next = e.target.checked
+                                                        ? [
+                                                              ...bulkCompForm.data
+                                                                  .employee_ids,
+                                                              emp.id,
+                                                          ]
+                                                        : bulkCompForm.data.employee_ids.filter(
+                                                              (id) => id !== emp.id,
+                                                          );
+                                                    bulkCompForm.setData(
+                                                        'employee_ids',
+                                                        next,
+                                                    );
+                                                }}
+                                            />
+                                            <span className="truncate font-medium">
+                                                {emp.full_name}
+                                            </span>
+                                            <span className="ml-auto text-xs text-muted-foreground">
+                                                {emp.employee_code}
+                                            </span>
+                                        </label>
+                                    );
+                                })}
+                            </div>
+                        </div>
+
+                        {Object.keys(bulkCompForm.errors).length > 0 && (
+                            <div role="alert" className="text-sm text-destructive">
+                                {Object.entries(bulkCompForm.errors).map(([field, message]) => (
+                                    <p key={field}>{message}</p>
+                                ))}
+                            </div>
+                        )}
+                        <div className="flex justify-end gap-2 pt-2">
+                            <Button
+                                type="button"
+                                variant="outline"
+                                onClick={() => setBulkCompOpen(false)}
+                            >
+                                Batal
+                            </Button>
+                            <Button
+                                type="submit"
+                                disabled={
+                                    bulkCompForm.processing ||
+                                    bulkCompForm.data.employee_ids.length === 0
+                                }
+                            >
+                                {bulkCompForm.processing
+                                    ? 'Menyimpan...'
+                                    : 'Simpan ke Karyawan Terpilih'}
                             </Button>
                         </div>
                     </form>

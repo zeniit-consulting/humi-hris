@@ -42,6 +42,39 @@ class PayrollPayslipDownloadTest extends TestCase
         $this->assertStringStartsWith('%PDF-', $response->getContent());
     }
 
+    public function test_payslip_shows_installment_numbers_from_snapshot_and_legacy_period_records(): void
+    {
+        $owner = User::factory()->create(['role' => 'admin']);
+        [$run, $item] = $this->payroll($owner);
+        $run->update(['period_start' => '2026-12-01', 'period_end' => '2026-12-31']);
+        $item->update(['kasbon_deduction' => 100000]);
+        $deduction = \App\Models\EmployeeDeduction::query()->create([
+            'user_id' => $owner->id, 'employee_id' => $item->employee_id, 'type' => 'kasbon',
+            'amount' => 100000, 'deduction_date' => '2026-12-15',
+            'installment_number' => 6, 'installment_count' => 12,
+        ]);
+        $service = app(\App\Services\PayslipPdfService::class);
+        $method = new \ReflectionMethod($service, 'viewData');
+        $data = $method->invoke($service, $run, $item, $owner->id, 'test.pdf');
+        $this->assertSame([['name' => 'Kasbon - Cicilan 6/12', 'amount' => 100000.0]], $data['kasbonRows']);
+        foreach (['payslip', 'payslip-corporate'] as $template) {
+            $this->assertStringContainsString('Kasbon - Cicilan 6/12', view('hris.payrolls.'.$template, $data)->render());
+        }
+
+        $item->update(['calculation_basis' => ['kasbon_installments' => [
+            ['amount' => 75000, 'installment_number' => 6, 'installment_count' => 12],
+            ['amount' => 25000, 'installment_number' => 2, 'installment_count' => 3],
+        ]]]);
+        $deduction->delete();
+        $data = $method->invoke($service, $run, $item, $owner->id, 'test.pdf');
+        $this->assertSame(['Kasbon - Cicilan 6/12', 'Kasbon - Cicilan 2/3'], array_column($data['kasbonRows'], 'name'));
+        $this->assertEquals(100000, array_sum(array_column($data['kasbonRows'], 'amount')));
+
+        $item->update(['kasbon_deduction' => 50000]);
+        $data = $method->invoke($service, $run, $item, $owner->id, 'test.pdf');
+        $this->assertSame([['name' => 'Kasbon', 'amount' => 50000.0]], $data['kasbonRows']);
+    }
+
     public function test_draft_payroll_cannot_be_downloaded_even_via_direct_url(): void
     {
         $owner = User::factory()->create(['role' => 'admin']);

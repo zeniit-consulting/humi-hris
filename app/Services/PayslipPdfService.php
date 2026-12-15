@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\CompanySetting;
 use App\Models\Employee;
+use App\Models\EmployeeDeduction;
 use App\Models\PayrollItem;
 use App\Models\PayrollRun;
 use App\Models\SubCompany;
@@ -70,11 +71,11 @@ class PayslipPdfService
             ],
         );
 
-        $employee = $slip->employee()->where('user_id', $ownerId)->with(['division:id,name', 'position:id,name', 'subCompany:id,name,address'])->first();
+        $employee = $slip->employee()->where('user_id', $ownerId)->with(['division:id,name', 'position:id,name', 'subCompany:id,name,address', 'bankAccounts'])->first();
 
         $subCompany = $employee?->subCompany;
-        $companyName = $slip->company_name ?: ($subCompany?->name ?: $companySetting->name);
-        $companyDetails = $slip->company_name ? $slip->company_details : ($subCompany ? $subCompany->address : $companySetting->details);
+        $companyName = $subCompany?->name ?: ($companySetting->name ?: $slip->company_name);
+        $companyDetails = $subCompany?->address ?: ($companySetting->details ?: $slip->company_details);
         $eventOvertimes = collect();
         if ($run->batch_purpose !== 'additional' && $employee && $run->period_start && $run->period_end) {
             $eventOvertimes = \App\Models\OvertimeRequest::query()
@@ -95,8 +96,42 @@ class PayslipPdfService
             'run' => $run,
             'slip' => $slip,
             'eventOvertimes' => $eventOvertimes,
+            'kasbonRows' => $this->kasbonRows($run, $slip, $ownerId),
             'periodLabel' => $run->period_start?->locale('id')->translatedFormat('F Y') ?? $run->period,
         ];
+    }
+
+    /** @return list<array{name: string, amount: float}> */
+    private function kasbonRows(PayrollRun $run, PayrollItem $slip, int $ownerId): array
+    {
+        $total = (float) $slip->kasbon_deduction;
+        if ($total <= 0) {
+            return [];
+        }
+        $rows = $slip->calculation_basis['kasbon_installments'] ?? null;
+        if ($rows === null && $run->batch_purpose !== 'additional' && $run->period_start && $run->period_end) {
+            $rows = EmployeeDeduction::query()->withoutGlobalScopes()
+                ->where('user_id', $ownerId)->where('employee_id', $slip->employee_id)
+                ->where('type', 'kasbon')
+                ->whereBetween('deduction_date', [$run->period_start->toDateString(), $run->period_end->toDateString()])
+                ->orderBy('deduction_date')->orderBy('id')
+                ->get(['amount', 'installment_number', 'installment_count'])->toArray();
+        }
+        // Keep the saved payroll amount authoritative when a deduction was edited later.
+        if (empty($rows) || abs((float) collect($rows)->sum('amount') - $total) > 0.01) {
+            return [['name' => 'Kasbon', 'amount' => $total]];
+        }
+
+        return collect($rows)->map(function (array $row): array {
+            $number = (int) ($row['installment_number'] ?? 0);
+            $count = (int) ($row['installment_count'] ?? 0);
+
+            return [
+                'name' => $count > 1 && $number > 0 && $number <= $count
+                    ? "Kasbon - Cicilan {$number}/{$count}" : 'Kasbon',
+                'amount' => (float) $row['amount'],
+            ];
+        })->all();
     }
 
     private function companyLogoPath(PayrollItem $slip, ?Employee $employee, CompanySetting $parent, int $ownerId): ?string
