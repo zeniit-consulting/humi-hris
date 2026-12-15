@@ -61,6 +61,9 @@ class PayrollSettingController extends Controller
             'settings' => [
                 'active_working_days' => $setting->active_working_days ?? 22,
                 'payslip_template' => (string) ($setting->payslip_template ?? 'default'),
+                'company_saving_enabled' => (bool) ($setting->company_saving_enabled ?? false),
+                'company_saving_employee_amount' => (float) ($setting->company_saving_employee_amount ?? 0),
+                'company_saving_company_amount' => (float) ($setting->company_saving_company_amount ?? 0),
                 'working_days_type' => (string) ($setting->working_days_type ?? 'fixed'),
                 'payroll_cutoff_day' => (string) ($setting->payroll_cutoff_day ?? 'end_of_month'),
                 'payroll_period_start_day' => $setting->payroll_period_start_day ? (string) $setting->payroll_period_start_day : null,

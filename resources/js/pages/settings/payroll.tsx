@@ -32,6 +32,9 @@ type Settings = {
     use_scheduled_daily_payroll?: boolean;
     active_working_days: number;
     payslip_template?: string;
+    company_saving_enabled?: boolean;
+    company_saving_employee_amount?: number;
+    company_saving_company_amount?: number;
     working_days_type?: 'fixed' | '5_days' | '6_days' | 'shift_count';
     payroll_cutoff_day?: string;
     payroll_period_start_day?: string | null;
@@ -96,6 +99,9 @@ export default function PayrollSettings({
         payroll_cutoff_anchor_date: settings.payroll_cutoff_anchor_date ?? defaultAnchorDate,
         payroll_cutoff_working_days: settings.payroll_cutoff_working_days ?? settings.active_working_days ?? 22,
         payslip_template: settings.payslip_template ?? 'default',
+        company_saving_enabled: settings.company_saving_enabled ?? false,
+        company_saving_employee_amount: settings.company_saving_employee_amount ?? 0,
+        company_saving_company_amount: settings.company_saving_company_amount ?? 0,
         payroll_cutoff_workweek: settings.payroll_cutoff_workweek ?? '5_days',
         payroll_cutoff_skip_holidays: settings.payroll_cutoff_skip_holidays ?? true,
         overtime_events: (settings.overtime_events ?? []).map((e) => ({
@@ -588,6 +594,86 @@ export default function PayrollSettings({
                                             Corporate / Lengkap (A4)
                                         </option>
                                     </select>
+                                </div>
+
+                                <div className="space-y-3 rounded-lg border p-4">
+                                    <label className="flex cursor-pointer items-start gap-3">
+                                        <input
+                                            type="checkbox"
+                                            className="mt-1 size-4 rounded border-gray-300 text-primary focus:ring-primary"
+                                            checked={Boolean(
+                                                form.data.company_saving_enabled,
+                                            )}
+                                            onChange={(e) =>
+                                                form.setData(
+                                                    'company_saving_enabled',
+                                                    e.target.checked,
+                                                )
+                                            }
+                                        />
+                                        <div>
+                                            <p className="text-sm font-medium">
+                                                Tabungan Perusahaan (Opsional)
+                                            </p>
+                                            <p className="text-xs text-muted-foreground">
+                                                Potong gaji karyawan untuk tabungan dan tambahkan kontribusi benefit dari perusahaan setiap bulan.
+                                            </p>
+                                        </div>
+                                    </label>
+                                    {form.data.company_saving_enabled && (
+                                        <div className="grid grid-cols-1 gap-3 pt-1 sm:grid-cols-2">
+                                            <div className="space-y-1.5">
+                                                <Label htmlFor="company_saving_employee_amount">
+                                                    Potongan Karyawan (Rp)
+                                                </Label>
+                                                <Input
+                                                    id="company_saving_employee_amount"
+                                                    type="text"
+                                                    inputMode="numeric"
+                                                    placeholder="0"
+                                                    value={
+                                                        !form.data.company_saving_employee_amount
+                                                            ? ''
+                                                            : Number(
+                                                                  form.data.company_saving_employee_amount,
+                                                              ).toLocaleString('id-ID')
+                                                    }
+                                                    onChange={(e) => {
+                                                        const raw = e.target.value.replace(/\D/g, '');
+                                                        form.setData(
+                                                            'company_saving_employee_amount',
+                                                            raw ? Number(raw) : 0,
+                                                        );
+                                                    }}
+                                                />
+                                            </div>
+                                            <div className="space-y-1.5">
+                                                <Label htmlFor="company_saving_company_amount">
+                                                    Benefit Perusahaan (Rp)
+                                                </Label>
+                                                <Input
+                                                    id="company_saving_company_amount"
+                                                    type="text"
+                                                    inputMode="numeric"
+                                                    placeholder="0"
+                                                    value={
+                                                        !form.data.company_saving_company_amount
+                                                            ? ''
+                                                            : Number(
+                                                                  form.data.company_saving_company_amount,
+                                                              ).toLocaleString('id-ID')
+                                                    }
+                                                    onChange={(e) => {
+                                                        const raw = e.target.value.replace(/\D/g, '');
+                                                        form.setData(
+                                                            'company_saving_company_amount',
+                                                            raw ? Number(raw) : 0,
+                                                        );
+                                                    }}
+                                                />
+                                            </div>
+                                        </div>
+                                    )}
                                 </div>
 
                                 <div className="space-y-2 min-w-0 w-full">

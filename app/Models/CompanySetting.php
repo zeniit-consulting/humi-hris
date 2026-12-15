@@ -32,6 +32,9 @@ class CompanySetting extends Model
         'backup_attendance_enabled',
         'allowed_leave_types',
         'payslip_template',
+        'company_saving_enabled',
+        'company_saving_employee_amount',
+        'company_saving_company_amount',
         'break_tracking_enabled',
         'employee_activation_otp_enabled',
         'show_sub_company_menu',
@@ -116,6 +119,9 @@ class CompanySetting extends Model
     {
         return [
             'allowed_leave_types' => 'array',
+            'company_saving_enabled' => 'boolean',
+            'company_saving_employee_amount' => 'decimal:2',
+            'company_saving_company_amount' => 'decimal:2',
             'location_latitude' => 'decimal:7',
             'location_longitude' => 'decimal:7',
             'attendance_radius_meters' => 'integer',

@@ -62,9 +62,11 @@
         ['name' => 'PPh 21', 'amount' => in_array($slip->pph21_method, ['gross_up', 'ter_bulanan_gross_up'], true) ? 0 : $slip->pph21_deduction],
         ['name' => 'Denda / Potongan Kehadiran', 'amount' => $slip->denda_deduction],
         ['name' => 'Potongan Unpaid Leave', 'amount' => $slip->unpaid_leave_deduction],
+        ['name' => 'Tabungan Perusahaan', 'amount' => $slip->company_saving_deduction],
     ])->concat($kasbonRows ?? [['name' => 'Kasbon', 'amount' => $slip->kasbon_deduction]])
         ->concat($normalizeRows($slip->manual_deduction_breakdown));
     $benefitRows = collect([
+        'Tabungan Perusahaan' => $slip->company_saving_benefit,
         'Pajak Penghasilan' => (float) $slip->pph21_allowance + (float) $slip->pph21_company_borne,
         'BPJS Kesehatan' => $slip->bpjs_kesehatan_company,
         'BPJS TK JHT' => $slip->bpjs_jht_company,

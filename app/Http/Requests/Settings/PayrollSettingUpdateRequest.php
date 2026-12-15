@@ -28,6 +28,7 @@ class PayrollSettingUpdateRequest extends FormRequest
             'bpjs_jht_enabled' => $this->boolean('bpjs_jht_enabled'),
             'bpjs_jp_enabled' => $this->boolean('bpjs_jp_enabled'),
             'private_insurance_enabled' => $this->boolean('private_insurance_enabled'),
+            'company_saving_enabled' => $this->boolean('company_saving_enabled'),
             'payroll_cutoff_skip_holidays' => $this->has('payroll_cutoff_skip_holidays')
                 ? $this->boolean('payroll_cutoff_skip_holidays')
                 : true,
@@ -38,6 +39,9 @@ class PayrollSettingUpdateRequest extends FormRequest
     {
         return [
             'payslip_template' => ['sometimes', 'string', 'in:default,corporate'],
+            'company_saving_enabled' => ['sometimes', 'boolean'],
+            'company_saving_employee_amount' => ['sometimes', 'numeric', 'min:0'],
+            'company_saving_company_amount' => ['sometimes', 'numeric', 'min:0'],
             'use_scheduled_daily_payroll' => ['sometimes', 'boolean'],
             'active_working_days' => ['required', 'integer', 'min:1', 'max:31'],
             'working_days_type' => ['nullable', 'string', 'in:fixed,5_days,6_days,shift_count'],

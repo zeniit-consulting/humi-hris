@@ -70,6 +70,8 @@ class PayrollItem extends Model
         'thr_months_of_service',
         'thr_amount',
         'employee_confirmed_at',
+        'company_saving_deduction',
+        'company_saving_benefit',
     ];
 
     /**
@@ -82,6 +84,8 @@ class PayrollItem extends Model
         return [
             'company_identity' => 'array',
             'employee_confirmed_at' => 'datetime',
+            'company_saving_deduction' => 'decimal:2',
+            'company_saving_benefit' => 'decimal:2',
             'calculation_basis' => 'array',
             'manual_overrides' => 'array',
             'tax_reviewed' => 'boolean',

@@ -787,6 +787,12 @@ class PayrollGenerationService
             $kasbonDeduction + $dendaDeduction + $unpaidLeaveDeduction + (in_array($pph21Method, ['gross_up', 'ter_bulanan_gross_up'], true) ? 0 : $pph21Deduction) + $manualDeductionTotal + $bpjs['bpjs_total_employee'],
             2
         );
+        $companySavingEnabled = (bool) ($setting?->company_saving_enabled ?? false);
+        $companySavingDeduction = $companySavingEnabled ? round(max((float) ($setting?->company_saving_employee_amount ?? 0), 0), 2) : 0.0;
+        $companySavingBenefit = $companySavingEnabled ? round(max((float) ($setting?->company_saving_company_amount ?? 0), 0), 2) : 0.0;
+        $deductionsTotal = round($deductionsTotal + $companySavingDeduction, 2);
+        $takeHomePayDeductions = round($takeHomePayDeductions + $companySavingDeduction, 2);
+
         $netSalary = round(max(($baseSalary + $allowancesTotal + $overtimePay) - $takeHomePayDeductions, 0), 2);
 
         return [
@@ -850,6 +856,8 @@ class PayrollGenerationService
             'unpaid_leave_deduction' => $unpaidLeaveDeduction,
             'manual_deduction_total' => $manualDeductionTotal,
             'manual_deduction_breakdown' => $manualDeductionBreakdown,
+            'company_saving_deduction' => $companySavingDeduction,
+            'company_saving_benefit' => $companySavingBenefit,
             'deductions_total' => $deductionsTotal,
             'net_salary' => $netSalary,
             'allowance_breakdown' => $allowanceGrouped->toArray(),
