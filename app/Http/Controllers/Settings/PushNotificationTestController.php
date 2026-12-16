@@ -53,7 +53,8 @@ class PushNotificationTestController extends Controller
             ->withServiceAccount($credentialsPath)
             ->createMessaging();
 
-        $message = \Kreait\Firebase\Messaging\CloudMessage::withTarget('token', $fcm->token)
+        $message = \Kreait\Firebase\Messaging\CloudMessage::new()
+            ->toToken($fcm->token)
             ->withNotification(\Kreait\Firebase\Messaging\Notification::create(
                 'Test Notifikasi Humi',
                 'Notifikasi push dari server berhasil dikirim.',

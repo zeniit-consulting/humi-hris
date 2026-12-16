@@ -4,6 +4,7 @@ import overtime from './overtime'
 import payroll from './payroll'
 import users from './users'
 import whatsapp from './whatsapp'
+import pushNotification from './push-notification'
 
 const settings = {
     attendance: Object.assign(attendance, attendance),
@@ -12,6 +13,7 @@ const settings = {
     payroll: Object.assign(payroll, payroll),
     users: Object.assign(users, users),
     whatsapp: Object.assign(whatsapp, whatsapp),
+    pushNotification: Object.assign(pushNotification, pushNotification),
 }
 
 export default settings

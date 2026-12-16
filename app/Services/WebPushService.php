@@ -37,7 +37,8 @@ class WebPushService
                         continue;
                     }
                     try {
-                        $message = \Kreait\Firebase\Messaging\CloudMessage::withTarget('token', $sub->public_key)
+                        $message = \Kreait\Firebase\Messaging\CloudMessage::new()
+                            ->toToken($sub->public_key)
                             ->withNotification(\Kreait\Firebase\Messaging\Notification::create($title, $body))
                             ->withData(['url' => $url]);
                         $messaging->send($message);
