@@ -22,6 +22,29 @@ class WebPushService
             return;
         }
 
+        $fcmSubs = $subscriptions->where('content_encoding', 'fcm');
+        if ($fcmSubs->isNotEmpty() && app()->bound('firebase.messaging')) {
+            $messaging = app('firebase.messaging');
+            foreach ($fcmSubs as $sub) {
+                if (! $sub->public_key) {
+                    continue;
+                }
+                try {
+                    $message = \Kreait\Firebase\Messaging\CloudMessage::withTarget('token', $sub->public_key)
+                        ->withNotification(\Kreait\Firebase\Messaging\Notification::create($title, $body))
+                        ->withData(['url' => $url]);
+                    $messaging->send($message);
+                } catch (\Throwable $e) {
+                    report($e);
+                }
+            }
+        }
+
+        $webPushSubs = $subscriptions->where('content_encoding', '!=', 'fcm');
+        if ($webPushSubs->isEmpty()) {
+            return;
+        }
+
         $webPush = new WebPush([
             'VAPID' => [
                 'subject' => config('app.url'),
@@ -36,7 +59,7 @@ class WebPushService
             'url' => $url,
         ], JSON_THROW_ON_ERROR);
 
-        foreach ($subscriptions as $sub) {
+        foreach ($webPushSubs as $sub) {
             $webPush->queueNotification(
                 Subscription::create([
                     'endpoint' => $sub->endpoint,
