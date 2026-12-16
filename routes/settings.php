@@ -3,6 +3,7 @@
 use App\Http\Controllers\Settings\CompanySettingController;
 use App\Http\Controllers\Settings\AttendanceSettingController;
 use App\Http\Controllers\Settings\LeaveSettingController;
+use App\Http\Controllers\Settings\PushNotificationTestController;
 use App\Http\Controllers\Settings\PasswordController;
 use App\Http\Controllers\Settings\PayrollSettingController;
 use App\Http\Controllers\Settings\ProfileController;
@@ -32,6 +33,7 @@ Route::middleware(['auth', 'account.not_suspended', 'admin.access'])->group(func
     Route::delete('settings/users/{subUser}', [SubUserController::class, 'destroy'])->name('settings.users.destroy');
     Route::get('settings/whatsapp', [WhatsappTestController::class, 'show'])->name('settings.whatsapp.show');
     Route::post('settings/whatsapp/send', [WhatsappTestController::class, 'send'])->name('settings.whatsapp.send');
+    Route::post('settings/push-notification/test', [PushNotificationTestController::class, 'send'])->name('settings.push-notification.test');
 });
 
 Route::middleware(['auth', 'account.activated', 'account.not_suspended'])->group(function () {

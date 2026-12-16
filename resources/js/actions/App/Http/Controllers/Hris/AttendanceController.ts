@@ -380,7 +380,7 @@ syncLateness.form = syncLatenessForm
 
 /**
 * @see \App\Http\Controllers\Hris\AttendanceController::updateWorkHourQuota
-* @see app/Http/Controllers/Hris/AttendanceController.php:1115
+* @see app/Http/Controllers/Hris/AttendanceController.php:1150
 * @route '/hris/attendances/work-hour-quota'
 */
 export const updateWorkHourQuota = (options?: RouteQueryOptions): RouteDefinition<'patch'> => ({
@@ -395,7 +395,7 @@ updateWorkHourQuota.definition = {
 
 /**
 * @see \App\Http\Controllers\Hris\AttendanceController::updateWorkHourQuota
-* @see app/Http/Controllers/Hris/AttendanceController.php:1115
+* @see app/Http/Controllers/Hris/AttendanceController.php:1150
 * @route '/hris/attendances/work-hour-quota'
 */
 updateWorkHourQuota.url = (options?: RouteQueryOptions) => {
@@ -404,7 +404,7 @@ updateWorkHourQuota.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\Hris\AttendanceController::updateWorkHourQuota
-* @see app/Http/Controllers/Hris/AttendanceController.php:1115
+* @see app/Http/Controllers/Hris/AttendanceController.php:1150
 * @route '/hris/attendances/work-hour-quota'
 */
 updateWorkHourQuota.patch = (options?: RouteQueryOptions): RouteDefinition<'patch'> => ({
@@ -414,7 +414,7 @@ updateWorkHourQuota.patch = (options?: RouteQueryOptions): RouteDefinition<'patc
 
 /**
 * @see \App\Http\Controllers\Hris\AttendanceController::updateWorkHourQuota
-* @see app/Http/Controllers/Hris/AttendanceController.php:1115
+* @see app/Http/Controllers/Hris/AttendanceController.php:1150
 * @route '/hris/attendances/work-hour-quota'
 */
 const updateWorkHourQuotaForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -429,7 +429,7 @@ const updateWorkHourQuotaForm = (options?: RouteQueryOptions): RouteFormDefiniti
 
 /**
 * @see \App\Http\Controllers\Hris\AttendanceController::updateWorkHourQuota
-* @see app/Http/Controllers/Hris/AttendanceController.php:1115
+* @see app/Http/Controllers/Hris/AttendanceController.php:1150
 * @route '/hris/attendances/work-hour-quota'
 */
 updateWorkHourQuotaForm.patch = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({

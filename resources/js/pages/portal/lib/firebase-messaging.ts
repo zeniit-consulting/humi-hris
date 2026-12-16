@@ -58,8 +58,12 @@ const waitUntilActive = async (
     });
 };
 
+const FCM_VAPID_KEY =
+    import.meta.env.VITE_FCM_VAPID_KEY ||
+    'BNAaE7mZFpPVYNtT100UIba8e-XSpdR3hncoNzAf5fAqC3v69TZSzjdPDAE2pOKBEN0ljCM5WA-JBxfV04pED5g';
+
 export async function enableAttendancePush(): Promise<string> {
-    if (!(await isSupported()) || !import.meta.env.VITE_FCM_VAPID_KEY) {
+    if (!(await isSupported()) || !FCM_VAPID_KEY) {
         throw new Error(
             'Notifikasi browser tidak didukung atau belum dikonfigurasi.',
         );

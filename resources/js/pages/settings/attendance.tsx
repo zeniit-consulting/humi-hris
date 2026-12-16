@@ -751,6 +751,32 @@ export default function AttendanceSettings({
                         </div>
                     </form>
                 </div>
+                    <div className="rounded-lg border p-4">
+                        <div className="flex flex-wrap items-center justify-between gap-3">
+                            <div>
+                                <p className="text-sm font-medium">
+                                    Test Notifikasi Push (PWA / Status Bar)
+                                </p>
+                                <p className="text-xs text-muted-foreground">
+                                    Kirim notifikasi percobaan ke perangkat yang sudah terdaftar di push_subscriptions.
+                                </p>
+                            </div>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                onClick={() =>
+                                    router.post(
+                                        '/settings/push-notification/test',
+                                        {},
+                                        { preserveScroll: true },
+                                    )
+                                }
+                            >
+                                Kirim Test Notifikasi
+                            </Button>
+                        </div>
+                    </div>
             </SettingsLayout>
 
             <Dialog open={syncLatenessOpen} onOpenChange={setSyncLatenessOpen}>
