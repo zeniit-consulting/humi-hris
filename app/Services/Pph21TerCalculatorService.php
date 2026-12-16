@@ -55,9 +55,9 @@ class Pph21TerCalculatorService
     /**
      * Calculate monthly PPh 21 TER based on PTKP category and gross income.
      *
-     * @param string $ptkpCategory Status PTKP (e.g. 'TK/0', 'K/1', 'K/3')
-     * @param float $grossIncome Penghasilan bruto sebulan
-     * @param string $method 'ter_bulanan' (Gross), 'ter_bulanan_net' (Net), or 'ter_bulanan_gross_up' (Gross Up)
+     * @param  string  $ptkpCategory  Status PTKP (e.g. 'TK/0', 'K/1', 'K/3')
+     * @param  float  $grossIncome  Penghasilan bruto sebulan
+     * @param  string  $method  'ter_bulanan' (Gross), 'ter_bulanan_net' (Net), or 'ter_bulanan_gross_up' (Gross Up)
      * @return array{
      *     ptkp_category: string,
      *     ter_category: string,
@@ -75,7 +75,7 @@ class Pph21TerCalculatorService
         $terCategory = $this->getCategoryByPtkp($ptkpCategory);
         $cleanGross = max(round($grossIncome, 2), 0.0);
 
-        if (in_array($method, ['ter_bulanan_gross_up', 'gross_up'], true)) {
+        if (in_array($method, ['ter_bulanan_gross_up', 'gross_up', 'ter_bulanan_net', 'net'], true)) {
             $result = $this->calculateMonthlyGrossUp($ptkpCategory, $terCategory, $cleanGross);
             if (in_array($method, ['ter_bulanan_net', 'net'], true)) {
                 $result['company_borne'] = $result['tax_amount'];
@@ -202,6 +202,7 @@ class Pph21TerCalculatorService
      * PMK 168/2023 Articles 8, 10 and 15: resident permanent employee,
      * actual income for the year/part-year (not annualized on resignation).
      * Prior gross includes tax allowances/benefits already paid.
+     *
      * @return array<string, float|int|string>
      */
     public function calculateFinalPeriod(

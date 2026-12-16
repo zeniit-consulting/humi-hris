@@ -230,6 +230,12 @@ function buildNavGroups(
                   ...locked('payroll'),
               },
               {
+                  title: 'Tabungan Perusahaan',
+                  href: '/hris/company-savings',
+                  icon: WalletCards,
+                  ...locked('payroll'),
+              },
+              {
                   title: 'Kasbon',
                   href: kasbonsIndex(),
                   icon: HandCoins,

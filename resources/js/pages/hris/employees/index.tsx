@@ -278,6 +278,7 @@ type Employee = {
     private_insurance_enabled?: boolean;
     private_insurance_name?: string | null;
     private_insurance_nominal?: string | number | null;
+    company_saving_initial_balance?: string | number | null;
     override_overtime?: boolean;
     overtime_settings?: Partial<OvertimeRegularFields> | null;
     override_late_penalty?: boolean;
@@ -413,6 +414,7 @@ type EmployeeFormData = {
     private_insurance_enabled: boolean;
     private_insurance_name: string;
     private_insurance_nominal: string;
+    company_saving_initial_balance: string;
     override_overtime: boolean;
     overtime_settings: OvertimeRegularFields;
     override_late_penalty: boolean;
@@ -811,6 +813,7 @@ const buildEmployeeDefault = (
     private_insurance_enabled: false,
     private_insurance_name: '',
     private_insurance_nominal: '0',
+    company_saving_initial_balance: '0',
     override_overtime: false,
     overtime_settings: structuredClone(overtimeDefaults),
     override_late_penalty: false,
@@ -1610,6 +1613,7 @@ export default function EmployeesIndex() {
             private_insurance_enabled: employee.private_insurance_enabled ?? false,
             private_insurance_name: employee.private_insurance_name ?? '',
             private_insurance_nominal: normalizeStoredCurrencyValue(employee.private_insurance_nominal),
+            company_saving_initial_balance: normalizeStoredCurrencyValue(employee.company_saving_initial_balance),
             override_overtime: employee.override_overtime ?? false,
             overtime_settings: structuredClone({ ...resolvedOvertimeDefaults, ...employee.overtime_settings }),
             override_late_penalty: employee.override_late_penalty ?? false,

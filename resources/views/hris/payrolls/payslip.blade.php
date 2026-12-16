@@ -281,6 +281,12 @@
                         <h2 class="panel-title">Deduction & Tax</h2>
                         <table class="money-table">
                             <tbody>
+                                @if ((float) ($slip->pph21_deduction ?? 0) < 0)
+                                    <tr>
+                                        <td>Pengembalian PPh21</td>
+                                        <td>Rp {{ number_format(abs((float) $slip->pph21_deduction), 0, ',', '.') }}</td>
+                                    </tr>
+                                @endif
                                 @if ((float) ($slip->pph21_deduction ?? 0) > 0 && ! in_array($slip->pph21_method, ['gross_up', 'ter_bulanan_gross_up'], true))
                                     <tr>
                                         <td>PPh21</td>
@@ -318,6 +324,12 @@
                                             <td>(Rp {{ number_format((float) $kasbonRow['amount'], 0, ',', '.') }})</td>
                                         </tr>
                                     @endforeach
+                                @endif
+                                @if ((float) ($slip->company_saving_deduction ?? 0) > 0)
+                                    <tr>
+                                        <td>Tabungan Perusahaan</td>
+                                        <td>(Rp {{ number_format((float) $slip->company_saving_deduction, 0, ',', '.') }})</td>
+                                    </tr>
                                 @endif
                                 @php
                                     $slipBreakdown = $slip->denda_breakdown ?? [];
@@ -381,7 +393,8 @@
                     || ((float) ($slip->bpjs_jp_company ?? 0) > 0);
                 $hasPphAllowance = (float) ($slip->pph21_allowance ?? 0) > 0;
                 $hasPphCompanyBorne = (float) ($slip->pph21_company_borne ?? 0) > 0;
-                $hasBenefit = $hasCompanyBpjs || $hasPphAllowance || $hasPphCompanyBorne;
+                $hasCompanySavingBenefit = (float) ($slip->company_saving_benefit ?? 0) > 0;
+                $hasBenefit = $hasCompanyBpjs || $hasPphAllowance || $hasPphCompanyBorne || $hasCompanySavingBenefit;
             @endphp
 
             @if ($hasBenefit)
@@ -389,6 +402,12 @@
                 <h2 class="panel-title">Benefit (Ditanggung Perusahaan)</h2>
                 <table class="money-table">
                     <tbody>
+                        @if ($hasCompanySavingBenefit)
+                            <tr>
+                                <td>Tabungan Perusahaan</td>
+                                <td>Rp {{ number_format((float) $slip->company_saving_benefit, 0, ',', '.') }}</td>
+                            </tr>
+                        @endif
                         @if ((float) ($slip->bpjs_kesehatan_company ?? 0) > 0)
                             <tr>
                                 <td>BPJS Kesehatan Perusahaan (4%)</td>

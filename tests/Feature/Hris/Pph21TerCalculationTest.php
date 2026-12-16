@@ -19,7 +19,7 @@ class Pph21TerCalculationTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->calculator = new Pph21TerCalculatorService();
+        $this->calculator = new Pph21TerCalculatorService;
     }
 
     public function test_ptkp_to_ter_category_mapping(): void
@@ -99,11 +99,11 @@ class Pph21TerCalculationTest extends TestCase
 
     public function test_ter_monthly_net_and_gross_up(): void
     {
-        // Net method: Company bears the tax, deduction is 0, company_borne equals tax
+        // Employer-borne tax is a taxable benefit (DJP FAQ PMK 66/2023 no. 40).
         $net = $this->calculator->calculateMonthly('TK/0', 6000000, 'ter_bulanan_net');
-        $this->assertEquals(45000.0, $net['tax_amount']);
+        $this->assertEquals(45340.05, $net['tax_amount']);
         $this->assertEquals(0.0, $net['deduction']);
-        $this->assertEquals(45000.0, $net['company_borne']);
+        $this->assertEquals(45340.05, $net['company_borne']);
 
         // Gross Up method: Allowance is added to cover the tax
         $grossUp = $this->calculator->calculateMonthly('TK/0', 6000000, 'ter_bulanan_gross_up');
@@ -190,10 +190,10 @@ class Pph21TerCalculationTest extends TestCase
         $run = PayrollRun::query()->where('user_id', $user->id)->where('period', '2026-02')->firstOrFail();
         $item = PayrollItem::query()->where('payroll_run_id', $run->id)->where('employee_id', $employee->id)->firstOrFail();
 
-        // Gross Rp 10.000.000 in TER B (9.200.000 - 10.750.000) rate is 1.5% -> 150.000 borne by company
+        // Grossed-up TER B: 10,000,000 * 1.5% / (1 - 1.5%) = 152,284.26.
         $this->assertEquals(1.5, (float) $item->pph21_rate);
         $this->assertEquals(0.0, (float) $item->pph21_deduction);
-        $this->assertEquals(150000.0, (float) $item->pph21_company_borne);
+        $this->assertEquals(152284.26, (float) $item->pph21_company_borne);
         $this->assertEquals(10000000.0, (float) $item->net_salary);
     }
 

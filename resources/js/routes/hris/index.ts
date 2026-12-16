@@ -16,6 +16,7 @@ import schedules from './schedules'
 import shiftChangeRequests from './shift-change-requests'
 import clientBillings from './client-billings'
 import payrolls from './payrolls'
+import companySavings from './company-savings'
 import kasbons from './kasbons'
 import reimbursements from './reimbursements'
 import reports from './reports'
@@ -46,6 +47,7 @@ const hris = {
     shiftChangeRequests: Object.assign(shiftChangeRequests, shiftChangeRequests),
     clientBillings: Object.assign(clientBillings, clientBillings),
     payrolls: Object.assign(payrolls, payrolls),
+    companySavings: Object.assign(companySavings, companySavings),
     kasbons: Object.assign(kasbons, kasbons),
     reimbursements: Object.assign(reimbursements, reimbursements),
     reports: Object.assign(reports, reports),

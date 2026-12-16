@@ -182,7 +182,7 @@ class PayrollAdjustmentService
             }
         }
         if ($run->batch_purpose === 'additional') {
-            foreach (['kasbon_deduction', 'denda_deduction', 'unpaid_leave_deduction', 'private_insurance_nominal', 'bpjs_kesehatan_company', 'bpjs_kesehatan_employee', 'bpjs_jkk_company', 'bpjs_jkm_company', 'bpjs_jht_company', 'bpjs_jht_employee', 'bpjs_jp_company', 'bpjs_jp_employee'] as $field) {
+            foreach (['company_saving_deduction', 'company_saving_benefit', 'kasbon_deduction', 'denda_deduction', 'unpaid_leave_deduction', 'private_insurance_nominal', 'bpjs_kesehatan_company', 'bpjs_kesehatan_employee', 'bpjs_jkk_company', 'bpjs_jkm_company', 'bpjs_jht_company', 'bpjs_jht_employee', 'bpjs_jp_company', 'bpjs_jp_employee'] as $field) {
                 $item->$field = 0;
             }
         }
@@ -237,6 +237,16 @@ class PayrollAdjustmentService
 
             return;
         }
+        if ($method === 'ter_harian' && $item->employee?->employment_type === 'DW' && $item->payrollRun->type !== 'thr' && ! $additional) {
+            $days = (int) ($item->calculation_basis['tax_paid_days'] ?? $item->calculation_basis['valid_attendance_days'] ?? 0);
+            $result = app(Pph21TerCalculatorService::class)->calculateDaily($days > 0 ? $tax->gross($item) / $days : 0, $days);
+            $item->pph21_rate = $result['tax_rate_percent'];
+            $item->pph21_deduction = $result['tax_amount'];
+            $item->pph21_allowance = $item->pph21_company_borne = 0;
+            $item->tax_reviewed = true;
+
+            return;
+        }
         if (! in_array($method, ['ter_bulanan', 'ter_bulanan_net', 'ter_bulanan_gross_up'], true)) {
             if ($additional) {
                 $item->tax_reviewed = false;
@@ -251,7 +261,7 @@ class PayrollAdjustmentService
     {
         $item->bpjs_total_company = round((float) $item->bpjs_kesehatan_company + (float) $item->bpjs_jkk_company + (float) $item->bpjs_jkm_company + (float) $item->bpjs_jht_company + (float) $item->bpjs_jp_company, 2);
         $item->bpjs_total_employee = round((float) $item->bpjs_kesehatan_employee + (float) $item->bpjs_jht_employee + (float) $item->bpjs_jp_employee + (float) $item->private_insurance_nominal, 2);
-        $item->deductions_total = round((float) $item->pph21_deduction + (float) $item->kasbon_deduction + (float) $item->denda_deduction + (float) $item->unpaid_leave_deduction + (float) $item->manual_deduction_total + (float) $item->bpjs_total_employee, 2);
+        $item->deductions_total = round((float) $item->pph21_deduction + (float) $item->kasbon_deduction + (float) $item->denda_deduction + (float) $item->unpaid_leave_deduction + (float) $item->manual_deduction_total + (float) $item->bpjs_total_employee + (float) $item->company_saving_deduction, 2);
         $grossUp = in_array($item->pph21_method, ['gross_up', 'ter_bulanan_gross_up'], true);
         $income = $item->payrollRun->type === 'thr' ? (float) $item->thr_amount
             : (float) $item->base_salary + (float) $item->allowances_total + (float) $item->overtime_pay;

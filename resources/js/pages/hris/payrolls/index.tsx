@@ -1,5 +1,6 @@
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import {
+    Ban,
     CalendarDays,
     Calculator,
     AlertTriangle,
@@ -184,6 +185,13 @@ type PayrollItem = {
                 is_prorated?: boolean;
             }
         >;
+        pph21_calculation?: {
+            mode: string;
+            missing_periods: string[];
+            annual_tax?: number;
+            previous_tax?: number;
+            pkp?: number;
+        };
         daily_allowance_manual_days?: number;
         generated_payable_days?: number;
         monthly_allowance_absence_days?: number;
@@ -658,10 +666,11 @@ export default function PayrollPage() {
     const [sortKey, setSortKey] = useState<string>('employee');
     const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
 
+    const isPayrollVoid = Boolean(run && run.status === 'void');
     const isPayrollReleased = Boolean(
         run && (run.status === 'released' || run.is_saved),
     );
-    const isPayrollDraft = Boolean(run && !isPayrollReleased);
+    const isPayrollDraft = Boolean(run && !isPayrollReleased && !isPayrollVoid);
 
     const selectedDendaItem = useMemo(() => {
         if (!dendaModalItem) return null;
@@ -1668,37 +1677,73 @@ export default function PayrollPage() {
                                     }
                                 >
                                     <Trash2 className="size-4" />
-                                    Hapus Batch
                                 </Button>
                             )}
                         </div>
-                        {run && (
-                            <p className="text-xs text-muted-foreground">
-                                {run.code} ·{' '}
-                                {run.batch_purpose === 'additional'
-                                    ? 'Pembayaran tambahan'
-                                    : 'Payroll reguler'}
-                            </p>
-                        )}
                     </div>
                 )}
 
-                <Card>
-                    <CardHeader>
-                        <CardTitle>
-                            {type === 'thr' ? 'Kelola THR' : 'Kelola Payroll'}
-                        </CardTitle>
-                        <CardDescription>
-                            Periode {formatPeriodMonthYear(periodState)} (
-                            {periodState || '-'}) ·{' '}
-                            {subCompanyState === '__all'
-                                ? 'Semua karyawan'
-                                : (subCompanies.find(
-                                      (company) =>
-                                          String(company.id) ===
-                                          subCompanyState,
-                                  )?.label ?? 'Sub-company')}
-                        </CardDescription>
+                <Card
+                    className={
+                        isPayrollVoid ? 'border-red-200 bg-red-50/70' : undefined
+                    }
+                >
+                    <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                        <div>
+                            <CardTitle>
+                                {type === 'thr' ? 'Kelola THR' : 'Kelola Payroll'}
+                            </CardTitle>
+                            <CardDescription>
+                                {type === 'thr' ? 'THR' : 'Payroll'}{' '}
+                                {formatPeriodMonthYear(periodState)} -{' '}
+                                {items.length} Karyawan
+                            </CardDescription>
+                        </div>
+                        {run && (
+                            <div className="flex flex-wrap items-center gap-2">
+                                <Button
+                                    variant="outline"
+                                    size="sm"
+                                    asChild
+                                    className="border-sky-200 bg-sky-50 text-sky-700 hover:bg-sky-100 hover:text-sky-800"
+                                >
+                                    <a href={`/hris/payrolls/${run.id}/export/csv`}>
+                                        <Download className="size-3.5" />
+                                        CSV
+                                    </a>
+                                </Button>
+                                <Button
+                                    variant="outline"
+                                    size="sm"
+                                    asChild
+                                    className="border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 hover:text-emerald-800"
+                                >
+                                    <a href={`/hris/payrolls/${run.id}/export/excel`}>
+                                        <Download className="size-3.5" />
+                                        XLS
+                                    </a>
+                                </Button>
+                                {!isPayrollVoid && (
+                                    <Button
+                                        type="button"
+                                        size="icon-sm"
+                                        variant="outline"
+                                        aria-label="Hapus Batch"
+                                        title="Hapus Batch"
+                                        disabled={
+                                            isPayrollReleased ||
+                                            Boolean(
+                                                run.is_locked && !run.is_locked_by_me,
+                                            )
+                                        }
+                                        className="border-destructive/30 text-destructive hover:bg-destructive/10 hover:text-destructive disabled:opacity-50"
+                                        onClick={() => setDeleteBatchDialogOpen(true)}
+                                    >
+                                        <Trash2 className="size-3.5" />
+                                    </Button>
+                                )}
+                            </div>
+                        )}
                     </CardHeader>
                     <CardContent>
                         <div className="flex flex-wrap items-center gap-2">
@@ -1746,7 +1791,17 @@ export default function PayrollPage() {
                                 )}
                             {type === 'regular' ? (
                                 <>
-                                    {isPayrollReleased ? (
+                                    {isPayrollVoid ? (
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            disabled
+                                            className="border-red-300 bg-red-50 whitespace-nowrap text-red-800"
+                                        >
+                                            <Ban className="size-4" />
+                                            Payroll Void
+                                        </Button>
+                                    ) : isPayrollReleased ? (
                                         <>
                                             <Button
                                                 type="button"
@@ -1756,26 +1811,6 @@ export default function PayrollPage() {
                                             >
                                                 <CheckCircle2 className="size-4" />
                                                 Payroll Telah Dirilis
-                                            </Button>
-                                            <Button
-                                                type="button"
-                                                variant="outline"
-                                                onClick={() => {
-                                                    if (!run) return;
-                                                    if (
-                                                        window.confirm(
-                                                            `Kembalikan payroll ${run.code} ke status Draft?`,
-                                                        )
-                                                    ) {
-                                                        router.post(
-                                                            `/hris/payrolls/${run.id}/revert-draft`,
-                                                            {},
-                                                            { preserveScroll: true },
-                                                        );
-                                                    }
-                                                }}
-                                            >
-                                                Kembalikan ke Draft
                                             </Button>
                                             <Button
                                                 type="button"
@@ -1795,6 +1830,7 @@ export default function PayrollPage() {
                                                     }
                                                 }}
                                             >
+                                                <Ban className="size-4" />
                                                 Set Void
                                             </Button>
                                         </>
@@ -1876,70 +1912,20 @@ export default function PayrollPage() {
                                             ? 'Masuk queue...'
                                             : 'Share Payslip'}
                                     </Button>
-                                    {run && (
-                                        <>
-                                            <Button
-                                                variant="outline"
-                                                size="sm"
-                                                asChild
-                                            >
-                                                <a
-                                                    href={`/hris/payrolls/${run.id}/export/csv${subCompanyState !== '__all' ? `?sub_company_id=${subCompanyState}` : ''}`}
-                                                >
-                                                    <Download className="mr-1.5 size-3.5" />
-                                                    {isPayrollReleased
-                                                        ? 'Download CSV'
-                                                        : 'Download Draft CSV'}
-                                                </a>
-                                            </Button>
-                                            <Button
-                                                variant="outline"
-                                                size="sm"
-                                                asChild
-                                            >
-                                                <a
-                                                    href={`/hris/payrolls/${run.id}/export/excel${subCompanyState !== '__all' ? `?sub_company_id=${subCompanyState}` : ''}`}
-                                                >
-                                                    <Download className="mr-1.5 size-3.5" />
-                                                    {isPayrollReleased
-                                                        ? 'Download Excel'
-                                                        : 'Download Draft Excel'}
-                                                </a>
-                                            </Button>
-                                        </>
-                                    )}
-                                    {run && isPayrollReleased && (
-                                        <>
-                                            <Button
-                                                variant="outline"
-                                                size="sm"
-                                                asChild
-                                            >
-                                                <a
-                                                    href={`/hris/payrolls/${run.id}/export/mandiri${subCompanyState !== '__all' ? `?sub_company_id=${subCompanyState}` : ''}`}
-                                                >
-                                                    <Download className="mr-1.5 size-3.5" />
-                                                    Export Mandiri
-                                                </a>
-                                            </Button>
-                                            <Button
-                                                variant="outline"
-                                                size="sm"
-                                                asChild
-                                            >
-                                                <a
-                                                    href={`/hris/payrolls/${run.id}/export/bca${subCompanyState !== '__all' ? `?sub_company_id=${subCompanyState}` : ''}`}
-                                                >
-                                                    <Download className="mr-1.5 size-3.5" />
-                                                    Export BCA
-                                                </a>
-                                            </Button>
-                                        </>
-                                    )}
                                 </>
                             ) : (
                                 <>
-                                    {isPayrollReleased ? (
+                                    {isPayrollVoid ? (
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            disabled
+                                            className="border-red-300 bg-red-50 whitespace-nowrap text-red-800"
+                                        >
+                                            <Ban className="size-4" />
+                                            Payroll Void
+                                        </Button>
+                                    ) : isPayrollReleased ? (
                                         <Button
                                             type="button"
                                             variant="outline"
@@ -2008,69 +1994,7 @@ export default function PayrollPage() {
                                             </Button>
                                         ))
                                     )}
-
-                                    {run && (
-                                        <>
-                                            <Button
-                                                variant="outline"
-                                                size="sm"
-                                                asChild
-                                            >
-                                                <a
-                                                    href={`/hris/payrolls/${run.id}/export/csv${subCompanyState !== '__all' ? `?sub_company_id=${subCompanyState}` : ''}`}
-                                                >
-                                                    <Download className="mr-1.5 size-3.5" />
-                                                    {isPayrollReleased
-                                                        ? 'Download CSV'
-                                                        : 'Download Draft CSV'}
-                                                </a>
-                                            </Button>
-                                            <Button
-                                                variant="outline"
-                                                size="sm"
-                                                asChild
-                                            >
-                                                <a
-                                                    href={`/hris/payrolls/${run.id}/export/excel${subCompanyState !== '__all' ? `?sub_company_id=${subCompanyState}` : ''}`}
-                                                >
-                                                    <Download className="mr-1.5 size-3.5" />
-                                                    {isPayrollReleased
-                                                        ? 'Download Excel'
-                                                        : 'Download Draft Excel'}
-                                                </a>
-                                            </Button>
-                                        </>
-                                    )}
                                 </>
-                            )}
-                            {run && (
-                                <Button
-                                    type="button"
-                                    variant="outline"
-                                    size="sm"
-                                    disabled={
-                                        isPayrollReleased ||
-                                        Boolean(
-                                            run.is_locked &&
-                                            !run.is_locked_by_me,
-                                        )
-                                    }
-                                    title={
-                                        isPayrollReleased
-                                            ? 'Batch payroll yang telah dirilis tidak dapat dihapus.'
-                                            : run.is_locked &&
-                                                !run.is_locked_by_me
-                                              ? `Batch dikunci oleh ${run.locked_by_name ?? 'admin lain'}`
-                                              : 'Hapus batch payroll ini'
-                                    }
-                                    className="ml-auto border-destructive/30 whitespace-nowrap text-destructive hover:bg-destructive/10 hover:text-destructive disabled:opacity-50"
-                                    onClick={() =>
-                                        setDeleteBatchDialogOpen(true)
-                                    }
-                                >
-                                    <Trash2 className="size-3.5" />
-                                    Hapus Batch
-                                </Button>
                             )}
                         </div>
                     </CardContent>
@@ -2330,7 +2254,17 @@ export default function PayrollPage() {
                                                 : 'gap-1 border-amber-300 bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-800 dark:border-amber-800 dark:bg-amber-950/60 dark:text-amber-300'
                                         }
                                     >
-                                        {isPayrollReleased ? (
+                                        {isPayrollVoid ? (
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            disabled
+                                            className="border-red-300 bg-red-50 whitespace-nowrap text-red-800"
+                                        >
+                                            <Ban className="size-4" />
+                                            Payroll Void
+                                        </Button>
+                                    ) : isPayrollReleased ? (
                                             <>
                                                 <CheckCircle2 className="size-3.5" />
                                                 Status: Release
@@ -5933,7 +5867,8 @@ export default function PayrollPage() {
                                 />
                                 <PayrollEditField
                                     id="edit_pph21_deduction"
-                                    label="Potongan PPh21"
+                                    label="Potongan PPh21 (negatif = pengembalian)"
+                                    allowNegative
                                     value={editItemForm.data.pph21_deduction}
                                     error={editItemForm.errors.pph21_deduction}
                                     onChange={(value) =>
@@ -5991,7 +5926,13 @@ export default function PayrollPage() {
                                 />
                             </div>
 
-                            {run?.batch_purpose === 'additional' && (
+                            {(editingItem.calculation_basis?.pph21_calculation?.missing_periods?.length ?? 0) > 0 && (
+                                <p role="alert" className="text-sm text-destructive">
+                                    Riwayat payroll belum lengkap untuk masa: {editingItem.calculation_basis?.pph21_calculation?.missing_periods.join(', ')}.
+                                    Rekonsiliasi dihitung dari payroll yang sudah dirilis. Lengkapi riwayat atau koreksi nominal pajak berdasarkan bukti potong sebelum menyetujui hasilnya.
+                                </p>
+                            )}
+                            {(run?.batch_purpose === 'additional' || editingItem.calculation_basis?.pph21_calculation?.mode === 'final_period') && (
                                 <label className="flex items-start gap-3 rounded-md border p-3 text-sm">
                                     <Checkbox
                                         checked={editItemForm.data.tax_reviewed}
@@ -6003,12 +5944,11 @@ export default function PayrollPage() {
                                         }
                                     />
                                     <span>
-                                        Untuk potongan tambahan, gunakan rincian
-                                        Potongan Manual / Lainnya. Saya sudah
-                                        meninjau nominal pajak tambahan,
-                                        termasuk jika nihil. TER bulanan
-                                        dihitung otomatis berdasarkan payroll
-                                        yang sudah dirilis.
+                                        Saya sudah meninjau kelengkapan riwayat
+                                        penghasilan dan nominal PPh21, termasuk
+                                        pengembalian pajak atau pajak nihil.
+                                        Perhitungan otomatis menggunakan payroll
+                                        dan THR yang sudah dirilis.
                                     </span>
                                 </label>
                             )}
@@ -6996,35 +6936,41 @@ export default function PayrollPage() {
                         <div className="grid grid-cols-2 gap-3">
                             <div className="space-y-1.5">
                                 <Label>Jenis</Label>
-                                <select
-                                    className="block h-9 w-full rounded-md border bg-background pl-3 pr-8 text-sm"
-                                    value={bulkCompForm.data.component_type}
-                                    onChange={(e) =>
-                                        bulkCompForm.setData(
-                                            'component_type',
-                                            e.target.value as 'allowance' | 'deduction',
-                                        )
-                                    }
-                                >
-                                    <option value="allowance">Tunjangan</option>
-                                    <option value="deduction">Potongan</option>
-                                </select>
+                                <div className="relative">
+                                    <select
+                                        className="block h-9 w-full appearance-none rounded-md border bg-background pl-3 pr-9 text-sm"
+                                        value={bulkCompForm.data.component_type}
+                                        onChange={(e) =>
+                                            bulkCompForm.setData(
+                                                'component_type',
+                                                e.target.value as 'allowance' | 'deduction',
+                                            )
+                                        }
+                                    >
+                                        <option value="allowance">Tunjangan</option>
+                                        <option value="deduction">Potongan</option>
+                                    </select>
+                                    <ChevronDown className="pointer-events-none absolute top-2.5 right-3 size-4 text-muted-foreground" />
+                                </div>
                             </div>
                             <div className="space-y-1.5">
                                 <Label>Tipe Perhitungan</Label>
-                                <select
-                                    className="block h-9 w-full rounded-md border bg-background pl-3 pr-8 text-sm"
-                                    value={bulkCompForm.data.calculation_type}
-                                    onChange={(e) =>
-                                        bulkCompForm.setData(
-                                            'calculation_type',
-                                            e.target.value as 'monthly' | 'daily',
-                                        )
-                                    }
-                                >
-                                    <option value="monthly">Bulanan</option>
-                                    <option value="daily">Harian</option>
-                                </select>
+                                <div className="relative">
+                                    <select
+                                        className="block h-9 w-full appearance-none rounded-md border bg-background pl-3 pr-9 text-sm"
+                                        value={bulkCompForm.data.calculation_type}
+                                        onChange={(e) =>
+                                            bulkCompForm.setData(
+                                                'calculation_type',
+                                                e.target.value as 'monthly' | 'daily',
+                                            )
+                                        }
+                                    >
+                                        <option value="monthly">Bulanan</option>
+                                        <option value="daily">Harian</option>
+                                    </select>
+                                    <ChevronDown className="pointer-events-none absolute top-2.5 right-3 size-4 text-muted-foreground" />
+                                </div>
                             </div>
                         </div>
 
@@ -7253,6 +7199,7 @@ function PayrollEditField({
     disabled = false,
     onChange,
     currency = true,
+    allowNegative = false,
 }: {
     id: string;
     label: string;
@@ -7261,6 +7208,7 @@ function PayrollEditField({
     disabled?: boolean;
     onChange: (value: string) => void;
     currency?: boolean;
+    allowNegative?: boolean;
 }) {
     return (
         <div className="grid gap-2">
@@ -7269,11 +7217,11 @@ function PayrollEditField({
                 disabled={disabled}
                 id={id}
                 inputMode={currency ? 'numeric' : 'decimal'}
-                value={currency ? formatThousandDigits(value) : value}
+                value={currency ? `${allowNegative && value.startsWith('-') ? '-' : ''}${formatThousandDigits(value.replace(/^-/, ''))}` : value}
                 onChange={(event) =>
                     onChange(
                         currency
-                            ? normalizeDigitInput(event.target.value)
+                            ? `${allowNegative && event.target.value.startsWith('-') ? '-' : ''}${normalizeDigitInput(event.target.value)}`
                             : event.target.value,
                     )
                 }

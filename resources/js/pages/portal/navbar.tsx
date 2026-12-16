@@ -1,4 +1,17 @@
-import { Activity, CheckSquare, Clock3, House, User } from 'lucide-react';
+import {
+    BoltIcon,
+    CheckCircleIcon,
+    ClockIcon,
+    HomeIcon,
+    UserIcon,
+} from '@heroicons/react/24/outline';
+import {
+    BoltIcon as BoltSolidIcon,
+    CheckCircleIcon as CheckCircleSolidIcon,
+    ClockIcon as ClockSolidIcon,
+    HomeIcon as HomeSolidIcon,
+    UserIcon as UserSolidIcon,
+} from '@heroicons/react/24/solid';
 import type { PortalLinkMap } from './lib';
 
 type PortalNavbarProps = {
@@ -13,11 +26,11 @@ type PortalNavbarProps = {
 };
 
 const navItems = [
-    { key: 'home', label: 'Beranda', icon: House, href: '/portal' },
-    { key: 'attendance', label: 'Jadwal', icon: Clock3 },
-    { key: 'activity', label: 'Aktivitas', icon: Activity },
-    { key: 'approvals', label: 'Approval', icon: CheckSquare },
-    { key: 'profile', label: 'Profil', icon: User },
+    { key: 'home', label: 'Beranda', icon: HomeIcon, activeIcon: HomeSolidIcon, href: '/portal' },
+    { key: 'attendance', label: 'Jadwal', icon: ClockIcon, activeIcon: ClockSolidIcon },
+    { key: 'activity', label: 'Aktivitas', icon: BoltIcon, activeIcon: BoltSolidIcon },
+    { key: 'approvals', label: 'Approval', icon: CheckCircleIcon, activeIcon: CheckCircleSolidIcon },
+    { key: 'profile', label: 'Profil', icon: UserIcon, activeIcon: UserSolidIcon },
 ] as const;
 
 const getNavItemHref = (key: string, links: PortalLinkMap): string => {
@@ -65,6 +78,7 @@ export function PortalNavbar({ active, links }: PortalNavbarProps) {
                 {visibleNavItems.map((item) => {
                     const href = getNavItemHref(item.key, links);
                     const isActive = active === item.key;
+                    const Icon = isActive ? item.activeIcon : item.icon;
 
                     return (
                         <a
@@ -73,14 +87,13 @@ export function PortalNavbar({ active, links }: PortalNavbarProps) {
                             aria-current={isActive ? 'page' : undefined}
                             className={`portal-focus-ring portal-pressable flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-[var(--portal-radius-control)] ${
                                 isActive
-                                    ? 'portal-primary-soft portal-primary-text portal-primary-border border shadow-[inset_0_-2px_0_var(--portal-color-accent-strong)]'
+                                    ? 'border border-teal-600 bg-teal-600 text-white shadow-sm'
                                     : 'border border-transparent text-[var(--portal-color-muted)]'
                             }`}
                         >
-                            <item.icon
+                            <Icon
                                 aria-hidden="true"
-                                className="size-[18px]"
-                                strokeWidth={isActive ? 2.75 : 2}
+                                className="size-[19px]"
                             />
                             <span
                                 className={`max-w-full truncate text-[11px] tracking-[-0.01em] ${

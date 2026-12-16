@@ -811,6 +811,7 @@ class PayrollGenerationService
                 'monthly' => ! $isDailyWorker,
                 'scheduled_daily_payroll' => $scheduledScheme,
                 'generated_payable_days' => $payableDays,
+                'tax_paid_days' => $paidAttendanceDays,
                 'ptkp_category' => $employee->ptkp_category ?: 'TK/0',
                 'unpaid_days' => $unpaidLeaveDays,
                 'monthly_allowance_absence_days' => $monthlyAllowanceAbsenceDays,

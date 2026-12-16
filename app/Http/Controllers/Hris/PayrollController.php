@@ -540,30 +540,21 @@ class PayrollController extends Controller
         $payrollRun->forceFill([
             'status' => 'void',
             'released_at' => null,
+            'is_saved' => false,
             'is_locked' => true,
         ])->save();
 
         return back()->with('status', "Payroll {$payrollRun->code} berhasil di-set Void.");
     }
 
-    public function revertToDraft(PayrollRun $payrollRun, Request $request): RedirectResponse
-    {
-        abort_unless((int) $payrollRun->user_id === (int) $request->user()->accountOwnerId(), 403);
-
-        $payrollRun->forceFill([
-            'status' => 'draft',
-            'released_at' => null,
-            'released_by_user_id' => null,
-            'is_locked' => false,
-        ])->save();
-
-        return back()->with('status', "Payroll {$payrollRun->code} berhasil dikembalikan ke Draft.");
-    }
-
     public function release(PayrollRun $payrollRun, Request $request, PayrollReadinessService $readiness): RedirectResponse
     {
         $ownerId = $request->user()->accountOwnerId();
         abort_if((int) $payrollRun->user_id !== $ownerId, 403);
+
+        if ($payrollRun->status === 'void') {
+            return back()->with('error', 'Payroll yang sudah di-void tidak dapat dirilis.');
+        }
 
         if ($payrollRun->isReleased()) {
             return back()->with('info', 'Payroll periode ini sudah dirilis sebelumnya.');
@@ -596,6 +587,10 @@ class PayrollController extends Controller
     {
         $ownerId = $request->user()->accountOwnerId();
         abort_if((int) $payrollRun->user_id !== $ownerId, 403);
+
+        if ($payrollRun->status === 'void') {
+            return back()->with('error', 'Payroll yang sudah di-void tidak dapat dirilis.');
+        }
 
         if ($payrollRun->isReleased()) {
             return back()->with('error', 'Batch payroll yang telah dirilis tidak dapat dihapus.');
@@ -646,6 +641,10 @@ class PayrollController extends Controller
     {
         $ownerId = $request->user()->accountOwnerId();
         abort_if((int) $payrollRun->user_id !== $ownerId, 403);
+
+        if ($payrollRun->status === 'void') {
+            return back()->with('error', 'Payroll yang sudah di-void tidak dapat dirilis.');
+        }
 
         if ($payrollRun->isReleased()) {
             return back()->with('error', 'Payroll yang sudah dirilis tidak memerlukan lock/unlock.');
@@ -949,7 +948,7 @@ class PayrollController extends Controller
             'overtime_pay' => ['nullable', 'numeric', 'min:0'],
             'pph21_rate' => ['nullable', 'numeric', 'min:0'],
             'pph21_allowance' => ['nullable', 'numeric', 'min:0'],
-            'pph21_deduction' => ['nullable', 'numeric', 'min:0'],
+            'pph21_deduction' => ['nullable', 'numeric'],
             'pph21_company_borne' => ['nullable', 'numeric', 'min:0'],
             'kasbon_deduction' => ['nullable', 'numeric', 'min:0', ...$recurringRule],
             'denda_deduction' => ['nullable', 'numeric', 'min:0', ...$recurringRule],
@@ -1802,6 +1801,9 @@ class PayrollController extends Controller
             }
 
             $normalized[$field] = $this->normalizeAmount($request->input($field), $field === 'overtime_hours');
+            if ($field === 'pph21_deduction' && str_starts_with(trim((string) $request->input($field)), '-') && $normalized[$field] !== null) {
+                $normalized[$field] = '-'.$normalized[$field];
+            }
         }
 
         $request->merge($normalized);

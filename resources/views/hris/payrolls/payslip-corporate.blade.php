@@ -59,7 +59,7 @@
     $allowanceFmt = fn ($value) => number_format((float) $value, 0, ',', '.');
     $deductionRows = collect([
         ['name' => 'BPJS Karyawan', 'amount' => $slip->bpjs_total_employee],
-        ['name' => 'PPh 21', 'amount' => in_array($slip->pph21_method, ['gross_up', 'ter_bulanan_gross_up'], true) ? 0 : $slip->pph21_deduction],
+        ['name' => (float) $slip->pph21_deduction < 0 ? 'Pengembalian PPh 21' : 'PPh 21', 'amount' => in_array($slip->pph21_method, ['gross_up', 'ter_bulanan_gross_up'], true) ? min(0, (float) $slip->pph21_deduction) : $slip->pph21_deduction],
         ['name' => 'Denda / Potongan Kehadiran', 'amount' => $slip->denda_deduction],
         ['name' => 'Potongan Unpaid Leave', 'amount' => $slip->unpaid_leave_deduction],
         ['name' => 'Tabungan Perusahaan', 'amount' => $slip->company_saving_deduction],
@@ -79,7 +79,7 @@
     $totalIncome = $isThr ? (float) $slip->thr_amount
         : (float) $slip->base_salary + (float) $slip->allowances_total + (float) $slip->overtime_pay;
     $totalDeductions = (float) $slip->deductions_total
-        - (in_array($slip->pph21_method, ['gross_up', 'ter_bulanan_gross_up'], true) ? (float) $slip->pph21_deduction : 0);
+        - (in_array($slip->pph21_method, ['gross_up', 'ter_bulanan_gross_up'], true) ? max(0, (float) $slip->pph21_deduction) : 0);
 @endphp
 
 <table class="header-table">

@@ -253,13 +253,15 @@ export default function PortalAttendancePage({ pageTitle }: Props) {
             {/* Shift Hari Ini Hero Card */}
             <section className="portal-workflow-surface rounded-[var(--portal-radius-surface)] border p-5">
                 <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div className="flex items-start gap-3">
-                        <span className="portal-primary-soft inline-flex size-11 shrink-0 items-center justify-center rounded-xl">
-                            <CalendarClock className="portal-primary-text size-5.5" />
-                        </span>
+                    <div>
                         <div className="min-w-0">
                             <p className="text-xs font-medium text-[var(--portal-color-muted)]">
-                                Shift Hari Ini
+                                {new Intl.DateTimeFormat('id-ID', {
+                                    weekday: 'long',
+                                    day: 'numeric',
+                                    month: 'long',
+                                    year: 'numeric',
+                                }).format(new Date())}
                             </p>
                             <h2 className="portal-display mt-0.5 text-lg font-bold tracking-tight text-[var(--portal-color-ink)]">
                                 {isLoading
@@ -292,11 +294,6 @@ export default function PortalAttendancePage({ pageTitle }: Props) {
                                 Belum Absen
                             </span>
                         )}
-                        {portal?.today?.formatted ? (
-                            <p className="mt-1 text-xs text-[var(--portal-color-muted)]">
-                                {portal.today.formatted}
-                            </p>
-                        ) : null}
                     </div>
                 </div>
 
@@ -354,20 +351,22 @@ export default function PortalAttendancePage({ pageTitle }: Props) {
                             </span>
                         </button>
                     )}
-                    <a
-                        href="/portal/shift-change"
-                        className="portal-pressable portal-focus-ring inline-flex h-12 flex-1 items-center justify-center gap-1.5 rounded-[var(--portal-radius-control)] border border-[var(--portal-color-rule)] bg-[var(--portal-color-surface-raised)] px-2 text-center text-sm font-bold text-[var(--portal-color-ink)]"
-                    >
-                        <CalendarClock className="size-4 shrink-0" />
-                        <span>Ubah Jadwal</span>
-                    </a>
-                    <a
-                        href="/portal/attendance-request"
-                        className="portal-pressable portal-focus-ring inline-flex h-12 flex-1 items-center justify-center gap-1.5 rounded-[var(--portal-radius-control)] border border-[var(--portal-color-rule)] bg-[var(--portal-color-surface)] px-2 text-center text-sm font-bold text-[var(--portal-color-ink)]"
-                    >
-                        <Clock3 className="size-4 shrink-0" />
-                        <span>Request Absensi</span>
-                    </a>
+                    <div className="col-span-full grid grid-cols-2 gap-2.5">
+                        <a
+                            href="/portal/shift-change"
+                            className="portal-pressable portal-focus-ring inline-flex h-12 items-center justify-center gap-1.5 rounded-[var(--portal-radius-control)] border border-orange-200 bg-orange-50 px-2 text-center text-sm font-bold text-orange-800"
+                        >
+                            <CalendarClock className="size-4 shrink-0" />
+                            <span>Ubah Jadwal</span>
+                        </a>
+                        <a
+                            href="/portal/attendance-request"
+                            className="portal-pressable portal-focus-ring inline-flex h-12 items-center justify-center gap-1.5 rounded-[var(--portal-radius-control)] border border-emerald-200 bg-emerald-50 px-2 text-center text-sm font-bold text-emerald-800"
+                        >
+                            <Clock3 className="size-4 shrink-0" />
+                            <span>Request Absensi</span>
+                        </a>
+                    </div>
                 </div>
             </section>
 
@@ -412,9 +411,6 @@ export default function PortalAttendancePage({ pageTitle }: Props) {
                                 ? '—'
                                 : attendance.summary.present}
                         </p>
-                        <p className="mt-0.5 text-xs text-emerald-700/80">
-                            Hari kerja
-                        </p>
                     </div>
 
                     <div className="rounded-[var(--portal-radius-control)] border border-amber-100 bg-amber-50/50 p-3 text-center">
@@ -426,9 +422,6 @@ export default function PortalAttendancePage({ pageTitle }: Props) {
                                 ? '—'
                                 : attendance.summary.late}
                         </p>
-                        <p className="mt-0.5 text-xs text-amber-700/80">
-                            Kali telat
-                        </p>
                     </div>
 
                     <div className="rounded-[var(--portal-radius-control)] border border-sky-100 bg-sky-50/50 p-3 text-center">
@@ -437,9 +430,6 @@ export default function PortalAttendancePage({ pageTitle }: Props) {
                         </p>
                         <p className="portal-tabular portal-display mt-1 text-2xl font-extrabold text-sky-950">
                             {isLoading || !attendance ? '—' : leaveOrPermit}
-                        </p>
-                        <p className="mt-0.5 text-xs text-sky-700/80">
-                            Hari libur
                         </p>
                     </div>
                 </div>

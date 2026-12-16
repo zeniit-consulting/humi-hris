@@ -21,6 +21,7 @@ import AttendanceCorrectionApprovalController from './AttendanceCorrectionApprov
 import ShiftChangeApprovalController from './ShiftChangeApprovalController'
 import ClientBillingController from './ClientBillingController'
 import PayrollController from './PayrollController'
+import CompanySavingController from './CompanySavingController'
 import KasbonController from './KasbonController'
 import ReimbursementController from './ReimbursementController'
 import ReportController from './ReportController'
@@ -57,6 +58,7 @@ const Hris = {
     ShiftChangeApprovalController: Object.assign(ShiftChangeApprovalController, ShiftChangeApprovalController),
     ClientBillingController: Object.assign(ClientBillingController, ClientBillingController),
     PayrollController: Object.assign(PayrollController, PayrollController),
+    CompanySavingController: Object.assign(CompanySavingController, CompanySavingController),
     KasbonController: Object.assign(KasbonController, KasbonController),
     ReimbursementController: Object.assign(ReimbursementController, ReimbursementController),
     ReportController: Object.assign(ReportController, ReportController),
