@@ -3,11 +3,11 @@
 namespace App\Http\Controllers\Settings;
 
 use App\Http\Controllers\Controller;
-use App\Models\DeviceFcmToken;
 use App\Models\PushSubscription;
 use App\Services\WebPushService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class PushNotificationTestController extends Controller
 {
@@ -30,14 +30,14 @@ class PushNotificationTestController extends Controller
             return back()->with('status', "Test notifikasi push dikirim ke {$sub->user->name}.");
         }
 
-        $fcm = DeviceFcmToken::query()
+        $fcm = DB::table('fcm_device_tokens')
             ->where('user_id', $request->user()->id)
-            ->latest()
+            ->latest('id')
             ->first()
-            ?? DeviceFcmToken::query()->latest()->first();
+            ?? DB::table('fcm_device_tokens')->latest('id')->first();
 
-        if (! $fcm || ! $fcm->token) {
-            return back()->with('error', 'Belum ada perangkat yang terdaftar pada push_subscriptions maupun device_fcm_tokens.');
+        if (! $fcm || empty($fcm->token)) {
+            return back()->with('error', 'Belum ada perangkat yang terdaftar pada push_subscriptions maupun fcm_device_tokens.');
         }
 
         $credentialsPath = env('FIREBASE_CREDENTIALS', 'storage/app/firebase-credentials.json');
