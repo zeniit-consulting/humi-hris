@@ -465,50 +465,68 @@ class OvertimeController extends Controller
             ->get();
 
         $shiftMeta = $this->resolveShiftMetadataForOvertimes($ownerId, $rows);
-        $fileName = 'overtimes_'.now()->format('Ymd_His').'.xls';
+        $company = \App\Models\CompanySetting::query()->where('user_id', $ownerId)->first();
+        $companyName = $company?->name ?: 'Perusahaan';
+        $dateRangeLabel = ($filters['start_date'] !== '' && $filters['end_date'] !== '')
+            ? ($filters['start_date'] === $filters['end_date'] ? $filters['start_date'] : "{$filters['start_date']} s/d {$filters['end_date']}")
+            : 'Semua Periode';
 
-        return response()->streamDownload(function () use ($rows, $shiftMeta): void {
-            $out = fopen('php://output', 'wb');
+        $fileName = 'overtimes_'.now()->format('Ymd_His').'.xlsx';
 
-            fputcsv($out, [
-                'Tanggal',
-                'Kode Pegawai',
-                'Nama Pegawai',
-                'Shift',
-                'Jam Mulai',
-                'Jam Selesai',
-                'Break (menit)',
-                'Total Jam',
-                'Status',
-                'Alasan',
-            ], "\t");
+        return response()->streamDownload(function () use ($rows, $shiftMeta, $companyName, $dateRangeLabel): void {
+            $spreadsheet = new \PhpOffice\PhpSpreadsheet\Spreadsheet();
+            $sheet = $spreadsheet->getActiveSheet();
+            $sheet->setTitle('Laporan Lembur');
 
+            $headers = ['Tanggal', 'Kode Pegawai', 'Nama Pegawai', 'Shift', 'Jam Mulai', 'Jam Selesai', 'Break (menit)', 'Total Jam', 'Status', 'Alasan'];
+            $lastCol = \PhpOffice\PhpSpreadsheet\Cell\Coordinate::stringFromColumnIndex(count($headers));
+
+            $sheet->setCellValue('A1', $companyName.' - Laporan Lembur');
+            $sheet->setCellValue('A2', 'Periode: '.$dateRangeLabel);
+            $sheet->mergeCells("A1:{$lastCol}1");
+            $sheet->mergeCells("A2:{$lastCol}2");
+            $sheet->getStyle('A1')->getFont()->setBold(true)->setSize(13);
+
+            $headerRow = 4;
+            foreach ($headers as $colIndex => $heading) {
+                $colLetter = \PhpOffice\PhpSpreadsheet\Cell\Coordinate::stringFromColumnIndex($colIndex + 1);
+                $sheet->setCellValue($colLetter.$headerRow, $heading);
+                $sheet->getColumnDimension($colLetter)->setAutoSize(true);
+            }
+            $sheet->getStyle("A{$headerRow}:{$lastCol}{$headerRow}")->getFont()->setBold(true);
+            $sheet->getStyle("A{$headerRow}:{$lastCol}{$headerRow}")->getFill()
+                ->setFillType(\PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID)
+                ->getStartColor()->setARGB('FFE2E8F0');
+
+            $rowNum = $headerRow + 1;
             foreach ($rows as $row) {
                 $meta = $shiftMeta[$row->id] ?? ['shift_name' => null, 'reason' => $row->reason];
-
-                fputcsv($out, [
-                    $row->work_date?->format('Y-m-d'),
-                    $row->employee?->employee_code,
-                    $row->employee?->full_name,
+                $rowData = [
+                    $row->work_date?->format('Y-m-d') ?? '-',
+                    $row->employee?->employee_code ?? '-',
+                    $row->employee?->full_name ?? '-',
                     $meta['shift_name'] ?? '-',
                     $row->start_time,
                     $row->end_time,
                     $row->break_minutes,
                     $row->total_hours,
                     $row->status,
-                    $meta['reason'],
-                ], "\t");
+                    $meta['reason'] ?? '-',
+                ];
+                foreach ($rowData as $colIndex => $val) {
+                    $colLetter = \PhpOffice\PhpSpreadsheet\Cell\Coordinate::stringFromColumnIndex($colIndex + 1);
+                    $sheet->setCellValue($colLetter.$rowNum, $val);
+                }
+                $rowNum++;
             }
 
-            fclose($out);
+            $writer = new \PhpOffice\PhpSpreadsheet\Writer\Xlsx($spreadsheet);
+            $writer->save('php://output');
         }, $fileName, [
-            'Content-Type' => 'application/vnd.ms-excel; charset=UTF-8',
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
         ]);
     }
 
-    /**
-     * Calculate overtime total hours.
-     */
     private function calculateTotalHours(?string $startTime, ?string $endTime, int $breakMinutes): float
     {
         if (! $startTime || ! $endTime) {
