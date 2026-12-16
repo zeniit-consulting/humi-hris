@@ -23,19 +23,27 @@ class WebPushService
         }
 
         $fcmSubs = $subscriptions->where('content_encoding', 'fcm');
-        if ($fcmSubs->isNotEmpty() && app()->bound('firebase.messaging')) {
-            $messaging = app('firebase.messaging');
-            foreach ($fcmSubs as $sub) {
-                if (! $sub->public_key) {
-                    continue;
-                }
-                try {
-                    $message = \Kreait\Firebase\Messaging\CloudMessage::withTarget('token', $sub->public_key)
-                        ->withNotification(\Kreait\Firebase\Messaging\Notification::create($title, $body))
-                        ->withData(['url' => $url]);
-                    $messaging->send($message);
-                } catch (\Throwable $e) {
-                    report($e);
+        if ($fcmSubs->isNotEmpty()) {
+            $credentialsPath = env('FIREBASE_CREDENTIALS', 'storage/app/firebase-credentials.json');
+            if (! str_starts_with($credentialsPath, '/')) {
+                $credentialsPath = base_path($credentialsPath);
+            }
+            if (is_file($credentialsPath)) {
+                $messaging = (new \Kreait\Firebase\Factory())
+                    ->withServiceAccount($credentialsPath)
+                    ->createMessaging();
+                foreach ($fcmSubs as $sub) {
+                    if (! $sub->public_key) {
+                        continue;
+                    }
+                    try {
+                        $message = \Kreait\Firebase\Messaging\CloudMessage::withTarget('token', $sub->public_key)
+                            ->withNotification(\Kreait\Firebase\Messaging\Notification::create($title, $body))
+                            ->withData(['url' => $url]);
+                        $messaging->send($message);
+                    } catch (\Throwable $e) {
+                        report($e);
+                    }
                 }
             }
         }
