@@ -73,7 +73,7 @@ class AttendanceController extends Controller
         ];
 
         $attendancesQuery = EmployeeAttendance::query()
-            ->with(['employee:id,employee_code,first_name,last_name', 'backupForEmployee:id,employee_code,first_name,last_name', 'backupByEmployee:id,employee_code,first_name,last_name'])
+            ->with(['employee:id,employee_code,first_name,last_name', 'shift:id,name', 'backupForEmployee:id,employee_code,first_name,last_name', 'backupByEmployee:id,employee_code,first_name,last_name'])
             ->when(
                 $filters['start_date'] === $filters['end_date'],
                 fn ($query) => $query->whereDate('attendance_date', $filters['start_date']),
@@ -914,7 +914,7 @@ class AttendanceController extends Controller
         ];
 
         $query = EmployeeAttendance::query()
-            ->with(['employee:id,employee_code,first_name,last_name', 'backupForEmployee:id,employee_code,first_name,last_name', 'backupByEmployee:id,employee_code,first_name,last_name'])
+            ->with(['employee:id,employee_code,first_name,last_name', 'shift:id,name', 'backupForEmployee:id,employee_code,first_name,last_name', 'backupByEmployee:id,employee_code,first_name,last_name'])
             ->when(
                 $filters['start_date'] === $filters['end_date'],
                 fn ($builder) => $builder->whereDate('attendance_date', $filters['start_date']),
@@ -1024,81 +1024,119 @@ class AttendanceController extends Controller
                 ->download($fileName);
         }
 
-        $fileName = 'attendances_'.now()->format('Ymd_His').'.xls';
+        $fileName = 'attendances_'.now()->format('Ymd_His').'.xlsx';
 
-        return response()->streamDownload(function () use ($rows, $companyName, $companyDetails, $filters, $timezone, $timezoneAbbr, $statusLabels, $dateRangeLabel, $quotaByAttendanceId, $workHourQuotaEnabled): void {
-            $escape = fn (mixed $value): string => e((string) ($value ?? ''));
-            $generatedAt = now()->setTimezone($timezone)->format('Y-m-d H:i:s');
-
-            echo '<!DOCTYPE html><html><head><meta charset="UTF-8">';
-            echo '<style>
-                body { font-family: Arial, sans-serif; color: #111827; }
-                .report { position: relative; }
-                table { border-collapse: collapse; width: 100%; position: relative; z-index: 1; }
-                th, td { border: 1px solid #9ca3af; padding: 7px; font-size: 12px; vertical-align: top; }
-                th { background: #e5e7eb; font-weight: 700; text-align: left; }
-                .header td { border: none; padding: 2px 0; }
-                .company { font-size: 18px; font-weight: 700; }
-                .title { font-size: 16px; font-weight: 700; padding-top: 10px; }
-                .meta { color: #374151; font-size: 12px; }
-            </style></head><body><div class="report">';
-            echo '<table class="header">';
-            echo '<tr><td class="company" colspan="7">'.$escape($companyName).'</td></tr>';
-            echo '<tr><td colspan="7">'.nl2br($escape($companyDetails)).'</td></tr>';
-            echo '<tr><td class="title" colspan="7">Laporan Kehadiran</td></tr>';
-            echo '<tr><td class="meta" colspan="7">Tanggal laporan: '.$escape($dateRangeLabel).'</td></tr>';
-            echo '<tr><td class="meta" colspan="7">Status: '.$escape($filters['status'] !== '' ? ($statusLabels[$filters['status']] ?? $filters['status']) : 'Semua').'</td></tr>';
-            echo '<tr><td class="meta" colspan="7">Zona Waktu: '.$escape($timezoneAbbr).'</td></tr>';
-            echo '<tr><td class="meta" colspan="7">Generated at: '.$escape($generatedAt).'</td></tr>';
-            echo '<tr><td colspan="7">&nbsp;</td></tr>';
-            echo '</table>';
-            echo '<table>';
-            echo '<thead><tr>';
-            $headings = ['Tanggal', 'Kode Pegawai', 'Nama Pegawai', 'Nama Shift', 'Status', 'Keterlambatan'];
-            if ($workHourQuotaEnabled) {
-                $headings[] = 'Kuota Jam Kerja';
-            }
-            array_push($headings, 'Check In', 'Mulai Istirahat', 'Selesai Istirahat', 'Check Out', 'Zona Waktu', 'Catatan');
-            foreach ($headings as $heading) {
-                echo '<th>'.$escape($heading).'</th>';
-            }
-            echo '</tr></thead><tbody>';
-
-            if ($rows->isEmpty()) {
-                $colCount = $workHourQuotaEnabled ? 12 : 11;
-                echo '<tr><td colspan="'.$colCount.'">Tidak ada data kehadiran.</td></tr>';
+        return response()->streamDownload(function () use ($ownerId, $rows, $companyName, $filters, $timezone, $timezoneAbbr, $statusLabels, $dateRangeLabel): void {
+            $dates = [];
+            $cursor = Carbon::parse($filters['start_date']);
+            $end = Carbon::parse($filters['end_date']);
+            while ($cursor->lte($end)) {
+                $dates[] = $cursor->toDateString();
+                $cursor->addDay();
             }
 
-            foreach ($rows as $row) {
-                echo '<tr>';
-                echo '<td>'.$escape($row->attendance_date?->format('Y-m-d')).'</td>';
-                echo '<td>'.$escape($row->employee?->employee_code).'</td>';
-                echo '<td>'.$escape($row->employee?->full_name).'</td>';
-                echo '<td>'.$escape($row->shift?->name ?? '-').'</td>';
-                echo '<td>'.$escape($statusLabels[$row->status] ?? $row->status).'</td>';
-                echo '<td>'.$escape($row->late_minutes !== null && $row->late_minutes > 0 ? $this->formatLateDuration($row->late_minutes) : '-').'</td>';
-                if ($workHourQuotaEnabled) {
-                    $quota = $quotaByAttendanceId[$row->id] ?? null;
-                    $quotaText = $quota
-                        ? "{$quota['worked_label']} / {$quota['quota_label']} (Sisa {$quota['remaining_label']}, {$quota['compensation_label']})"
-                        : '-';
-                    echo '<td>'.$escape($quotaText).'</td>';
+            $byEmployee = $rows->groupBy('employee_id');
+            $employees = Employee::query()
+                ->where('user_id', $ownerId)
+                ->where('is_active', true)
+                ->when($filters['employee_id'] !== '', fn ($q) => $q->whereKey((int) $filters['employee_id']))
+                ->orderBy('first_name')
+                ->orderBy('last_name')
+                ->get(['id', 'employee_code', 'first_name', 'last_name']);
+
+            $spreadsheet = new \PhpOffice\PhpSpreadsheet\Spreadsheet();
+            $sheet = $spreadsheet->getActiveSheet();
+            $sheet->setTitle('Rekap Kehadiran');
+
+            $sheet->setCellValue('A1', $companyName.' - Rekap Kehadiran');
+            $sheet->setCellValue('A2', 'Periode: '.$dateRangeLabel.' ('.$timezoneAbbr.')');
+
+            $headerTopRow = 4;
+            $headerSubRow = 5;
+
+            $leftHeaders = ['Kode Pegawai', 'Nama Pegawai', 'Nama Shift'];
+            foreach ($leftHeaders as $idx => $heading) {
+                $colLetter = \PhpOffice\PhpSpreadsheet\Cell\Coordinate::stringFromColumnIndex($idx + 1);
+                $sheet->setCellValue($colLetter.$headerTopRow, $heading);
+                $sheet->mergeCells("{$colLetter}{$headerTopRow}:{$colLetter}{$headerSubRow}");
+                $sheet->getColumnDimension($colLetter)->setAutoSize(true);
+            }
+
+            $dateStartColIndex = count($leftHeaders) + 1;
+            $dateEndColIndex = $dateStartColIndex + count($dates) - 1;
+            $dateStartCol = \PhpOffice\PhpSpreadsheet\Cell\Coordinate::stringFromColumnIndex($dateStartColIndex);
+            $dateEndCol = \PhpOffice\PhpSpreadsheet\Cell\Coordinate::stringFromColumnIndex($dateEndColIndex);
+            $periodHeading = Carbon::parse($filters['start_date'])->locale('id')->translatedFormat('F Y');
+            $sheet->setCellValue($dateStartCol.$headerTopRow, $periodHeading);
+            if ($dateEndColIndex >= $dateStartColIndex) {
+                $sheet->mergeCells("{$dateStartCol}{$headerTopRow}:{$dateEndCol}{$headerTopRow}");
+            }
+
+            foreach ($dates as $i => $d) {
+                $colLetter = \PhpOffice\PhpSpreadsheet\Cell\Coordinate::stringFromColumnIndex($dateStartColIndex + $i);
+                $sheet->setCellValue($colLetter.$headerSubRow, Carbon::parse($d)->format('d'));
+                $sheet->getColumnDimension($colLetter)->setAutoSize(true);
+            }
+
+            $rightHeaders = ['Total Hari Kerja', 'Total Libur', 'Total Cuti', 'Total Alfa'];
+            foreach ($rightHeaders as $i => $heading) {
+                $colLetter = \PhpOffice\PhpSpreadsheet\Cell\Coordinate::stringFromColumnIndex($dateEndColIndex + 1 + $i);
+                $sheet->setCellValue($colLetter.$headerTopRow, $heading);
+                $sheet->mergeCells("{$colLetter}{$headerTopRow}:{$colLetter}{$headerSubRow}");
+                $sheet->getColumnDimension($colLetter)->setAutoSize(true);
+            }
+
+            $lastCol = \PhpOffice\PhpSpreadsheet\Cell\Coordinate::stringFromColumnIndex($dateEndColIndex + count($rightHeaders));
+            $sheet->mergeCells("A1:{$lastCol}1");
+            $sheet->mergeCells("A2:{$lastCol}2");
+            $sheet->getStyle('A1')->getFont()->setBold(true)->setSize(13);
+            $sheet->getStyle("A{$headerTopRow}:{$lastCol}{$headerSubRow}")->getFont()->setBold(true);
+            $sheet->getStyle("A{$headerTopRow}:{$lastCol}{$headerSubRow}")->getAlignment()
+                ->setHorizontal(\PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER)
+                ->setVertical(\PhpOffice\PhpSpreadsheet\Style\Alignment::VERTICAL_CENTER);
+            $sheet->getStyle("A{$headerTopRow}:{$lastCol}{$headerSubRow}")->getFill()
+                ->setFillType(\PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID)
+                ->getStartColor()->setARGB('FFE2E8F0');
+
+            $rowNum = $headerSubRow + 1;
+            foreach ($employees as $emp) {
+                $empRows = $byEmployee->get($emp->id, collect());
+                $first = $empRows->first();
+                $byDate = $empRows->keyBy(fn (EmployeeAttendance $r) => $r->attendance_date?->toDateString() ?? '');
+                $workDays = $empRows->whereIn('status', ['present', 'late'])->count();
+                $holidays = $empRows->whereIn('status', ['holiday', 'off'])->count();
+                $leaves = $empRows->where('status', 'on_leave')->count();
+                $absents = $empRows->where('status', 'absent')->count();
+
+                $rowData = [
+                    $emp->employee_code ?? '-',
+                    $emp->full_name ?? '-',
+                    $first?->shift?->name ?? '-',
+                ];
+                foreach ($dates as $d) {
+                    $att = $byDate->get($d);
+                    if (! $att) {
+                        $rowData[] = '-';
+                        continue;
+                    }
+                    $rowTz = $this->validTimezone($att->timezone) ?? $timezone;
+                    $in = $this->localExportTime($att->check_in_at, $rowTz);
+                    $out = $this->localExportTime($att->check_out_at, $rowTz);
+                    $rowData[] = ($in !== '-' || $out !== '-') ? "{$in} - {$out}" : ($statusLabels[$att->status] ?? $att->status ?? '-');
                 }
-                $rowTimezone = $this->validTimezone($row->timezone) ?? $timezone;
-                echo '<td>'.$escape($this->localExportTime($row->check_in_at, $rowTimezone)).'</td>';
-                echo '<td>'.$escape($this->localExportTime($row->break_start_at, $rowTimezone)).'</td>';
-                echo '<td>'.$escape($this->localExportTime($row->break_end_at, $rowTimezone)).'</td>';
-                echo '<td>'.$escape($this->localExportTime($row->check_out_at, $rowTimezone)).'</td>';
-                echo '<td>'.$escape($this->formatTimezoneAbbr($rowTimezone)).'</td>';
-                echo '<td>'.$escape($row->notes).'</td>';
-                echo '</tr>';
+                array_push($rowData, $workDays, $holidays, $leaves, $absents);
+
+                foreach ($rowData as $colIndex => $val) {
+                    $colLetter = \PhpOffice\PhpSpreadsheet\Cell\Coordinate::stringFromColumnIndex($colIndex + 1);
+                    $sheet->setCellValue($colLetter.$rowNum, $val);
+                }
+                $rowNum++;
             }
 
-            echo '</tbody></table>';
-            echo '<p class="meta">Generated by Humi</p>';
-            echo '</div></body></html>';
+            $writer = new \PhpOffice\PhpSpreadsheet\Writer\Xlsx($spreadsheet);
+            $writer->save('php://output');
         }, $fileName, [
-            'Content-Type' => 'application/vnd.ms-excel; charset=UTF-8',
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
         ]);
     }
 
