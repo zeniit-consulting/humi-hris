@@ -501,6 +501,12 @@ class OvertimeController extends Controller
             $rowNum = $headerRow + 1;
             foreach ($rows as $row) {
                 $meta = $shiftMeta[$row->id] ?? ['shift_name' => null, 'reason' => $row->reason];
+                $totalMinutes = (int) round((float) $row->total_hours * 60);
+                $hrs = intdiv($totalMinutes, 60);
+                $mins = $totalMinutes % 60;
+                $durationLabel = $hrs > 0 && $mins > 0
+                    ? "{$hrs} jam {$mins} menit"
+                    : ($hrs > 0 ? "{$hrs} jam" : "{$mins} menit");
                 $rowData = [
                     $row->work_date?->format('Y-m-d') ?? '-',
                     $row->employee?->employee_code ?? '-',
@@ -509,7 +515,7 @@ class OvertimeController extends Controller
                     $row->start_time,
                     $row->end_time,
                     $row->break_minutes,
-                    $row->total_hours,
+                    $durationLabel,
                     $row->status,
                     $meta['reason'] ?? '-',
                 ];
@@ -518,6 +524,13 @@ class OvertimeController extends Controller
                     $sheet->setCellValue($colLetter.$rowNum, $val);
                 }
                 $rowNum++;
+            }
+
+            if ($rowNum > $headerRow + 1) {
+                $lastDataRow = $rowNum - 1;
+                $sheet->getStyle("D{$headerRow}:I{$lastDataRow}")
+                    ->getAlignment()
+                    ->setHorizontal(\PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER);
             }
 
             $writer = new \PhpOffice\PhpSpreadsheet\Writer\Xlsx($spreadsheet);
