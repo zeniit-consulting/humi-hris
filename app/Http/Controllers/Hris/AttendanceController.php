@@ -1133,6 +1133,13 @@ class AttendanceController extends Controller
                 $rowNum++;
             }
 
+            if ($rowNum > $headerSubRow + 1) {
+                $lastDataRow = $rowNum - 1;
+                $sheet->getStyle("{$dateStartCol}" . ($headerSubRow + 1) . ":{$lastCol}{$lastDataRow}")
+                    ->getAlignment()
+                    ->setHorizontal(\PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER);
+            }
+
             $writer = new \PhpOffice\PhpSpreadsheet\Writer\Xlsx($spreadsheet);
             $writer->save('php://output');
         }, $fileName, [
