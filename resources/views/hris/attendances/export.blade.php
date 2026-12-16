@@ -250,6 +250,7 @@
                 <th style="width: 8%;">Tanggal</th>
                 <th style="width: 9%;">Kode Pegawai</th>
                 <th style="width: 17%;">Nama Karyawan</th>
+                <th style="width: 11%;">Nama Shift</th>
                 <th style="width: 8%;">Status</th>
                 <th style="width: 11%;">Keterlambatan</th>
                 @if ($workHourQuotaEnabled ?? true)
@@ -268,6 +269,7 @@
                     <td class="center">{{ $row['attendance_date'] }}</td>
                     <td>{{ $row['employee_code'] }}</td>
                     <td><strong>{{ $row['full_name'] }}</strong></td>
+                    <td>{{ $row['shift_name'] ?? '-' }}</td>
                     <td class="center">
                         <span class="status-badge status-{{ $row['status'] }}">
                             {{ $row['status_label'] }}

@@ -474,6 +474,8 @@ Route::middleware(['auth', 'account.activated', 'account.not_suspended'])->group
     Route::post('portal/api/payrolls/preview-secure', [UserPortalSectionController::class, 'previewPayslip'])->name('portal.api.payrolls.preview-secure');
     Route::post('portal/payroll/confirm', [UserPortalSectionController::class, 'confirmPayslip'])->name('portal.payroll.confirm');
     Route::post('portal/payroll/export', [UserPortalSectionController::class, 'exportPayslip'])->name('portal.payroll.export');
+    Route::post('portal/api/push-subscriptions', [\App\Http\Controllers\Api\PushSubscriptionController::class, 'store'])->name('portal.api.push-subscriptions.store');
+    Route::delete('portal/api/push-subscriptions', [\App\Http\Controllers\Api\PushSubscriptionController::class, 'destroy'])->name('portal.api.push-subscriptions.destroy');
 });
 
 Route::redirect('reimbursements', '/hris/reimbursements');

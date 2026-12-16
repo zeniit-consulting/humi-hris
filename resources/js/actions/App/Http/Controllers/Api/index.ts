@@ -10,6 +10,7 @@ import PortalResourceController from './PortalResourceController'
 import PortalApprovalController from './PortalApprovalController'
 import PortalPerformanceController from './PortalPerformanceController'
 import PortalClientVisitController from './PortalClientVisitController'
+import PushSubscriptionController from './PushSubscriptionController'
 
 const Api = {
     PakasirWebhookController: Object.assign(PakasirWebhookController, PakasirWebhookController),
@@ -24,6 +25,7 @@ const Api = {
     PortalApprovalController: Object.assign(PortalApprovalController, PortalApprovalController),
     PortalPerformanceController: Object.assign(PortalPerformanceController, PortalPerformanceController),
     PortalClientVisitController: Object.assign(PortalClientVisitController, PortalClientVisitController),
+    PushSubscriptionController: Object.assign(PushSubscriptionController, PushSubscriptionController),
 }
 
 export default Api

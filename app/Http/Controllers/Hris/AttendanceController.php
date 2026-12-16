@@ -66,7 +66,7 @@ class AttendanceController extends Controller
             'end_date' => $endDate,
             'status' => $validated['status'] ?? '',
             'employee_id' => isset($validated['employee_id']) ? (string) $validated['employee_id'] : '',
-            'sort_by' => $validated['sort_by'] ?? 'employee',
+            'sort_by' => $validated['sort_by'] ?? 'check_in_at',
             'sort_dir' => $validated['sort_dir'] ?? 'asc',
             'per_page' => $perPage,
             'horizontal_range' => $validated['horizontal_range'] ?? 'this_week',
@@ -908,7 +908,7 @@ class AttendanceController extends Controller
             'end_date' => $endDate,
             'status' => $validated['status'] ?? '',
             'employee_id' => isset($validated['employee_id']) ? (string) $validated['employee_id'] : '',
-            'sort_by' => $validated['sort_by'] ?? 'employee',
+            'sort_by' => $validated['sort_by'] ?? 'check_in_at',
             'sort_dir' => $validated['sort_dir'] ?? 'asc',
             'format' => $format,
         ];
@@ -984,6 +984,7 @@ class AttendanceController extends Controller
                     'attendance_date' => $row->attendance_date?->format('Y-m-d') ?? '-',
                     'employee_code' => $row->employee?->employee_code ?? '-',
                     'full_name' => $row->employee?->full_name ?? '-',
+                    'shift_name' => $row->shift?->name ?? '-',
                     'status' => $row->status,
                     'status_label' => $statusLabels[$row->status] ?? $row->status,
                     'late_info' => $lateInfo,
@@ -1053,7 +1054,7 @@ class AttendanceController extends Controller
             echo '</table>';
             echo '<table>';
             echo '<thead><tr>';
-            $headings = ['Tanggal', 'Kode Pegawai', 'Nama Pegawai', 'Status', 'Keterlambatan'];
+            $headings = ['Tanggal', 'Kode Pegawai', 'Nama Pegawai', 'Nama Shift', 'Status', 'Keterlambatan'];
             if ($workHourQuotaEnabled) {
                 $headings[] = 'Kuota Jam Kerja';
             }
@@ -1073,6 +1074,7 @@ class AttendanceController extends Controller
                 echo '<td>'.$escape($row->attendance_date?->format('Y-m-d')).'</td>';
                 echo '<td>'.$escape($row->employee?->employee_code).'</td>';
                 echo '<td>'.$escape($row->employee?->full_name).'</td>';
+                echo '<td>'.$escape($row->shift?->name ?? '-').'</td>';
                 echo '<td>'.$escape($statusLabels[$row->status] ?? $row->status).'</td>';
                 echo '<td>'.$escape($row->late_minutes !== null && $row->late_minutes > 0 ? $this->formatLateDuration($row->late_minutes) : '-').'</td>';
                 if ($workHourQuotaEnabled) {

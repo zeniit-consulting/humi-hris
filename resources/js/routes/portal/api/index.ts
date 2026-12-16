@@ -19,6 +19,7 @@ import reprimands from './reprimands'
 import approvals from './approvals'
 import performances from './performances'
 import clientVisits from './client-visits'
+import pushSubscriptions from './push-subscriptions'
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\PortalController::summary
 * @see app/Http/Controllers/Api/Mobile/V1/PortalController.php:32
@@ -122,6 +123,7 @@ const api = {
     approvals: Object.assign(approvals, approvals),
     performances: Object.assign(performances, performances),
     clientVisits: Object.assign(clientVisits, clientVisits),
+    pushSubscriptions: Object.assign(pushSubscriptions, pushSubscriptions),
 }
 
 export default api
