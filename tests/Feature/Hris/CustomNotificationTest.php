@@ -36,4 +36,23 @@ class CustomNotificationTest extends TestCase
         $this->assertDatabaseCount('employee_in_app_notifications', 0);
         Queue::assertNothingPushed();
     }
+
+    public function test_registered_accounts_linked_by_email_or_phone_can_receive_notifications(): void
+    {
+        Queue::fake();
+        $owner = User::factory()->create(['role' => 'admin']);
+        foreach (['email', 'phone'] as $match) {
+            $employee = Employee::factory()->create(['user_id' => $owner->id]);
+            $recipient = User::factory()->create([
+                'role' => 'user', 'parent_user_id' => $owner->id, 'employee_id' => null,
+                'email' => $match === 'email' ? $employee->email : 'phone-only@local.portal',
+                'phone' => $employee->phone,
+            ]);
+            $this->actingAs($owner)->post('/hris/notifications/send-custom', [
+                'title' => 'Info', 'message' => 'Pesan', 'recipient_ids' => [$recipient->id],
+            ])->assertSessionHasNoErrors();
+            $this->assertDatabaseHas('employee_in_app_notifications', ['employee_id' => $employee->id, 'title' => 'Info']);
+        }
+        Queue::assertPushed(SendCustomEmployeePush::class, 2);
+    }
 }
