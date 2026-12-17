@@ -143,7 +143,7 @@ class PayrollAdjustmentService
                 }
                 $detail = $basis['daily_allowance_details'][$dailyName] ?? [];
                 $rate = (float) ($detail['daily_amount'] ?? (($basis['valid_attendance_days'] ?? 0) > 0 ? $dailyAmount / $basis['valid_attendance_days'] : 0));
-                $paidAmount = $dailyManualDays !== null ? max(0, $rate * $dailyManualDays - (float) ($detail['half_pay_deduction'] ?? 0)) : (float) $dailyAmount;
+                $paidAmount = $dailyManualDays !== null ? $rate * $dailyManualDays : (float) $dailyAmount;
                 $proratedFixed[$dailyName] = round(($proratedFixed[$dailyName] ?? 0) + $paidAmount, 2);
             }
             if (! empty($basis['daily_allowance_details'])) {
@@ -158,7 +158,7 @@ class PayrollAdjustmentService
                         'paid_days' => $dailyManualDays ?? (int) ($detail['valid_days'] ?? 0),
                         'half_pay_dates' => $detail['half_pay_dates'] ?? [],
                         'half_pay_deduction' => $detail['half_pay_deduction'] ?? 0,
-                        'total' => $dailyManualDays !== null ? round(max(0, (float) ($detail['daily_amount'] ?? 0) * $dailyManualDays - (float) ($detail['half_pay_deduction'] ?? 0)), 2) : $baseTotal,
+                        'total' => $dailyManualDays !== null ? round((float) ($detail['daily_amount'] ?? 0) * $dailyManualDays, 2) : $baseTotal,
                         'base_total' => $baseTotal,
                         'is_prorated' => false,
                     ];
@@ -172,6 +172,22 @@ class PayrollAdjustmentService
             if (array_key_exists($key, $input)) {
                 $item->$field = $this->breakdown($input[$key] ?? []);
             }
+        }
+        // Generated attendance deductions are merged once, even when the editor submits all rows.
+        if (array_key_exists('daily_allowance_deductions', $basis)) {
+            $deductions = $item->manual_deduction_breakdown ?? [];
+            foreach (array_keys($basis['daily_allowance_deductions']) as $label) {
+                unset($deductions[$label]);
+            }
+            foreach (($basis['daily_allowance_details'] ?? []) as $name => $detail) {
+                $amount = (float) ($detail['half_pay_deduction'] ?? 0);
+                if ($amount <= 0) {
+                    continue;
+                }
+                $label = 'Potongan 50% '.$name.' (terlambat/pulang awal)';
+                $deductions[$label] = min($amount, max(0, (float) ($item->allowance_breakdown[$name] ?? 0)));
+            }
+            $item->manual_deduction_breakdown = $deductions;
         }
         $item->manual_deduction_total = round(array_sum($item->manual_deduction_breakdown ?? []), 2);
         if (array_intersect(['fixed_allowances', 'proration_payable_days', 'variable_allowances', 'bonuses'], array_keys($input))) {

@@ -5633,8 +5633,7 @@ export default function PayrollPage() {
                                         const proratedTotal =
                                             Math.round(
                                                 (manualDailyDays !== null
-                                                    ? Math.max(0, detail.daily_amount *
-                                                      manualDailyDays - (detail.half_pay_deduction ?? 0))
+                                                    ? detail.daily_amount * manualDailyDays
                                                     : baseTotal) * 100,
                                             ) / 100;
                                         const proratedDays =

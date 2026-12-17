@@ -613,9 +613,9 @@ export default function PayrollSettings({
                                 <div className="space-y-3 rounded-lg border p-4">
                                     <label className="flex items-center gap-3 text-sm font-medium">
                                         <input type="checkbox" checked={form.data.daily_allowance_half_pay_enabled} onChange={(event) => form.setData('daily_allowance_half_pay_enabled', event.target.checked)} />
-                                        Tunjangan makan dan transport setengah hari
+                                        Potongan setengah hari: gapok, makan dan transport
                                     </label>
-                                    <p className="text-sm text-muted-foreground">Jika terlambat atau pulang awal melebihi batas, tunjangan harian terpilih pada tanggal itu dibayar 50%. Dua pelanggaran di hari yang sama tetap dibayar 50%.</p>
+                                    <p className="text-sm text-muted-foreground">Jika terlambat atau pulang awal melebihi batas, gapok dipotong sebesar gaji pokok bulanan ÷ hari kerja aktif ÷ 2. Makan dan transport harian masing-masing dipotong 50% sebagai potongan tambahan. Penghasilan tetap penuh. Dua pelanggaran pada tanggal yang sama dihitung sekali, menggantikan denda terlambat/pulang awal hari tersebut.</p>
                                     {form.data.daily_allowance_half_pay_enabled && (
                                         <div className="grid gap-3 sm:grid-cols-2">
                                             <label className="grid gap-2 text-sm">Terlambat di atas (jam)

@@ -677,6 +677,7 @@ class PayrollGenerationService
             $lateBreakdownItems = [];
             $attendanceEarlyLeaveDeduction = 0.0;
             $earlyLeaveBreakdownItems = [];
+            $halfDayDates = [];
             foreach ($employee->attendances as $att) {
                 $attDateStr = $att->attendance_date?->toDateString() ?? '';
                 if ($attDateStr !== '' && ($attDateStr < $employmentStartDate || $attDateStr > $employmentEndDate)) {
@@ -690,6 +691,29 @@ class PayrollGenerationService
                     syncAttendanceRecord: true,
                     activeWorkingDays: $activeWorkingDays,
                 );
+                $earlyPenalty = $statusService->calculateEarlyLeavePenaltyForAttendance(
+                    $att, $setting, syncAttendanceRecord: true, employee: $employee,
+                );
+                $lateHalfDay = (int) ($att->late_minutes ?? 0) > (float) ($setting?->daily_allowance_late_hours ?? 2) * 60;
+                $earlyHalfDay = (int) ($att->early_leave_minutes ?? 0) > (float) ($setting?->daily_allowance_early_hours ?? 2) * 60;
+                if ($setting?->daily_allowance_half_pay_enabled && ! $isWhitelisted
+                    && isset($validAttendanceLookup[$attDateStr]) && ($lateHalfDay || $earlyHalfDay)) {
+                    if (! isset($halfDayDates[$attDateStr])) {
+                        $halfDayDates[$attDateStr] = true;
+                        $halfDayPenalty = round(($isDailyWorker ? $dailyWage : $monthlyBaseSalary / $activeWorkingDays) * 0.5, 2);
+                        $attendanceLateDeduction += $halfDayPenalty;
+                        $lateBreakdownItems[] = [
+                            'id' => 'half_day_'.$att->id, 'type' => 'late_attendance',
+                            'type_label' => 'Potongan Gapok Setengah Hari', 'reference_id' => $att->id,
+                            'date' => $attDateStr, 'title' => 'Potongan Gapok Setengah Hari',
+                            'description' => $lateHalfDay && $earlyHalfDay ? 'Terlambat dan pulang awal melewati ambang (dihitung sekali)'
+                                : ($lateHalfDay ? 'Terlambat melewati ambang setengah hari' : 'Pulang awal melewati ambang setengah hari'),
+                            'amount' => $halfDayPenalty, 'is_reverted' => false, 'is_half_day' => true,
+                        ];
+                    }
+
+                    continue;
+                }
                 if ($penalty > 0) {
                     $attendanceLateDeduction += $penalty;
                     $dateStr = $att->attendance_date?->toDateString() ?? '';
@@ -713,12 +737,6 @@ class PayrollGenerationService
                     ];
                 }
 
-                $earlyPenalty = $statusService->calculateEarlyLeavePenaltyForAttendance(
-                    $att,
-                    $setting,
-                    syncAttendanceRecord: true,
-                    employee: $employee,
-                );
                 if ($earlyPenalty > 0) {
                     $attendanceEarlyLeaveDeduction += $earlyPenalty;
                     $dateStr = $att->attendance_date?->toDateString() ?? '';
@@ -761,6 +779,12 @@ class PayrollGenerationService
             $dendaBreakdown = array_merge($lateBreakdownItems, $earlyLeaveBreakdownItems, $unrecordedBreakdownItems, $manualBreakdownItems);
         }
 
+        if ($setting?->daily_allowance_half_pay_enabled && ! $isWhitelisted) {
+            // Attendance penalty evaluation above may refresh minute totals from the assigned shift.
+            $allowanceResult = $this->resolveAllowanceBreakdown($employee, $start, $end, $monthlyAllowanceFactor, $setting, $validAttendanceLookup);
+            $allowanceGrouped = collect($allowanceResult['breakdown']);
+            $allowancesTotal = $allowanceResult['total'] + array_sum($holidayBonus);
+        }
         $manualDeductionBreakdown = [];
         $otherDeductions = EmployeeDeduction::query()
             ->withoutGlobalScopes()
@@ -773,6 +797,14 @@ class PayrollGenerationService
         foreach ($otherDeductions as $otherDeduction) {
             $label = ! empty($otherDeduction->notes) ? $otherDeduction->notes : ucfirst(str_replace('_', ' ', $otherDeduction->type));
             $manualDeductionBreakdown[$label] = round(($manualDeductionBreakdown[$label] ?? 0) + (float) $otherDeduction->amount, 2);
+        }
+        $dailyAllowanceDeductions = [];
+        foreach ($allowanceResult['daily_details'] as $name => $detail) {
+            if ((float) ($detail['half_pay_deduction'] ?? 0) > 0) {
+                $label = 'Potongan 50% '.$name.' (terlambat/pulang awal)';
+                $dailyAllowanceDeductions[$label] = (float) $detail['half_pay_deduction'];
+                $manualDeductionBreakdown[$label] = (float) ($manualDeductionBreakdown[$label] ?? 0) + $dailyAllowanceDeductions[$label];
+            }
         }
         $manualDeductionTotal = round(collect($manualDeductionBreakdown)->sum(), 2);
 
@@ -807,6 +839,7 @@ class PayrollGenerationService
                 'fixed_allowances' => $allowanceResult['monthly_basis'],
                 'daily_allowances' => $allowanceResult['daily_breakdown'],
                 'daily_allowance_details' => $allowanceResult['daily_details'],
+                'daily_allowance_deductions' => $dailyAllowanceDeductions,
                 'kasbon_installments' => $kasbonInstallments->toArray(),
                 'monthly' => ! $isDailyWorker,
                 'scheduled_daily_payroll' => $scheduledScheme,
@@ -1198,7 +1231,7 @@ class PayrollGenerationService
                         }
                     }
                 }
-                $computed = round($nominal * ($days - count($halfDays) * 0.5), 2);
+                $computed = round($nominal * $days, 2);
                 $dailyBreakdown[$name] = round(($dailyBreakdown[$name] ?? 0.0) + $computed, 2);
                 $breakdown[$name] = round(($breakdown[$name] ?? 0.0) + $computed, 2);
                 $dailyDetails[$name] = [
