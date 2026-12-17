@@ -660,7 +660,7 @@ voidMethod.form = voidMethodForm
 
 /**
 * @see \App\Http\Controllers\Hris\PayrollController::sendPayslips
-* @see app/Http/Controllers/Hris/PayrollController.php:1921
+* @see app/Http/Controllers/Hris/PayrollController.php:1923
 * @route '/hris/payrolls/{payrollRun}/send-payslips'
 */
 export const sendPayslips = (args: { payrollRun: number | { id: number } } | [payrollRun: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -675,7 +675,7 @@ sendPayslips.definition = {
 
 /**
 * @see \App\Http\Controllers\Hris\PayrollController::sendPayslips
-* @see app/Http/Controllers/Hris/PayrollController.php:1921
+* @see app/Http/Controllers/Hris/PayrollController.php:1923
 * @route '/hris/payrolls/{payrollRun}/send-payslips'
 */
 sendPayslips.url = (args: { payrollRun: number | { id: number } } | [payrollRun: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -708,7 +708,7 @@ sendPayslips.url = (args: { payrollRun: number | { id: number } } | [payrollRun:
 
 /**
 * @see \App\Http\Controllers\Hris\PayrollController::sendPayslips
-* @see app/Http/Controllers/Hris/PayrollController.php:1921
+* @see app/Http/Controllers/Hris/PayrollController.php:1923
 * @route '/hris/payrolls/{payrollRun}/send-payslips'
 */
 sendPayslips.post = (args: { payrollRun: number | { id: number } } | [payrollRun: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -718,7 +718,7 @@ sendPayslips.post = (args: { payrollRun: number | { id: number } } | [payrollRun
 
 /**
 * @see \App\Http\Controllers\Hris\PayrollController::sendPayslips
-* @see app/Http/Controllers/Hris/PayrollController.php:1921
+* @see app/Http/Controllers/Hris/PayrollController.php:1923
 * @route '/hris/payrolls/{payrollRun}/send-payslips'
 */
 const sendPayslipsForm = (args: { payrollRun: number | { id: number } } | [payrollRun: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -728,7 +728,7 @@ const sendPayslipsForm = (args: { payrollRun: number | { id: number } } | [payro
 
 /**
 * @see \App\Http\Controllers\Hris\PayrollController::sendPayslips
-* @see app/Http/Controllers/Hris/PayrollController.php:1921
+* @see app/Http/Controllers/Hris/PayrollController.php:1923
 * @route '/hris/payrolls/{payrollRun}/send-payslips'
 */
 sendPayslipsForm.post = (args: { payrollRun: number | { id: number } } | [payrollRun: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -987,7 +987,7 @@ bulkDestroyItems.form = bulkDestroyItemsForm
 
 /**
 * @see \App\Http\Controllers\Hris\PayrollController::updateItem
-* @see app/Http/Controllers/Hris/PayrollController.php:911
+* @see app/Http/Controllers/Hris/PayrollController.php:912
 * @route '/hris/payrolls/{payrollRun}/items/{payrollItem}'
 */
 export const updateItem = (args: { payrollRun: number | { id: number }, payrollItem: number | { id: number } } | [payrollRun: number | { id: number }, payrollItem: number | { id: number } ], options?: RouteQueryOptions): RouteDefinition<'put'> => ({
@@ -1002,7 +1002,7 @@ updateItem.definition = {
 
 /**
 * @see \App\Http\Controllers\Hris\PayrollController::updateItem
-* @see app/Http/Controllers/Hris/PayrollController.php:911
+* @see app/Http/Controllers/Hris/PayrollController.php:912
 * @route '/hris/payrolls/{payrollRun}/items/{payrollItem}'
 */
 updateItem.url = (args: { payrollRun: number | { id: number }, payrollItem: number | { id: number } } | [payrollRun: number | { id: number }, payrollItem: number | { id: number } ], options?: RouteQueryOptions) => {
@@ -1032,7 +1032,7 @@ updateItem.url = (args: { payrollRun: number | { id: number }, payrollItem: numb
 
 /**
 * @see \App\Http\Controllers\Hris\PayrollController::updateItem
-* @see app/Http/Controllers/Hris/PayrollController.php:911
+* @see app/Http/Controllers/Hris/PayrollController.php:912
 * @route '/hris/payrolls/{payrollRun}/items/{payrollItem}'
 */
 updateItem.put = (args: { payrollRun: number | { id: number }, payrollItem: number | { id: number } } | [payrollRun: number | { id: number }, payrollItem: number | { id: number } ], options?: RouteQueryOptions): RouteDefinition<'put'> => ({
@@ -1042,7 +1042,7 @@ updateItem.put = (args: { payrollRun: number | { id: number }, payrollItem: numb
 
 /**
 * @see \App\Http\Controllers\Hris\PayrollController::updateItem
-* @see app/Http/Controllers/Hris/PayrollController.php:911
+* @see app/Http/Controllers/Hris/PayrollController.php:912
 * @route '/hris/payrolls/{payrollRun}/items/{payrollItem}'
 */
 const updateItemForm = (args: { payrollRun: number | { id: number }, payrollItem: number | { id: number } } | [payrollRun: number | { id: number }, payrollItem: number | { id: number } ], options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -1057,7 +1057,7 @@ const updateItemForm = (args: { payrollRun: number | { id: number }, payrollItem
 
 /**
 * @see \App\Http\Controllers\Hris\PayrollController::updateItem
-* @see app/Http/Controllers/Hris/PayrollController.php:911
+* @see app/Http/Controllers/Hris/PayrollController.php:912
 * @route '/hris/payrolls/{payrollRun}/items/{payrollItem}'
 */
 updateItemForm.put = (args: { payrollRun: number | { id: number }, payrollItem: number | { id: number } } | [payrollRun: number | { id: number }, payrollItem: number | { id: number } ], options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -1074,7 +1074,7 @@ updateItem.form = updateItemForm
 
 /**
 * @see \App\Http\Controllers\Hris\PayrollController::revertDenda
-* @see app/Http/Controllers/Hris/PayrollController.php:985
+* @see app/Http/Controllers/Hris/PayrollController.php:987
 * @route '/hris/payrolls/{payrollRun}/items/{payrollItem}/revert-denda'
 */
 export const revertDenda = (args: { payrollRun: number | { id: number }, payrollItem: number | { id: number } } | [payrollRun: number | { id: number }, payrollItem: number | { id: number } ], options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -1089,7 +1089,7 @@ revertDenda.definition = {
 
 /**
 * @see \App\Http\Controllers\Hris\PayrollController::revertDenda
-* @see app/Http/Controllers/Hris/PayrollController.php:985
+* @see app/Http/Controllers/Hris/PayrollController.php:987
 * @route '/hris/payrolls/{payrollRun}/items/{payrollItem}/revert-denda'
 */
 revertDenda.url = (args: { payrollRun: number | { id: number }, payrollItem: number | { id: number } } | [payrollRun: number | { id: number }, payrollItem: number | { id: number } ], options?: RouteQueryOptions) => {
@@ -1119,7 +1119,7 @@ revertDenda.url = (args: { payrollRun: number | { id: number }, payrollItem: num
 
 /**
 * @see \App\Http\Controllers\Hris\PayrollController::revertDenda
-* @see app/Http/Controllers/Hris/PayrollController.php:985
+* @see app/Http/Controllers/Hris/PayrollController.php:987
 * @route '/hris/payrolls/{payrollRun}/items/{payrollItem}/revert-denda'
 */
 revertDenda.post = (args: { payrollRun: number | { id: number }, payrollItem: number | { id: number } } | [payrollRun: number | { id: number }, payrollItem: number | { id: number } ], options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -1129,7 +1129,7 @@ revertDenda.post = (args: { payrollRun: number | { id: number }, payrollItem: nu
 
 /**
 * @see \App\Http\Controllers\Hris\PayrollController::revertDenda
-* @see app/Http/Controllers/Hris/PayrollController.php:985
+* @see app/Http/Controllers/Hris/PayrollController.php:987
 * @route '/hris/payrolls/{payrollRun}/items/{payrollItem}/revert-denda'
 */
 const revertDendaForm = (args: { payrollRun: number | { id: number }, payrollItem: number | { id: number } } | [payrollRun: number | { id: number }, payrollItem: number | { id: number } ], options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -1139,7 +1139,7 @@ const revertDendaForm = (args: { payrollRun: number | { id: number }, payrollIte
 
 /**
 * @see \App\Http\Controllers\Hris\PayrollController::revertDenda
-* @see app/Http/Controllers/Hris/PayrollController.php:985
+* @see app/Http/Controllers/Hris/PayrollController.php:987
 * @route '/hris/payrolls/{payrollRun}/items/{payrollItem}/revert-denda'
 */
 revertDendaForm.post = (args: { payrollRun: number | { id: number }, payrollItem: number | { id: number } } | [payrollRun: number | { id: number }, payrollItem: number | { id: number } ], options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -1151,7 +1151,7 @@ revertDenda.form = revertDendaForm
 
 /**
 * @see \App\Http\Controllers\Hris\PayrollController::sendPayslip
-* @see app/Http/Controllers/Hris/PayrollController.php:1975
+* @see app/Http/Controllers/Hris/PayrollController.php:1977
 * @route '/hris/payrolls/{payrollRun}/items/{payrollItem}/send-payslip'
 */
 export const sendPayslip = (args: { payrollRun: number | { id: number }, payrollItem: number | { id: number } } | [payrollRun: number | { id: number }, payrollItem: number | { id: number } ], options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -1166,7 +1166,7 @@ sendPayslip.definition = {
 
 /**
 * @see \App\Http\Controllers\Hris\PayrollController::sendPayslip
-* @see app/Http/Controllers/Hris/PayrollController.php:1975
+* @see app/Http/Controllers/Hris/PayrollController.php:1977
 * @route '/hris/payrolls/{payrollRun}/items/{payrollItem}/send-payslip'
 */
 sendPayslip.url = (args: { payrollRun: number | { id: number }, payrollItem: number | { id: number } } | [payrollRun: number | { id: number }, payrollItem: number | { id: number } ], options?: RouteQueryOptions) => {
@@ -1196,7 +1196,7 @@ sendPayslip.url = (args: { payrollRun: number | { id: number }, payrollItem: num
 
 /**
 * @see \App\Http\Controllers\Hris\PayrollController::sendPayslip
-* @see app/Http/Controllers/Hris/PayrollController.php:1975
+* @see app/Http/Controllers/Hris/PayrollController.php:1977
 * @route '/hris/payrolls/{payrollRun}/items/{payrollItem}/send-payslip'
 */
 sendPayslip.post = (args: { payrollRun: number | { id: number }, payrollItem: number | { id: number } } | [payrollRun: number | { id: number }, payrollItem: number | { id: number } ], options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -1206,7 +1206,7 @@ sendPayslip.post = (args: { payrollRun: number | { id: number }, payrollItem: nu
 
 /**
 * @see \App\Http\Controllers\Hris\PayrollController::sendPayslip
-* @see app/Http/Controllers/Hris/PayrollController.php:1975
+* @see app/Http/Controllers/Hris/PayrollController.php:1977
 * @route '/hris/payrolls/{payrollRun}/items/{payrollItem}/send-payslip'
 */
 const sendPayslipForm = (args: { payrollRun: number | { id: number }, payrollItem: number | { id: number } } | [payrollRun: number | { id: number }, payrollItem: number | { id: number } ], options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -1216,7 +1216,7 @@ const sendPayslipForm = (args: { payrollRun: number | { id: number }, payrollIte
 
 /**
 * @see \App\Http\Controllers\Hris\PayrollController::sendPayslip
-* @see app/Http/Controllers/Hris/PayrollController.php:1975
+* @see app/Http/Controllers/Hris/PayrollController.php:1977
 * @route '/hris/payrolls/{payrollRun}/items/{payrollItem}/send-payslip'
 */
 sendPayslipForm.post = (args: { payrollRun: number | { id: number }, payrollItem: number | { id: number } } | [payrollRun: number | { id: number }, payrollItem: number | { id: number } ], options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -1228,7 +1228,7 @@ sendPayslip.form = sendPayslipForm
 
 /**
 * @see \App\Http\Controllers\Hris\PayrollController::downloadPayslip
-* @see app/Http/Controllers/Hris/PayrollController.php:1965
+* @see app/Http/Controllers/Hris/PayrollController.php:1967
 * @route '/hris/payrolls/{payrollRun}/items/{payrollItem}/download-payslip'
 */
 export const downloadPayslip = (args: { payrollRun: number | { id: number }, payrollItem: number | { id: number } } | [payrollRun: number | { id: number }, payrollItem: number | { id: number } ], options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -1243,7 +1243,7 @@ downloadPayslip.definition = {
 
 /**
 * @see \App\Http\Controllers\Hris\PayrollController::downloadPayslip
-* @see app/Http/Controllers/Hris/PayrollController.php:1965
+* @see app/Http/Controllers/Hris/PayrollController.php:1967
 * @route '/hris/payrolls/{payrollRun}/items/{payrollItem}/download-payslip'
 */
 downloadPayslip.url = (args: { payrollRun: number | { id: number }, payrollItem: number | { id: number } } | [payrollRun: number | { id: number }, payrollItem: number | { id: number } ], options?: RouteQueryOptions) => {
@@ -1273,7 +1273,7 @@ downloadPayslip.url = (args: { payrollRun: number | { id: number }, payrollItem:
 
 /**
 * @see \App\Http\Controllers\Hris\PayrollController::downloadPayslip
-* @see app/Http/Controllers/Hris/PayrollController.php:1965
+* @see app/Http/Controllers/Hris/PayrollController.php:1967
 * @route '/hris/payrolls/{payrollRun}/items/{payrollItem}/download-payslip'
 */
 downloadPayslip.get = (args: { payrollRun: number | { id: number }, payrollItem: number | { id: number } } | [payrollRun: number | { id: number }, payrollItem: number | { id: number } ], options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -1283,7 +1283,7 @@ downloadPayslip.get = (args: { payrollRun: number | { id: number }, payrollItem:
 
 /**
 * @see \App\Http\Controllers\Hris\PayrollController::downloadPayslip
-* @see app/Http/Controllers/Hris/PayrollController.php:1965
+* @see app/Http/Controllers/Hris/PayrollController.php:1967
 * @route '/hris/payrolls/{payrollRun}/items/{payrollItem}/download-payslip'
 */
 downloadPayslip.head = (args: { payrollRun: number | { id: number }, payrollItem: number | { id: number } } | [payrollRun: number | { id: number }, payrollItem: number | { id: number } ], options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -1293,7 +1293,7 @@ downloadPayslip.head = (args: { payrollRun: number | { id: number }, payrollItem
 
 /**
 * @see \App\Http\Controllers\Hris\PayrollController::downloadPayslip
-* @see app/Http/Controllers/Hris/PayrollController.php:1965
+* @see app/Http/Controllers/Hris/PayrollController.php:1967
 * @route '/hris/payrolls/{payrollRun}/items/{payrollItem}/download-payslip'
 */
 const downloadPayslipForm = (args: { payrollRun: number | { id: number }, payrollItem: number | { id: number } } | [payrollRun: number | { id: number }, payrollItem: number | { id: number } ], options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -1303,7 +1303,7 @@ const downloadPayslipForm = (args: { payrollRun: number | { id: number }, payrol
 
 /**
 * @see \App\Http\Controllers\Hris\PayrollController::downloadPayslip
-* @see app/Http/Controllers/Hris/PayrollController.php:1965
+* @see app/Http/Controllers/Hris/PayrollController.php:1967
 * @route '/hris/payrolls/{payrollRun}/items/{payrollItem}/download-payslip'
 */
 downloadPayslipForm.get = (args: { payrollRun: number | { id: number }, payrollItem: number | { id: number } } | [payrollRun: number | { id: number }, payrollItem: number | { id: number } ], options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -1313,7 +1313,7 @@ downloadPayslipForm.get = (args: { payrollRun: number | { id: number }, payrollI
 
 /**
 * @see \App\Http\Controllers\Hris\PayrollController::downloadPayslip
-* @see app/Http/Controllers/Hris/PayrollController.php:1965
+* @see app/Http/Controllers/Hris/PayrollController.php:1967
 * @route '/hris/payrolls/{payrollRun}/items/{payrollItem}/download-payslip'
 */
 downloadPayslipForm.head = (args: { payrollRun: number | { id: number }, payrollItem: number | { id: number } } | [payrollRun: number | { id: number }, payrollItem: number | { id: number } ], options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -1330,7 +1330,7 @@ downloadPayslip.form = downloadPayslipForm
 
 /**
 * @see \App\Http\Controllers\Hris\PayrollController::exportCsv
-* @see app/Http/Controllers/Hris/PayrollController.php:1109
+* @see app/Http/Controllers/Hris/PayrollController.php:1111
 * @route '/hris/payrolls/{payrollRun}/export'
 */
 const exportCsvc34e74b6fe7b735e5bd3cee997e8ffbd = (args: { payrollRun: number | { id: number } } | [payrollRun: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -1345,7 +1345,7 @@ exportCsvc34e74b6fe7b735e5bd3cee997e8ffbd.definition = {
 
 /**
 * @see \App\Http\Controllers\Hris\PayrollController::exportCsv
-* @see app/Http/Controllers/Hris/PayrollController.php:1109
+* @see app/Http/Controllers/Hris/PayrollController.php:1111
 * @route '/hris/payrolls/{payrollRun}/export'
 */
 exportCsvc34e74b6fe7b735e5bd3cee997e8ffbd.url = (args: { payrollRun: number | { id: number } } | [payrollRun: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -1378,7 +1378,7 @@ exportCsvc34e74b6fe7b735e5bd3cee997e8ffbd.url = (args: { payrollRun: number | { 
 
 /**
 * @see \App\Http\Controllers\Hris\PayrollController::exportCsv
-* @see app/Http/Controllers/Hris/PayrollController.php:1109
+* @see app/Http/Controllers/Hris/PayrollController.php:1111
 * @route '/hris/payrolls/{payrollRun}/export'
 */
 exportCsvc34e74b6fe7b735e5bd3cee997e8ffbd.get = (args: { payrollRun: number | { id: number } } | [payrollRun: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -1388,7 +1388,7 @@ exportCsvc34e74b6fe7b735e5bd3cee997e8ffbd.get = (args: { payrollRun: number | { 
 
 /**
 * @see \App\Http\Controllers\Hris\PayrollController::exportCsv
-* @see app/Http/Controllers/Hris/PayrollController.php:1109
+* @see app/Http/Controllers/Hris/PayrollController.php:1111
 * @route '/hris/payrolls/{payrollRun}/export'
 */
 exportCsvc34e74b6fe7b735e5bd3cee997e8ffbd.head = (args: { payrollRun: number | { id: number } } | [payrollRun: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -1398,7 +1398,7 @@ exportCsvc34e74b6fe7b735e5bd3cee997e8ffbd.head = (args: { payrollRun: number | {
 
 /**
 * @see \App\Http\Controllers\Hris\PayrollController::exportCsv
-* @see app/Http/Controllers/Hris/PayrollController.php:1109
+* @see app/Http/Controllers/Hris/PayrollController.php:1111
 * @route '/hris/payrolls/{payrollRun}/export'
 */
 const exportCsvc34e74b6fe7b735e5bd3cee997e8ffbdForm = (args: { payrollRun: number | { id: number } } | [payrollRun: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -1408,7 +1408,7 @@ const exportCsvc34e74b6fe7b735e5bd3cee997e8ffbdForm = (args: { payrollRun: numbe
 
 /**
 * @see \App\Http\Controllers\Hris\PayrollController::exportCsv
-* @see app/Http/Controllers/Hris/PayrollController.php:1109
+* @see app/Http/Controllers/Hris/PayrollController.php:1111
 * @route '/hris/payrolls/{payrollRun}/export'
 */
 exportCsvc34e74b6fe7b735e5bd3cee997e8ffbdForm.get = (args: { payrollRun: number | { id: number } } | [payrollRun: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -1418,7 +1418,7 @@ exportCsvc34e74b6fe7b735e5bd3cee997e8ffbdForm.get = (args: { payrollRun: number 
 
 /**
 * @see \App\Http\Controllers\Hris\PayrollController::exportCsv
-* @see app/Http/Controllers/Hris/PayrollController.php:1109
+* @see app/Http/Controllers/Hris/PayrollController.php:1111
 * @route '/hris/payrolls/{payrollRun}/export'
 */
 exportCsvc34e74b6fe7b735e5bd3cee997e8ffbdForm.head = (args: { payrollRun: number | { id: number } } | [payrollRun: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -1434,7 +1434,7 @@ exportCsvc34e74b6fe7b735e5bd3cee997e8ffbdForm.head = (args: { payrollRun: number
 exportCsvc34e74b6fe7b735e5bd3cee997e8ffbd.form = exportCsvc34e74b6fe7b735e5bd3cee997e8ffbdForm
 /**
 * @see \App\Http\Controllers\Hris\PayrollController::exportCsv
-* @see app/Http/Controllers/Hris/PayrollController.php:1109
+* @see app/Http/Controllers/Hris/PayrollController.php:1111
 * @route '/hris/payrolls/{payrollRun}/export/csv'
 */
 const exportCsveb2f51aa14dea4dfb0b9a2b4f3494dbc = (args: { payrollRun: number | { id: number } } | [payrollRun: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -1449,7 +1449,7 @@ exportCsveb2f51aa14dea4dfb0b9a2b4f3494dbc.definition = {
 
 /**
 * @see \App\Http\Controllers\Hris\PayrollController::exportCsv
-* @see app/Http/Controllers/Hris/PayrollController.php:1109
+* @see app/Http/Controllers/Hris/PayrollController.php:1111
 * @route '/hris/payrolls/{payrollRun}/export/csv'
 */
 exportCsveb2f51aa14dea4dfb0b9a2b4f3494dbc.url = (args: { payrollRun: number | { id: number } } | [payrollRun: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -1482,7 +1482,7 @@ exportCsveb2f51aa14dea4dfb0b9a2b4f3494dbc.url = (args: { payrollRun: number | { 
 
 /**
 * @see \App\Http\Controllers\Hris\PayrollController::exportCsv
-* @see app/Http/Controllers/Hris/PayrollController.php:1109
+* @see app/Http/Controllers/Hris/PayrollController.php:1111
 * @route '/hris/payrolls/{payrollRun}/export/csv'
 */
 exportCsveb2f51aa14dea4dfb0b9a2b4f3494dbc.get = (args: { payrollRun: number | { id: number } } | [payrollRun: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -1492,7 +1492,7 @@ exportCsveb2f51aa14dea4dfb0b9a2b4f3494dbc.get = (args: { payrollRun: number | { 
 
 /**
 * @see \App\Http\Controllers\Hris\PayrollController::exportCsv
-* @see app/Http/Controllers/Hris/PayrollController.php:1109
+* @see app/Http/Controllers/Hris/PayrollController.php:1111
 * @route '/hris/payrolls/{payrollRun}/export/csv'
 */
 exportCsveb2f51aa14dea4dfb0b9a2b4f3494dbc.head = (args: { payrollRun: number | { id: number } } | [payrollRun: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -1502,7 +1502,7 @@ exportCsveb2f51aa14dea4dfb0b9a2b4f3494dbc.head = (args: { payrollRun: number | {
 
 /**
 * @see \App\Http\Controllers\Hris\PayrollController::exportCsv
-* @see app/Http/Controllers/Hris/PayrollController.php:1109
+* @see app/Http/Controllers/Hris/PayrollController.php:1111
 * @route '/hris/payrolls/{payrollRun}/export/csv'
 */
 const exportCsveb2f51aa14dea4dfb0b9a2b4f3494dbcForm = (args: { payrollRun: number | { id: number } } | [payrollRun: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -1512,7 +1512,7 @@ const exportCsveb2f51aa14dea4dfb0b9a2b4f3494dbcForm = (args: { payrollRun: numbe
 
 /**
 * @see \App\Http\Controllers\Hris\PayrollController::exportCsv
-* @see app/Http/Controllers/Hris/PayrollController.php:1109
+* @see app/Http/Controllers/Hris/PayrollController.php:1111
 * @route '/hris/payrolls/{payrollRun}/export/csv'
 */
 exportCsveb2f51aa14dea4dfb0b9a2b4f3494dbcForm.get = (args: { payrollRun: number | { id: number } } | [payrollRun: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -1522,7 +1522,7 @@ exportCsveb2f51aa14dea4dfb0b9a2b4f3494dbcForm.get = (args: { payrollRun: number 
 
 /**
 * @see \App\Http\Controllers\Hris\PayrollController::exportCsv
-* @see app/Http/Controllers/Hris/PayrollController.php:1109
+* @see app/Http/Controllers/Hris/PayrollController.php:1111
 * @route '/hris/payrolls/{payrollRun}/export/csv'
 */
 exportCsveb2f51aa14dea4dfb0b9a2b4f3494dbcForm.head = (args: { payrollRun: number | { id: number } } | [payrollRun: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -1544,7 +1544,7 @@ export const exportCsv = {
 
 /**
 * @see \App\Http\Controllers\Hris\PayrollController::exportExcel
-* @see app/Http/Controllers/Hris/PayrollController.php:1468
+* @see app/Http/Controllers/Hris/PayrollController.php:1470
 * @route '/hris/payrolls/{payrollRun}/export/excel'
 */
 const exportExcelfe452480f2250a3cc09524f3d93e8fbc = (args: { payrollRun: number | { id: number } } | [payrollRun: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -1559,7 +1559,7 @@ exportExcelfe452480f2250a3cc09524f3d93e8fbc.definition = {
 
 /**
 * @see \App\Http\Controllers\Hris\PayrollController::exportExcel
-* @see app/Http/Controllers/Hris/PayrollController.php:1468
+* @see app/Http/Controllers/Hris/PayrollController.php:1470
 * @route '/hris/payrolls/{payrollRun}/export/excel'
 */
 exportExcelfe452480f2250a3cc09524f3d93e8fbc.url = (args: { payrollRun: number | { id: number } } | [payrollRun: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -1592,7 +1592,7 @@ exportExcelfe452480f2250a3cc09524f3d93e8fbc.url = (args: { payrollRun: number | 
 
 /**
 * @see \App\Http\Controllers\Hris\PayrollController::exportExcel
-* @see app/Http/Controllers/Hris/PayrollController.php:1468
+* @see app/Http/Controllers/Hris/PayrollController.php:1470
 * @route '/hris/payrolls/{payrollRun}/export/excel'
 */
 exportExcelfe452480f2250a3cc09524f3d93e8fbc.get = (args: { payrollRun: number | { id: number } } | [payrollRun: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -1602,7 +1602,7 @@ exportExcelfe452480f2250a3cc09524f3d93e8fbc.get = (args: { payrollRun: number | 
 
 /**
 * @see \App\Http\Controllers\Hris\PayrollController::exportExcel
-* @see app/Http/Controllers/Hris/PayrollController.php:1468
+* @see app/Http/Controllers/Hris/PayrollController.php:1470
 * @route '/hris/payrolls/{payrollRun}/export/excel'
 */
 exportExcelfe452480f2250a3cc09524f3d93e8fbc.head = (args: { payrollRun: number | { id: number } } | [payrollRun: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -1612,7 +1612,7 @@ exportExcelfe452480f2250a3cc09524f3d93e8fbc.head = (args: { payrollRun: number |
 
 /**
 * @see \App\Http\Controllers\Hris\PayrollController::exportExcel
-* @see app/Http/Controllers/Hris/PayrollController.php:1468
+* @see app/Http/Controllers/Hris/PayrollController.php:1470
 * @route '/hris/payrolls/{payrollRun}/export/excel'
 */
 const exportExcelfe452480f2250a3cc09524f3d93e8fbcForm = (args: { payrollRun: number | { id: number } } | [payrollRun: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -1622,7 +1622,7 @@ const exportExcelfe452480f2250a3cc09524f3d93e8fbcForm = (args: { payrollRun: num
 
 /**
 * @see \App\Http\Controllers\Hris\PayrollController::exportExcel
-* @see app/Http/Controllers/Hris/PayrollController.php:1468
+* @see app/Http/Controllers/Hris/PayrollController.php:1470
 * @route '/hris/payrolls/{payrollRun}/export/excel'
 */
 exportExcelfe452480f2250a3cc09524f3d93e8fbcForm.get = (args: { payrollRun: number | { id: number } } | [payrollRun: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -1632,7 +1632,7 @@ exportExcelfe452480f2250a3cc09524f3d93e8fbcForm.get = (args: { payrollRun: numbe
 
 /**
 * @see \App\Http\Controllers\Hris\PayrollController::exportExcel
-* @see app/Http/Controllers/Hris/PayrollController.php:1468
+* @see app/Http/Controllers/Hris/PayrollController.php:1470
 * @route '/hris/payrolls/{payrollRun}/export/excel'
 */
 exportExcelfe452480f2250a3cc09524f3d93e8fbcForm.head = (args: { payrollRun: number | { id: number } } | [payrollRun: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -1648,7 +1648,7 @@ exportExcelfe452480f2250a3cc09524f3d93e8fbcForm.head = (args: { payrollRun: numb
 exportExcelfe452480f2250a3cc09524f3d93e8fbc.form = exportExcelfe452480f2250a3cc09524f3d93e8fbcForm
 /**
 * @see \App\Http\Controllers\Hris\PayrollController::exportExcel
-* @see app/Http/Controllers/Hris/PayrollController.php:1468
+* @see app/Http/Controllers/Hris/PayrollController.php:1470
 * @route '/hris/payrolls/{payrollRun}/export/xlsx'
 */
 const exportExcelbb171311683adde9bc6a9c86bb82934c = (args: { payrollRun: number | { id: number } } | [payrollRun: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -1663,7 +1663,7 @@ exportExcelbb171311683adde9bc6a9c86bb82934c.definition = {
 
 /**
 * @see \App\Http\Controllers\Hris\PayrollController::exportExcel
-* @see app/Http/Controllers/Hris/PayrollController.php:1468
+* @see app/Http/Controllers/Hris/PayrollController.php:1470
 * @route '/hris/payrolls/{payrollRun}/export/xlsx'
 */
 exportExcelbb171311683adde9bc6a9c86bb82934c.url = (args: { payrollRun: number | { id: number } } | [payrollRun: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -1696,7 +1696,7 @@ exportExcelbb171311683adde9bc6a9c86bb82934c.url = (args: { payrollRun: number | 
 
 /**
 * @see \App\Http\Controllers\Hris\PayrollController::exportExcel
-* @see app/Http/Controllers/Hris/PayrollController.php:1468
+* @see app/Http/Controllers/Hris/PayrollController.php:1470
 * @route '/hris/payrolls/{payrollRun}/export/xlsx'
 */
 exportExcelbb171311683adde9bc6a9c86bb82934c.get = (args: { payrollRun: number | { id: number } } | [payrollRun: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -1706,7 +1706,7 @@ exportExcelbb171311683adde9bc6a9c86bb82934c.get = (args: { payrollRun: number | 
 
 /**
 * @see \App\Http\Controllers\Hris\PayrollController::exportExcel
-* @see app/Http/Controllers/Hris/PayrollController.php:1468
+* @see app/Http/Controllers/Hris/PayrollController.php:1470
 * @route '/hris/payrolls/{payrollRun}/export/xlsx'
 */
 exportExcelbb171311683adde9bc6a9c86bb82934c.head = (args: { payrollRun: number | { id: number } } | [payrollRun: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -1716,7 +1716,7 @@ exportExcelbb171311683adde9bc6a9c86bb82934c.head = (args: { payrollRun: number |
 
 /**
 * @see \App\Http\Controllers\Hris\PayrollController::exportExcel
-* @see app/Http/Controllers/Hris/PayrollController.php:1468
+* @see app/Http/Controllers/Hris/PayrollController.php:1470
 * @route '/hris/payrolls/{payrollRun}/export/xlsx'
 */
 const exportExcelbb171311683adde9bc6a9c86bb82934cForm = (args: { payrollRun: number | { id: number } } | [payrollRun: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -1726,7 +1726,7 @@ const exportExcelbb171311683adde9bc6a9c86bb82934cForm = (args: { payrollRun: num
 
 /**
 * @see \App\Http\Controllers\Hris\PayrollController::exportExcel
-* @see app/Http/Controllers/Hris/PayrollController.php:1468
+* @see app/Http/Controllers/Hris/PayrollController.php:1470
 * @route '/hris/payrolls/{payrollRun}/export/xlsx'
 */
 exportExcelbb171311683adde9bc6a9c86bb82934cForm.get = (args: { payrollRun: number | { id: number } } | [payrollRun: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -1736,7 +1736,7 @@ exportExcelbb171311683adde9bc6a9c86bb82934cForm.get = (args: { payrollRun: numbe
 
 /**
 * @see \App\Http\Controllers\Hris\PayrollController::exportExcel
-* @see app/Http/Controllers/Hris/PayrollController.php:1468
+* @see app/Http/Controllers/Hris/PayrollController.php:1470
 * @route '/hris/payrolls/{payrollRun}/export/xlsx'
 */
 exportExcelbb171311683adde9bc6a9c86bb82934cForm.head = (args: { payrollRun: number | { id: number } } | [payrollRun: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -1758,7 +1758,7 @@ export const exportExcel = {
 
 /**
 * @see \App\Http\Controllers\Hris\PayrollController::exportMandiri
-* @see app/Http/Controllers/Hris/PayrollController.php:1736
+* @see app/Http/Controllers/Hris/PayrollController.php:1738
 * @route '/hris/payrolls/{payrollRun}/export/mandiri'
 */
 export const exportMandiri = (args: { payrollRun: number | { id: number } } | [payrollRun: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -1773,7 +1773,7 @@ exportMandiri.definition = {
 
 /**
 * @see \App\Http\Controllers\Hris\PayrollController::exportMandiri
-* @see app/Http/Controllers/Hris/PayrollController.php:1736
+* @see app/Http/Controllers/Hris/PayrollController.php:1738
 * @route '/hris/payrolls/{payrollRun}/export/mandiri'
 */
 exportMandiri.url = (args: { payrollRun: number | { id: number } } | [payrollRun: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -1806,7 +1806,7 @@ exportMandiri.url = (args: { payrollRun: number | { id: number } } | [payrollRun
 
 /**
 * @see \App\Http\Controllers\Hris\PayrollController::exportMandiri
-* @see app/Http/Controllers/Hris/PayrollController.php:1736
+* @see app/Http/Controllers/Hris/PayrollController.php:1738
 * @route '/hris/payrolls/{payrollRun}/export/mandiri'
 */
 exportMandiri.get = (args: { payrollRun: number | { id: number } } | [payrollRun: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -1816,7 +1816,7 @@ exportMandiri.get = (args: { payrollRun: number | { id: number } } | [payrollRun
 
 /**
 * @see \App\Http\Controllers\Hris\PayrollController::exportMandiri
-* @see app/Http/Controllers/Hris/PayrollController.php:1736
+* @see app/Http/Controllers/Hris/PayrollController.php:1738
 * @route '/hris/payrolls/{payrollRun}/export/mandiri'
 */
 exportMandiri.head = (args: { payrollRun: number | { id: number } } | [payrollRun: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -1826,7 +1826,7 @@ exportMandiri.head = (args: { payrollRun: number | { id: number } } | [payrollRu
 
 /**
 * @see \App\Http\Controllers\Hris\PayrollController::exportMandiri
-* @see app/Http/Controllers/Hris/PayrollController.php:1736
+* @see app/Http/Controllers/Hris/PayrollController.php:1738
 * @route '/hris/payrolls/{payrollRun}/export/mandiri'
 */
 const exportMandiriForm = (args: { payrollRun: number | { id: number } } | [payrollRun: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -1836,7 +1836,7 @@ const exportMandiriForm = (args: { payrollRun: number | { id: number } } | [payr
 
 /**
 * @see \App\Http\Controllers\Hris\PayrollController::exportMandiri
-* @see app/Http/Controllers/Hris/PayrollController.php:1736
+* @see app/Http/Controllers/Hris/PayrollController.php:1738
 * @route '/hris/payrolls/{payrollRun}/export/mandiri'
 */
 exportMandiriForm.get = (args: { payrollRun: number | { id: number } } | [payrollRun: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -1846,7 +1846,7 @@ exportMandiriForm.get = (args: { payrollRun: number | { id: number } } | [payrol
 
 /**
 * @see \App\Http\Controllers\Hris\PayrollController::exportMandiri
-* @see app/Http/Controllers/Hris/PayrollController.php:1736
+* @see app/Http/Controllers/Hris/PayrollController.php:1738
 * @route '/hris/payrolls/{payrollRun}/export/mandiri'
 */
 exportMandiriForm.head = (args: { payrollRun: number | { id: number } } | [payrollRun: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -1863,7 +1863,7 @@ exportMandiri.form = exportMandiriForm
 
 /**
 * @see \App\Http\Controllers\Hris\PayrollController::exportBca
-* @see app/Http/Controllers/Hris/PayrollController.php:1880
+* @see app/Http/Controllers/Hris/PayrollController.php:1882
 * @route '/hris/payrolls/{payrollRun}/export/bca'
 */
 export const exportBca = (args: { payrollRun: number | { id: number } } | [payrollRun: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -1878,7 +1878,7 @@ exportBca.definition = {
 
 /**
 * @see \App\Http\Controllers\Hris\PayrollController::exportBca
-* @see app/Http/Controllers/Hris/PayrollController.php:1880
+* @see app/Http/Controllers/Hris/PayrollController.php:1882
 * @route '/hris/payrolls/{payrollRun}/export/bca'
 */
 exportBca.url = (args: { payrollRun: number | { id: number } } | [payrollRun: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -1911,7 +1911,7 @@ exportBca.url = (args: { payrollRun: number | { id: number } } | [payrollRun: nu
 
 /**
 * @see \App\Http\Controllers\Hris\PayrollController::exportBca
-* @see app/Http/Controllers/Hris/PayrollController.php:1880
+* @see app/Http/Controllers/Hris/PayrollController.php:1882
 * @route '/hris/payrolls/{payrollRun}/export/bca'
 */
 exportBca.get = (args: { payrollRun: number | { id: number } } | [payrollRun: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -1921,7 +1921,7 @@ exportBca.get = (args: { payrollRun: number | { id: number } } | [payrollRun: nu
 
 /**
 * @see \App\Http\Controllers\Hris\PayrollController::exportBca
-* @see app/Http/Controllers/Hris/PayrollController.php:1880
+* @see app/Http/Controllers/Hris/PayrollController.php:1882
 * @route '/hris/payrolls/{payrollRun}/export/bca'
 */
 exportBca.head = (args: { payrollRun: number | { id: number } } | [payrollRun: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -1931,7 +1931,7 @@ exportBca.head = (args: { payrollRun: number | { id: number } } | [payrollRun: n
 
 /**
 * @see \App\Http\Controllers\Hris\PayrollController::exportBca
-* @see app/Http/Controllers/Hris/PayrollController.php:1880
+* @see app/Http/Controllers/Hris/PayrollController.php:1882
 * @route '/hris/payrolls/{payrollRun}/export/bca'
 */
 const exportBcaForm = (args: { payrollRun: number | { id: number } } | [payrollRun: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -1941,7 +1941,7 @@ const exportBcaForm = (args: { payrollRun: number | { id: number } } | [payrollR
 
 /**
 * @see \App\Http\Controllers\Hris\PayrollController::exportBca
-* @see app/Http/Controllers/Hris/PayrollController.php:1880
+* @see app/Http/Controllers/Hris/PayrollController.php:1882
 * @route '/hris/payrolls/{payrollRun}/export/bca'
 */
 exportBcaForm.get = (args: { payrollRun: number | { id: number } } | [payrollRun: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -1951,7 +1951,7 @@ exportBcaForm.get = (args: { payrollRun: number | { id: number } } | [payrollRun
 
 /**
 * @see \App\Http\Controllers\Hris\PayrollController::exportBca
-* @see app/Http/Controllers/Hris/PayrollController.php:1880
+* @see app/Http/Controllers/Hris/PayrollController.php:1882
 * @route '/hris/payrolls/{payrollRun}/export/bca'
 */
 exportBcaForm.head = (args: { payrollRun: number | { id: number } } | [payrollRun: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({

@@ -51,7 +51,7 @@ class PayrollAdjustmentService
                 if (in_array($key, ['fixed_allowances', 'variable_allowances', 'bonuses', 'manual_deductions'], true)) {
                     $field = ['fixed_allowances' => 'allowance_breakdown', 'variable_allowances' => 'variable_allowance_breakdown', 'bonuses' => 'bonus_breakdown', 'manual_deductions' => 'manual_deduction_breakdown'][$key];
                     $current = $key === 'fixed_allowances' ? ($item->calculation_basis['fixed_allowances'] ?? $item->$field ?? []) : ($item->$field ?? []);
-                    if ($this->breakdown($value ?? []) != $current) {
+                    if ($this->breakdown($value ?? []) != $current || ($key === 'fixed_allowances' && $this->prorationFlags($value ?? []) != ($item->calculation_basis['fixed_allowance_proration'] ?? []))) {
                         $changes[$key] = $value ?? [];
                     }
                 } elseif (is_array($value)) {
@@ -125,6 +125,9 @@ class PayrollAdjustmentService
         }
         $fixedBasis = isset($input['fixed_allowances']) ? $this->breakdown($input['fixed_allowances']) : ($basis['fixed_allowances'] ?? []);
         $basis['fixed_allowances'] = $fixedBasis;
+        if (isset($input['fixed_allowances'])) {
+            $basis['fixed_allowance_proration'] = $this->prorationFlags($input['fixed_allowances']);
+        }
         if (isset($input['fixed_allowances']) || isset($input['proration_payable_days'])) {
             $factor = ($basis['monthly'] ?? false) && $item->proration_working_days > 0
                 ? $item->proration_payable_days / $item->proration_working_days : 1;
@@ -132,7 +135,7 @@ class PayrollAdjustmentService
             $monthlyFactor = $item->proration_working_days > 0
                 ? max(0.0, $factor - (($basis['monthly_allowance_absence_days'] ?? 0) / $item->proration_working_days))
                 : $factor;
-            $proratedFixed = collect($fixedBasis)->map(fn ($v) => round($v * $monthlyFactor, 2))->all();
+            $proratedFixed = collect($fixedBasis)->map(fn ($v, $name) => round($v * (($basis['fixed_allowance_proration'][$name] ?? true) ? $monthlyFactor : 1), 2))->all();
             foreach (($basis['daily_allowances'] ?? []) as $dailyName => $dailyAmount) {
                 if (isset($input['fixed_allowances']) && array_key_exists($dailyName, $fixedBasis)) {
                     continue;
@@ -200,6 +203,17 @@ class PayrollAdjustmentService
             $item->tax_reviewed = (bool) ($input['tax_reviewed'] ?? true);
         }
         $this->itemTotals($item);
+    }
+
+    private function prorationFlags(array $rows): array
+    {
+        $flags = [];
+        foreach ($rows as $key => $row) {
+            $name = is_array($row) ? trim($row['name']) : $key;
+            $flags[$name] = is_array($row) ? (bool) ($row['prorate'] ?? true) : true;
+        }
+
+        return $flags;
     }
 
     private function breakdown(array $rows): array

@@ -1,19 +1,21 @@
 const FIREBASE_CONFIG = {
-    apiKey: 'AIzaSyDzERu7eaLTcQM_z-RuJli7cPQndhKzZAw',
-    authDomain: 'humi-zeni-99.firebaseapp.com',
-    projectId: 'humi-zeni-99',
-    storageBucket: 'humi-zeni-99.firebasestorage.app',
-    messagingSenderId: '558907440899',
-    appId: '1:558907440899:web:567d95eee570b192447336',
-    measurementId: 'G-T0XZ2ZE59G',
+    apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
+    authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
+    projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
+    storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET,
+    messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID,
+    appId: import.meta.env.VITE_FIREBASE_APP_ID,
 };
 
-const VAPID_KEY =
-    'BNAaE7mZFpPVYNtT100UIba8e-XSpdR3hncoNzAf5fAqC3v69TZSzjdPDAE2pOKBEN0ljCM5WA-JBxfV04pED5g';
+const VAPID_KEY = import.meta.env.VITE_FCM_VAPID_KEY;
 
 export async function enableFcmNotifications(): Promise<{ ok: boolean; message: string }> {
     if (typeof window === 'undefined' || !('Notification' in window) || !('serviceWorker' in navigator)) {
         return { ok: false, message: 'Browser tidak mendukung notifikasi push.' };
+    }
+
+    if (!FIREBASE_CONFIG.apiKey || !FIREBASE_CONFIG.projectId || !FIREBASE_CONFIG.appId || !VAPID_KEY) {
+        return { ok: false, message: 'Konfigurasi notifikasi push belum lengkap.' };
     }
 
     const permission = await Notification.requestPermission();
@@ -24,8 +26,8 @@ export async function enableFcmNotifications(): Promise<{ ok: boolean; message: 
     const registration = await navigator.serviceWorker.register('/firebase-messaging-sw.js');
 
     const [{ initializeApp, getApps }, { getMessaging, getToken }] = await Promise.all([
-        import(/* @vite-ignore */ 'https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js'),
-        import(/* @vite-ignore */ 'https://www.gstatic.com/firebasejs/13.5.1/firebase-messaging.js'),
+        import(/* @vite-ignore */ 'https://www.gstatic.com/firebasejs/12.16.0/firebase-app.js'),
+        import(/* @vite-ignore */ 'https://www.gstatic.com/firebasejs/12.16.0/firebase-messaging.js'),
     ]);
 
     const app = getApps().length > 0 ? getApps()[0] : initializeApp(FIREBASE_CONFIG);

@@ -1,4 +1,4 @@
-type AllowanceRow = { name: string; amount: string };
+type AllowanceRow = { name: string; amount: string; prorate?: boolean };
 
 export function prorateAllowanceRows(
     rows: AllowanceRow[],
@@ -6,7 +6,7 @@ export function prorateAllowanceRows(
 ): AllowanceRow[] {
     return rows.map((row) => ({
         ...row,
-        amount: String(Math.round(Number(row.amount || 0) * factor)),
+        amount: String(Math.round(Number(row.amount || 0) * (row.prorate === false ? 1 : factor))),
     }));
 }
 
@@ -16,7 +16,7 @@ export function allowanceRowsToBasis(
 ): AllowanceRow[] {
     return rows.map((row) => ({
         ...row,
-        amount: String(Number(row.amount || 0) / (factor > 0 ? factor : 1)),
+        amount: String(Number(row.amount || 0) / (row.prorate === false ? 1 : (factor > 0 ? factor : 1))),
     }));
 }
 

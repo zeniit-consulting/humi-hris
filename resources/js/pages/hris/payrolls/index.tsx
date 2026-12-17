@@ -160,6 +160,7 @@ type PayrollItem = {
     calculation_basis?: {
         base_salary: number;
         fixed_allowances: Record<string, number>;
+        fixed_allowance_proration?: Record<string, boolean>;
         daily_allowances?: Record<string, number>;
         daily_allowance_details?: Record<
             string,
@@ -261,7 +262,7 @@ type PayrollItem = {
     thr_amount?: string | number;
 };
 
-type CompensationRow = { name: string; amount: string };
+type CompensationRow = { name: string; amount: string; prorate?: boolean };
 
 type ExistingPeriod = {
     period: string;
@@ -1262,6 +1263,7 @@ export default function PayrollPage() {
         setFixedAllowanceBasis(
             Object.entries(monthlySource).map(([name, amount]) => ({
                 name,
+                prorate: item.calculation_basis?.fixed_allowance_proration?.[name] ?? true,
                 amount: String(
                     hasBasisFixedAllowances
                         ? Number(amount)
@@ -1278,9 +1280,10 @@ export default function PayrollPage() {
             fixed_allowances: Object.entries(monthlySource).map(
                 ([name, amount]) => ({
                     name,
+                    prorate: item.calculation_basis?.fixed_allowance_proration?.[name] ?? true,
                     amount: formNumber(
                         hasBasisFixedAllowances
-                            ? Number(amount) * initialMonthlyFactor
+                            ? Number(amount) * (item.calculation_basis?.fixed_allowance_proration?.[name] === false ? 1 : initialMonthlyFactor)
                             : amount,
                     ),
                 }),
@@ -5460,7 +5463,7 @@ export default function PayrollPage() {
                                                 )) /
                                                 editingItem.proration_working_days,
                                         )}
-                                        . Tunjangan bulanan mengikuti prorata.
+                                        . Tunjangan bulanan mengikuti switch prorata masing-masing. Tabungan tidak diprorata.
                                         Jika pembilang diedit, tunjangan harian
                                         = tarif harian × jumlah hari yang
                                         diinput.
@@ -5476,23 +5479,17 @@ export default function PayrollPage() {
                                     )}
                                 </div>
                             ) : null}
-                            <fieldset
-                                disabled={Boolean(
-                                    editingItem.calculation_basis?.monthly &&
-                                    run?.batch_purpose !== 'additional' &&
-                                    editingItem.proration_working_days &&
-                                    Number(
-                                        editItemForm.data
-                                            .proration_payable_days || 0,
-                                    ) <=
-                                        (editingItem.calculation_basis
-                                            ?.monthly_allowance_absence_days ??
-                                            0),
-                                )}
-                                className="min-w-0 disabled:opacity-60"
-                            >
+                            <div className="min-w-0">
                                 <CompensationRowsEditor
                                     title="Tunjangan Tetap Bulanan · Nominal Dibayar"
+                                    showProration
+                                    onProrationChange={(index, prorate) => {
+                                        const next = fixedAllowanceBasis.map((row, rowIndex) => rowIndex === index ? { ...row, prorate } : row);
+                                        const factor = monthlyAllowanceFactor(Number(editItemForm.data.proration_payable_days || 0) / Number(editingItem.proration_working_days || 1), editingItem.calculation_basis?.monthly_allowance_absence_days ?? 0, Number(editingItem.proration_working_days || 0));
+                                        setFixedAllowanceBasis(next);
+                                        setFixedAllowancesEdited(true);
+                                        editItemForm.setData('fixed_allowances', prorateAllowanceRows(next, editingItem.calculation_basis?.monthly && run?.batch_purpose !== 'additional' ? factor : 1));
+                                    }}
                                     addLabel="Tambah Tunjangan Tetap"
                                     rows={editItemForm.data.fixed_allowances}
                                     onChange={(rows) => {
@@ -5532,7 +5529,7 @@ export default function PayrollPage() {
                                         );
                                     }}
                                 />
-                            </fieldset>
+                            </div>
                             {editingItem.calculation_basis?.monthly &&
                             run?.batch_purpose !== 'additional' &&
                             editingItem.proration_working_days &&
@@ -5542,10 +5539,8 @@ export default function PayrollPage() {
                                 (editingItem.calculation_basis
                                     ?.monthly_allowance_absence_days ?? 0) ? (
                                 <p className="text-sm text-muted-foreground">
-                                    Tunjangan bulanan Rp0 setelah
-                                    memperhitungkan alpha dan unpaid leave.
-                                    Tambah hari dibayar untuk mengedit nominal
-                                    tunjangan.
+                                    Tunjangan dengan prorata aktif menjadi Rp0.
+                                    Matikan switch untuk tunjangan yang dibayar penuh.
                                 </p>
                             ) : null}
 
@@ -7120,7 +7115,11 @@ function CompensationRowsEditor({
     addLabel,
     rows,
     onChange,
+    showProration = false,
+    onProrationChange,
 }: {
+    showProration?: boolean;
+    onProrationChange?: (index: number, prorate: boolean) => void;
     title: string;
     addLabel: string;
     rows: CompensationRow[];
@@ -7161,6 +7160,13 @@ function CompensationRowsEditor({
                             onChange(next);
                         }}
                     />
+                    {showProration && (
+                        <label className="flex items-center gap-2 text-sm sm:col-span-3 sm:row-start-2">
+                            <input className="h-5 w-9 cursor-pointer appearance-none rounded-full bg-muted-foreground/40 p-0.5 transition-colors before:block before:size-4 before:rounded-full before:bg-white before:transition-transform checked:bg-primary checked:before:translate-x-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" type="checkbox" role="switch" checked={row.prorate !== false}
+                                onChange={(event) => onProrationChange?.(index, event.target.checked)} />
+                            Ikuti prorata hari kerja
+                        </label>
+                    )}
                     <Button
                         type="button"
                         size="icon"
