@@ -55,6 +55,7 @@ type Row = {
     amount: string;
     status: string;
     receipt_url: string | null;
+    attachments?: { name: string; url: string }[];
     receipt_name: string | null;
     rejection_reason: string | null;
     finance_notes: string | null;
@@ -606,7 +607,13 @@ export default function ReimbursementsPage() {
                                                     {money(row.amount)}
                                                 </td>
                                                 <td className="px-3 py-3">
-                                                    {row.receipt_url ? (
+                                                    {(row.attachments?.length ?? 0) > 0 ? (
+                                                        <div className="flex flex-col gap-2">
+                                                            {row.attachments?.map((file, index) => (
+                                                                <a key={index} href={file.url} target="_blank" rel="noreferrer" className="break-all text-teal-700 underline">{file.name}</a>
+                                                            ))}
+                                                        </div>
+                                                    ) : row.receipt_url ? (
                                                         <a
                                                             href={
                                                                 row.receipt_url

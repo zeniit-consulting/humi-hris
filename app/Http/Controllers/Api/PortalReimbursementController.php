@@ -55,7 +55,9 @@ class PortalReimbursementController extends Controller
             'title' => ['required', 'string', 'max:150'],
             'description' => ['required', 'string', 'max:5000'],
             'amount' => ['required', 'numeric', 'min:1', 'max:999999999999.99'],
-            'receipt' => ['required', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+            'receipt' => ['required_without:receipts', 'prohibits:receipts', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:2048'],
+            'receipts' => ['required_without:receipt', 'array', 'min:1'],
+            'receipts.*' => ['required', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:2048'],
         ]);
 
         $bankAccount = null;
@@ -68,22 +70,32 @@ class PortalReimbursementController extends Controller
                 ?: $employee->bankAccounts()->first();
         }
 
-        $path = $request->file('receipt')->store('reimbursements/receipts', 'public');
-        $reimbursement = ReimbursementRequest::query()->create([
-            'user_id' => $request->user()->accountOwnerId(),
-            'employee_id' => $employee->id,
-            'category' => $validated['category'] ?? 'Others',
-            'employee_bank_account_id' => $bankAccount?->id,
-            'bank_name' => $bankAccount?->bank_name,
-            'account_number' => $bankAccount?->account_number,
-            'account_holder_name' => $bankAccount?->account_holder_name,
-            'title' => $validated['title'],
-            'description' => $validated['description'],
-            'amount' => $validated['amount'],
-            'receipt_path' => $path,
-            'receipt_original_name' => $request->file('receipt')->getClientOriginalName(),
-            'status' => 'pending',
-        ]);
+        $files = $request->file('receipts') ?? [$request->file('receipt')];
+        $attachments = [];
+        try {
+            foreach ($files as $file) {
+                $attachments[] = ['path' => $file->store('reimbursements/receipts', 'public'), 'name' => $file->getClientOriginalName()];
+            }
+            $reimbursement = ReimbursementRequest::query()->create([
+                'user_id' => $request->user()->accountOwnerId(),
+                'employee_id' => $employee->id,
+                'category' => $validated['category'] ?? 'Others',
+                'employee_bank_account_id' => $bankAccount?->id,
+                'bank_name' => $bankAccount?->bank_name,
+                'account_number' => $bankAccount?->account_number,
+                'account_holder_name' => $bankAccount?->account_holder_name,
+                'title' => $validated['title'],
+                'description' => $validated['description'],
+                'amount' => $validated['amount'],
+                'receipt_path' => $attachments[0]['path'],
+                'receipt_original_name' => $attachments[0]['name'],
+                'attachments' => $attachments,
+                'status' => 'pending',
+            ]);
+        } catch (\Throwable $exception) {
+            Storage::disk('public')->delete(array_column($attachments, 'path'));
+            throw $exception;
+        }
 
         return $this->success($this->payload($reimbursement), 'Pengajuan reimbursement berhasil dikirim.', 201);
     }
@@ -103,6 +115,7 @@ class PortalReimbursementController extends Controller
             'status' => $row->status,
             'receipt_url' => $row->receipt_path ? Storage::disk('public')->url($row->receipt_path) : null,
             'receipt_name' => $row->receipt_original_name,
+            'attachments' => $row->receiptAttachments(),
             'rejection_reason' => $row->rejection_reason,
             'created_at' => $row->created_at?->toIso8601String(),
         ];

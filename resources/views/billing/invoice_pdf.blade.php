@@ -4,335 +4,156 @@
     <meta charset="UTF-8">
     <title>{{ $documentTitle }}</title>
     <style>
-        body {
-            font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
-            color: #1e293b;
-            margin: 0;
-            padding: 24px;
-            font-size: 10pt;
-            line-height: 1.5;
-        }
-
-        h1, h2, h3, p {
-            margin: 0;
-        }
-
-        .header-table {
-            width: 100%;
-            border-collapse: collapse;
-            margin-bottom: 24px;
-        }
-
-        .header-table td {
-            vertical-align: top;
-        }
-
-        .brand-title {
-            font-size: 20pt;
-            font-weight: bold;
-            color: #0f172a;
-            letter-spacing: -0.5px;
-        }
-
-        .brand-subtitle {
-            font-size: 9pt;
-            color: #64748b;
-            margin-top: 2px;
-        }
-
-        .invoice-badge-container {
-            text-align: right;
-        }
-
-        .invoice-title {
-            font-size: 16pt;
-            font-weight: bold;
-            color: #0f172a;
-            text-transform: uppercase;
-        }
-
-        .status-badge {
-            display: inline-block;
-            margin-top: 6px;
-            padding: 4px 12px;
-            border-radius: 9999px;
-            font-size: 8pt;
-            font-weight: bold;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-        }
-
-        .status-paid {
-            background-color: #dcfce7;
-            color: #15803d;
-            border: 1px solid #bbf7d0;
-        }
-
-        .status-proforma {
-            background-color: #fef3c7;
-            color: #b45309;
-            border: 1px solid #fde68a;
-        }
-
-        .info-table {
-            width: 100%;
-            border-collapse: collapse;
-            margin-bottom: 24px;
-            background: #f8fafc;
-            border: 1px solid #e2e8f0;
-            border-radius: 8px;
-        }
-
-        .info-table td {
-            padding: 14px 16px;
-            vertical-align: top;
-            width: 50%;
-        }
-
-        .info-section-title {
-            font-size: 8pt;
-            font-weight: bold;
-            color: #64748b;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-            margin-bottom: 6px;
-        }
-
-        .meta-row {
-            margin-bottom: 3px;
-            font-size: 9pt;
-        }
-
-        .meta-label {
-            color: #64748b;
-            display: inline-block;
-            width: 110px;
-        }
-
-        .meta-value {
-            font-weight: 600;
-            color: #0f172a;
-        }
-
-        .items-table {
-            width: 100%;
-            border-collapse: collapse;
-            margin-bottom: 24px;
-        }
-
-        .items-table th {
-            background-color: #f1f5f9;
-            color: #475569;
-            text-align: left;
-            padding: 10px 12px;
-            font-size: 8.5pt;
-            font-weight: bold;
-            text-transform: uppercase;
-            border-top: 1px solid #cbd5e1;
-            border-bottom: 1px solid #cbd5e1;
-        }
-
-        .items-table td {
-            padding: 12px;
-            border-bottom: 1px solid #e2e8f0;
-            font-size: 9.5pt;
-        }
-
-        .text-right {
-            text-align: right !important;
-        }
-
-        .text-center {
-            text-align: center !important;
-        }
-
-        .totals-table {
-            width: 100%;
-            border-collapse: collapse;
-            margin-bottom: 24px;
-        }
-
-        .totals-table td {
-            padding: 4px 0;
-            vertical-align: top;
-        }
-
-        .totals-label {
-            text-align: right;
-            padding-right: 16px;
-            color: #64748b;
-            font-size: 9.5pt;
-        }
-
-        .totals-value {
-            text-align: right;
-            width: 140px;
-            font-size: 9.5pt;
-            font-weight: 600;
-            color: #0f172a;
-        }
-
-        .grand-total-row td {
-            padding-top: 10px;
-            border-top: 2px solid #0f172a;
-            font-size: 12pt;
-            font-weight: bold;
-            color: #0f172a;
-        }
-
-        .payment-info {
-            background: #f8fafc;
-            border: 1px solid #e2e8f0;
-            border-radius: 8px;
-            padding: 14px 16px;
-            margin-top: 20px;
-            font-size: 8.5pt;
-            color: #475569;
-        }
-
-        .footer {
-            margin-top: 36px;
-            text-align: center;
-            font-size: 8pt;
-            color: #94a3b8;
-            border-top: 1px solid #e2e8f0;
-            padding-top: 12px;
-        }
+        @page { margin: 42px 44px 52px; }
+        body { margin: 0; font-family: DejaVu Sans, sans-serif; color: #1b2b2e; font-size: 9pt; line-height: 1.5; }
+        h1, h2, p { margin: 0; }
+        table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+        td { vertical-align: top; }
+        .brand-logo { width: 124px; height: auto; }
+        .muted { color: #52666a; }
+        .small { font-size: 8pt; }
+        .right { text-align: right; }
+        .money { text-align: right !important; white-space: nowrap; font-variant-numeric: tabular-nums; }
+        .header { margin-bottom: 28px; }
+        .header td { width: 50%; }
+        .brand-description { margin-top: 10px; font-size: 8pt; }
+        h1 { font-size: 25pt; font-weight: bold; line-height: 1.15; }
+        .document-subtitle { margin-top: 4px; color: #52666a; }
+        .status { margin-top: 12px; display: inline-block; font-size: 8pt; font-weight: bold; padding: 4px 9px; background: #edf5f5; color: #006069; }
+        .status-unpaid { background: #fff4df; color: #805000; }
+        .rule { border-top: 2px solid #006069; margin-bottom: 24px; }
+        .parties td { width: 50%; padding-bottom: 26px; }
+        .label { font-size: 8pt; color: #52666a; margin-bottom: 6px; }
+        .customer-name { font-size: 12pt; font-weight: bold; margin-bottom: 6px; overflow-wrap: break-word; }
+        .contact { padding-right: 24px; overflow-wrap: break-word; }
+        .meta td { padding: 0 0 6px; font-size: 8pt; }
+        .meta .meta-label { width: 42%; color: #52666a; }
+        .meta .meta-value { width: 58%; text-align: right; overflow-wrap: break-word; }
+        .items th { padding: 10px 10px; text-align: left; font-size: 8pt; font-weight: normal; color: #52666a; border-top: 1px solid #cbd8da; border-bottom: 1px solid #cbd8da; background: #f3f7f7; }
+        .items td { padding: 17px 10px; border-bottom: 1px solid #cbd8da; }
+        .service-name { font-weight: bold; margin-bottom: 5px; }
+        .summary { margin: 20px 0 26px; }
+        .summary td { padding: 5px 10px; }
+        .summary .total td { border-top: 1px solid #cbd8da; padding-top: 12px; font-weight: bold; }
+        .summary .total .money { font-size: 15pt; color: #006069; }
+        .balance { padding: 12px 16px; background: #edf5f5; border-top: 2px solid #006069; margin-bottom: 24px; }
+        .balance td { vertical-align: middle; }
+        .balance .amount { font-size: 20pt; font-weight: bold; color: #006069; }
+        .note-title { font-weight: bold; margin-bottom: 6px; }
+        .notes { font-size: 8pt; color: #52666a; }
+        .notes p { margin-bottom: 6px; }
+        .footer { position: fixed; bottom: -25px; left: 0; right: 0; border-top: 1px solid #cbd8da; padding-top: 10px; font-size: 7pt; color: #52666a; }
+        .keep-together { page-break-inside: avoid; }
     </style>
 </head>
 <body>
-    <!-- Header -->
-    <table class="header-table">
-        <tr>
-            <td>
-                <div class="brand-title">HUMI HRIS</div>
-                <div class="brand-subtitle">Platform Manajemen SDM & Penggajian Terpadu</div>
-            </td>
-            <td class="invoice-badge-container">
-                <div class="invoice-title">{{ $invoice->status === 'paid' ? 'INVOICE' : 'PROFORMA INVOICE' }}</div>
-                <div>
-                    <span class="status-badge {{ $invoice->status === 'paid' ? 'status-paid' : 'status-proforma' }}">
-                        {{ $invoice->status === 'paid' ? 'LUNAS / PAID' : 'MENUNGGU PEMBAYARAN' }}
-                    </span>
-                </div>
-            </td>
-        </tr>
-    </table>
-
-    <!-- Info Sections -->
-    <table class="info-table">
-        <tr>
-            <td>
-                <div class="info-section-title">Ditagihkan Kepada:</div>
-                <div style="font-weight: bold; font-size: 11pt; color: #0f172a;">
-                    {{ $user?->company_name ?: ($companySetting?->name ?: $user?->name) }}
-                </div>
-                <div class="meta-row" style="margin-top: 4px;">
-                    <span class="meta-label">Nama Kontak:</span>
-                    <span class="meta-value">{{ $user?->name ?: '-' }}</span>
-                </div>
-                <div class="meta-row">
-                    <span class="meta-label">Email:</span>
-                    <span class="meta-value">{{ $user?->email ?: '-' }}</span>
-                </div>
-                <div class="meta-row">
-                    <span class="meta-label">WhatsApp / Telp:</span>
-                    <span class="meta-value">{{ $user?->phone ?: '-' }}</span>
-                </div>
-            </td>
-            <td>
-                <div class="info-section-title">Detail Tagihan:</div>
-                <div class="meta-row">
-                    <span class="meta-label">Nomor Invoice:</span>
-                    <span class="meta-value">{{ $invoice->invoice_number }}</span>
-                </div>
-                <div class="meta-row">
-                    <span class="meta-label">Tanggal Terbit:</span>
-                    <span class="meta-value">{{ $invoice->created_at ? $invoice->created_at->format('d/m/Y') : '-' }}</span>
-                </div>
-                <div class="meta-row">
-                    <span class="meta-label">Jatuh Tempo:</span>
-                    <span class="meta-value">{{ $invoice->due_date ? \Carbon\Carbon::parse($invoice->due_date)->format('d/m/Y') : '-' }}</span>
-                </div>
-                @if($invoice->status === 'paid' && $invoice->paid_at)
-                    <div class="meta-row">
-                        <span class="meta-label">Tanggal Bayar:</span>
-                        <span class="meta-value" style="color: #15803d;">{{ \Carbon\Carbon::parse($invoice->paid_at)->format('d/m/Y H:i') }}</span>
-                    </div>
+@php
+    $paid = $invoice->status === 'paid';
+    $statusLabel = match ($invoice->status) {
+        'paid' => 'Lunas',
+        'expired' => 'Kedaluwarsa',
+        'cancelled', 'canceled' => 'Dibatalkan',
+        'failed' => 'Pembayaran gagal',
+        default => 'Belum dibayar',
+    };
+    $money = fn ($amount) => 'Rp '.number_format((float) $amount, 0, ',', '.');
+@endphp
+<table class="header">
+    <tr>
+        <td>
+            <img class="brand-logo" src="{{ $brandLogoPath }}" alt="Humi">
+            <p class="brand-description muted">Manajemen SDM &amp; penggajian</p>
+        </td>
+        <td class="right">
+            <h1>{{ $paid ? 'Receipt' : 'Invoice' }}</h1>
+            <p class="document-subtitle small">{{ $paid ? 'Bukti pembayaran langganan' : 'Tagihan langganan' }}</p>
+            <span class="status {{ $paid ? '' : 'status-unpaid' }}">{{ $statusLabel }}</span>
+        </td>
+    </tr>
+</table>
+<div class="rule"></div>
+<table class="parties">
+    <tr>
+        <td class="contact">
+            <p class="label">{{ $paid ? 'Pembayaran dari' : 'Ditagihkan kepada' }}</p>
+            <h2 class="customer-name">{{ $user?->company_name ?: ($companySetting?->name ?: ($user?->name ?: '-')) }}</h2>
+            <p>{{ $user?->name ?: '-' }}</p>
+            @if($user?->email)<p>{{ $user->email }}</p>@endif
+            @if($user?->phone)<p>{{ $user->phone }}</p>@endif
+        </td>
+        <td>
+            <table class="meta">
+                <tr><td class="meta-label">Nomor invoice</td><td class="meta-value">{{ $invoice->invoice_number }}</td></tr>
+                <tr><td class="meta-label">Tanggal terbit</td><td class="meta-value">{{ $invoice->created_at?->translatedFormat('d M Y') ?? '-' }}</td></tr>
+                @if($paid)
+                    <tr><td class="meta-label">Tanggal bayar</td><td class="meta-value">{{ $invoice->paid_at?->translatedFormat('d M Y') ?? '-' }}</td></tr>
+                @else
+                    <tr><td class="meta-label">Jatuh tempo</td><td class="meta-value">{{ $invoice->due_date?->translatedFormat('d M Y') ?? '-' }}</td></tr>
                 @endif
-                <div class="meta-row">
-                    <span class="meta-label">Metode Bayar:</span>
-                    <span class="meta-value">{{ strtoupper($invoice->payment_method ?: 'QRIS') }}</span>
-                </div>
-            </td>
-        </tr>
-    </table>
-
-    <!-- Line Items Table -->
-    <table class="items-table">
-        <thead>
-            <tr>
-                <th style="width: 5%;">#</th>
-                <th style="width: 45%;">Deskripsi Layanan</th>
-                <th class="text-center" style="width: 15%;">Jumlah Karyawan</th>
-                <th class="text-right" style="width: 15%;">Tarif / Karyawan</th>
-                <th class="text-right" style="width: 20%;">Total (IDR)</th>
-            </tr>
-        </thead>
-        <tbody>
-            <tr>
-                <td>1</td>
-                <td>
-                    <strong>Langganan Humi HRIS ({{ $planName }}) - 1 Bulan</strong>
-                    <div style="font-size: 8pt; color: #64748b; margin-top: 2px;">
-                        Akses penuh fitur operasional HR, presensi GPS, payroll, dan manajemen karyawan.
-                    </div>
-                </td>
-                <td class="text-center">{{ number_format($invoice->employee_count, 0, ',', '.') }}</td>
-                <td class="text-right">Rp {{ number_format($unitPrice, 0, ',', '.') }}</td>
-                <td class="text-right"><strong>Rp {{ number_format($subtotal, 0, ',', '.') }}</strong></td>
-            </tr>
-        </tbody>
-    </table>
-
-    <!-- Totals -->
-    <table class="totals-table">
+                @if($invoice->payment_method)
+                    <tr><td class="meta-label">Metode pembayaran</td><td class="meta-value">{{ strtoupper($invoice->payment_method) }}</td></tr>
+                @endif
+                @if($paid && $invoice->payment_number)
+                    <tr><td class="meta-label">Referensi pembayaran</td><td class="meta-value">{{ $invoice->payment_number }}</td></tr>
+                @endif
+            </table>
+        </td>
+    </tr>
+</table>
+<table class="items">
+    <thead>
         <tr>
-            <td style="width: 50%;"></td>
-            <td class="totals-label">Subtotal:</td>
-            <td class="totals-value">Rp {{ number_format($subtotal, 0, ',', '.') }}</td>
+            <th style="width: 44%;">Layanan</th>
+            <th style="width: 12%;" class="money">Karyawan</th>
+            <th style="width: 21%;" class="money">Tarif / karyawan</th>
+            <th style="width: 23%;" class="money">Jumlah</th>
         </tr>
+    </thead>
+    <tbody>
+        <tr>
+            <td>
+                <p class="service-name">Humi HRIS · {{ $planName }}</p>
+                <p class="small muted">Langganan 1 bulan</p>
+            </td>
+            <td class="money">{{ number_format($invoice->employee_count, 0, ',', '.') }}</td>
+            <td class="money">{{ $money($unitPrice) }}</td>
+            <td class="money"><strong>{{ $money($subtotal) }}</strong></td>
+        </tr>
+    </tbody>
+</table>
+<div class="keep-together">
+    <table class="summary">
+        <tr><td style="width: 43%;"></td><td style="width: 30%;" class="muted">Subtotal</td><td style="width: 27%;" class="money">{{ $money($subtotal) }}</td></tr>
         @if($paymentFee > 0)
-            <tr>
-                <td></td>
-                <td class="totals-label">Biaya Transaksi / Payment Fee:</td>
-                <td class="totals-value">Rp {{ number_format($paymentFee, 0, ',', '.') }}</td>
-            </tr>
+            <tr><td></td><td class="muted">Biaya transaksi</td><td class="money">{{ $money($paymentFee) }}</td></tr>
         @endif
-        <tr class="grand-total-row">
-            <td></td>
-            <td class="totals-label" style="font-weight: bold; color: #0f172a;">Total Pembayaran:</td>
-            <td class="totals-value" style="font-weight: bold; color: #0f172a;">Rp {{ number_format($total, 0, ',', '.') }}</td>
-        </tr>
     </table>
-
-    <!-- Notes / Payment info -->
-    <div class="payment-info">
-        <strong>Catatan & Ketentuan Pembayaran:</strong>
-        <ul style="margin: 4px 0 0 0; padding-left: 18px;">
-            <li>Invoice ini diterbitkan otomatis oleh sistem sebagai tagihan perpanjangan masa aktif (renewal) layanan Humi HRIS.</li>
-            @if($invoice->status !== 'paid')
-                <li>Silakan lakukan pembayaran melalui kode bayar QRIS yang tersedia pada portal billing dashboard Anda.</li>
-                <li>Setelah pembayaran terkonfirmasi, masa aktif langganan Anda akan otomatis diperpanjang secara instan.</li>
-            @else
-                <li>Pembayaran untuk invoice ini telah diverifikasi dan lunas. Terima kasih atas kepercayaan Anda menggunakan Humi HRIS.</li>
-            @endif
-        </ul>
+    <div class="balance">
+        <table>
+            <tr>
+                <td>
+                    <p>{{ $paid ? 'Pembayaran diterima' : 'Jumlah yang perlu dibayar' }}</p>
+                    <p class="small muted">{{ $paid ? 'Sisa tagihan Rp 0' : 'Sesuai total pada halaman pembayaran' }}</p>
+                </td>
+                <td class="money amount">{{ $money($total) }}</td>
+            </tr>
+        </table>
     </div>
-
-    <!-- Footer -->
-    <div class="footer">
-        Humi HRIS &bull; Dokumen ini sah dan diterbitkan secara elektronik oleh sistem komputer.
+    <div class="notes">
+        <p class="note-title">{{ $paid ? 'Terima kasih atas pembayaran Anda.' : 'Informasi pembayaran' }}</p>
+        @if($paid)
+            <p>Pembayaran untuk invoice {{ $invoice->invoice_number }} telah tercatat lunas. Simpan receipt ini sebagai bukti pembayaran langganan Humi.</p>
+        @elseif(in_array($invoice->status, ['expired', 'cancelled', 'canceled', 'failed'], true))
+            <p>Periksa status tagihan melalui menu Billing sebelum melakukan pembayaran. Tagihan ini berstatus {{ strtolower($statusLabel) }}.</p>
+        @else
+            <p>Buka menu Billing pada akun Humi Anda, lalu pilih Bayar pada tagihan ini. Gunakan metode dan instruksi pembayaran yang tersedia di halaman tersebut.</p>
+            <p>Dokumen ini merupakan tagihan dan belum menjadi bukti pembayaran. Receipt tersedia setelah pembayaran dikonfirmasi.</p>
+        @endif
+        @if($invoice->notes)<p>{{ $invoice->notes }}</p>@endif
     </div>
+</div>
+<div class="footer">
+    <table><tr><td>Humi HRIS · Dokumen diterbitkan secara elektronik.</td><td class="right">{{ $invoice->invoice_number }}</td></tr></table>
+</div>
 </body>
 </html>

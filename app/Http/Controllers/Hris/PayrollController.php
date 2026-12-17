@@ -553,6 +553,8 @@ class PayrollController extends Controller
         abort_if((int) $payrollRun->user_id !== $ownerId, 403);
 
         if ($payrollRun->status === 'void') {
+            \Illuminate\Support\Facades\Log::warning('Payroll release rejected', ['reason' => 'payroll_void', 'payroll_run_id' => $payrollRun->id, 'batch_code' => $payrollRun->code, 'period' => $payrollRun->period, 'owner_id' => $ownerId, 'actor_id' => $request->user()->id]);
+
             return back()->with('error', 'Payroll yang sudah di-void tidak dapat dirilis.');
         }
 
@@ -561,6 +563,8 @@ class PayrollController extends Controller
         }
 
         if (! $payrollRun->is_locked) {
+            \Illuminate\Support\Facades\Log::warning('Payroll release rejected', ['reason' => 'draft_not_locked', 'payroll_run_id' => $payrollRun->id, 'batch_code' => $payrollRun->code, 'period' => $payrollRun->period, 'owner_id' => $ownerId, 'actor_id' => $request->user()->id]);
+
             return back()->with('error', 'Kunci (lock) draft payroll terlebih dahulu sebelum melakukan release.');
         }
 

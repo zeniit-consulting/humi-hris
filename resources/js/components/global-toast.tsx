@@ -127,10 +127,12 @@ export default function GlobalToast() {
             }
         });
 
-        const unbindError = router.on('error', () => {
+        const unbindError = router.on('error', (event) => {
+            const messages = Object.values(event.detail.errors).flat();
             pushToast(
                 'error',
-                'Terjadi kesalahan. Silakan periksa input data.',
+                messages.find((message) => typeof message === 'string' && message.trim()) ||
+                    'Terjadi kesalahan. Silakan periksa input data.',
             );
         });
 

@@ -418,6 +418,6 @@ class BillingInvoiceCreationTest extends TestCase
         $response->assertOk();
         $this->assertStringContainsString('application/pdf', (string) $response->headers->get('Content-Type'));
         $this->assertStringContainsString('attachment', (string) $response->headers->get('Content-Disposition'));
-        $this->assertStringContainsString('Invoice_INV-TEST-DOWNLOAD_PAID.pdf', (string) $response->headers->get('Content-Disposition'));
+        $this->assertStringContainsString('Receipt_INV-TEST-DOWNLOAD_PAID.pdf', (string) $response->headers->get('Content-Disposition'));
     }
 }

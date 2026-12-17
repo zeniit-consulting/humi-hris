@@ -30,7 +30,8 @@ class SubscriptionInvoicePdfService
     public function documentTitle(SubscriptionInvoice $invoice): string
     {
         return sprintf(
-            'Invoice_%s_%s.pdf',
+            '%s_%s_%s.pdf',
+            $invoice->status === 'paid' ? 'Receipt' : 'Invoice',
             $invoice->invoice_number,
             $invoice->status === 'paid' ? 'PAID' : 'PROFORMA',
         );
@@ -72,6 +73,7 @@ class SubscriptionInvoicePdfService
             'subtotal' => $subtotal,
             'paymentFee' => $fee,
             'total' => $total,
+            'brandLogoPath' => public_path('humi-wordmark.png'),
         ];
     }
 }

@@ -339,6 +339,7 @@ class ReimbursementController extends Controller
             'status' => $row->status,
             'receipt_url' => $row->receipt_path ? Storage::disk('public')->url($row->receipt_path) : null,
             'receipt_name' => $row->receipt_original_name,
+            'attachments' => $row->receiptAttachments(),
             'approved_by' => $row->approver?->name,
             'approved_at' => $row->approved_at?->toIso8601String(),
             'rejection_reason' => $row->rejection_reason,

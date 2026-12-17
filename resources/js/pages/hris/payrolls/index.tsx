@@ -656,6 +656,7 @@ export default function PayrollPage() {
     const [unlockPin, setUnlockPin] = useState('');
     const [isLockSubmitting, setIsLockSubmitting] = useState(false);
     const [releaseDialogOpen, setReleaseDialogOpen] = useState(false);
+    const [releaseError, setReleaseError] = useState('');
     const [isReleaseSubmitting, setIsReleaseSubmitting] = useState(false);
     const [deleteBatchDialogOpen, setDeleteBatchDialogOpen] = useState(false);
     const [isDeletingBatch, setIsDeletingBatch] = useState(false);
@@ -1359,6 +1360,7 @@ export default function PayrollPage() {
 
     const handleRelease = () => {
         if (!run) return;
+        setReleaseError('');
         setIsReleaseSubmitting(true);
         router.post(
             `/hris/payrolls/${run.id}/release`,
@@ -1367,6 +1369,9 @@ export default function PayrollPage() {
                 preserveScroll: true,
                 onSuccess: () => {
                     setReleaseDialogOpen(false);
+                },
+                onError: (errors) => {
+                    setReleaseError(Object.values(errors).flat().join('\n'));
                 },
                 onFinish: () => setIsReleaseSubmitting(false),
             },
@@ -6075,6 +6080,9 @@ export default function PayrollPage() {
                             </p>
                         </div>
 
+                        {releaseError && (
+                            <p role="alert" className="whitespace-pre-line text-sm text-destructive">{releaseError}</p>
+                        )}
                         <div className="flex justify-end gap-2 pt-2">
                             <Button
                                 type="button"

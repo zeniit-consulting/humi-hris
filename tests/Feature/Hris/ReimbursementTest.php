@@ -16,6 +16,58 @@ class ReimbursementTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_multiple_receipts_are_saved_and_listed_and_invalid_batch_creates_nothing(): void
+    {
+        Storage::fake('public');
+        $owner = User::factory()->create();
+        $user = User::factory()->create(['role' => 'user', 'parent_user_id' => $owner->id]);
+        $employee = Employee::factory()->create(['user_id' => $owner->id, 'email' => $user->email]);
+        $user->update(['employee_id' => $employee->id]);
+        $payload = ['category' => 'Others', 'title' => 'Nota perjalanan', 'description' => 'PDF dan foto', 'amount' => 100000];
+        $this->actingAs($user)->postJson('/portal/api/reimbursements', $payload + ['receipts' => [
+            UploadedFile::fake()->create('gabungan.pdf', 2048, 'application/pdf'),
+            UploadedFile::fake()->image('makan.jpg'),
+        ]])->assertCreated()->assertJsonCount(2, 'data.attachments');
+        $record = ReimbursementRequest::query()->sole();
+        foreach ($record->attachments as $file) {
+            Storage::disk('public')->assertExists($file['path']);
+        }
+        $this->getJson('/portal/api/reimbursements')->assertOk()->assertJsonCount(2, 'data.items.0.attachments');
+        $this->postJson('/portal/api/reimbursements', $payload + ['receipts' => [
+            UploadedFile::fake()->image('valid.jpg'),
+            UploadedFile::fake()->create('besar.pdf', 2049, 'application/pdf'),
+        ]])->assertUnprocessable()->assertJsonValidationErrors('receipts.1');
+        $this->assertDatabaseCount('reimbursement_requests', 1);
+        $this->assertCount(2, Storage::disk('public')->allFiles('reimbursements/receipts'));
+    }
+
+    public function test_pdf_receipt_is_accepted_up_to_two_megabytes_and_oversized_or_unsupported_files_are_rejected(): void
+    {
+        Storage::fake('public');
+        $company = User::factory()->create();
+        $user = User::factory()->create(['role' => 'user', 'parent_user_id' => $company->id]);
+        $employee = Employee::factory()->create(['user_id' => $company->id, 'email' => $user->email]);
+        $user->update(['employee_id' => $employee->id]);
+        $payload = ['category' => 'Others', 'title' => 'Kumpulan nota', 'description' => 'Beberapa nota dalam satu PDF', 'amount' => 250000];
+
+        $this->actingAs($user)->postJson('/portal/api/reimbursements', $payload + [
+            'receipt' => UploadedFile::fake()->create('nota.pdf', 2048, 'application/pdf'),
+        ])->assertCreated();
+        $record = ReimbursementRequest::query()->sole();
+        $this->assertSame('nota.pdf', $record->receipt_original_name);
+        Storage::disk('public')->assertExists($record->receipt_path);
+
+        foreach ([
+            UploadedFile::fake()->create('besar.pdf', 2049, 'application/pdf'),
+            UploadedFile::fake()->create('nota.txt', 1, 'text/plain'),
+            UploadedFile::fake()->image('besar.jpg')->size(5121),
+        ] as $file) {
+            $this->postJson('/portal/api/reimbursements', $payload + ['receipt' => $file])
+                ->assertUnprocessable()->assertJsonValidationErrors('receipt');
+        }
+        $this->assertDatabaseCount('reimbursement_requests', 1);
+    }
+
     public function test_employee_can_submit_reimbursement_with_category_and_default_primary_bank_account(): void
     {
         Storage::fake('public');

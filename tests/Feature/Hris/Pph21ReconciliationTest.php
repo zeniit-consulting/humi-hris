@@ -101,6 +101,13 @@ class Pph21ReconciliationTest extends TestCase
         $item->save();
         $this->assertFalse($item->tax_reviewed);
         $this->assertCount(11, $item->calculation_basis['pph21_calculation']['missing_periods']);
+        \Illuminate\Support\Facades\Log::shouldReceive('warning')->once()->with(
+            'Payroll release rejected',
+            \Mockery::on(fn (array $context) => $context['reason'] === 'tax_not_reviewed'
+                && $context['payroll_run_id'] === $item->payroll_run_id
+                && $context['employee_id'] === $employee->id
+                && count($context['missing_periods']) === 11),
+        );
         $this->expectException(ValidationException::class);
         $service->release($item->payrollRun, $employee->user_id);
     }

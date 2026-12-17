@@ -709,7 +709,7 @@ function InvoiceTable({
                                                 variant="outline"
                                                 className="h-8 gap-1.5 px-2.5 text-xs"
                                                 asChild
-                                                title="Unduh Invoice PDF"
+                                                title={inv.status === 'paid' ? 'Unduh Receipt PDF' : 'Unduh Invoice PDF'}
                                             >
                                                 <a
                                                     href={downloadUrlTemplate.replace(
