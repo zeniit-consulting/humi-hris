@@ -38,6 +38,11 @@ class PayrollSettingUpdateRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'daily_allowance_half_pay_enabled' => ['sometimes', 'boolean'],
+            'daily_allowance_late_hours' => ['sometimes', 'required_if:daily_allowance_half_pay_enabled,1', 'numeric', 'min:0', 'max:24'],
+            'daily_allowance_early_hours' => ['sometimes', 'required_if:daily_allowance_half_pay_enabled,1', 'numeric', 'min:0', 'max:24'],
+            'daily_allowance_half_pay_names' => ['sometimes', 'array', 'min:1', 'max:20'],
+            'daily_allowance_half_pay_names.*' => ['required', 'string', 'max:255', 'distinct'],
             'payslip_template' => ['sometimes', 'string', 'in:default,corporate'],
             'company_saving_enabled' => ['sometimes', 'boolean'],
             'company_saving_employee_amount' => ['sometimes', 'numeric', 'min:0'],

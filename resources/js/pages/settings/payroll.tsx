@@ -29,6 +29,10 @@ export type { OvertimeEventItem, OvertimeMinuteTier };
 type PositionOption = OvertimePositionOption;
 
 type Settings = {
+    daily_allowance_half_pay_enabled?: boolean;
+    daily_allowance_late_hours?: number;
+    daily_allowance_early_hours?: number;
+    daily_allowance_half_pay_names?: string[];
     use_scheduled_daily_payroll?: boolean;
     active_working_days: number;
     payslip_template?: string;
@@ -102,6 +106,10 @@ export default function PayrollSettings({
         payroll_cutoff_anchor_date: settings.payroll_cutoff_anchor_date ?? defaultAnchorDate,
         payroll_cutoff_working_days: settings.payroll_cutoff_working_days ?? settings.active_working_days ?? 22,
         payslip_template: settings.payslip_template ?? 'default',
+        daily_allowance_half_pay_enabled: settings.daily_allowance_half_pay_enabled ?? false,
+        daily_allowance_late_hours: settings.daily_allowance_late_hours ?? 2,
+        daily_allowance_early_hours: settings.daily_allowance_early_hours ?? 2,
+        daily_allowance_half_pay_names: settings.daily_allowance_half_pay_names ?? ['Tunjangan Makan', 'Tunjangan Transport'],
         company_saving_enabled: settings.company_saving_enabled ?? false,
         company_saving_employee_amount: settings.company_saving_employee_amount ?? 0,
         company_saving_company_amount: settings.company_saving_company_amount ?? 0,
@@ -602,6 +610,29 @@ export default function PayrollSettings({
                                     </select>
                                 </div>
 
+                                <div className="space-y-3 rounded-lg border p-4">
+                                    <label className="flex items-center gap-3 text-sm font-medium">
+                                        <input type="checkbox" checked={form.data.daily_allowance_half_pay_enabled} onChange={(event) => form.setData('daily_allowance_half_pay_enabled', event.target.checked)} />
+                                        Tunjangan makan dan transport setengah hari
+                                    </label>
+                                    <p className="text-sm text-muted-foreground">Jika terlambat atau pulang awal melebihi batas, tunjangan harian terpilih pada tanggal itu dibayar 50%. Dua pelanggaran di hari yang sama tetap dibayar 50%.</p>
+                                    {form.data.daily_allowance_half_pay_enabled && (
+                                        <div className="grid gap-3 sm:grid-cols-2">
+                                            <label className="grid gap-2 text-sm">Terlambat di atas (jam)
+                                                <Input type="number" min="0" max="24" step="0.25" value={form.data.daily_allowance_late_hours} onChange={(event) => form.setData('daily_allowance_late_hours', Number(event.target.value))} />
+                                            </label>
+                                            <label className="grid gap-2 text-sm">Pulang awal di atas (jam)
+                                                <Input type="number" min="0" max="24" step="0.25" value={form.data.daily_allowance_early_hours} onChange={(event) => form.setData('daily_allowance_early_hours', Number(event.target.value))} />
+                                            </label>
+                                            {[0, 1].map((index) => (
+                                                <label key={index} className="grid gap-2 text-sm">Nama tunjangan {index === 0 ? 'makan' : 'transport'}
+                                                    <Input required value={form.data.daily_allowance_half_pay_names[index] ?? ''} onChange={(event) => { const names = [...form.data.daily_allowance_half_pay_names]; names[index] = event.target.value; form.setData('daily_allowance_half_pay_names', names); }} />
+                                                </label>
+                                            ))}
+                                            <p className="text-xs text-muted-foreground sm:col-span-2">Isi nama sesuai komponen tunjangan harian karyawan. Tunjangan bulanan dan komponen lain tidak terpengaruh.</p>
+                                        </div>
+                                    )}
+                                </div>
                                 <div className="space-y-3 rounded-lg border p-4">
                                     <label className="flex cursor-pointer items-start gap-3">
                                         <input

@@ -15,7 +15,6 @@ import { useEffect, useRef, useState } from 'react';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { SimplePagination } from '@/components/ui/simple-pagination';
 import {
     Card,
     CardContent,
@@ -32,6 +31,7 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { SimplePagination } from '@/components/ui/simple-pagination';
 import AppLayout from '@/layouts/app-layout';
 import type { BreadcrumbItem } from '@/types';
 
@@ -68,6 +68,7 @@ type NotificationForm = {
 };
 
 type PageProps = {
+    registeredRecipients: { id: number; name: string }[];
     notifications: Paginator<NotificationRow>;
     filters: { status: string; audience: string };
     statusOptions: string[];
@@ -99,11 +100,15 @@ export default function NotificationIndex() {
         audienceOptions,
         channelOptions,
         stats,
+        registeredRecipients,
     } = usePage<PageProps>().props;
     const [notificationDialogOpen, setNotificationDialogOpen] = useState(false);
     const [editing, setEditing] = useState<NotificationRow | null>(null);
     const [filterState, setFilterState] = useState(filters);
     const form = useForm<NotificationForm>(defaultForm);
+    const customForm = useForm({ title: '', message: '', recipient_ids: [] as number[] });
+    const [recipientSearch, setRecipientSearch] = useState('');
+    const visibleRecipients = registeredRecipients.filter((recipient) => recipient.name.toLowerCase().includes(recipientSearch.toLowerCase()));
 
     const resetForm = () => {
         form.reset();
@@ -160,6 +165,34 @@ export default function NotificationIndex() {
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Notifikasi" />
             <div className="flex h-full flex-1 flex-col gap-4 p-4">
+                <Card>
+                    <CardHeader>
+                        <CardTitle>Kirim Notifikasi Khusus</CardTitle>
+                        <CardDescription>Pesan masuk ke notifikasi HSS penerima. Push dikirim ke perangkat yang telah mengaktifkan notifikasi.</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                        <form className="grid gap-4 md:grid-cols-2" onSubmit={(event) => {
+                            event.preventDefault();
+                            customForm.post('/hris/notifications/send-custom', { preserveScroll: true, onSuccess: () => customForm.reset() });
+                        }}>
+                            <div className="space-y-4">
+                                <div className="grid gap-2"><Label htmlFor="custom-title">Judul notifikasi</Label><Input id="custom-title" required maxLength={150} value={customForm.data.title} onChange={(event) => customForm.setData('title', event.target.value)} /><InputError message={customForm.errors.title} /></div>
+                                <div className="grid gap-2"><Label htmlFor="custom-message">Isi notifikasi</Label><textarea id="custom-message" required maxLength={2000} rows={5} className="w-full rounded-md border bg-background p-3 text-sm focus-visible:outline-2 focus-visible:outline-ring" value={customForm.data.message} onChange={(event) => customForm.setData('message', event.target.value)} /><InputError message={customForm.errors.message} /></div>
+                            </div>
+                            <div className="space-y-3">
+                                <Label htmlFor="recipient-search">Penerima ({customForm.data.recipient_ids.length} dipilih)</Label>
+                                <Input id="recipient-search" placeholder="Cari nama karyawan" value={recipientSearch} onChange={(event) => setRecipientSearch(event.target.value)} />
+                                <Button type="button" variant="outline" onClick={() => customForm.setData('recipient_ids', Array.from(new Set([...customForm.data.recipient_ids, ...visibleRecipients.map((recipient) => recipient.id)])))}>Pilih semua hasil pencarian</Button>
+                                <div className="max-h-60 overflow-y-auto rounded-md border p-2">
+                                    {visibleRecipients.length === 0 && <p className="p-3 text-sm text-muted-foreground">Tidak ada akun karyawan terdaftar yang sesuai.</p>}
+                                    {visibleRecipients.map((recipient) => <label key={recipient.id} className="flex min-h-11 cursor-pointer items-center gap-3 px-2 text-sm"><input type="checkbox" checked={customForm.data.recipient_ids.includes(recipient.id)} onChange={(event) => customForm.setData('recipient_ids', event.target.checked ? [...customForm.data.recipient_ids, recipient.id] : customForm.data.recipient_ids.filter((id) => id !== recipient.id))} />{recipient.name}</label>)}
+                                </div>
+                                <InputError message={customForm.errors.recipient_ids} />
+                            </div>
+                            <div className="flex justify-end md:col-span-2"><Button type="submit" disabled={customForm.processing || !customForm.data.recipient_ids.length}>{customForm.processing ? 'Mengirim...' : 'Kirim ke penerima terpilih'}</Button></div>
+                        </form>
+                    </CardContent>
+                </Card>
                 <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
                     <div>
                         <p className="text-sm font-medium text-muted-foreground">

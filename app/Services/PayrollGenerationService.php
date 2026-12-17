@@ -1162,6 +1162,22 @@ class PayrollGenerationService
 
         [$employmentStart, $employmentEnd] = $this->employmentBounds($employee, $start, $end);
 
+        $halfPayDates = [];
+        if ($setting?->daily_allowance_half_pay_enabled) {
+            $attendances = \App\Models\EmployeeAttendance::query()->withoutGlobalScopes()
+                ->where('user_id', $employee->user_id)->where('employee_id', $employee->id)
+                ->where('is_backup', false)
+                ->whereBetween('attendance_date', [$employmentStart->toDateString(), $employmentEnd->toDateString()])
+                ->get(['attendance_date', 'late_minutes', 'early_leave_minutes']);
+            foreach ($attendances as $attendance) {
+                if ((float) $attendance->late_minutes > (float) $setting->daily_allowance_late_hours * 60
+                    || (float) $attendance->early_leave_minutes > (float) $setting->daily_allowance_early_hours * 60) {
+                    $halfPayDates[$attendance->attendance_date->toDateString()] = true;
+                }
+            }
+        }
+        $halfPayNames = array_map(fn ($name) => mb_strtolower(trim($name)), $setting?->daily_allowance_half_pay_names ?? ['Tunjangan Makan', 'Tunjangan Transport']);
+
         foreach ($employee->allowances as $allowance) {
             $name = (string) $allowance->name;
             $nominal = (float) $allowance->amount;
@@ -1174,7 +1190,15 @@ class PayrollGenerationService
                     $employmentEnd,
                     $validAttendanceDates,
                 );
-                $computed = round($nominal * $days, 2);
+                $halfDays = [];
+                if ($nominal > 0 && in_array(mb_strtolower(trim($name)), $halfPayNames, true)) {
+                    foreach (array_keys($halfPayDates) as $date) {
+                        if (isset($validAttendanceDates[$date]) && $this->eligibleDailyAllowanceDays($allowance, $employmentStart, $employmentEnd, [$date => true]) > 0) {
+                            $halfDays[] = $date;
+                        }
+                    }
+                }
+                $computed = round($nominal * ($days - count($halfDays) * 0.5), 2);
                 $dailyBreakdown[$name] = round(($dailyBreakdown[$name] ?? 0.0) + $computed, 2);
                 $breakdown[$name] = round(($breakdown[$name] ?? 0.0) + $computed, 2);
                 $dailyDetails[$name] = [
@@ -1183,6 +1207,10 @@ class PayrollGenerationService
                         ? round((float) $dailyDetails[$name]['daily_amount'] + $nominal, 2)
                         : round($nominal, 2),
                     'valid_days' => $days,
+                    ...($halfDays !== [] || ! empty($dailyDetails[$name]['half_pay_dates']) ? [
+                        'half_pay_dates' => array_values(array_unique(array_merge($dailyDetails[$name]['half_pay_dates'] ?? [], $halfDays))),
+                        'half_pay_deduction' => round((float) ($dailyDetails[$name]['half_pay_deduction'] ?? 0) + $nominal * count($halfDays) * 0.5, 2),
+                    ] : []),
                     'total' => $dailyBreakdown[$name],
                 ];
 

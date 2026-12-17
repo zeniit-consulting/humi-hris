@@ -21,6 +21,7 @@ class CompanySetting extends Model
     public const array DEFAULT_LEAVE_TYPES = ['annual', 'sick', 'unpaid', 'other'];
 
     protected $fillable = [
+        'daily_allowance_half_pay_enabled', 'daily_allowance_late_hours', 'daily_allowance_early_hours', 'daily_allowance_half_pay_names',
         'user_id',
         'name',
         'details',
@@ -121,6 +122,10 @@ class CompanySetting extends Model
     protected function casts(): array
     {
         return [
+            'daily_allowance_half_pay_enabled' => 'boolean',
+            'daily_allowance_late_hours' => 'decimal:2',
+            'daily_allowance_early_hours' => 'decimal:2',
+            'daily_allowance_half_pay_names' => 'array',
             'allowed_leave_types' => 'array',
             'company_saving_enabled' => 'boolean',
             'company_saving_employee_amount' => 'decimal:2',

@@ -167,6 +167,7 @@ type PayrollItem = {
             {
                 name: string;
                 daily_amount: number;
+                half_pay_deduction?: number;
                 valid_days: number;
                 prorated_days?: number;
                 total: number;
@@ -179,6 +180,7 @@ type PayrollItem = {
             {
                 name: string;
                 daily_amount: number;
+                half_pay_deduction?: number;
                 valid_days: number;
                 prorated_days?: number;
                 total: number;
@@ -215,6 +217,7 @@ type PayrollItem = {
         {
             name: string;
             daily_amount: number;
+                half_pay_deduction?: number;
             valid_days: number;
             prorated_days?: number;
             total: number;
@@ -245,6 +248,8 @@ type PayrollItem = {
     private_insurance_nominal?: string | number | null;
     kasbon_deduction: string;
     denda_deduction: string;
+    company_saving_deduction?: string;
+    company_saving_benefit?: string;
     denda_breakdown?: DendaBreakdownItem[];
     late_deduction?: string | number;
     attendance_deduction?: string | number;
@@ -5628,8 +5633,8 @@ export default function PayrollPage() {
                                         const proratedTotal =
                                             Math.round(
                                                 (manualDailyDays !== null
-                                                    ? detail.daily_amount *
-                                                      manualDailyDays
+                                                    ? Math.max(0, detail.daily_amount *
+                                                      manualDailyDays - (detail.half_pay_deduction ?? 0))
                                                     : baseTotal) * 100,
                                             ) / 100;
                                         const proratedDays =

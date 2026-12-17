@@ -315,6 +315,7 @@ Route::middleware(['auth', 'account.activated', 'account.not_suspended', 'admin.
         });
 
         Route::get('notifications', [NotificationController::class, 'index'])->name('notifications.index');
+        Route::post('notifications/send-custom', [NotificationController::class, 'sendCustom'])->name('notifications.send-custom');
         Route::post('notifications', [NotificationController::class, 'store'])->name('notifications.store');
         Route::put('notifications/{notification}', [NotificationController::class, 'update'])->name('notifications.update');
         Route::get('notifications/{notification}/download', [NotificationController::class, 'download'])->name('notifications.download');

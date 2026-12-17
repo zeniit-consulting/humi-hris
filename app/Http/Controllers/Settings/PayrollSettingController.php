@@ -61,6 +61,10 @@ class PayrollSettingController extends Controller
             'settings' => [
                 'active_working_days' => $setting->active_working_days ?? 22,
                 'payslip_template' => (string) ($setting->payslip_template ?? 'default'),
+                'daily_allowance_half_pay_enabled' => (bool) $setting->daily_allowance_half_pay_enabled,
+                'daily_allowance_late_hours' => (float) ($setting->daily_allowance_late_hours ?? 2),
+                'daily_allowance_early_hours' => (float) ($setting->daily_allowance_early_hours ?? 2),
+                'daily_allowance_half_pay_names' => $setting->daily_allowance_half_pay_names ?? ['Tunjangan Makan', 'Tunjangan Transport'],
                 'company_saving_enabled' => (bool) ($setting->company_saving_enabled ?? false),
                 'company_saving_employee_amount' => (float) ($setting->company_saving_employee_amount ?? 0),
                 'company_saving_company_amount' => (float) ($setting->company_saving_company_amount ?? 0),

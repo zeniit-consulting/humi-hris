@@ -440,6 +440,8 @@ class PayrollController extends Controller
                         'private_insurance_nominal' => $item->private_insurance_nominal,
                         'kasbon_deduction' => $item->kasbon_deduction,
                         'denda_deduction' => $item->denda_deduction,
+                        'company_saving_deduction' => $item->company_saving_deduction,
+                        'company_saving_benefit' => $item->company_saving_benefit,
                         'denda_breakdown' => $item->denda_breakdown ?? [],
                         'late_deduction' => $lateDeduction,
                         'attendance_deduction' => $attendanceDeduction,

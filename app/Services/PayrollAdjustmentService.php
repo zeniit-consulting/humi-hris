@@ -143,7 +143,7 @@ class PayrollAdjustmentService
                 }
                 $detail = $basis['daily_allowance_details'][$dailyName] ?? [];
                 $rate = (float) ($detail['daily_amount'] ?? (($basis['valid_attendance_days'] ?? 0) > 0 ? $dailyAmount / $basis['valid_attendance_days'] : 0));
-                $paidAmount = $dailyManualDays !== null ? $rate * $dailyManualDays : (float) $dailyAmount;
+                $paidAmount = $dailyManualDays !== null ? max(0, $rate * $dailyManualDays - (float) ($detail['half_pay_deduction'] ?? 0)) : (float) $dailyAmount;
                 $proratedFixed[$dailyName] = round(($proratedFixed[$dailyName] ?? 0) + $paidAmount, 2);
             }
             if (! empty($basis['daily_allowance_details'])) {
@@ -156,7 +156,9 @@ class PayrollAdjustmentService
                         'valid_days' => (int) ($detail['valid_days'] ?? 0),
                         'prorated_days' => $dailyManualDays ?? (int) ($detail['valid_days'] ?? 0),
                         'paid_days' => $dailyManualDays ?? (int) ($detail['valid_days'] ?? 0),
-                        'total' => $dailyManualDays !== null ? round((float) ($detail['daily_amount'] ?? 0) * $dailyManualDays, 2) : $baseTotal,
+                        'half_pay_dates' => $detail['half_pay_dates'] ?? [],
+                        'half_pay_deduction' => $detail['half_pay_deduction'] ?? 0,
+                        'total' => $dailyManualDays !== null ? round(max(0, (float) ($detail['daily_amount'] ?? 0) * $dailyManualDays - (float) ($detail['half_pay_deduction'] ?? 0)), 2) : $baseTotal,
                         'base_total' => $baseTotal,
                         'is_prorated' => false,
                     ];

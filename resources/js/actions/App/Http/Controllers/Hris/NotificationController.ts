@@ -81,8 +81,64 @@ indexForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
 index.form = indexForm
 
 /**
+* @see \App\Http\Controllers\Hris\NotificationController::sendCustom
+* @see app/Http/Controllers/Hris/NotificationController.php:74
+* @route '/hris/notifications/send-custom'
+*/
+export const sendCustom = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
+    url: sendCustom.url(options),
+    method: 'post',
+})
+
+sendCustom.definition = {
+    methods: ["post"],
+    url: '/hris/notifications/send-custom',
+} satisfies RouteDefinition<["post"]>
+
+/**
+* @see \App\Http\Controllers\Hris\NotificationController::sendCustom
+* @see app/Http/Controllers/Hris/NotificationController.php:74
+* @route '/hris/notifications/send-custom'
+*/
+sendCustom.url = (options?: RouteQueryOptions) => {
+    return sendCustom.definition.url + queryParams(options)
+}
+
+/**
+* @see \App\Http\Controllers\Hris\NotificationController::sendCustom
+* @see app/Http/Controllers/Hris/NotificationController.php:74
+* @route '/hris/notifications/send-custom'
+*/
+sendCustom.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
+    url: sendCustom.url(options),
+    method: 'post',
+})
+
+/**
+* @see \App\Http\Controllers\Hris\NotificationController::sendCustom
+* @see app/Http/Controllers/Hris/NotificationController.php:74
+* @route '/hris/notifications/send-custom'
+*/
+const sendCustomForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+    action: sendCustom.url(options),
+    method: 'post',
+})
+
+/**
+* @see \App\Http\Controllers\Hris\NotificationController::sendCustom
+* @see app/Http/Controllers/Hris/NotificationController.php:74
+* @route '/hris/notifications/send-custom'
+*/
+sendCustomForm.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+    action: sendCustom.url(options),
+    method: 'post',
+})
+
+sendCustom.form = sendCustomForm
+
+/**
 * @see \App\Http\Controllers\Hris\NotificationController::store
-* @see app/Http/Controllers/Hris/NotificationController.php:65
+* @see app/Http/Controllers/Hris/NotificationController.php:102
 * @route '/hris/notifications'
 */
 export const store = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -97,7 +153,7 @@ store.definition = {
 
 /**
 * @see \App\Http\Controllers\Hris\NotificationController::store
-* @see app/Http/Controllers/Hris/NotificationController.php:65
+* @see app/Http/Controllers/Hris/NotificationController.php:102
 * @route '/hris/notifications'
 */
 store.url = (options?: RouteQueryOptions) => {
@@ -106,7 +162,7 @@ store.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\Hris\NotificationController::store
-* @see app/Http/Controllers/Hris/NotificationController.php:65
+* @see app/Http/Controllers/Hris/NotificationController.php:102
 * @route '/hris/notifications'
 */
 store.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -116,7 +172,7 @@ store.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
 
 /**
 * @see \App\Http\Controllers\Hris\NotificationController::store
-* @see app/Http/Controllers/Hris/NotificationController.php:65
+* @see app/Http/Controllers/Hris/NotificationController.php:102
 * @route '/hris/notifications'
 */
 const storeForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -126,7 +182,7 @@ const storeForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => 
 
 /**
 * @see \App\Http\Controllers\Hris\NotificationController::store
-* @see app/Http/Controllers/Hris/NotificationController.php:65
+* @see app/Http/Controllers/Hris/NotificationController.php:102
 * @route '/hris/notifications'
 */
 storeForm.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -138,7 +194,7 @@ store.form = storeForm
 
 /**
 * @see \App\Http\Controllers\Hris\NotificationController::update
-* @see app/Http/Controllers/Hris/NotificationController.php:75
+* @see app/Http/Controllers/Hris/NotificationController.php:112
 * @route '/hris/notifications/{notification}'
 */
 export const update = (args: { notification: number | { id: number } } | [notification: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'put'> => ({
@@ -153,7 +209,7 @@ update.definition = {
 
 /**
 * @see \App\Http\Controllers\Hris\NotificationController::update
-* @see app/Http/Controllers/Hris/NotificationController.php:75
+* @see app/Http/Controllers/Hris/NotificationController.php:112
 * @route '/hris/notifications/{notification}'
 */
 update.url = (args: { notification: number | { id: number } } | [notification: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -186,7 +242,7 @@ update.url = (args: { notification: number | { id: number } } | [notification: n
 
 /**
 * @see \App\Http\Controllers\Hris\NotificationController::update
-* @see app/Http/Controllers/Hris/NotificationController.php:75
+* @see app/Http/Controllers/Hris/NotificationController.php:112
 * @route '/hris/notifications/{notification}'
 */
 update.put = (args: { notification: number | { id: number } } | [notification: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'put'> => ({
@@ -196,7 +252,7 @@ update.put = (args: { notification: number | { id: number } } | [notification: n
 
 /**
 * @see \App\Http\Controllers\Hris\NotificationController::update
-* @see app/Http/Controllers/Hris/NotificationController.php:75
+* @see app/Http/Controllers/Hris/NotificationController.php:112
 * @route '/hris/notifications/{notification}'
 */
 const updateForm = (args: { notification: number | { id: number } } | [notification: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -211,7 +267,7 @@ const updateForm = (args: { notification: number | { id: number } } | [notificat
 
 /**
 * @see \App\Http\Controllers\Hris\NotificationController::update
-* @see app/Http/Controllers/Hris/NotificationController.php:75
+* @see app/Http/Controllers/Hris/NotificationController.php:112
 * @route '/hris/notifications/{notification}'
 */
 updateForm.put = (args: { notification: number | { id: number } } | [notification: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -228,7 +284,7 @@ update.form = updateForm
 
 /**
 * @see \App\Http\Controllers\Hris\NotificationController::download
-* @see app/Http/Controllers/Hris/NotificationController.php:91
+* @see app/Http/Controllers/Hris/NotificationController.php:128
 * @route '/hris/notifications/{notification}/download'
 */
 export const download = (args: { notification: number | { id: number } } | [notification: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -243,7 +299,7 @@ download.definition = {
 
 /**
 * @see \App\Http\Controllers\Hris\NotificationController::download
-* @see app/Http/Controllers/Hris/NotificationController.php:91
+* @see app/Http/Controllers/Hris/NotificationController.php:128
 * @route '/hris/notifications/{notification}/download'
 */
 download.url = (args: { notification: number | { id: number } } | [notification: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -276,7 +332,7 @@ download.url = (args: { notification: number | { id: number } } | [notification:
 
 /**
 * @see \App\Http\Controllers\Hris\NotificationController::download
-* @see app/Http/Controllers/Hris/NotificationController.php:91
+* @see app/Http/Controllers/Hris/NotificationController.php:128
 * @route '/hris/notifications/{notification}/download'
 */
 download.get = (args: { notification: number | { id: number } } | [notification: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -286,7 +342,7 @@ download.get = (args: { notification: number | { id: number } } | [notification:
 
 /**
 * @see \App\Http\Controllers\Hris\NotificationController::download
-* @see app/Http/Controllers/Hris/NotificationController.php:91
+* @see app/Http/Controllers/Hris/NotificationController.php:128
 * @route '/hris/notifications/{notification}/download'
 */
 download.head = (args: { notification: number | { id: number } } | [notification: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -296,7 +352,7 @@ download.head = (args: { notification: number | { id: number } } | [notification
 
 /**
 * @see \App\Http\Controllers\Hris\NotificationController::download
-* @see app/Http/Controllers/Hris/NotificationController.php:91
+* @see app/Http/Controllers/Hris/NotificationController.php:128
 * @route '/hris/notifications/{notification}/download'
 */
 const downloadForm = (args: { notification: number | { id: number } } | [notification: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -306,7 +362,7 @@ const downloadForm = (args: { notification: number | { id: number } } | [notific
 
 /**
 * @see \App\Http\Controllers\Hris\NotificationController::download
-* @see app/Http/Controllers/Hris/NotificationController.php:91
+* @see app/Http/Controllers/Hris/NotificationController.php:128
 * @route '/hris/notifications/{notification}/download'
 */
 downloadForm.get = (args: { notification: number | { id: number } } | [notification: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -316,7 +372,7 @@ downloadForm.get = (args: { notification: number | { id: number } } | [notificat
 
 /**
 * @see \App\Http\Controllers\Hris\NotificationController::download
-* @see app/Http/Controllers/Hris/NotificationController.php:91
+* @see app/Http/Controllers/Hris/NotificationController.php:128
 * @route '/hris/notifications/{notification}/download'
 */
 downloadForm.head = (args: { notification: number | { id: number } } | [notification: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -333,7 +389,7 @@ download.form = downloadForm
 
 /**
 * @see \App\Http\Controllers\Hris\NotificationController::destroy
-* @see app/Http/Controllers/Hris/NotificationController.php:83
+* @see app/Http/Controllers/Hris/NotificationController.php:120
 * @route '/hris/notifications/{notification}'
 */
 export const destroy = (args: { notification: number | { id: number } } | [notification: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
@@ -348,7 +404,7 @@ destroy.definition = {
 
 /**
 * @see \App\Http\Controllers\Hris\NotificationController::destroy
-* @see app/Http/Controllers/Hris/NotificationController.php:83
+* @see app/Http/Controllers/Hris/NotificationController.php:120
 * @route '/hris/notifications/{notification}'
 */
 destroy.url = (args: { notification: number | { id: number } } | [notification: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -381,7 +437,7 @@ destroy.url = (args: { notification: number | { id: number } } | [notification: 
 
 /**
 * @see \App\Http\Controllers\Hris\NotificationController::destroy
-* @see app/Http/Controllers/Hris/NotificationController.php:83
+* @see app/Http/Controllers/Hris/NotificationController.php:120
 * @route '/hris/notifications/{notification}'
 */
 destroy.delete = (args: { notification: number | { id: number } } | [notification: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
@@ -391,7 +447,7 @@ destroy.delete = (args: { notification: number | { id: number } } | [notificatio
 
 /**
 * @see \App\Http\Controllers\Hris\NotificationController::destroy
-* @see app/Http/Controllers/Hris/NotificationController.php:83
+* @see app/Http/Controllers/Hris/NotificationController.php:120
 * @route '/hris/notifications/{notification}'
 */
 const destroyForm = (args: { notification: number | { id: number } } | [notification: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -406,7 +462,7 @@ const destroyForm = (args: { notification: number | { id: number } } | [notifica
 
 /**
 * @see \App\Http\Controllers\Hris\NotificationController::destroy
-* @see app/Http/Controllers/Hris/NotificationController.php:83
+* @see app/Http/Controllers/Hris/NotificationController.php:120
 * @route '/hris/notifications/{notification}'
 */
 destroyForm.delete = (args: { notification: number | { id: number } } | [notification: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -421,6 +477,6 @@ destroyForm.delete = (args: { notification: number | { id: number } } | [notific
 
 destroy.form = destroyForm
 
-const NotificationController = { index, store, update, download, destroy }
+const NotificationController = { index, sendCustom, store, update, download, destroy }
 
 export default NotificationController
