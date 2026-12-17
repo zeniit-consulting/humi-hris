@@ -11,7 +11,6 @@ import {
     Upload,
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { geocodeAddress } from '@/lib/geocoding';
 import CompanySettingController from '@/actions/App/Http/Controllers/Settings/CompanySettingController';
 import ProfileController from '@/actions/App/Http/Controllers/Settings/ProfileController';
 import DeleteUser from '@/components/delete-user';
@@ -30,6 +29,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import AppLayout from '@/layouts/app-layout';
 import SettingsLayout from '@/layouts/settings/layout';
+import { geocodeAddress } from '@/lib/geocoding';
 import { edit } from '@/routes/profile';
 import { send } from '@/routes/verification';
 import type { BreadcrumbItem } from '@/types';
@@ -127,6 +127,10 @@ export default function Profile({
     mustVerifyEmail: boolean;
     status?: string;
     company: {
+        document_signer_name: string | null;
+        document_signer_position: string | null;
+        document_signature_url: string | null;
+        document_stamp_url: string | null;
         approval_email_notifications_enabled: boolean;
         name: string;
         details: string | null;
@@ -1659,6 +1663,34 @@ export default function Profile({
                                     </DialogContent>
                                 </Dialog>
 
+                                <fieldset className="space-y-4 rounded-lg border p-4">
+                                    <legend className="px-2 text-sm font-semibold">Pengesahan dokumen</legend>
+                                    <p className="text-sm text-muted-foreground">Digunakan pada payslip dan surat teguran. PNG transparan disarankan untuk tanda tangan dan stempel.</p>
+                                    <div className="grid gap-4 sm:grid-cols-2">
+                                        <div className="grid gap-2">
+                                            <Label htmlFor="document_signer_name">Nama penanggung jawab</Label>
+                                            <Input id="document_signer_name" name="document_signer_name" defaultValue={company.document_signer_name ?? ''} maxLength={150} placeholder="Nama penanggung jawab" />
+                                            <InputError message={errors.document_signer_name} />
+                                        </div>
+                                        <div className="grid gap-2">
+                                            <Label htmlFor="document_signer_position">Jabatan penanggung jawab</Label>
+                                            <Input id="document_signer_position" name="document_signer_position" defaultValue={company.document_signer_position ?? 'HR / Direktur'} maxLength={150} />
+                                            <InputError message={errors.document_signer_position} />
+                                        </div>
+                                        {(['signature', 'stamp'] as const).map((asset) => {
+                                            const label = asset === 'signature' ? 'Tanda tangan' : 'Stempel perusahaan';
+                                            const url = asset === 'signature' ? company.document_signature_url : company.document_stamp_url;
+                                            return <div key={asset} className="space-y-2">
+                                                <Label htmlFor={`document_${asset}`}>{label}</Label>
+                                                {url && <img src={url} alt={`${label} tersimpan`} className="h-24 max-w-full rounded border bg-white p-2 object-contain" />}
+                                                <Input id={`document_${asset}`} name={`document_${asset}`} type="file" accept="image/png,image/jpeg,image/webp" />
+                                                <p className="text-xs text-muted-foreground">PNG, JPG, WEBP. Maksimal 2 MB.</p>
+                                                <InputError message={errors[`document_${asset}`]} />
+                                                {url && <label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" name={`remove_document_${asset}`} value="1" />Hapus {label.toLowerCase()} tersimpan</label>}
+                                            </div>;
+                                        })}
+                                    </div>
+                                </fieldset>
                                 <div className="grid gap-2">
                                     <Label htmlFor="company_logo">
                                         Logo perusahaan

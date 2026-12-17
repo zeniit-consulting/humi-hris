@@ -45,6 +45,12 @@ class CompanySettingUpdateRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'document_signer_name' => ['sometimes', 'nullable', 'string', 'max:150'],
+            'document_signer_position' => ['sometimes', 'nullable', 'string', 'max:150'],
+            'document_signature' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            'document_stamp' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            'remove_document_signature' => ['sometimes', 'boolean'],
+            'remove_document_stamp' => ['sometimes', 'boolean'],
             'name' => ['required', 'string', 'max:150'],
             'details' => ['nullable', 'string', 'max:3000'],
             'approval_email_notifications_enabled' => ['sometimes', 'boolean'],

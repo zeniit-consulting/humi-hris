@@ -45,6 +45,19 @@ class CompanySettingController extends Controller
 
         $validated = $request->validated();
         unset($validated['logo']);
+        $oldDocumentAssets = [];
+        foreach (['signature', 'stamp'] as $asset) {
+            $field = 'document_'.$asset;
+            $pathField = $field.'_path';
+            unset($validated[$field], $validated['remove_'.$field]);
+            if ($request->hasFile($field)) {
+                $validated[$pathField] = $request->file($field)->store('company-document-assets', 'public');
+                $oldDocumentAssets[] = $setting->$pathField;
+            } elseif ($request->boolean('remove_'.$field)) {
+                $validated[$pathField] = null;
+                $oldDocumentAssets[] = $setting->$pathField;
+            }
+        }
         $validated['attendance_locations'] = collect($validated['attendance_locations'] ?? [])
             ->map(fn (array $location) => [
                 'id' => $location['id'] ?? (string) Str::uuid(),
@@ -65,6 +78,11 @@ class CompanySettingController extends Controller
         }
 
         $setting->update($validated);
+        foreach (array_filter($oldDocumentAssets) as $oldPath) {
+            if (str_starts_with($oldPath, 'company-document-assets/')) {
+                Storage::disk('public')->delete($oldPath);
+            }
+        }
 
         return to_route('profile.edit')->with('success', 'Data perusahaan berhasil diperbarui.');
     }

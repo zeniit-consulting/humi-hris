@@ -65,6 +65,10 @@ class ProfileController extends Controller
             'mustVerifyEmail' => $request->user() instanceof MustVerifyEmail,
             'status' => $request->session()->get('status'),
             'company' => [
+                'document_signer_name' => $companySetting->document_signer_name,
+                'document_signer_position' => $companySetting->document_signer_position ?: 'HR / Direktur',
+                'document_signature_url' => $companySetting->document_signature_path ? Storage::disk('public')->url($companySetting->document_signature_path) : null,
+                'document_stamp_url' => $companySetting->document_stamp_path ? Storage::disk('public')->url($companySetting->document_stamp_path) : null,
                 'name' => $companySetting->name,
                 'approval_email_notifications_enabled' => (bool) ($companySetting->approval_email_notifications_enabled ?? false),
                 'details' => $companySetting->details,

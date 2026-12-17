@@ -64,6 +64,7 @@ class ReprimandLetterService
             'reprimand' => $reprimand,
             'employee' => $employee,
             'companySetting' => $companySetting,
+            'documentSigner' => app(DocumentSignerService::class)->forCompany($companySetting),
             'logoFullPath' => $logoFullPath,
             'documentTitle' => $meta['title'],
             'levelBadge' => $meta['badge'],

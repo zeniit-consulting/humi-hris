@@ -261,8 +261,7 @@
         <td class="sign-box" style="width: 50%;">
             <p style="margin: 0;">{{ now()->translatedFormat('d F Y') }}</p>
             <p style="margin: 2px 0 0;">{{ $companyName }}</p>
-            <div class="sign-space"></div>
-            <p style="margin: 0; font-weight: 700; text-decoration: underline;">HRD / Direktur</p>
+            @include('hris.documents.signer')
         </td>
     </tr>
 </table>

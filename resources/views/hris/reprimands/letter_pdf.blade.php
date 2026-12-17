@@ -247,9 +247,7 @@
             <td>
                 <div>{{ $companySetting?->location_name ?: 'Ditetapkan' }}, {{ $issuedDateLabel }}</div>
                 <div class="sign-role">{{ $companySetting?->name ?? 'Manajemen Perusahaan' }}</div>
-                <div class="sign-space"></div>
-                <div class="sign-name">Manajemen / HRD</div>
-                <div class="sign-sub">Pejabat Berwenang</div>
+                @include('hris.documents.signer')
             </td>
         </tr>
     </table>

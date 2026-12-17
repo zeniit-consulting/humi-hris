@@ -89,6 +89,7 @@ class PayslipPdfService
 
         return [
             'documentTitle' => $documentTitle,
+            'documentSigner' => app(DocumentSignerService::class)->forCompany($companySetting),
             'companyName' => $companyName,
             'companyDetails' => $companyDetails,
             'companyLogoPath' => $this->companyLogoPath($slip, $employee, $companySetting, $ownerId),

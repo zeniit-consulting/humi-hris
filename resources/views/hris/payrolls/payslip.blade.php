@@ -472,5 +472,9 @@
             </div>
         </div>
     </div>
+<div style="margin-top: 10px; margin-left: 60%; page-break-inside: avoid; font-size: 7pt;">
+    <div>{{ $companyName }}</div>
+    @include('hris.documents.signer')
+</div>
 </body>
 </html>

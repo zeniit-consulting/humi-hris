@@ -21,6 +21,7 @@ class CompanySetting extends Model
     public const array DEFAULT_LEAVE_TYPES = ['annual', 'sick', 'unpaid', 'other'];
 
     protected $fillable = [
+        'document_signer_name', 'document_signer_position', 'document_signature_path', 'document_stamp_path',
         'daily_allowance_half_pay_enabled', 'daily_allowance_late_hours', 'daily_allowance_early_hours', 'daily_allowance_half_pay_names',
         'user_id',
         'name',
