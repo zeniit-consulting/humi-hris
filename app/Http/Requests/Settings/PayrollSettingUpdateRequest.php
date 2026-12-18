@@ -45,6 +45,7 @@ class PayrollSettingUpdateRequest extends FormRequest
             'daily_allowance_half_pay_names.*' => ['required', 'string', 'max:255', 'distinct'],
             'payslip_template' => ['sometimes', 'string', 'in:default,corporate'],
             'company_saving_enabled' => ['sometimes', 'boolean'],
+            'company_saving_label' => ['sometimes', 'nullable', 'string', 'max:100'],
             'company_saving_employee_amount' => ['sometimes', 'numeric', 'min:0'],
             'company_saving_company_amount' => ['sometimes', 'numeric', 'min:0'],
             'company_saving_min_balance' => ['sometimes', 'numeric', 'min:0'],

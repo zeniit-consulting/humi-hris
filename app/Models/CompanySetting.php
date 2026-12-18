@@ -35,6 +35,7 @@ class CompanySetting extends Model
         'allowed_leave_types',
         'payslip_template',
         'company_saving_enabled',
+        'company_saving_label',
         'company_saving_employee_amount',
         'company_saving_company_amount',
         'company_saving_min_balance',

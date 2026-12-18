@@ -213,7 +213,7 @@ const basicFeatures = [
 ];
 
 const plusFeatures = [
-    ...basicFeatures,
+    'Seluruh fitur Basic',
     'Penggajian',
     'Rekrutmen',
     'Kasbon',
@@ -254,6 +254,20 @@ const pricingPlans: PricingPlanData[] = [
         cta: 'Pilih Plus',
         features: plusFeatures,
         recommended: true,
+    },
+    {
+        name: 'Corporate',
+        price: 'Rp 9.900',
+        period: '/karyawan/bulan',
+        description:
+            'Paket khusus dengan fitur yang lebih customized untuk kebutuhan perusahaan.',
+        cta: 'Pilih Corporate',
+        features: [
+            'Semua fitur paket Plus',
+            'Customized features sesuai alur perusahaan',
+            'Custom format slip gaji & laporan',
+            'Integrasi & dukungan prioritas',
+        ],
     },
 ];
 
@@ -803,7 +817,7 @@ export default function Welcome({ canRegister = true }: WelcomeProps) {
                                 </p>
                             </header>
 
-                            <div className="grid min-w-0 items-stretch gap-6 md:grid-cols-3">
+                            <div className="grid min-w-0 items-stretch gap-4 sm:grid-cols-2 lg:grid-cols-4">
                                 {pricingPlans.map((plan) => (
                                     <PricingPlan
                                         key={plan.name}

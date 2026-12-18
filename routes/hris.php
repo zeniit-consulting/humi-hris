@@ -221,6 +221,8 @@ Route::middleware(['auth', 'account.activated', 'account.not_suspended', 'admin.
         Route::middleware('subscription.feature:payroll')->group(function () {
             Route::get('payrolls', [PayrollController::class, 'index'])->name('payrolls.index');
             Route::get('company-savings', [CompanySavingController::class, 'index'])->name('company-savings.index');
+            Route::get('company-savings/history', [CompanySavingController::class, 'history'])->name('company-savings.history');
+            Route::post('company-savings/{employee}/adjust', [CompanySavingController::class, 'adjust'])->name('company-savings.adjust');
             Route::post('payrolls/bulk-compensation', [PayrollController::class, 'bulkAssignCompensation'])->name('payrolls.bulk-compensation');
             Route::post('payrolls/generate', [PayrollController::class, 'generate'])->name('payrolls.generate');
             Route::post('payrolls/thr/generate', [PayrollController::class, 'generateThr'])->name('payrolls.thr.generate');

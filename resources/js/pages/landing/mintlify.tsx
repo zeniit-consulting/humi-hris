@@ -98,7 +98,7 @@ const coreFeaturesIncluded = [
 ];
 
 const plusFeatures = [
-    ...coreFeaturesIncluded,
+    'Seluruh fitur Basic',
     'Penggajian',
     'Rekrutmen',
     'Kasbon',
@@ -136,6 +136,21 @@ const pricingPlans = [
         cta: 'Pilih Plus',
         badge: 'REKOMENDASI',
         features: plusFeatures,
+    },
+    {
+        name: 'Corporate',
+        price: fmt.format(9900),
+        period: '/karyawan/bulan',
+        description:
+            'Paket khusus dengan fitur yang lebih customized untuk kebutuhan perusahaan.',
+        cta: 'Pilih Corporate',
+        badge: 'CUSTOM',
+        features: [
+            'Semua fitur paket Plus',
+            'Customized features sesuai alur perusahaan',
+            'Custom format slip gaji & laporan',
+            'Integrasi & dukungan prioritas',
+        ],
     },
 ];
 
@@ -386,11 +401,11 @@ export default function MintlifyLanding({
                                     penawaran yang sama.
                                 </p>
                             </div>
-                            <div className="mt-12 grid gap-4 lg:grid-cols-3">
+                            <div className="mt-12 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                                 {pricingPlans.map((plan) => (
                                     <article
                                         key={plan.name}
-                                        className="flex h-full flex-col rounded-[16px] border border-[#f2f2f2] bg-white p-6 shadow-[0_2px_4px_rgba(0,0,0,0.03)]"
+                                        className="flex h-full flex-col rounded-[14px] border border-[#f2f2f2] bg-white p-4 shadow-[0_2px_4px_rgba(0,0,0,0.03)]"
                                     >
                                         <div className="h-7">
                                             {plan.badge ? (

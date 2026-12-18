@@ -34,7 +34,6 @@ import {
     Dialog,
     DialogContent,
     DialogTitle,
-    DialogDescription,
 } from '@/components/ui/dialog';
 import { notifyPortal, requestApi, translatePortalError } from './lib';
 import { PortalNavbar } from './navbar';
@@ -1114,18 +1113,15 @@ export default function PortalPage() {
                 >
                     <DialogContent
                         className="portal-page max-h-[85dvh] overflow-y-auto bg-white text-[var(--portal-color-ink)]"
+                        aria-describedby={undefined}
                         onCloseAutoFocus={(event) => {
                             event.preventDefault();
                             notificationButtonRef.current?.focus();
                         }}
                     >
                         <DialogTitle className="portal-display text-xl font-bold">
-                            Pemberitahuan · {unreadNotifications} belum dibaca
+                            {unreadNotifications} pesan
                         </DialogTitle>
-                        <DialogDescription>
-                            Info payroll dan jadwal, pengumuman, survei, serta
-                            aset Anda.
-                        </DialogDescription>
                         <div className="divide-y divide-[var(--portal-color-rule)]">
                             {(summary?.notifications ?? []).map((item) => (
                                 <button

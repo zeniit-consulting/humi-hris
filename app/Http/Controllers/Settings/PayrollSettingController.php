@@ -66,6 +66,7 @@ class PayrollSettingController extends Controller
                 'daily_allowance_early_hours' => (float) ($setting->daily_allowance_early_hours ?? 2),
                 'daily_allowance_half_pay_names' => $setting->daily_allowance_half_pay_names ?? ['Tunjangan Makan', 'Tunjangan Transport'],
                 'company_saving_enabled' => (bool) ($setting->company_saving_enabled ?? false),
+                'company_saving_label' => (string) ($setting->company_saving_label ?: 'Tabungan Perusahaan'),
                 'company_saving_employee_amount' => (float) ($setting->company_saving_employee_amount ?? 0),
                 'company_saving_company_amount' => (float) ($setting->company_saving_company_amount ?? 0),
                 'company_saving_min_balance' => (float) ($setting->company_saving_min_balance ?? 0),

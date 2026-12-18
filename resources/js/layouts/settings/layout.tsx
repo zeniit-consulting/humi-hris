@@ -35,6 +35,31 @@ type SettingsNavGroup = {
 
 const settingsNavGroups: SettingsNavGroup[] = [
     {
+        title: 'Akun & Preferensi',
+        items: [
+            {
+                title: 'Profil Perusahaan & Akun',
+                href: toUrl(edit()),
+                icon: Building2,
+            },
+            {
+                title: 'Kata Sandi',
+                href: toUrl(editPassword()),
+                icon: KeyRound,
+            },
+            {
+                title: 'Autentikasi Dua Faktor',
+                href: toUrl(show()),
+                icon: ShieldCheck,
+            },
+            {
+                title: 'Tema & Tampilan',
+                href: toUrl(editAppearance()),
+                icon: Palette,
+            },
+        ],
+    },
+    {
         title: 'Kehadiran & Lembur',
         items: [
             {
@@ -67,31 +92,6 @@ const settingsNavGroups: SettingsNavGroup[] = [
                 href: '/settings/users',
                 icon: Users,
                 requiresManageSubUsers: true,
-            },
-        ],
-    },
-    {
-        title: 'Akun & Preferensi',
-        items: [
-            {
-                title: 'Profil Perusahaan & Akun',
-                href: toUrl(edit()),
-                icon: Building2,
-            },
-            {
-                title: 'Kata Sandi',
-                href: toUrl(editPassword()),
-                icon: KeyRound,
-            },
-            {
-                title: 'Autentikasi Dua Faktor',
-                href: toUrl(show()),
-                icon: ShieldCheck,
-            },
-            {
-                title: 'Tema & Tampilan',
-                href: toUrl(editAppearance()),
-                icon: Palette,
             },
         ],
     },

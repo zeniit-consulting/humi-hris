@@ -327,7 +327,7 @@
                                 @endif
                                 @if ((float) ($slip->company_saving_deduction ?? 0) > 0)
                                     <tr>
-                                        <td>Tabungan Perusahaan</td>
+                                        <td>{{ $companySavingLabel ?? 'Tabungan Perusahaan' }}</td>
                                         <td>(Rp {{ number_format((float) $slip->company_saving_deduction, 0, ',', '.') }})</td>
                                     </tr>
                                 @endif
@@ -404,7 +404,7 @@
                     <tbody>
                         @if ($hasCompanySavingBenefit)
                             <tr>
-                                <td>Tabungan Perusahaan</td>
+                                <td>{{ $companySavingLabel ?? 'Tabungan Perusahaan' }}</td>
                                 <td>Rp {{ number_format((float) $slip->company_saving_benefit, 0, ',', '.') }}</td>
                             </tr>
                         @endif

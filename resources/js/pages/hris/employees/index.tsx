@@ -7426,47 +7426,28 @@ export default function EmployeesIndex() {
                                                                 className="mt-1 h-8 text-xs"
                                                             />
                                                         </div>
-                                                        <div className="space-y-1">
-                                                            <Label
-                                                                htmlFor="emp_company_saving_initial_balance"
-                                                                className="text-xs font-medium"
-                                                            >
-                                                                Saldo Awal Tabungan Perusahaan (Rp)
-                                                            </Label>
-                                                            <Input
-                                                                id="emp_company_saving_initial_balance"
-                                                                type="text"
-                                                                inputMode="numeric"
-                                                                value={
-                                                                    !employeeForm
-                                                                        .data
-                                                                        .company_saving_initial_balance
-                                                                        ? ''
-                                                                        : Number(
-                                                                              employeeForm
-                                                                                  .data
-                                                                                  .company_saving_initial_balance,
-                                                                          ).toLocaleString(
-                                                                              'id-ID',
-                                                                          )
-                                                                }
-                                                                onChange={(e) => {
-                                                                    const raw =
-                                                                        e.target.value.replace(
-                                                                            /\D/g,
-                                                                            '',
-                                                                        );
-                                                                    employeeForm.setData(
-                                                                        'company_saving_initial_balance',
-                                                                        raw,
-                                                                    );
-                                                                }}
-                                                                placeholder="0"
-                                                                className="mt-1 h-8 text-xs"
-                                                            />
-                                                        </div>
                                                     </div>
                                                 )}
+                                            </div>
+                                        </div>
+
+                                        <div className="grid items-start gap-2 md:grid-cols-[150px_1fr]">
+                                            <Label htmlFor="emp_company_saving_initial_balance" className="pt-2">
+                                                Tabungan Perusahaan
+                                            </Label>
+                                            <div className="space-y-2">
+                                                <Label htmlFor="emp_company_saving_initial_balance" className="text-xs text-muted-foreground">
+                                                    Saldo Awal (Rp)
+                                                </Label>
+                                                <Input
+                                                    id="emp_company_saving_initial_balance"
+                                                    type="text"
+                                                    inputMode="numeric"
+                                                    value={employeeForm.data.company_saving_initial_balance ? Number(employeeForm.data.company_saving_initial_balance).toLocaleString('id-ID') : ''}
+                                                    onChange={(event) => employeeForm.setData('company_saving_initial_balance', event.target.value.replace(/\D/g, ''))}
+                                                    placeholder="0"
+                                                />
+                                                <InputError message={employeeForm.errors.company_saving_initial_balance} />
                                             </div>
                                         </div>
 

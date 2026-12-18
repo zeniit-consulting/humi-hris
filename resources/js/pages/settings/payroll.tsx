@@ -37,6 +37,7 @@ type Settings = {
     active_working_days: number;
     payslip_template?: string;
     company_saving_enabled?: boolean;
+    company_saving_label?: string;
     company_saving_employee_amount?: number;
     company_saving_company_amount?: number;
     company_saving_min_balance?: number;
@@ -111,6 +112,7 @@ export default function PayrollSettings({
         daily_allowance_early_hours: settings.daily_allowance_early_hours ?? 2,
         daily_allowance_half_pay_names: settings.daily_allowance_half_pay_names ?? ['Tunjangan Makan', 'Tunjangan Transport'],
         company_saving_enabled: settings.company_saving_enabled ?? false,
+        company_saving_label: settings.company_saving_label ?? 'Tabungan Perusahaan',
         company_saving_employee_amount: settings.company_saving_employee_amount ?? 0,
         company_saving_company_amount: settings.company_saving_company_amount ?? 0,
         company_saving_min_balance: settings.company_saving_min_balance ?? 0,
@@ -659,6 +661,26 @@ export default function PayrollSettings({
                                     </label>
                                     {form.data.company_saving_enabled && (
                                         <div className="grid grid-cols-1 gap-3 pt-1 sm:grid-cols-2">
+                                            <div className="space-y-1.5 sm:col-span-2">
+                                                <Label htmlFor="company_saving_label">
+                                                    Nama / Label Tabungan
+                                                </Label>
+                                                <Input
+                                                    id="company_saving_label"
+                                                    type="text"
+                                                    placeholder="Tabungan Perusahaan"
+                                                    value={
+                                                        form.data.company_saving_label ??
+                                                        'Tabungan Perusahaan'
+                                                    }
+                                                    onChange={(e) =>
+                                                        form.setData(
+                                                            'company_saving_label',
+                                                            e.target.value,
+                                                        )
+                                                    }
+                                                />
+                                            </div>
                                             <div className="space-y-1.5">
                                                 <Label htmlFor="company_saving_employee_amount">
                                                     Potongan Karyawan (Rp)

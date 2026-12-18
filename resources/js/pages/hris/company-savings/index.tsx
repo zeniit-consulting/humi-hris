@@ -1,7 +1,8 @@
-import { Head } from '@inertiajs/react';
+import { Head, Link, useForm } from '@inertiajs/react';
 import { History, PiggyBank, Search } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import Heading from '@/components/heading';
+import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
@@ -12,6 +13,7 @@ import {
     DialogTitle,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import AppLayout from '@/layouts/app-layout';
 import type { BreadcrumbItem } from '@/types';
 
@@ -35,6 +37,7 @@ type SavingRow = {
     total_employee_deduction: number;
     total_company_benefit: number;
     current_balance: number;
+    total_adjustments: number;
     history: HistoryItem[];
 };
 
@@ -51,6 +54,8 @@ export default function CompanySavingsPage({
 }) {
     const [search, setSearch] = useState('');
     const [selectedRow, setSelectedRow] = useState<SavingRow | null>(null);
+    const [adjusting, setAdjusting] = useState<SavingRow | null>(null);
+    const adjustment = useForm({ balance: '', expected_balance: 0, reason: '' });
 
     const filtered = useMemo(() => {
         const q = search.trim().toLowerCase();
@@ -131,6 +136,7 @@ export default function CompanySavingsPage({
                         <CardTitle className="text-base">
                             Daftar Saldo Karyawan ({filtered.length})
                         </CardTitle>
+                        <Button variant="outline" asChild><Link href="/hris/company-savings/history">Riwayat Tabungan</Link></Button>
                         <div className="relative w-full sm:w-64">
                             <Search className="absolute top-2.5 left-2.5 size-4 text-muted-foreground" />
                             <Input
@@ -178,8 +184,14 @@ export default function CompanySavingsPage({
                                             </td>
                                             <td className="py-2.5 pr-3 text-right font-semibold tabular-nums">
                                                 {formatRp(row.current_balance)}
+                                                {row.total_adjustments !== 0 && <p className="text-xs font-normal text-muted-foreground">Penyesuaian: {formatRp(row.total_adjustments)}</p>}
                                             </td>
                                             <td className="py-2.5 text-right">
+                                                <Button type="button" size="sm" variant="outline" className="mb-2" onClick={() => {
+                                                    adjustment.reset(); adjustment.clearErrors();
+                                                    adjustment.setData({ balance: String(Math.round(row.current_balance)), expected_balance: row.current_balance, reason: '' });
+                                                    setAdjusting(row);
+                                                }}>Sesuaikan Saldo</Button>
                                                 <Button
                                                     type="button"
                                                     size="sm"
@@ -207,12 +219,13 @@ export default function CompanySavingsPage({
             >
                 <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-lg">
                     <DialogHeader>
-                        <DialogTitle>Riwayat Tabungan — {selectedRow?.full_name}</DialogTitle>
+                        <DialogTitle>Riwayat Tabungan: {selectedRow?.full_name}</DialogTitle>
                         <DialogDescription>
                             Saldo Awal: {formatRp(selectedRow?.initial_balance ?? 0)} · Saldo Akhir:{' '}
                             {formatRp(selectedRow?.current_balance ?? 0)}
                         </DialogDescription>
                     </DialogHeader>
+                    {selectedRow && <Button asChild variant="outline"><Link href={`/hris/company-savings/history?employee_id=${selectedRow.id}`}>Lihat semua arus tabungan</Link></Button>}
                     {selectedRow && selectedRow.history.length === 0 ? (
                         <p className="py-6 text-center text-sm text-muted-foreground">
                             Belum ada transaksi tabungan dari payroll.
@@ -244,6 +257,17 @@ export default function CompanySavingsPage({
                             ))}
                         </div>
                     )}
+                </DialogContent>
+            </Dialog>
+            <Dialog open={adjusting !== null} onOpenChange={(open) => { if (!open && !adjustment.processing) setAdjusting(null); }}>
+                <DialogContent className="sm:max-w-md">
+                    <DialogHeader><DialogTitle>Sesuaikan Saldo</DialogTitle><DialogDescription>{adjusting?.full_name}. Saldo saat ini {formatRp(adjusting?.current_balance ?? 0)}. Selisih akan dicatat dalam riwayat.</DialogDescription></DialogHeader>
+                    <form className="space-y-4" onSubmit={(event) => { event.preventDefault(); if (adjusting) adjustment.post(`/hris/company-savings/${adjusting.id}/adjust`, { preserveScroll: true, onSuccess: () => { setAdjusting(null); setSelectedRow(null); } }); }}>
+                        <div className="grid gap-2"><Label htmlFor="saving-balance">Saldo akhir yang benar (Rp)</Label><Input id="saving-balance" inputMode="numeric" required value={adjustment.data.balance ? Number(adjustment.data.balance).toLocaleString('id-ID') : ''} onChange={(event) => adjustment.setData('balance', event.target.value.replace(/\D/g, ''))} /><InputError message={adjustment.errors.balance} /></div>
+                        <p className="text-sm text-muted-foreground">Selisih: {formatRp(Number(adjustment.data.balance || 0) - adjustment.data.expected_balance)}</p>
+                        <div className="grid gap-2"><Label htmlFor="saving-reason">Alasan penyesuaian</Label><textarea id="saving-reason" required maxLength={1000} rows={3} className="rounded-md border bg-background p-3 text-sm" value={adjustment.data.reason} onChange={(event) => adjustment.setData('reason', event.target.value)} /><InputError message={adjustment.errors.reason} /></div>
+                        <div className="flex justify-end gap-2"><Button type="button" variant="outline" disabled={adjustment.processing} onClick={() => setAdjusting(null)}>Batal</Button><Button type="submit" disabled={adjustment.processing}>{adjustment.processing ? 'Menyimpan...' : 'Simpan Penyesuaian'}</Button></div>
+                    </form>
                 </DialogContent>
             </Dialog>
         </AppLayout>

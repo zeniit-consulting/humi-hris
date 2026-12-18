@@ -92,6 +92,7 @@ class PayslipPdfService
             'documentSigner' => app(DocumentSignerService::class)->forCompany($companySetting),
             'companyName' => $companyName,
             'companyDetails' => $companyDetails,
+            'companySavingLabel' => $companySetting->company_saving_label ?: 'Tabungan Perusahaan',
             'companyLogoPath' => $this->companyLogoPath($slip, $employee, $companySetting, $ownerId),
             'employee' => $employee,
             'run' => $run,
