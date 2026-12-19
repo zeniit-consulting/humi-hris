@@ -899,22 +899,12 @@ export default function PortalPage() {
                                 </section>
 
                                 {summary?.work_hour_quota && (
-                                    <section className="rounded-[var(--portal-radius-surface)] border border-[var(--portal-color-rule)] bg-[var(--portal-color-surface)] p-4 sm:p-5" aria-labelledby="weekly-work-quota">
-                                        <h2 id="weekly-work-quota" className="font-bold">Jam Kerja Mingguan</h2>
-                                        <p className="mt-1 text-xs text-[var(--portal-color-muted)]">{summary.work_hour_quota.week_start} s.d. {summary.work_hour_quota.week_end}</p>
-                                        <p className="portal-tabular mt-3 text-xl font-bold">{summary.work_hour_quota.worked_label} / {summary.work_hour_quota.quota_label}</p>
-                                        <p className="mt-2 text-sm">
-                                            {summary.work_hour_quota.remaining_minutes > 0
-                                                ? `Sisa target minggu ini ${summary.work_hour_quota.remaining_label}. Penuhi melalui sisa jadwal minggu ini atau koordinasikan tambahan waktu kerja dengan atasan.`
-                                                : summary.work_hour_quota.surplus_minutes > 0
-                                                    ? `Target terpenuhi. Surplus ${summary.work_hour_quota.surplus_label}; tersedia untuk pengajuan ${summary.work_hour_quota.available_label}.`
-                                                    : 'Target jam kerja minggu ini sudah terpenuhi.'}
-                                        </p>
-                                        <p className="mt-2 text-xs text-[var(--portal-color-muted)]">Termasuk jam berjalan sampai data dimuat dan kredit cuti tercatat, dikurangi istirahat serta mengikuti pembulatan kuota. Tambahan jam tidak otomatis menjadi lembur berbayar.</p>
-                                        {summary.work_hour_quota.can_request_early_leave && <button type="button" className="portal-focus-ring portal-primary-bg mt-3 min-h-11 rounded-lg px-4 text-sm font-semibold text-white" onClick={() => { setDepartureAt(''); setDepartureReason(''); setDepartureError(''); setEarlyLeaveOpen(true); }}>Ajukan Pulang Mendahului</button>}
-                                        <div className="mt-3 space-y-2 text-sm">
-                                            {summary.work_hour_quota.requests.map((request) => <p key={request.id}>{request.date}, {request.time}: {request.minutes} menit. {request.status === 'pending' ? 'Menunggu approval' : request.status === 'approved' ? 'Disetujui' : 'Ditolak'}{request.rejection_reason ? `: ${request.rejection_reason}` : ''}</p>)}
+                                    <section className="flex items-center justify-between gap-3 rounded-[var(--portal-radius-surface)] border border-[var(--portal-color-rule)] bg-[var(--portal-color-surface)] p-4 sm:p-5" aria-labelledby="weekly-work-quota">
+                                        <div>
+                                            <h2 id="weekly-work-quota" className="text-sm font-bold">Jam Kerja Mingguan</h2>
+                                            <p className="mt-0.5 text-xs text-[var(--portal-color-muted)]">{summary.work_hour_quota.week_start} s.d. {summary.work_hour_quota.week_end}</p>
                                         </div>
+                                        <p className="portal-tabular text-lg font-bold">{summary.work_hour_quota.worked_label} / {summary.work_hour_quota.quota_label}</p>
                                     </section>
                                 )}
                                 <section aria-labelledby="quick-menu">
