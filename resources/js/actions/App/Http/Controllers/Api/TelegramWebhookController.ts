@@ -1,7 +1,7 @@
 import { queryParams, type RouteQueryOptions, type RouteDefinition, type RouteFormDefinition } from './../../../../../wayfinder'
 /**
 * @see \App\Http\Controllers\Api\TelegramWebhookController::handle
-* @see app/Http/Controllers/Api/TelegramWebhookController.php:33
+* @see app/Http/Controllers/Api/TelegramWebhookController.php:32
 * @route '/api/webhooks/telegram'
 */
 export const handle = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -16,7 +16,7 @@ handle.definition = {
 
 /**
 * @see \App\Http\Controllers\Api\TelegramWebhookController::handle
-* @see app/Http/Controllers/Api/TelegramWebhookController.php:33
+* @see app/Http/Controllers/Api/TelegramWebhookController.php:32
 * @route '/api/webhooks/telegram'
 */
 handle.url = (options?: RouteQueryOptions) => {
@@ -25,7 +25,7 @@ handle.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\Api\TelegramWebhookController::handle
-* @see app/Http/Controllers/Api/TelegramWebhookController.php:33
+* @see app/Http/Controllers/Api/TelegramWebhookController.php:32
 * @route '/api/webhooks/telegram'
 */
 handle.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -35,7 +35,7 @@ handle.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
 
 /**
 * @see \App\Http\Controllers\Api\TelegramWebhookController::handle
-* @see app/Http/Controllers/Api/TelegramWebhookController.php:33
+* @see app/Http/Controllers/Api/TelegramWebhookController.php:32
 * @route '/api/webhooks/telegram'
 */
 const handleForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -45,7 +45,7 @@ const handleForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> =>
 
 /**
 * @see \App\Http\Controllers\Api\TelegramWebhookController::handle
-* @see app/Http/Controllers/Api/TelegramWebhookController.php:33
+* @see app/Http/Controllers/Api/TelegramWebhookController.php:32
 * @route '/api/webhooks/telegram'
 */
 handleForm.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({

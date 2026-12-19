@@ -400,6 +400,7 @@ Route::middleware(['auth', 'account.activated', 'account.not_suspended'])->group
     Route::get('portal/api/notifications', [\App\Http\Controllers\Api\Mobile\V1\EmployeeNotificationController::class, 'index'])->name('portal.api.notifications.index');
     Route::post('portal/api/notifications/{notification}/read', [\App\Http\Controllers\Api\Mobile\V1\EmployeeNotificationController::class, 'read'])->whereNumber('notification')->name('portal.api.notifications.read');
     Route::get('portal/api/summary', [PortalController::class, 'summary'])->name('portal.api.summary');
+    Route::post('portal/api/quota-early-leave', [\App\Http\Controllers\Api\PortalQuotaEarlyLeaveController::class, 'store'])->name('portal.api.quota-early-leave.store');
     Route::post('portal/api/push-devices', [PortalPushDeviceController::class, 'store'])->name('portal.api.push-devices.store');
     Route::delete('portal/api/push-devices', [PortalPushDeviceController::class, 'destroy'])->name('portal.api.push-devices.destroy');
     Route::post('portal/api/web-push-subscriptions', [PortalPushDeviceController::class, 'storeWebPushSubscription'])->name('portal.api.web-push-subscriptions.store');
@@ -452,6 +453,7 @@ Route::middleware(['auth', 'account.activated', 'account.not_suspended'])->group
     Route::post('portal/api/client-visits', [PortalClientVisitController::class, 'store'])->name('portal.api.client-visits.store');
     Route::put('portal/api/client-visits/{visit}/clock-out', [PortalClientVisitController::class, 'clockOut'])->name('portal.api.client-visits.clock-out');
     Route::get('portal/attendance', [UserPortalSectionController::class, 'attendance'])->name('portal.attendance');
+    Route::get('portal/schedules', [UserPortalSectionController::class, 'schedules'])->name('portal.schedules');
     Route::get('portal/check-in', [UserPortalSectionController::class, 'checkIn'])->name('portal.check-in');
     Route::get('portal/check-out', [UserPortalSectionController::class, 'checkOut'])->name('portal.check-out');
     Route::get('portal/shift-change', [UserPortalSectionController::class, 'shiftChange'])->name('portal.shift-change');

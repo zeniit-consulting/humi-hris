@@ -33,6 +33,10 @@ class EmployeeInAppNotificationService
     public function requestDecided(\Illuminate\Database\Eloquent\Model $request): void
     {
         $type = self::REQUEST_TYPES[$request::class] ?? null;
+        if ($request instanceof \App\Models\AttendanceCorrectionRequest && $request->request_type === QuotaEarlyLeaveService::TYPE) {
+            $type['label'] = 'Pulang Mendahului';
+            $type['url'] = '/portal';
+        }
         if (! $type || ! in_array($request->status, ['approved', 'rejected'], true) || ! $request->employee_id || ! $request->user_id) {
             return;
         }

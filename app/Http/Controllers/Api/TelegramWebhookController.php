@@ -20,7 +20,6 @@ use App\Services\TelegramNotificationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\Log;
 
 class TelegramWebhookController extends Controller
 {
@@ -37,12 +36,14 @@ class TelegramWebhookController extends Controller
         // 1. Handle Callback Query (Inline buttons: Approve / Reject)
         if (isset($update['callback_query'])) {
             $this->handleCallbackQuery($update['callback_query']);
+
             return response()->json(['status' => 'ok']);
         }
 
         // 2. Handle Message / Commands (/start, /saldo_cuti, /jadwal, /slip, etc.)
         if (isset($update['message'])) {
             $this->handleMessage($update['message']);
+
             return response()->json(['status' => 'ok']);
         }
 
@@ -62,6 +63,7 @@ class TelegramWebhookController extends Controller
         // Match commands
         if (str_starts_with($text, '/start')) {
             $this->handleStartCommand($chatId, $text, $fromUsername);
+
             return;
         }
 
@@ -72,11 +74,13 @@ class TelegramWebhookController extends Controller
                 $chatId,
                 "👋 <b>Selamat datang di HRIS Bot!</b>\n\nAkun Telegram Anda belum terhubung dengan data karyawan HRIS.\n\nUntuk menghubungkan akun, silakan ketik:\n<code>/link [KODE_KARYAWAN] [EMAIL]</code>\nContoh: <code>/link EMP-001 budi@example.com</code>"
             );
+
             return;
         }
 
         if (str_starts_with($text, '/link')) {
             $this->handleLinkCommand($chatId, $text, $fromUsername);
+
             return;
         }
 
@@ -104,7 +108,7 @@ class TelegramWebhookController extends Controller
             default:
                 $this->bot->sendMessage(
                     $chatId,
-                    "Perintah tidak dikenali. Ketik /help untuk melihat daftar perintah yang tersedia."
+                    'Perintah tidak dikenali. Ketik /help untuk melihat daftar perintah yang tersedia.'
                 );
                 break;
         }
@@ -138,6 +142,7 @@ class TelegramWebhookController extends Controller
                         $chatId,
                         "🎉 <b>Akun Berhasil Terhubung!</b>\n\nHalo <b>{$emp->first_name} {$emp->last_name}</b>, Telegram Anda kini sudah tersambung dengan sistem HRIS.\n\nKetik /help untuk melihat fitur yang tersedia."
                     );
+
                     return;
                 }
             }
@@ -157,6 +162,7 @@ class TelegramWebhookController extends Controller
                 $chatId,
                 "⚠️ Format salah. Gunakan format:\n<code>/link [KODE_KARYAWAN] [EMAIL]</code>\nContoh: <code>/link EMP-001 budi@example.com</code>"
             );
+
             return;
         }
 
@@ -174,6 +180,7 @@ class TelegramWebhookController extends Controller
                 $chatId,
                 "❌ Data karyawan dengan kode <code>{$code}</code> dan email <code>{$email}</code> tidak ditemukan atau tidak aktif."
             );
+
             return;
         }
 
@@ -208,10 +215,10 @@ class TelegramWebhookController extends Controller
         $used = $balance ? (float) $balance->used_days : 0;
 
         $text = "🌴 <b>Informasi Saldo Cuti ({$employee->first_name})</b>\n\n"
-            . "📅 Tahun: <b>" . now()->year . "</b>\n"
-            . "✨ Total Kuota: <b>{$total} hari</b>\n"
-            . "📤 Terpakai: <b>{$used} hari</b>\n"
-            . "🎯 <b>Sisa Cuti: {$remaining} hari</b>";
+            .'📅 Tahun: <b>'.now()->year."</b>\n"
+            ."✨ Total Kuota: <b>{$total} hari</b>\n"
+            ."📤 Terpakai: <b>{$used} hari</b>\n"
+            ."🎯 <b>Sisa Cuti: {$remaining} hari</b>";
 
         $this->bot->sendMessage($chatId, $text);
     }
@@ -229,7 +236,8 @@ class TelegramWebhookController extends Controller
             ->get();
 
         if ($schedules->isEmpty()) {
-            $this->bot->sendMessage($chatId, "📅 Belum ada jadwal kerja untuk 7 hari ke depan.");
+            $this->bot->sendMessage($chatId, '📅 Belum ada jadwal kerja untuk 7 hari ke depan.');
+
             return;
         }
 
@@ -237,7 +245,7 @@ class TelegramWebhookController extends Controller
         foreach ($schedules as $sch) {
             $dayName = Carbon::parse($sch->schedule_date)->translatedFormat('l, d M');
             $shiftName = $sch->shift?->name ?? 'Libur/Off';
-            $hours = ($sch->shift && $sch->shift->start_time) ? substr($sch->shift->start_time, 0, 5) . " - " . substr($sch->shift->end_time, 0, 5) : 'Libur';
+            $hours = ($sch->shift && $sch->shift->start_time) ? substr($sch->shift->start_time, 0, 5).' - '.substr($sch->shift->end_time, 0, 5) : 'Libur';
             $lines[] = "• <b>{$dayName}:</b> {$shiftName} ({$hours})";
         }
 
@@ -254,22 +262,23 @@ class TelegramWebhookController extends Controller
             ->first();
 
         if (! $lastItem) {
-            $this->bot->sendMessage($chatId, "ℹ️ Belum ada slip gaji yang tersimpan untuk akun Anda.");
+            $this->bot->sendMessage($chatId, 'ℹ️ Belum ada slip gaji yang tersimpan untuk akun Anda.');
+
             return;
         }
 
-        $this->bot->sendMessage($chatId, "⏳ Sedang menyiapkan slip gaji terakhir Anda...");
+        $this->bot->sendMessage($chatId, '⏳ Sedang menyiapkan slip gaji terakhir Anda...');
         $this->notificationService->sendPayslipPdf($lastItem);
     }
 
     private function handleHelpCommand(int|string $chatId, Employee $employee): void
     {
         $text = "🤖 <b>Menu Perintah HRIS Bot</b>\n\n"
-            . "👤 <b>Karyawan:</b> {$employee->first_name} ({$employee->employee_code})\n\n"
-            . "🌴 /saldo_cuti - Cek sisa kuota cuti tahunan\n"
-            . "📅 /jadwal - Cek jadwal shift 7 hari ke depan\n"
-            . "📄 /slip - Unduh slip gaji periode terakhir\n"
-            . "❓ /help - Tampilkan pesan bantuan ini";
+            ."👤 <b>Karyawan:</b> {$employee->first_name} ({$employee->employee_code})\n\n"
+            ."🌴 /saldo_cuti - Cek sisa kuota cuti tahunan\n"
+            ."📅 /jadwal - Cek jadwal shift 7 hari ke depan\n"
+            ."📄 /slip - Unduh slip gaji periode terakhir\n"
+            .'❓ /help - Tampilkan pesan bantuan ini';
 
         $this->bot->sendMessage($chatId, $text);
     }
@@ -287,6 +296,7 @@ class TelegramWebhookController extends Controller
         $parts = explode(':', $data);
         if (count($parts) < 3) {
             $this->bot->answerCallbackQuery($callbackId, 'Perintah tidak valid.', true);
+
             return;
         }
 
@@ -305,6 +315,7 @@ class TelegramWebhookController extends Controller
 
         if (! $approverUser) {
             $this->bot->answerCallbackQuery($callbackId, 'Akun Telegram Anda tidak terdaftar sebagai approver.', true);
+
             return;
         }
 
@@ -318,6 +329,7 @@ class TelegramWebhookController extends Controller
 
         if (! $requestModel) {
             $this->bot->answerCallbackQuery($callbackId, 'Data pengajuan tidak ditemukan.', true);
+
             return;
         }
 
@@ -327,9 +339,10 @@ class TelegramWebhookController extends Controller
                 $this->bot->editMessageText(
                     $fromChatId,
                     $messageId,
-                    $callbackQuery['message']['text'] . "\n\n⚠️ <i>(Sudah diproses dengan status: {$requestModel->status})</i>"
+                    $callbackQuery['message']['text']."\n\n⚠️ <i>(Sudah diproses dengan status: {$requestModel->status})</i>"
                 );
             }
+
             return;
         }
 
@@ -339,7 +352,7 @@ class TelegramWebhookController extends Controller
 
                 if ($workflowResult === ApprovalWorkflowService::ADVANCED) {
                     $this->bot->answerCallbackQuery($callbackId, 'Approval tahap 1 berhasil.');
-                    $resultText = '✅ <b>Approval Tahap 1 Berhasil</b> oleh ' . ($fromUser['first_name'] ?? 'Approver');
+                    $resultText = '✅ <b>Approval Tahap 1 Berhasil</b> oleh '.($fromUser['first_name'] ?? 'Approver');
                 } else {
                     match ($type) {
                         'leave' => app(LeaveApprovalService::class)->approve($requestModel, $approverUser),
@@ -348,13 +361,13 @@ class TelegramWebhookController extends Controller
                         'shift_change' => $requestModel->update(['status' => 'approved', 'approved_by' => $approverUser->id, 'approved_at' => now()]),
                     };
                     $this->bot->answerCallbackQuery($callbackId, 'Pengajuan berhasil disetujui!');
-                    $resultText = '✅ <b>Pengajuan Disetujui Penuh</b> oleh ' . ($fromUser['first_name'] ?? 'Approver');
+                    $resultText = '✅ <b>Pengajuan Disetujui Penuh</b> oleh '.($fromUser['first_name'] ?? 'Approver');
                     $this->notificationService->notifyEmployeeRequestStatus($type, $requestModel, 'approved');
                 }
             } else {
                 $this->workflowService->reject($requestModel, $approverUser, 'Ditolak via Telegram');
                 $this->bot->answerCallbackQuery($callbackId, 'Pengajuan ditolak.');
-                $resultText = '❌ <b>Pengajuan Ditolak</b> oleh ' . ($fromUser['first_name'] ?? 'Approver');
+                $resultText = '❌ <b>Pengajuan Ditolak</b> oleh '.($fromUser['first_name'] ?? 'Approver');
                 $this->notificationService->notifyEmployeeRequestStatus($type, $requestModel, 'rejected', 'Ditolak via Telegram');
             }
 
@@ -362,26 +375,31 @@ class TelegramWebhookController extends Controller
                 $this->bot->editMessageText(
                     $fromChatId,
                     $messageId,
-                    $callbackQuery['message']['text'] . "\n\n" . $resultText
+                    $callbackQuery['message']['text']."\n\n".$resultText
                 );
             }
         } catch (\Throwable $e) {
-            $this->bot->answerCallbackQuery($callbackId, 'Gagal: ' . $e->getMessage(), true);
+            $this->bot->answerCallbackQuery($callbackId, 'Gagal: '.$e->getMessage(), true);
         }
     }
 
     private function approveAttendance(AttendanceCorrectionRequest $item, User $actor): void
     {
+        if ($item->request_type === \App\Services\QuotaEarlyLeaveService::TYPE) {
+            app(\App\Services\QuotaEarlyLeaveService::class)->approve($item, $actor);
+
+            return;
+        }
         $attendance = EmployeeAttendance::withoutGlobalScope('account_owner')->firstOrNew([
             'employee_id' => $item->employee_id,
             'attendance_date' => $item->attendance_date,
         ]);
 
         if ($item->clock_in_time) {
-            $attendance->clock_in_at = Carbon::parse($item->attendance_date . ' ' . $item->clock_in_time);
+            $attendance->clock_in_at = Carbon::parse($item->attendance_date.' '.$item->clock_in_time);
         }
         if ($item->clock_out_time) {
-            $attendance->clock_out_at = Carbon::parse($item->attendance_date . ' ' . $item->clock_out_time);
+            $attendance->clock_out_at = Carbon::parse($item->attendance_date.' '.$item->clock_out_time);
         }
 
         $attendance->status = 'present';

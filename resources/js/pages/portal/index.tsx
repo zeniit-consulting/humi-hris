@@ -35,6 +35,7 @@ import {
     DialogContent,
     DialogTitle,
 } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
 import { notifyPortal, requestApi, translatePortalError } from './lib';
 import { PortalNavbar } from './navbar';
 import { PortalToastViewport } from './toast';
@@ -62,6 +63,13 @@ type AttendancePayload = {
 };
 
 type PortalSummary = {
+    work_hour_quota?: {
+        week_start: string; week_end: string; worked_label: string; quota_label: string;
+        remaining_minutes: number; remaining_label: string; surplus_minutes: number;
+        surplus_label: string; available_label: string; available_minutes: number;
+        can_request_early_leave: boolean; shift_end: string | null;
+        requests: { id: number; date: string; time: string; minutes: number; status: string; rejection_reason: string | null }[];
+    } | null;
     user: {
         id: number;
         name: string;
@@ -348,6 +356,11 @@ export default function PortalPage() {
     const [reloadKey, setReloadKey] = useState(0);
     const [isBreakSubmitting, setIsBreakSubmitting] = useState(false);
     const [notificationsOpen, setNotificationsOpen] = useState(false);
+    const [earlyLeaveOpen, setEarlyLeaveOpen] = useState(false);
+    const [departureAt, setDepartureAt] = useState('');
+    const [departureReason, setDepartureReason] = useState('');
+    const [departureError, setDepartureError] = useState('');
+    const [sendingDeparture, setSendingDeparture] = useState(false);
     const notificationButtonRef = useRef<HTMLButtonElement>(null);
     const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
     const cancelLogoutRef = useRef<HTMLButtonElement>(null);
@@ -885,6 +898,25 @@ export default function PortalPage() {
                                     </div>
                                 </section>
 
+                                {summary?.work_hour_quota && (
+                                    <section className="rounded-[var(--portal-radius-surface)] border border-[var(--portal-color-rule)] bg-[var(--portal-color-surface)] p-4 sm:p-5" aria-labelledby="weekly-work-quota">
+                                        <h2 id="weekly-work-quota" className="font-bold">Jam Kerja Mingguan</h2>
+                                        <p className="mt-1 text-xs text-[var(--portal-color-muted)]">{summary.work_hour_quota.week_start} s.d. {summary.work_hour_quota.week_end}</p>
+                                        <p className="portal-tabular mt-3 text-xl font-bold">{summary.work_hour_quota.worked_label} / {summary.work_hour_quota.quota_label}</p>
+                                        <p className="mt-2 text-sm">
+                                            {summary.work_hour_quota.remaining_minutes > 0
+                                                ? `Sisa target minggu ini ${summary.work_hour_quota.remaining_label}. Penuhi melalui sisa jadwal minggu ini atau koordinasikan tambahan waktu kerja dengan atasan.`
+                                                : summary.work_hour_quota.surplus_minutes > 0
+                                                    ? `Target terpenuhi. Surplus ${summary.work_hour_quota.surplus_label}; tersedia untuk pengajuan ${summary.work_hour_quota.available_label}.`
+                                                    : 'Target jam kerja minggu ini sudah terpenuhi.'}
+                                        </p>
+                                        <p className="mt-2 text-xs text-[var(--portal-color-muted)]">Termasuk jam berjalan sampai data dimuat dan kredit cuti tercatat, dikurangi istirahat serta mengikuti pembulatan kuota. Tambahan jam tidak otomatis menjadi lembur berbayar.</p>
+                                        {summary.work_hour_quota.can_request_early_leave && <button type="button" className="portal-focus-ring portal-primary-bg mt-3 min-h-11 rounded-lg px-4 text-sm font-semibold text-white" onClick={() => { setDepartureAt(''); setDepartureReason(''); setDepartureError(''); setEarlyLeaveOpen(true); }}>Ajukan Pulang Mendahului</button>}
+                                        <div className="mt-3 space-y-2 text-sm">
+                                            {summary.work_hour_quota.requests.map((request) => <p key={request.id}>{request.date}, {request.time}: {request.minutes} menit. {request.status === 'pending' ? 'Menunggu approval' : request.status === 'approved' ? 'Disetujui' : 'Ditolak'}{request.rejection_reason ? `: ${request.rejection_reason}` : ''}</p>)}
+                                        </div>
+                                    </section>
+                                )}
                                 <section aria-labelledby="quick-menu">
                                     <h2
                                         id="quick-menu"
@@ -1107,6 +1139,28 @@ export default function PortalPage() {
                     <PortalNavbar active="home" links={links} />
                 </div>
 
+                <Dialog open={earlyLeaveOpen} onOpenChange={setEarlyLeaveOpen}>
+                    <DialogContent aria-describedby="quota-departure-help" className="sm:max-w-md">
+                        <DialogTitle>Ajukan Pulang Mendahului</DialogTitle>
+                        <p id="quota-departure-help" className="text-sm">Surplus tersedia {summary?.work_hour_quota?.available_label}. Waktu mengikuti zona shift ({summary?.work_hour_quota?.shift_end?.slice(-6)}). Harus disetujui sebelum waktu pulang yang diminta.</p>
+                        <form className="space-y-4" onSubmit={async (event) => {
+                            event.preventDefault(); setSendingDeparture(true); setDepartureError('');
+                            try {
+                                const offset = summary?.work_hour_quota?.shift_end?.slice(-6) ?? '+08:00';
+                                const response = await requestApi<{ id: number }>('/portal/api/quota-early-leave', 'POST', { departure_at: `${departureAt}:00${offset}`, reason: departureReason });
+                                notifyPortal('success', response.message ?? 'Pengajuan dikirim.');
+                                setEarlyLeaveOpen(false); setReloadKey((current) => current + 1);
+                            } catch (error) { setDepartureError(error instanceof Error ? error.message : 'Pengajuan gagal. Coba lagi.'); }
+                            finally { setSendingDeparture(false); }
+                        }}>
+                            <label className="grid gap-2 text-sm">Tanggal dan jam pulang<Input type="datetime-local" required value={departureAt} onChange={(event) => setDepartureAt(event.target.value)} /></label>
+                            <label className="grid gap-2 text-sm">Alasan<textarea required maxLength={800} rows={3} className="rounded-md border bg-background p-3" value={departureReason} onChange={(event) => setDepartureReason(event.target.value)} /></label>
+                            {departureError && <p role="alert" className="text-sm text-red-700">{departureError}</p>}
+                            <p className="text-xs text-muted-foreground">Persetujuan membebaskan potongan sesuai menit yang disetujui. Tetap lakukan absensi pulang saat meninggalkan tempat kerja.</p>
+                            <button type="submit" disabled={sendingDeparture} className="portal-primary-bg min-h-11 w-full rounded-lg px-4 text-sm font-semibold text-white disabled:opacity-60">{sendingDeparture ? 'Mengirim...' : 'Kirim Pengajuan'}</button>
+                        </form>
+                    </DialogContent>
+                </Dialog>
                 <Dialog
                     open={notificationsOpen}
                     onOpenChange={setNotificationsOpen}

@@ -88,6 +88,7 @@ Route::prefix('mobile/v1')->name('mobile.v1.')->group(function (): void {
         Route::get('portal/backup-attendance/status', [BackupAttendanceController::class, 'status'])->name('portal.backup-attendance.status');
         Route::post('portal/backup-attendance/check-in', [BackupAttendanceController::class, 'checkIn'])->name('portal.backup-attendance.check-in');
         Route::post('portal/backup-attendance/check-out', [BackupAttendanceController::class, 'checkOut'])->name('portal.backup-attendance.check-out');
+        Route::post('portal/quota-early-leave', [\App\Http\Controllers\Api\PortalQuotaEarlyLeaveController::class, 'store'])->name('portal.quota-early-leave.store');
         Route::get('portal/shift-change-requests', [ShiftChangeRequestController::class, 'index'])->name('portal.shift-change-requests.index');
         Route::post('portal/shift-change-requests', [ShiftChangeRequestController::class, 'store'])->name('portal.shift-change-requests.store');
         Route::get('master/options', [MasterController::class, 'index'])->name('master.index');

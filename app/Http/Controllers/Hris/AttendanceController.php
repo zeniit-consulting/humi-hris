@@ -486,14 +486,37 @@ class AttendanceController extends Controller
         $end = $start->copy()->endOfMonth();
         $shiftLookup = $this->shiftLookup((int) $employee->user_id);
 
-        $attendanceByDate = EmployeeAttendance::query()
+        $monthlyAttendances = EmployeeAttendance::query()
             ->with(['shift:id,code,name,start_time,end_time,is_day_off', 'backupForEmployee:id,employee_code,first_name,last_name', 'backupByEmployee:id,employee_code,first_name,last_name'])
             ->where('employee_id', $employee->id)
             ->whereBetween('attendance_date', [$start->toDateString(), $end->toDateString()])
             ->orderBy('attendance_date')
             ->orderBy('id')
-            ->get()
-            ->keyBy(fn (EmployeeAttendance $attendance) => $attendance->attendance_date->toDateString());
+            ->get();
+        $attendanceByDate = $monthlyAttendances->keyBy(fn (EmployeeAttendance $attendance) => $attendance->attendance_date->toDateString());
+
+        $companySetting = CompanySetting::forAccount((int) $employee->user_id)->first();
+        $quotaEnabled = (bool) ($companySetting?->work_hour_quota_enabled ?? true);
+        $quotaSummary = ['enabled' => $quotaEnabled, 'exempt' => (bool) $employee->is_whitelisted, 'weeks' => [], 'month_worked_label' => null, 'month_worked_minutes' => null];
+        if ($quotaEnabled && ! $employee->is_whitelisted) {
+            // Virtual records request complete weekly buckets, including weeks with no attendance.
+            $weekMarkers = collect();
+            for ($week = $start->copy()->startOfWeek(Carbon::MONDAY), $index = 1; $week->lte($end); $week->addWeek(), $index++) {
+                $marker = new EmployeeAttendance([
+                    'user_id' => $employee->user_id, 'employee_id' => $employee->id,
+                    'attendance_date' => $week->copy()->max($start)->toDateString(),
+                ]);
+                $marker->id = -$index;
+                $weekMarkers->push($marker);
+            }
+            $summaries = app(WorkHourQuotaService::class)->summarizeForAttendances(
+                (int) $employee->user_id, $monthlyAttendances->concat($weekMarkers), $companySetting,
+            );
+            $monthMinutes = $monthlyAttendances->sum(fn ($attendance) => $summaries[$attendance->id]['day_worked_minutes'] ?? 0);
+            $quotaSummary['month_worked_minutes'] = $monthMinutes;
+            $quotaSummary['month_worked_label'] = WorkHourQuotaService::formatMinutes($monthMinutes);
+            $quotaSummary['weeks'] = $weekMarkers->map(fn ($marker) => $summaries[$marker->id] ?? null)->filter()->values()->all();
+        }
 
         $scheduleByDate = EmployeeSchedule::query()
             ->where('employee_id', $employee->id)
@@ -644,6 +667,7 @@ class AttendanceController extends Controller
             ->countBy('status');
 
         return Inertia::render('hris/attendances/monthly', [
+            'workHourQuota' => $quotaSummary,
             'employee' => [
                 'id' => $employee->id,
                 'employee_code' => $employee->employee_code,
@@ -1044,7 +1068,7 @@ class AttendanceController extends Controller
                 ->orderBy('last_name')
                 ->get(['id', 'employee_code', 'first_name', 'last_name']);
 
-            $spreadsheet = new \PhpOffice\PhpSpreadsheet\Spreadsheet();
+            $spreadsheet = new \PhpOffice\PhpSpreadsheet\Spreadsheet;
             $sheet = $spreadsheet->getActiveSheet();
             $sheet->setTitle('Rekap Kehadiran');
 
@@ -1117,6 +1141,7 @@ class AttendanceController extends Controller
                     $att = $byDate->get($d);
                     if (! $att) {
                         $rowData[] = '-';
+
                         continue;
                     }
                     $rowTz = $this->validTimezone($att->timezone) ?? $timezone;
@@ -1135,7 +1160,7 @@ class AttendanceController extends Controller
 
             if ($rowNum > $headerSubRow + 1) {
                 $lastDataRow = $rowNum - 1;
-                $sheet->getStyle("{$dateStartCol}" . ($headerSubRow + 1) . ":{$lastCol}{$lastDataRow}")
+                $sheet->getStyle("{$dateStartCol}".($headerSubRow + 1).":{$lastCol}{$lastDataRow}")
                     ->getAlignment()
                     ->setHorizontal(\PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER);
             }

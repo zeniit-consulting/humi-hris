@@ -82,7 +82,7 @@ index.form = indexForm
 
 /**
 * @see \App\Http\Controllers\Hris\AttendanceCorrectionApprovalController::bulkApprove
-* @see app/Http/Controllers/Hris/AttendanceCorrectionApprovalController.php:148
+* @see app/Http/Controllers/Hris/AttendanceCorrectionApprovalController.php:155
 * @route '/hris/attendance-approvals/bulk-approve'
 */
 export const bulkApprove = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -97,7 +97,7 @@ bulkApprove.definition = {
 
 /**
 * @see \App\Http\Controllers\Hris\AttendanceCorrectionApprovalController::bulkApprove
-* @see app/Http/Controllers/Hris/AttendanceCorrectionApprovalController.php:148
+* @see app/Http/Controllers/Hris/AttendanceCorrectionApprovalController.php:155
 * @route '/hris/attendance-approvals/bulk-approve'
 */
 bulkApprove.url = (options?: RouteQueryOptions) => {
@@ -106,7 +106,7 @@ bulkApprove.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\Hris\AttendanceCorrectionApprovalController::bulkApprove
-* @see app/Http/Controllers/Hris/AttendanceCorrectionApprovalController.php:148
+* @see app/Http/Controllers/Hris/AttendanceCorrectionApprovalController.php:155
 * @route '/hris/attendance-approvals/bulk-approve'
 */
 bulkApprove.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -116,7 +116,7 @@ bulkApprove.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
 
 /**
 * @see \App\Http\Controllers\Hris\AttendanceCorrectionApprovalController::bulkApprove
-* @see app/Http/Controllers/Hris/AttendanceCorrectionApprovalController.php:148
+* @see app/Http/Controllers/Hris/AttendanceCorrectionApprovalController.php:155
 * @route '/hris/attendance-approvals/bulk-approve'
 */
 const bulkApproveForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -126,7 +126,7 @@ const bulkApproveForm = (options?: RouteQueryOptions): RouteFormDefinition<'post
 
 /**
 * @see \App\Http\Controllers\Hris\AttendanceCorrectionApprovalController::bulkApprove
-* @see app/Http/Controllers/Hris/AttendanceCorrectionApprovalController.php:148
+* @see app/Http/Controllers/Hris/AttendanceCorrectionApprovalController.php:155
 * @route '/hris/attendance-approvals/bulk-approve'
 */
 bulkApproveForm.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -138,7 +138,7 @@ bulkApprove.form = bulkApproveForm
 
 /**
 * @see \App\Http\Controllers\Hris\AttendanceCorrectionApprovalController::bulkReject
-* @see app/Http/Controllers/Hris/AttendanceCorrectionApprovalController.php:206
+* @see app/Http/Controllers/Hris/AttendanceCorrectionApprovalController.php:219
 * @route '/hris/attendance-approvals/bulk-reject'
 */
 export const bulkReject = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -153,7 +153,7 @@ bulkReject.definition = {
 
 /**
 * @see \App\Http\Controllers\Hris\AttendanceCorrectionApprovalController::bulkReject
-* @see app/Http/Controllers/Hris/AttendanceCorrectionApprovalController.php:206
+* @see app/Http/Controllers/Hris/AttendanceCorrectionApprovalController.php:219
 * @route '/hris/attendance-approvals/bulk-reject'
 */
 bulkReject.url = (options?: RouteQueryOptions) => {
@@ -162,7 +162,7 @@ bulkReject.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\Hris\AttendanceCorrectionApprovalController::bulkReject
-* @see app/Http/Controllers/Hris/AttendanceCorrectionApprovalController.php:206
+* @see app/Http/Controllers/Hris/AttendanceCorrectionApprovalController.php:219
 * @route '/hris/attendance-approvals/bulk-reject'
 */
 bulkReject.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -172,7 +172,7 @@ bulkReject.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
 
 /**
 * @see \App\Http\Controllers\Hris\AttendanceCorrectionApprovalController::bulkReject
-* @see app/Http/Controllers/Hris/AttendanceCorrectionApprovalController.php:206
+* @see app/Http/Controllers/Hris/AttendanceCorrectionApprovalController.php:219
 * @route '/hris/attendance-approvals/bulk-reject'
 */
 const bulkRejectForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -182,7 +182,7 @@ const bulkRejectForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'
 
 /**
 * @see \App\Http\Controllers\Hris\AttendanceCorrectionApprovalController::bulkReject
-* @see app/Http/Controllers/Hris/AttendanceCorrectionApprovalController.php:206
+* @see app/Http/Controllers/Hris/AttendanceCorrectionApprovalController.php:219
 * @route '/hris/attendance-approvals/bulk-reject'
 */
 bulkRejectForm.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -274,7 +274,7 @@ approve.form = approveForm
 
 /**
 * @see \App\Http\Controllers\Hris\AttendanceCorrectionApprovalController::reject
-* @see app/Http/Controllers/Hris/AttendanceCorrectionApprovalController.php:134
+* @see app/Http/Controllers/Hris/AttendanceCorrectionApprovalController.php:141
 * @route '/hris/attendance-approvals/{attendanceRequest}/reject'
 */
 export const reject = (args: { attendanceRequest: number | { id: number } } | [attendanceRequest: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -289,7 +289,7 @@ reject.definition = {
 
 /**
 * @see \App\Http\Controllers\Hris\AttendanceCorrectionApprovalController::reject
-* @see app/Http/Controllers/Hris/AttendanceCorrectionApprovalController.php:134
+* @see app/Http/Controllers/Hris/AttendanceCorrectionApprovalController.php:141
 * @route '/hris/attendance-approvals/{attendanceRequest}/reject'
 */
 reject.url = (args: { attendanceRequest: number | { id: number } } | [attendanceRequest: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -322,7 +322,7 @@ reject.url = (args: { attendanceRequest: number | { id: number } } | [attendance
 
 /**
 * @see \App\Http\Controllers\Hris\AttendanceCorrectionApprovalController::reject
-* @see app/Http/Controllers/Hris/AttendanceCorrectionApprovalController.php:134
+* @see app/Http/Controllers/Hris/AttendanceCorrectionApprovalController.php:141
 * @route '/hris/attendance-approvals/{attendanceRequest}/reject'
 */
 reject.post = (args: { attendanceRequest: number | { id: number } } | [attendanceRequest: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -332,7 +332,7 @@ reject.post = (args: { attendanceRequest: number | { id: number } } | [attendanc
 
 /**
 * @see \App\Http\Controllers\Hris\AttendanceCorrectionApprovalController::reject
-* @see app/Http/Controllers/Hris/AttendanceCorrectionApprovalController.php:134
+* @see app/Http/Controllers/Hris/AttendanceCorrectionApprovalController.php:141
 * @route '/hris/attendance-approvals/{attendanceRequest}/reject'
 */
 const rejectForm = (args: { attendanceRequest: number | { id: number } } | [attendanceRequest: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -342,7 +342,7 @@ const rejectForm = (args: { attendanceRequest: number | { id: number } } | [atte
 
 /**
 * @see \App\Http\Controllers\Hris\AttendanceCorrectionApprovalController::reject
-* @see app/Http/Controllers/Hris/AttendanceCorrectionApprovalController.php:134
+* @see app/Http/Controllers/Hris/AttendanceCorrectionApprovalController.php:141
 * @route '/hris/attendance-approvals/{attendanceRequest}/reject'
 */
 rejectForm.post = (args: { attendanceRequest: number | { id: number } } | [attendanceRequest: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({

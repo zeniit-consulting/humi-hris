@@ -99,9 +99,16 @@ class AttendanceCorrectionApprovalController extends Controller
         $ownerId = $request->user()->accountOwnerId();
         abort_unless((int) $attendanceRequest->user_id === $ownerId, 404);
 
-        if (app(ApprovalWorkflowService::class)->approve($attendanceRequest, $request->user()) === ApprovalWorkflowService::ADVANCED) return back()->with('success', 'Approval tahap 1 berhasil. Menunggu tahap 2.');
+        if (app(ApprovalWorkflowService::class)->approve($attendanceRequest, $request->user()) === ApprovalWorkflowService::ADVANCED) {
+            return back()->with('success', 'Approval tahap 1 berhasil. Menunggu tahap 2.');
+        }
 
         DB::transaction(function () use ($request, $attendanceRequest, $ownerId): void {
+            if ($attendanceRequest->request_type === \App\Services\QuotaEarlyLeaveService::TYPE) {
+                app(\App\Services\QuotaEarlyLeaveService::class)->approve($attendanceRequest, $request->user());
+
+                return;
+            }
             $attendance = EmployeeAttendance::query()->firstOrNew([
                 'employee_id' => $attendanceRequest->employee_id,
                 'attendance_date' => $attendanceRequest->attendance_date->toDateString(),
@@ -164,10 +171,16 @@ class AttendanceCorrectionApprovalController extends Controller
             try {
                 if (app(ApprovalWorkflowService::class)->approve($item, $request->user()) === ApprovalWorkflowService::ADVANCED) {
                     $approvedCount++;
+
                     continue;
                 }
 
                 DB::transaction(function () use ($request, $item, $ownerId): void {
+                    if ($item->request_type === \App\Services\QuotaEarlyLeaveService::TYPE) {
+                        app(\App\Services\QuotaEarlyLeaveService::class)->approve($item, $request->user());
+
+                        return;
+                    }
                     $attendance = EmployeeAttendance::query()->firstOrNew([
                         'employee_id' => $item->employee_id,
                         'attendance_date' => $item->attendance_date->toDateString(),

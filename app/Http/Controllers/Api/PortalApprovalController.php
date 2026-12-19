@@ -66,7 +66,7 @@ class PortalApprovalController extends Controller
                     'stage' => $row->approval_stage + 1,
                     'created_at' => $createdAtFormatted ?? $row->created_at?->toDateString(),
                     'created_at_raw' => $row->created_at?->timestamp ?? 0,
-                    'title' => 'Koreksi Absensi ('.($row->shift?->name ?? 'Shift').')',
+                    'title' => $row->request_type === \App\Services\QuotaEarlyLeaveService::TYPE ? 'Pulang Mendahului (Surplus Kuota)' : 'Koreksi Absensi ('.($row->shift?->name ?? 'Shift').')',
                     'subtitle' => $dateFormatted.' • '.$timeText,
                     'reason' => $row->reason,
                     'badge' => $row->request_type === 'clock_out' ? 'Lupa Clock Out' : ($row->request_type === 'clock_in' ? 'Lupa Clock In' : 'Koreksi Absen'),
@@ -332,6 +332,11 @@ class PortalApprovalController extends Controller
 
     private function approveAttendance(AttendanceCorrectionRequest $item, User $actor): void
     {
+        if ($item->request_type === \App\Services\QuotaEarlyLeaveService::TYPE) {
+            app(\App\Services\QuotaEarlyLeaveService::class)->approve($item, $actor);
+
+            return;
+        }
         $attendance = EmployeeAttendance::query()->firstOrNew([
             'employee_id' => $item->employee_id,
             'attendance_date' => $item->attendance_date,

@@ -159,6 +159,8 @@ const parseCoordinate = (value: string): number | null => {
 export default function SubCompaniesIndex() {
     const { filters, subCompanies, stats } = usePage<PageProps>().props;
     const [companyDialogOpen, setCompanyDialogOpen] = useState(false);
+    const [importDialogOpen, setImportDialogOpen] = useState(false);
+    const importForm = useForm<{ file: File | null }>({ file: null });
     const [selectedCompanyId, setSelectedCompanyId] = useState<number | null>(
         subCompanies.data[0]?.id ?? null,
     );
@@ -544,6 +546,13 @@ export default function SubCompaniesIndex() {
                                 </div>
                                 <div className="flex flex-wrap items-center gap-3">
                                     <SimplePagination data={subCompanies} />
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        onClick={() => setImportDialogOpen(true)}
+                                    >
+                                        Import Excel
+                                    </Button>
                                     <Button
                                         type="button"
                                         onClick={() => {
@@ -1272,6 +1281,74 @@ export default function SubCompaniesIndex() {
                                 {editingLocation
                                     ? 'Update Lokasi'
                                     : 'Tambah Lokasi'}
+                            </Button>
+                        </div>
+                    </form>
+                </DialogContent>
+            </Dialog>
+
+            <Dialog open={importDialogOpen} onOpenChange={setImportDialogOpen}>
+                <DialogContent className="sm:max-w-md">
+                    <DialogHeader>
+                        <DialogTitle>Import Sub Company</DialogTitle>
+                        <DialogDescription>
+                            Unggah file Excel (.xlsx / .xls / .csv) sesuai template untuk menambahkan atau memperbarui data sub-company.
+                        </DialogDescription>
+                    </DialogHeader>
+                    <form
+                        onSubmit={(e) => {
+                            e.preventDefault();
+                            importForm.post('/hris/sub-companies/import', {
+                                forceFormData: true,
+                                preserveScroll: true,
+                                onSuccess: () => {
+                                    importForm.reset();
+                                    setImportDialogOpen(false);
+                                },
+                            });
+                        }}
+                        className="space-y-4 text-sm"
+                    >
+                        <div>
+                            <a
+                                href="/hris/sub-companies/import-template"
+                                className="text-xs font-medium text-primary hover:underline"
+                            >
+                                Download Template Excel (.xlsx)
+                            </a>
+                        </div>
+                        <div className="space-y-1.5">
+                            <Label htmlFor="sub_company_import_file">
+                                File Excel / CSV
+                            </Label>
+                            <Input
+                                id="sub_company_import_file"
+                                type="file"
+                                accept=".xlsx,.xls,.csv"
+                                onChange={(e) =>
+                                    importForm.setData(
+                                        'file',
+                                        e.target.files?.[0] ?? null,
+                                    )
+                                }
+                                required
+                            />
+                        </div>
+                        <div className="flex justify-end gap-2">
+                            <Button
+                                type="button"
+                                variant="outline"
+                                onClick={() => setImportDialogOpen(false)}
+                            >
+                                Batal
+                            </Button>
+                            <Button
+                                type="submit"
+                                disabled={
+                                    importForm.processing || !importForm.data.file
+                                }
+                            >
+                                {importForm.processing ? 'Mengimpor...' : 'Import'}
                             </Button>
                         </div>
                     </form>

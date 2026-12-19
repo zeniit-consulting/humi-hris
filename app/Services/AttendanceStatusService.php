@@ -289,6 +289,7 @@ class AttendanceStatusService
             $timezone = $attendance->timezone ?: ($attendance->employee?->timezone ?: config('app.timezone'));
             $attendanceDate = Carbon::parse($attendance->attendance_date)->toDateString();
             $eval = $this->evaluateEarlyLeave([
+                'employee_id' => $attendance->employee_id,
                 'status' => $attendance->status,
                 'check_out_at' => $attendance->check_out_at,
             ], $shift, $setting, $attendanceDate, $timezone);
@@ -317,7 +318,8 @@ class AttendanceStatusService
             return 0.0;
         }
 
-        $calculated = round($this->calculateEarlyLeavePenalty($earlyMinutes, $setting), 2);
+        $exempt = app(QuotaEarlyLeaveService::class)->exemptMinutes($ownerId, (int) $attendance->employee_id, $attendance->attendance_date->toDateString());
+        $calculated = round($this->calculateEarlyLeavePenalty(max(0, $earlyMinutes - $exempt), $setting), 2);
         if ($syncAttendanceRecord && $attendance->exists && (float) ($attendance->early_leave_penalty ?? 0) !== $calculated) {
             $attendance->updateQuietly(['early_leave_penalty' => $calculated]);
         }
@@ -367,7 +369,8 @@ class AttendanceStatusService
         }
 
         $earlyMinutes = (int) $checkOut->diffInMinutes($shiftEnd);
-        $penalty = round($this->calculateEarlyLeavePenalty($earlyMinutes, $setting), 2);
+        $exempt = ! empty($data['employee_id']) ? app(QuotaEarlyLeaveService::class)->exemptMinutes((int) $setting?->user_id, (int) $data['employee_id'], $attendanceDate) : 0;
+        $penalty = round($this->calculateEarlyLeavePenalty(max(0, $earlyMinutes - $exempt), $setting), 2);
 
         return [
             'early_leave_minutes' => $earlyMinutes,
@@ -809,6 +812,7 @@ class AttendanceStatusService
             $attendance->refresh();
             if (! empty($attendance->check_out_at) && ! (bool) ($shift->is_wfa ?? false)) {
                 $earlyEval = $this->evaluateEarlyLeave([
+                    'employee_id' => $attendance->employee_id,
                     'status' => $attendance->status,
                     'check_out_at' => $attendance->check_out_at,
                 ], $shift, $effectiveSetting, $attendanceDate, $timezone);

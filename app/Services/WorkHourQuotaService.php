@@ -45,6 +45,7 @@ class WorkHourQuotaService
         int $ownerId,
         Collection $attendances,
         ?CompanySetting $setting = null,
+        ?Carbon $asOf = null,
     ): array {
         if ($attendances->isEmpty()) {
             return [];
@@ -112,6 +113,7 @@ class WorkHourQuotaService
             ->whereIn('employee_id', $employeeIds)
             ->whereDate('attendance_date', '>=', $minWeekStart)
             ->whereDate('attendance_date', '<=', $maxWeekEnd)
+            ->when($asOf, fn ($query) => $query->whereDate('attendance_date', '<=', $asOf->toDateString()))
             ->get([
                 'id',
                 'employee_id',
@@ -124,6 +126,8 @@ class WorkHourQuotaService
                 'check_in_at',
                 'check_out_at',
                 'break_duration_minutes',
+                'break_start_at',
+                'break_end_at',
             ]);
 
         $schedulesByKey = EmployeeSchedule::query()
@@ -163,6 +167,17 @@ class WorkHourQuotaService
                 ?? $this->normalizeTimezone($emp?->timezone)
                 ?? $this->normalizeTimezone(config('app.timezone'))
                 ?? 'UTC';
+            if ($asOf && $att->check_in_at) {
+                if ($att->check_in_at->gt($asOf)) {
+                    continue;
+                }
+                if ($att->check_out_at === null || $att->check_out_at->gt($asOf)) {
+                    $att->check_out_at = $asOf;
+                }
+                if ($att->break_start_at && $att->break_end_at === null) {
+                    $att->break_duration_minutes = (int) $att->break_duration_minutes + max(0, (int) $att->break_start_at->diffInMinutes($asOf, false));
+                }
+            }
 
             $schedule = $schedulesByKey->get($att->employee_id.'_'.$dateStr);
             $shift = $this->resolveShiftForDay($schedule, $att->shift_id, $shiftsById, $shiftsByCode);
@@ -217,14 +232,14 @@ class WorkHourQuotaService
 
                 // If approved non-event overtime exceeds raw clock-out extra, credit the remaining approved overtime.
                 $rawExtra = max(0, $rawWorked - $expectedMinutes);
-                if ($approvedOtMinutes > $rawExtra) {
+                if (! $asOf && $approvedOtMinutes > $rawExtra) {
                     $rawWorked += ($approvedOtMinutes - $rawExtra);
                 }
 
                 $rawDelta = $rawWorked - $expectedMinutes;
                 $deltaMinutes = self::roundDeltaMinutes($rawDelta, $roundingMode);
                 $workedMinutes = max(0, $expectedMinutes + $deltaMinutes);
-            } elseif ($approvedOtMinutes > 0) {
+            } elseif (! $asOf && $approvedOtMinutes > 0) {
                 $deltaMinutes = self::roundDeltaMinutes($approvedOtMinutes - $expectedMinutes, $roundingMode);
                 $workedMinutes = max(0, $expectedMinutes + $deltaMinutes);
             }

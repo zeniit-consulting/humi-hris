@@ -4,6 +4,7 @@ import TelegramWebhookController from './TelegramWebhookController'
 import PublicCareerController from './PublicCareerController'
 import ThirdParty from './ThirdParty'
 import Mobile from './Mobile'
+import PortalQuotaEarlyLeaveController from './PortalQuotaEarlyLeaveController'
 import PortalPushDeviceController from './PortalPushDeviceController'
 import PortalReimbursementController from './PortalReimbursementController'
 import PortalResourceController from './PortalResourceController'
@@ -19,6 +20,7 @@ const Api = {
     PublicCareerController: Object.assign(PublicCareerController, PublicCareerController),
     ThirdParty: Object.assign(ThirdParty, ThirdParty),
     Mobile: Object.assign(Mobile, Mobile),
+    PortalQuotaEarlyLeaveController: Object.assign(PortalQuotaEarlyLeaveController, PortalQuotaEarlyLeaveController),
     PortalPushDeviceController: Object.assign(PortalPushDeviceController, PortalPushDeviceController),
     PortalReimbursementController: Object.assign(PortalReimbursementController, PortalReimbursementController),
     PortalResourceController: Object.assign(PortalResourceController, PortalResourceController),

@@ -82,8 +82,145 @@ indexForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
 index.form = indexForm
 
 /**
-* @see \App\Http\Controllers\Hris\SubCompanyController::store
+* @see \App\Http\Controllers\Hris\SubCompanyController::importTemplate
 * @see app/Http/Controllers/Hris/SubCompanyController.php:66
+* @route '/hris/sub-companies/import-template'
+*/
+export const importTemplate = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
+    url: importTemplate.url(options),
+    method: 'get',
+})
+
+importTemplate.definition = {
+    methods: ["get","head"],
+    url: '/hris/sub-companies/import-template',
+} satisfies RouteDefinition<["get","head"]>
+
+/**
+* @see \App\Http\Controllers\Hris\SubCompanyController::importTemplate
+* @see app/Http/Controllers/Hris/SubCompanyController.php:66
+* @route '/hris/sub-companies/import-template'
+*/
+importTemplate.url = (options?: RouteQueryOptions) => {
+    return importTemplate.definition.url + queryParams(options)
+}
+
+/**
+* @see \App\Http\Controllers\Hris\SubCompanyController::importTemplate
+* @see app/Http/Controllers/Hris/SubCompanyController.php:66
+* @route '/hris/sub-companies/import-template'
+*/
+importTemplate.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
+    url: importTemplate.url(options),
+    method: 'get',
+})
+
+/**
+* @see \App\Http\Controllers\Hris\SubCompanyController::importTemplate
+* @see app/Http/Controllers/Hris/SubCompanyController.php:66
+* @route '/hris/sub-companies/import-template'
+*/
+importTemplate.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
+    url: importTemplate.url(options),
+    method: 'head',
+})
+
+/**
+* @see \App\Http\Controllers\Hris\SubCompanyController::importTemplate
+* @see app/Http/Controllers/Hris/SubCompanyController.php:66
+* @route '/hris/sub-companies/import-template'
+*/
+const importTemplateForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: importTemplate.url(options),
+    method: 'get',
+})
+
+/**
+* @see \App\Http\Controllers\Hris\SubCompanyController::importTemplate
+* @see app/Http/Controllers/Hris/SubCompanyController.php:66
+* @route '/hris/sub-companies/import-template'
+*/
+importTemplateForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: importTemplate.url(options),
+    method: 'get',
+})
+
+/**
+* @see \App\Http\Controllers\Hris\SubCompanyController::importTemplate
+* @see app/Http/Controllers/Hris/SubCompanyController.php:66
+* @route '/hris/sub-companies/import-template'
+*/
+importTemplateForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: importTemplate.url({
+        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+            _method: 'HEAD',
+            ...(options?.query ?? options?.mergeQuery ?? {}),
+        }
+    }),
+    method: 'get',
+})
+
+importTemplate.form = importTemplateForm
+
+/**
+* @see \App\Http\Controllers\Hris\SubCompanyController::importMethod
+* @see app/Http/Controllers/Hris/SubCompanyController.php:94
+* @route '/hris/sub-companies/import'
+*/
+export const importMethod = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
+    url: importMethod.url(options),
+    method: 'post',
+})
+
+importMethod.definition = {
+    methods: ["post"],
+    url: '/hris/sub-companies/import',
+} satisfies RouteDefinition<["post"]>
+
+/**
+* @see \App\Http\Controllers\Hris\SubCompanyController::importMethod
+* @see app/Http/Controllers/Hris/SubCompanyController.php:94
+* @route '/hris/sub-companies/import'
+*/
+importMethod.url = (options?: RouteQueryOptions) => {
+    return importMethod.definition.url + queryParams(options)
+}
+
+/**
+* @see \App\Http\Controllers\Hris\SubCompanyController::importMethod
+* @see app/Http/Controllers/Hris/SubCompanyController.php:94
+* @route '/hris/sub-companies/import'
+*/
+importMethod.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
+    url: importMethod.url(options),
+    method: 'post',
+})
+
+/**
+* @see \App\Http\Controllers\Hris\SubCompanyController::importMethod
+* @see app/Http/Controllers/Hris/SubCompanyController.php:94
+* @route '/hris/sub-companies/import'
+*/
+const importMethodForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+    action: importMethod.url(options),
+    method: 'post',
+})
+
+/**
+* @see \App\Http\Controllers\Hris\SubCompanyController::importMethod
+* @see app/Http/Controllers/Hris/SubCompanyController.php:94
+* @route '/hris/sub-companies/import'
+*/
+importMethodForm.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+    action: importMethod.url(options),
+    method: 'post',
+})
+
+importMethod.form = importMethodForm
+
+/**
+* @see \App\Http\Controllers\Hris\SubCompanyController::store
+* @see app/Http/Controllers/Hris/SubCompanyController.php:135
 * @route '/hris/sub-companies'
 */
 export const store = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -98,7 +235,7 @@ store.definition = {
 
 /**
 * @see \App\Http\Controllers\Hris\SubCompanyController::store
-* @see app/Http/Controllers/Hris/SubCompanyController.php:66
+* @see app/Http/Controllers/Hris/SubCompanyController.php:135
 * @route '/hris/sub-companies'
 */
 store.url = (options?: RouteQueryOptions) => {
@@ -107,7 +244,7 @@ store.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\Hris\SubCompanyController::store
-* @see app/Http/Controllers/Hris/SubCompanyController.php:66
+* @see app/Http/Controllers/Hris/SubCompanyController.php:135
 * @route '/hris/sub-companies'
 */
 store.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -117,7 +254,7 @@ store.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
 
 /**
 * @see \App\Http\Controllers\Hris\SubCompanyController::store
-* @see app/Http/Controllers/Hris/SubCompanyController.php:66
+* @see app/Http/Controllers/Hris/SubCompanyController.php:135
 * @route '/hris/sub-companies'
 */
 const storeForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -127,7 +264,7 @@ const storeForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => 
 
 /**
 * @see \App\Http\Controllers\Hris\SubCompanyController::store
-* @see app/Http/Controllers/Hris/SubCompanyController.php:66
+* @see app/Http/Controllers/Hris/SubCompanyController.php:135
 * @route '/hris/sub-companies'
 */
 storeForm.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -139,7 +276,7 @@ store.form = storeForm
 
 /**
 * @see \App\Http\Controllers\Hris\SubCompanyController::update
-* @see app/Http/Controllers/Hris/SubCompanyController.php:76
+* @see app/Http/Controllers/Hris/SubCompanyController.php:145
 * @route '/hris/sub-companies/{subCompany}'
 */
 export const update = (args: { subCompany: number | { id: number } } | [subCompany: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'put'> => ({
@@ -154,7 +291,7 @@ update.definition = {
 
 /**
 * @see \App\Http\Controllers\Hris\SubCompanyController::update
-* @see app/Http/Controllers/Hris/SubCompanyController.php:76
+* @see app/Http/Controllers/Hris/SubCompanyController.php:145
 * @route '/hris/sub-companies/{subCompany}'
 */
 update.url = (args: { subCompany: number | { id: number } } | [subCompany: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -187,7 +324,7 @@ update.url = (args: { subCompany: number | { id: number } } | [subCompany: numbe
 
 /**
 * @see \App\Http\Controllers\Hris\SubCompanyController::update
-* @see app/Http/Controllers/Hris/SubCompanyController.php:76
+* @see app/Http/Controllers/Hris/SubCompanyController.php:145
 * @route '/hris/sub-companies/{subCompany}'
 */
 update.put = (args: { subCompany: number | { id: number } } | [subCompany: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'put'> => ({
@@ -197,7 +334,7 @@ update.put = (args: { subCompany: number | { id: number } } | [subCompany: numbe
 
 /**
 * @see \App\Http\Controllers\Hris\SubCompanyController::update
-* @see app/Http/Controllers/Hris/SubCompanyController.php:76
+* @see app/Http/Controllers/Hris/SubCompanyController.php:145
 * @route '/hris/sub-companies/{subCompany}'
 */
 const updateForm = (args: { subCompany: number | { id: number } } | [subCompany: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -212,7 +349,7 @@ const updateForm = (args: { subCompany: number | { id: number } } | [subCompany:
 
 /**
 * @see \App\Http\Controllers\Hris\SubCompanyController::update
-* @see app/Http/Controllers/Hris/SubCompanyController.php:76
+* @see app/Http/Controllers/Hris/SubCompanyController.php:145
 * @route '/hris/sub-companies/{subCompany}'
 */
 updateForm.put = (args: { subCompany: number | { id: number } } | [subCompany: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -229,7 +366,7 @@ update.form = updateForm
 
 /**
 * @see \App\Http\Controllers\Hris\SubCompanyController::destroy
-* @see app/Http/Controllers/Hris/SubCompanyController.php:88
+* @see app/Http/Controllers/Hris/SubCompanyController.php:157
 * @route '/hris/sub-companies/{subCompany}'
 */
 export const destroy = (args: { subCompany: number | { id: number } } | [subCompany: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
@@ -244,7 +381,7 @@ destroy.definition = {
 
 /**
 * @see \App\Http\Controllers\Hris\SubCompanyController::destroy
-* @see app/Http/Controllers/Hris/SubCompanyController.php:88
+* @see app/Http/Controllers/Hris/SubCompanyController.php:157
 * @route '/hris/sub-companies/{subCompany}'
 */
 destroy.url = (args: { subCompany: number | { id: number } } | [subCompany: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -277,7 +414,7 @@ destroy.url = (args: { subCompany: number | { id: number } } | [subCompany: numb
 
 /**
 * @see \App\Http\Controllers\Hris\SubCompanyController::destroy
-* @see app/Http/Controllers/Hris/SubCompanyController.php:88
+* @see app/Http/Controllers/Hris/SubCompanyController.php:157
 * @route '/hris/sub-companies/{subCompany}'
 */
 destroy.delete = (args: { subCompany: number | { id: number } } | [subCompany: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
@@ -287,7 +424,7 @@ destroy.delete = (args: { subCompany: number | { id: number } } | [subCompany: n
 
 /**
 * @see \App\Http\Controllers\Hris\SubCompanyController::destroy
-* @see app/Http/Controllers/Hris/SubCompanyController.php:88
+* @see app/Http/Controllers/Hris/SubCompanyController.php:157
 * @route '/hris/sub-companies/{subCompany}'
 */
 const destroyForm = (args: { subCompany: number | { id: number } } | [subCompany: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -302,7 +439,7 @@ const destroyForm = (args: { subCompany: number | { id: number } } | [subCompany
 
 /**
 * @see \App\Http\Controllers\Hris\SubCompanyController::destroy
-* @see app/Http/Controllers/Hris/SubCompanyController.php:88
+* @see app/Http/Controllers/Hris/SubCompanyController.php:157
 * @route '/hris/sub-companies/{subCompany}'
 */
 destroyForm.delete = (args: { subCompany: number | { id: number } } | [subCompany: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -319,6 +456,8 @@ destroy.form = destroyForm
 
 const subCompanies = {
     index: Object.assign(index, index),
+    importTemplate: Object.assign(importTemplate, importTemplate),
+    import: Object.assign(importMethod, importMethod),
     store: Object.assign(store, store),
     update: Object.assign(update, update),
     destroy: Object.assign(destroy, destroy),

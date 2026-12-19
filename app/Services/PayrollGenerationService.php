@@ -452,6 +452,8 @@ class PayrollGenerationService
             : round($monthlyBaseSalary * $prorationFactor, 2);
 
         $isWhitelisted = (bool) ($employee->is_whitelisted ?? false);
+        $earlyLeaveExemptions = $setting?->daily_allowance_half_pay_enabled && ! $isWhitelisted
+            ? app(QuotaEarlyLeaveService::class)->exemptionsForPeriod($ownerId, (int) $employee->id, $start->toDateString(), $end->toDateString()) : [];
         $unrecordedCutoffDates = $isWhitelisted
             ? []
             : $this->unrecordedAttendanceCutoffDates($employee, $start, $end, $setting);
@@ -492,6 +494,7 @@ class PayrollGenerationService
             $monthlyAllowanceFactor,
             $setting,
             $validAttendanceLookup,
+            $earlyLeaveExemptions,
         );
         $allowanceGrouped = collect($allowanceResult['breakdown']);
         $allowancesTotal = $allowanceResult['total'] + array_sum($holidayBonus);
@@ -695,7 +698,8 @@ class PayrollGenerationService
                     $att, $setting, syncAttendanceRecord: true, employee: $employee,
                 );
                 $lateHalfDay = (int) ($att->late_minutes ?? 0) > (float) ($setting?->daily_allowance_late_hours ?? 2) * 60;
-                $earlyHalfDay = (int) ($att->early_leave_minutes ?? 0) > (float) ($setting?->daily_allowance_early_hours ?? 2) * 60;
+                $earlyExempt = $earlyLeaveExemptions[$attDateStr] ?? 0;
+                $earlyHalfDay = max(0, (int) ($att->early_leave_minutes ?? 0) - $earlyExempt) > (float) ($setting?->daily_allowance_early_hours ?? 2) * 60;
                 if ($setting?->daily_allowance_half_pay_enabled && ! $isWhitelisted
                     && isset($validAttendanceLookup[$attDateStr]) && ($lateHalfDay || $earlyHalfDay)) {
                     if (! isset($halfDayDates[$attDateStr])) {
@@ -781,7 +785,7 @@ class PayrollGenerationService
 
         if ($setting?->daily_allowance_half_pay_enabled && ! $isWhitelisted) {
             // Attendance penalty evaluation above may refresh minute totals from the assigned shift.
-            $allowanceResult = $this->resolveAllowanceBreakdown($employee, $start, $end, $monthlyAllowanceFactor, $setting, $validAttendanceLookup);
+            $allowanceResult = $this->resolveAllowanceBreakdown($employee, $start, $end, $monthlyAllowanceFactor, $setting, $validAttendanceLookup, $earlyLeaveExemptions);
             $allowanceGrouped = collect($allowanceResult['breakdown']);
             $allowancesTotal = $allowanceResult['total'] + array_sum($holidayBonus);
         }
@@ -1186,6 +1190,7 @@ class PayrollGenerationService
         float $prorationFactor,
         ?CompanySetting $setting,
         array $validAttendanceDates = [],
+        ?array $earlyLeaveExemptions = null,
     ): array {
         $breakdown = [];
         $monthlyBasis = [];
@@ -1197,14 +1202,16 @@ class PayrollGenerationService
 
         $halfPayDates = [];
         if ($setting?->daily_allowance_half_pay_enabled) {
+            $earlyLeaveExemptions ??= app(QuotaEarlyLeaveService::class)->exemptionsForPeriod((int) $employee->user_id, (int) $employee->id, $employmentStart->toDateString(), $employmentEnd->toDateString());
             $attendances = \App\Models\EmployeeAttendance::query()->withoutGlobalScopes()
                 ->where('user_id', $employee->user_id)->where('employee_id', $employee->id)
                 ->where('is_backup', false)
                 ->whereBetween('attendance_date', [$employmentStart->toDateString(), $employmentEnd->toDateString()])
                 ->get(['attendance_date', 'late_minutes', 'early_leave_minutes']);
             foreach ($attendances as $attendance) {
+                $earlyExempt = $earlyLeaveExemptions[$attendance->attendance_date->toDateString()] ?? 0;
                 if ((float) $attendance->late_minutes > (float) $setting->daily_allowance_late_hours * 60
-                    || (float) $attendance->early_leave_minutes > (float) $setting->daily_allowance_early_hours * 60) {
+                    || max(0, (float) $attendance->early_leave_minutes - $earlyExempt) > (float) $setting->daily_allowance_early_hours * 60) {
                     $halfPayDates[$attendance->attendance_date->toDateString()] = true;
                 }
             }

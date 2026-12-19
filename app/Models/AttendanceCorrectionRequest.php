@@ -23,6 +23,7 @@ class AttendanceCorrectionRequest extends Model
         'check_out_at',
         'reason',
         'request_type',
+        'quota_early_leave_minutes',
         'status',
         'approval_levels', 'approval_stage', 'first_approver_employee_id', 'second_approver_employee_id', 'first_approved_by', 'first_approved_at', 'rejection_stage',
         'approved_by',
@@ -36,6 +37,7 @@ class AttendanceCorrectionRequest extends Model
     protected function casts(): array
     {
         return [
+            'quota_early_leave_minutes' => 'integer',
             'attendance_date' => 'date',
             'check_in_at' => 'datetime',
             'check_out_at' => 'datetime',
@@ -44,7 +46,10 @@ class AttendanceCorrectionRequest extends Model
         ];
     }
 
-    protected static function booted(): void { static::creating(fn (self $request) => app(\App\Services\ApprovalWorkflowService::class)->snapshot($request)); }
+    protected static function booted(): void
+    {
+        static::creating(fn (self $request) => app(\App\Services\ApprovalWorkflowService::class)->snapshot($request));
+    }
 
     public function employee(): BelongsTo
     {

@@ -298,6 +298,7 @@ class PortalController extends Controller
 
         $inbox = $employee && $includeHome ? app(\App\Services\EmployeeInAppNotificationService::class)->inbox($user->accountOwnerId(), $employee->id) : ['items' => collect(), 'unread_count' => 0];
         $payload = [
+            'work_hour_quota' => $includeHome && $employee ? app(\App\Services\QuotaEarlyLeaveService::class)->summary($employee) : null,
             'notifications' => $inbox['items'],
             'notification_unread_count' => $inbox['unread_count'],
             'user' => $this->userPayload($user),

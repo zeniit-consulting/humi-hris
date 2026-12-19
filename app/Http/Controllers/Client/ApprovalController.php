@@ -95,7 +95,7 @@ class ApprovalController extends Controller
                     'attachment' => $row->attachment ? (
                         str_starts_with($row->attachment, 'http://') || str_starts_with($row->attachment, 'https://')
                             ? $row->attachment
-                            : (str_starts_with($row->attachment, 'storage/') ? asset($row->attachment) : asset('storage/' . ltrim($row->attachment, '/')))
+                            : (str_starts_with($row->attachment, 'storage/') ? asset($row->attachment) : asset('storage/'.ltrim($row->attachment, '/')))
                     ) : null,
                     'attachment_name' => $row->attachment_name,
                     'status' => $row->status,
@@ -159,7 +159,17 @@ class ApprovalController extends Controller
     {
         $this->authorizeScoped($request, $attendanceRequest->employee_id, $attendanceRequest->user_id);
 
+        if ($attendanceRequest->request_type === \App\Services\QuotaEarlyLeaveService::TYPE
+            && app(\App\Services\ApprovalWorkflowService::class)->approve($attendanceRequest, $request->user()) === \App\Services\ApprovalWorkflowService::ADVANCED) {
+            return back()->with('success', 'Approval tahap 1 berhasil. Menunggu tahap 2.');
+        }
+
         DB::transaction(function () use ($request, $attendanceRequest): void {
+            if ($attendanceRequest->request_type === \App\Services\QuotaEarlyLeaveService::TYPE) {
+                app(\App\Services\QuotaEarlyLeaveService::class)->approve($attendanceRequest, $request->user());
+
+                return;
+            }
             $attendance = EmployeeAttendance::query()->firstOrNew([
                 'employee_id' => $attendanceRequest->employee_id,
                 'attendance_date' => $attendanceRequest->attendance_date->toDateString(),

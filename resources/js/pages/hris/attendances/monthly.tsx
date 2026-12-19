@@ -82,6 +82,20 @@ type AttendanceRecord = {
 };
 
 type PageProps = {
+    workHourQuota?: {
+        enabled: boolean;
+        exempt: boolean;
+        month_worked_label: string | null;
+        month_worked_minutes: number | null;
+        weeks: {
+            week_start: string;
+            week_end: string;
+            worked_label: string;
+            quota_label: string;
+            remaining_label: string;
+            remaining_minutes: number;
+        }[];
+    };
     employee: Employee;
     filters: {
         period: string;
@@ -139,7 +153,7 @@ function monthlyAttendanceUrl(employeeId: number) {
 }
 
 export default function MonthlyAttendancePage() {
-    const { employee, filters, period, summary, attendances } =
+    const { employee, filters, period, summary, attendances, workHourQuota } =
         usePage<PageProps>().props;
     const [periodFilter, setPeriodFilter] = useState(filters.period);
     const [selectedPhotoRecord, setSelectedPhotoRecord] =
@@ -275,6 +289,41 @@ export default function MonthlyAttendancePage() {
                     ))}
                 </div>
 
+                {workHourQuota?.enabled && (
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>Jam Kerja dan Kuota Mingguan</CardTitle>
+                            <CardDescription>
+                                {workHourQuota.exempt
+                                    ? 'Karyawan whitelist dikecualikan dari perhitungan kuota jam kerja.'
+                                    : 'Mengikuti perhitungan kuota, termasuk istirahat, pembulatan, cuti tercatat, dan lembur disetujui.'}
+                            </CardDescription>
+                        </CardHeader>
+                        {!workHourQuota.exempt && (
+                            <CardContent className="space-y-3">
+                                <div>
+                                    <p className="text-sm text-muted-foreground">Total jam bulan {period.label}</p>
+                                    <p className="text-2xl font-semibold tabular-nums">{workHourQuota.month_worked_label}</p>
+                                </div>
+                                <p className="text-sm text-muted-foreground">Rekap mingguan mencakup Senin sampai Minggu secara penuh, termasuk tanggal di luar bulan terpilih. Total bulan hanya mencakup tanggal dalam bulan terpilih.</p>
+                                <div className="overflow-x-auto">
+                                    <table className="w-full min-w-[480px] text-sm">
+                                        <thead><tr className="border-b text-left"><th className="py-2 pr-3">Minggu</th><th className="py-2 pr-3 text-right">Total Jam Kerja / Kuota</th><th className="py-2 text-right">Sisa Kuota</th></tr></thead>
+                                        <tbody className="divide-y">
+                                            {workHourQuota.weeks.map((week) => (
+                                                <tr key={week.week_start}>
+                                                    <td className="py-3 pr-3">{formatDate(week.week_start)} s.d. {formatDate(week.week_end)}</td>
+                                                    <td className="py-3 pr-3 text-right font-medium tabular-nums">{week.worked_label} / {week.quota_label}</td>
+                                                    <td className="py-3 text-right tabular-nums">{week.remaining_minutes === 0 ? 'Terpenuhi' : week.remaining_label}</td>
+                                                </tr>
+                                            ))}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </CardContent>
+                        )}
+                    </Card>
+                )}
                 <Card>
                     <CardHeader>
                         <CardTitle>Riwayat Kehadiran</CardTitle>

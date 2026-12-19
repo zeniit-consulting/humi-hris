@@ -2,6 +2,7 @@ import { queryParams, type RouteQueryOptions, type RouteDefinition, type RouteFo
 import notifications from './notifications'
 import attendanceRequests from './attendance-requests'
 import backupAttendance from './backup-attendance'
+import quotaEarlyLeave from './quota-early-leave'
 import shiftChangeRequests from './shift-change-requests'
 import attendanceLocation from './attendance-location'
 /**
@@ -252,6 +253,7 @@ const portal = {
     summary: Object.assign(summary, summary),
     attendanceRequests: Object.assign(attendanceRequests, attendanceRequests),
     backupAttendance: Object.assign(backupAttendance, backupAttendance),
+    quotaEarlyLeave: Object.assign(quotaEarlyLeave, quotaEarlyLeave),
     shiftChangeRequests: Object.assign(shiftChangeRequests, shiftChangeRequests),
     attendancePolicy: Object.assign(attendancePolicy, attendancePolicy),
     attendanceLocation: Object.assign(attendanceLocation, attendanceLocation),

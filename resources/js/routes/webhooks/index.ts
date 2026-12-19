@@ -113,7 +113,7 @@ sumopod.form = sumopodForm
 
 /**
 * @see \App\Http\Controllers\Api\TelegramWebhookController::telegram
-* @see app/Http/Controllers/Api/TelegramWebhookController.php:33
+* @see app/Http/Controllers/Api/TelegramWebhookController.php:32
 * @route '/api/webhooks/telegram'
 */
 export const telegram = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -128,7 +128,7 @@ telegram.definition = {
 
 /**
 * @see \App\Http\Controllers\Api\TelegramWebhookController::telegram
-* @see app/Http/Controllers/Api/TelegramWebhookController.php:33
+* @see app/Http/Controllers/Api/TelegramWebhookController.php:32
 * @route '/api/webhooks/telegram'
 */
 telegram.url = (options?: RouteQueryOptions) => {
@@ -137,7 +137,7 @@ telegram.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\Api\TelegramWebhookController::telegram
-* @see app/Http/Controllers/Api/TelegramWebhookController.php:33
+* @see app/Http/Controllers/Api/TelegramWebhookController.php:32
 * @route '/api/webhooks/telegram'
 */
 telegram.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -147,7 +147,7 @@ telegram.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
 
 /**
 * @see \App\Http\Controllers\Api\TelegramWebhookController::telegram
-* @see app/Http/Controllers/Api/TelegramWebhookController.php:33
+* @see app/Http/Controllers/Api/TelegramWebhookController.php:32
 * @route '/api/webhooks/telegram'
 */
 const telegramForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -157,7 +157,7 @@ const telegramForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> 
 
 /**
 * @see \App\Http\Controllers\Api\TelegramWebhookController::telegram
-* @see app/Http/Controllers/Api/TelegramWebhookController.php:33
+* @see app/Http/Controllers/Api/TelegramWebhookController.php:32
 * @route '/api/webhooks/telegram'
 */
 telegramForm.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({

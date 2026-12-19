@@ -24,6 +24,131 @@ class UserPortalSectionController extends Controller
         return $this->renderForUser($request, 'portal/attendance', 'Jadwal');
     }
 
+    public function schedules(Request $request): Response|RedirectResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+        if ($user->role !== 'user') {
+            return redirect()->to(RoleRedirect::for($user));
+        }
+
+        $employee = $this->resolveSelfServiceEmployee($user);
+        if (! $employee) {
+            return $this->renderForUser($request, 'portal/schedules', 'Jadwal', [
+                'isManagerOrHigher' => false,
+                'month' => now()->format('Y-m'),
+                'date' => now()->toDateString(),
+                'monthlySchedules' => [],
+                'dailyTeamSchedules' => [],
+            ]);
+        }
+
+        $employee->loadMissing('position:id,level');
+        $level = (string) ($employee->position?->level ?? '');
+        $hasDirectReports = Employee::query()
+            ->where('user_id', $employee->user_id)
+            ->where('manager_id', $employee->id)
+            ->where('is_active', true)
+            ->exists();
+        $isManagerOrHigher = $hasDirectReports || in_array($level, ['0', '1'], true);
+
+        $month = (string) $request->query('month', now()->format('Y-m'));
+        if (! preg_match('/^\d{4}-\d{2}$/', $month)) {
+            $month = now()->format('Y-m');
+        }
+        $date = (string) $request->query('date', now()->toDateString());
+        if (! preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) {
+            $date = now()->toDateString();
+        }
+
+        $monthStart = \Carbon\Carbon::createFromFormat('Y-m', $month)->startOfMonth();
+        $monthEnd = $monthStart->copy()->endOfMonth();
+
+        $shiftsByCode = \App\Models\WorkShift::query()
+            ->where('user_id', $employee->user_id)
+            ->get(['id', 'code', 'name', 'start_time', 'end_time'])
+            ->keyBy('code');
+
+        $empSchedules = \App\Models\EmployeeSchedule::query()
+            ->where('user_id', $employee->user_id)
+            ->where('employee_id', $employee->id)
+            ->whereBetween('work_date', [$monthStart->toDateString(), $monthEnd->toDateString()])
+            ->get(['work_date', 'shift_code', 'is_day_off'])
+            ->keyBy(fn ($s) => $s->work_date?->toDateString() ?? '');
+
+        $monthlySchedules = [];
+        $cursor = $monthStart->copy();
+        while ($cursor->lte($monthEnd)) {
+            $d = $cursor->toDateString();
+            $sched = $empSchedules->get($d);
+            $shift = $sched && ! $sched->is_day_off && $sched->shift_code
+                ? $shiftsByCode->get($sched->shift_code)
+                : null;
+            $monthlySchedules[] = [
+                'date' => $d,
+                'day_label' => $cursor->locale('id')->translatedFormat('D, d M Y'),
+                'is_off' => (bool) ($sched?->is_day_off ?? false),
+                'shift_name' => $sched?->is_day_off ? 'Libur' : ($shift?->name ?? 'Belum ada jadwal'),
+                'shift_time' => $shift ? substr((string) $shift->start_time, 0, 5).' - '.substr((string) $shift->end_time, 0, 5) : null,
+            ];
+            $cursor->addDay();
+        }
+
+        $dailyTeamSchedules = [];
+        if ($isManagerOrHigher) {
+            $teamQuery = Employee::query()
+                ->where('user_id', $employee->user_id)
+                ->where('is_active', true)
+                ->with(['position:id,name', 'division:id,name'])
+                ->orderBy('first_name')
+                ->orderBy('last_name');
+
+            if ($level === '0') {
+                // Director sees all active employees
+            } elseif ($level === '1' && $employee->division_id) {
+                $teamQuery->where(function ($q) use ($employee): void {
+                    $q->where('division_id', $employee->division_id)
+                        ->orWhere('manager_id', $employee->id);
+                });
+            } else {
+                $teamQuery->where('manager_id', $employee->id);
+            }
+
+            $teamMembers = $teamQuery->get(['id', 'employee_code', 'first_name', 'last_name', 'position_id', 'division_id']);
+            $teamScheds = \App\Models\EmployeeSchedule::query()
+                ->where('user_id', $employee->user_id)
+                ->whereIn('employee_id', $teamMembers->pluck('id'))
+                ->whereDate('work_date', $date)
+                ->get(['employee_id', 'shift_code', 'is_day_off'])
+                ->keyBy('employee_id');
+
+            $dailyTeamSchedules = $teamMembers->map(function (Employee $member) use ($teamScheds, $shiftsByCode): array {
+                $sched = $teamScheds->get($member->id);
+                $shift = $sched && ! $sched->is_day_off && $sched->shift_code
+                    ? $shiftsByCode->get($sched->shift_code)
+                    : null;
+
+                return [
+                    'id' => $member->id,
+                    'full_name' => $member->full_name,
+                    'employee_code' => $member->employee_code,
+                    'position' => $member->position?->name ?? '-',
+                    'is_off' => (bool) ($sched?->is_day_off ?? false),
+                    'shift_name' => $sched?->is_day_off ? 'Libur' : ($shift?->name ?? 'Belum ada jadwal'),
+                    'shift_time' => $shift ? substr((string) $shift->start_time, 0, 5).' - '.substr((string) $shift->end_time, 0, 5) : null,
+                ];
+            })->values()->all();
+        }
+
+        return $this->renderForUser($request, 'portal/schedules', 'Jadwal', [
+            'isManagerOrHigher' => $isManagerOrHigher,
+            'month' => $month,
+            'date' => $date,
+            'monthlySchedules' => $monthlySchedules,
+            'dailyTeamSchedules' => $dailyTeamSchedules,
+        ]);
+    }
+
     public function checkIn(Request $request): Response|RedirectResponse
     {
         return $this->renderForUser($request, 'portal/check-in', 'Absensi');

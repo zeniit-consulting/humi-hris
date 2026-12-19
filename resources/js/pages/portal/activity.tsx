@@ -1,6 +1,7 @@
 import {
     ArrowUpRight,
     BarChart3,
+    CalendarDays,
     ChevronRight,
     ClipboardList,
     MapPinned,
@@ -114,6 +115,15 @@ export default function PortalActivityPage({ pageTitle }: Props) {
         href: links[item.hrefKey] ?? item.fallbackHref,
     }));
     const [clientVisit, ...secondaryActivities] = activities;
+    const secondaryMenuItems = [
+        ...secondaryActivities,
+        {
+            title: 'Jadwal',
+            description: 'Lihat jadwal shift bulanan dan jadwal tim.',
+            href: '/portal/schedules',
+            icon: CalendarDays,
+        },
+    ];
 
     return (
         <PortalShell
@@ -181,7 +191,7 @@ export default function PortalActivityPage({ pageTitle }: Props) {
                     </div>
 
                     <div className="grid grid-cols-4 gap-3">
-                        {secondaryActivities.map((item) => (
+                        {secondaryMenuItems.map((item) => (
                             <a
                                 key={item.title}
                                 href={item.href}

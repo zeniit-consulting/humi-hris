@@ -50,6 +50,8 @@ Route::middleware(['auth', 'account.activated', 'account.not_suspended', 'admin.
         Route::get('employees', [EmployeeController::class, 'index'])->name('employees.index');
         Route::get('employees/resigned', [EmployeeController::class, 'resigned'])->name('employees.resigned');
         Route::get('sub-companies', [SubCompanyController::class, 'index'])->name('sub-companies.index');
+        Route::get('sub-companies/import-template', [SubCompanyController::class, 'downloadImportTemplate'])->name('sub-companies.import-template');
+        Route::post('sub-companies/import', [SubCompanyController::class, 'import'])->name('sub-companies.import');
         Route::post('sub-companies', [SubCompanyController::class, 'store'])->name('sub-companies.store');
         Route::put('sub-companies/{subCompany}', [SubCompanyController::class, 'update'])->name('sub-companies.update');
         Route::delete('sub-companies/{subCompany}', [SubCompanyController::class, 'destroy'])->name('sub-companies.destroy');

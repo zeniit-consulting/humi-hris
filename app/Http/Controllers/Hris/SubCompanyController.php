@@ -63,6 +63,75 @@ class SubCompanyController extends Controller
         ]);
     }
 
+    public function downloadImportTemplate(): \Symfony\Component\HttpFoundation\StreamedResponse
+    {
+        return response()->streamDownload(function (): void {
+            $spreadsheet = new \PhpOffice\PhpSpreadsheet\Spreadsheet();
+            $sheet = $spreadsheet->getActiveSheet();
+            $sheet->setTitle('Template Sub-Company');
+
+            $headers = ['Nama Sub-Company', 'Kode', 'Alamat', 'Telepon', 'Email'];
+            foreach ($headers as $idx => $heading) {
+                $col = \PhpOffice\PhpSpreadsheet\Cell\Coordinate::stringFromColumnIndex($idx + 1);
+                $sheet->setCellValue($col.'1', $heading);
+                $sheet->getColumnDimension($col)->setAutoSize(true);
+            }
+            $sheet->getStyle('A1:E1')->getFont()->setBold(true);
+
+            $sheet->fromArray(
+                ['PT Contoh Cabang Bali', 'CB-BALI', 'Jl. Sunset Road No. 10, Badung', '0361123456', 'bali@example.com'],
+                null,
+                'A2',
+            );
+
+            $writer = new \PhpOffice\PhpSpreadsheet\Writer\Xlsx($spreadsheet);
+            $writer->save('php://output');
+        }, 'template_import_sub_company.xlsx', [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        ]);
+    }
+
+    public function import(Request $request): RedirectResponse
+    {
+        $ownerId = $request->user()->accountOwnerId();
+
+        $request->validate([
+            'file' => ['required', 'file', 'mimes:xlsx,xls,csv,txt', 'max:5120'],
+        ]);
+
+        $spreadsheet = \PhpOffice\PhpSpreadsheet\IOFactory::load($request->file('file')->getRealPath());
+        $rows = $spreadsheet->getActiveSheet()->toArray(null, true, true, false);
+
+        $imported = 0;
+        foreach ($rows as $index => $row) {
+            if ($index === 0) {
+                continue;
+            }
+            $name = trim((string) ($row[0] ?? ''));
+            if ($name === '') {
+                continue;
+            }
+            $code = trim((string) ($row[1] ?? '')) ?: null;
+            $address = trim((string) ($row[2] ?? '')) ?: null;
+            $phone = trim((string) ($row[3] ?? '')) ?: null;
+            $email = trim((string) ($row[4] ?? '')) ?: null;
+
+            SubCompany::query()->updateOrCreate(
+                ['user_id' => $ownerId, 'name' => $name],
+                [
+                    'code' => $code,
+                    'address' => $address,
+                    'phone' => $phone,
+                    'email' => $email,
+                    'is_active' => true,
+                ],
+            );
+            $imported++;
+        }
+
+        return back()->with('status', "Berhasil mengimpor {$imported} data sub-company.");
+    }
+
     public function store(Request $request): RedirectResponse
     {
         $ownerId = $request->user()->accountOwnerId();
