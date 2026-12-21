@@ -20,6 +20,18 @@ class CompanySetting extends Model
      */
     public const array DEFAULT_LEAVE_TYPES = ['annual', 'sick', 'unpaid', 'other'];
 
+    public const array DEFAULT_SPECIAL_LEAVE_RULES = [
+        'marriage' => ['label' => 'Karyawan Menikah', 'days' => 3, 'require_attachment' => true],
+        'spouse_birth' => ['label' => 'Istri Melahirkan / Keguguran', 'days' => 2, 'require_attachment' => true],
+        'maternity' => ['label' => 'Melahirkan (Standar UU)', 'days' => 90, 'require_attachment' => true],
+        'maternity_extended_kia' => ['label' => 'Perpanjangan Melahirkan (UU KIA)', 'days' => 90, 'require_attachment' => true],
+        'circumcision_baptism' => ['label' => 'Khitan / Baptis Anak', 'days' => 2, 'require_attachment' => true],
+        'bereavement_core' => ['label' => 'Duka Cita Keluarga Inti', 'days' => 2, 'require_attachment' => true],
+        'bereavement_household' => ['label' => 'Duka Cita Anggota Serumah', 'days' => 1, 'require_attachment' => false],
+    ];
+
+    public const array DEFAULT_DOCUMENT_EXPIRY_TYPES = ['ktp', 'sim', 'str_sip', 'kitas_rptka'];
+
     protected $fillable = [
         'business_travel_enabled', 'medical_benefits_enabled',
         'document_signer_name', 'document_signer_position', 'document_signature_path', 'document_stamp_path',
@@ -107,6 +119,8 @@ class CompanySetting extends Model
         'overtime_events',
         'auto_overtime_from_attendance',
         'auto_overtime_min_minutes',
+        'overtime_prompt_enabled',
+        'overtime_prompt_after_minutes',
         'bpjs_kesehatan_enabled',
         'bpjs_ketenagakerjaan_enabled',
         'bpjs_jkk_enabled',
@@ -120,6 +134,24 @@ class CompanySetting extends Model
         'bpjs_kesehatan_wage_cap',
         'bpjs_jp_wage_cap',
         'bpjs_jkk_rate',
+        'special_leave_enabled',
+        'special_leave_rules',
+        'policy_acknowledgement_enabled',
+        'policy_require_acknowledgement',
+        'wlkp_export_enabled',
+        'coretax_xml_export_enabled',
+        'pjap_enabled',
+        'pjap_provider',
+        'pjap_api_url',
+        'pjap_api_key',
+        'tax_opening_history_enabled',
+        'bpjs_jkp_enabled',
+        'bpjs_jkp_wage_cap',
+        'bpjs_min_wage_floor',
+        'bpjs_jp_retirement_age',
+        'document_expiry_reminder_enabled',
+        'document_expiry_reminder_days',
+        'document_expiry_types',
     ];
 
     protected function casts(): array
@@ -191,6 +223,8 @@ class CompanySetting extends Model
             'overtime_events' => 'array',
             'auto_overtime_from_attendance' => 'boolean',
             'auto_overtime_min_minutes' => 'integer',
+            'overtime_prompt_enabled' => 'boolean',
+            'overtime_prompt_after_minutes' => 'integer',
             'bpjs_kesehatan_enabled' => 'boolean',
             'bpjs_ketenagakerjaan_enabled' => 'boolean',
             'bpjs_jkk_enabled' => 'boolean',
@@ -202,6 +236,22 @@ class CompanySetting extends Model
             'bpjs_kesehatan_wage_cap' => 'decimal:2',
             'bpjs_jp_wage_cap' => 'decimal:2',
             'bpjs_jkk_rate' => 'float',
+            'special_leave_enabled' => 'boolean',
+            'special_leave_rules' => 'array',
+            'policy_acknowledgement_enabled' => 'boolean',
+            'policy_require_acknowledgement' => 'boolean',
+            'wlkp_export_enabled' => 'boolean',
+            'coretax_xml_export_enabled' => 'boolean',
+            'pjap_enabled' => 'boolean',
+            'pjap_api_key' => 'encrypted',
+            'tax_opening_history_enabled' => 'boolean',
+            'bpjs_jkp_enabled' => 'boolean',
+            'bpjs_jkp_wage_cap' => 'decimal:2',
+            'bpjs_min_wage_floor' => 'decimal:2',
+            'bpjs_jp_retirement_age' => 'integer',
+            'document_expiry_reminder_enabled' => 'boolean',
+            'document_expiry_reminder_days' => 'integer',
+            'document_expiry_types' => 'array',
         ];
     }
 

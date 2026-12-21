@@ -6,6 +6,7 @@ import {
     Clock,
     KeyRound,
     Palette,
+    Scale,
     ShieldCheck,
     Users,
     WalletCards,
@@ -87,6 +88,11 @@ const settingsNavGroups: SettingsNavGroup[] = [
                 title: 'Pengaturan Payroll',
                 href: '/settings/payroll',
                 icon: WalletCards,
+            },
+            {
+                title: 'Kepatuhan & Regulasi',
+                href: '/settings/compliance',
+                icon: Scale,
             },
             {
                 title: 'Pengguna & Hak Akses',

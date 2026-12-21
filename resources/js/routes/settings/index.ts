@@ -1,4 +1,5 @@
 import travelBenefits from './travel-benefits'
+import compliance from './compliance'
 import attendance from './attendance'
 import leave from './leave'
 import overtime from './overtime'
@@ -9,6 +10,7 @@ import pushNotification from './push-notification'
 
 const settings = {
     travelBenefits: Object.assign(travelBenefits, travelBenefits),
+    compliance: Object.assign(compliance, compliance),
     attendance: Object.assign(attendance, attendance),
     leave: Object.assign(leave, leave),
     overtime: Object.assign(overtime, overtime),

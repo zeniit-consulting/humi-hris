@@ -1,8 +1,6 @@
 import { Head, Link, useForm } from '@inertiajs/react';
 import Heading from '@/components/heading';
-import {
-    OvertimeSettingsSections,
-} from '@/components/settings/overtime-settings-sections';
+import { OvertimeSettingsSections } from '@/components/settings/overtime-settings-sections';
 import type {
     OvertimeEventItem,
     OvertimeMinuteTier,
@@ -10,6 +8,8 @@ import type {
 } from '@/components/settings/overtime-settings-sections';
 import { SettingsSectionNav } from '@/components/settings/settings-section-nav';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import AppLayout from '@/layouts/app-layout';
 import SettingsLayout from '@/layouts/settings/layout';
 import { edit } from '@/routes/profile';
@@ -32,6 +32,8 @@ type OvertimePageSettings = {
     overtime_events: OvertimeEventItem[];
     auto_overtime_from_attendance: boolean;
     auto_overtime_min_minutes: number;
+    overtime_prompt_enabled: boolean;
+    overtime_prompt_after_minutes: number;
 };
 
 const breadcrumbs: BreadcrumbItem[] = [
@@ -82,6 +84,9 @@ export default function OvertimeSettingsPage({
         })),
         auto_overtime_from_attendance: settings.auto_overtime_from_attendance,
         auto_overtime_min_minutes: settings.auto_overtime_min_minutes ?? 30,
+        overtime_prompt_enabled: settings.overtime_prompt_enabled ?? true,
+        overtime_prompt_after_minutes:
+            settings.overtime_prompt_after_minutes ?? 0,
     });
 
     return (
@@ -133,6 +138,86 @@ export default function OvertimeSettingsPage({
                             form={form}
                             positions={positions}
                         />
+
+                        <section
+                            className="space-y-4 rounded-lg border p-5"
+                            aria-labelledby="overtime-prompt-title"
+                        >
+                            <div className="flex items-start justify-between gap-4">
+                                <div className="space-y-1">
+                                    <Label
+                                        id="overtime-prompt-title"
+                                        htmlFor="overtime-prompt-enabled"
+                                    >
+                                        Popup pengajuan lembur setelah absen
+                                        pulang
+                                    </Label>
+                                    <p className="text-sm text-muted-foreground">
+                                        Tawarkan pengajuan lembur saat absen
+                                        pulang melewati akhir shift.
+                                    </p>
+                                </div>
+                                <input
+                                    type="checkbox"
+                                    role="switch"
+                                    className="mt-1 size-5 shrink-0 accent-primary"
+                                    id="overtime-prompt-enabled"
+                                    checked={form.data.overtime_prompt_enabled}
+                                    onChange={(event) =>
+                                        form.setData(
+                                            'overtime_prompt_enabled',
+                                            event.target.checked,
+                                        )
+                                    }
+                                />
+                            </div>
+                            <div className="max-w-sm space-y-2">
+                                <Label htmlFor="overtime-prompt-minutes">
+                                    Tampilkan setelah melebihi (menit)
+                                </Label>
+                                <Input
+                                    id="overtime-prompt-minutes"
+                                    type="number"
+                                    min={0}
+                                    max={1440}
+                                    step={1}
+                                    required
+                                    disabled={
+                                        !form.data.overtime_prompt_enabled
+                                    }
+                                    value={
+                                        form.data.overtime_prompt_after_minutes
+                                    }
+                                    onChange={(event) =>
+                                        form.setData(
+                                            'overtime_prompt_after_minutes',
+                                            Number(event.target.value),
+                                        )
+                                    }
+                                />
+                                <p className="text-xs text-muted-foreground">
+                                    Contoh: 30 berarti popup muncul mulai menit
+                                    ke-31 setelah akhir shift. Isi 0 untuk mulai
+                                    menit pertama.
+                                </p>
+                            </div>
+                            {form.errors.overtime_prompt_enabled && (
+                                <p
+                                    role="alert"
+                                    className="text-sm text-destructive"
+                                >
+                                    {form.errors.overtime_prompt_enabled}
+                                </p>
+                            )}
+                            {form.errors.overtime_prompt_after_minutes && (
+                                <p
+                                    role="alert"
+                                    className="text-sm text-destructive"
+                                >
+                                    {form.errors.overtime_prompt_after_minutes}
+                                </p>
+                            )}
+                        </section>
 
                         <div className="flex flex-wrap items-center gap-3">
                             <Button

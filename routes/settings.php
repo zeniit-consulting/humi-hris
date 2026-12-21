@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Settings\CompanySettingController;
+use App\Http\Controllers\Settings\ComplianceSettingController;
 use App\Http\Controllers\Settings\AttendanceSettingController;
 use App\Http\Controllers\Settings\LeaveSettingController;
 use App\Http\Controllers\Settings\PushNotificationTestController;
@@ -16,6 +17,8 @@ Route::middleware(['auth', 'account.not_suspended', 'admin.access'])->group(func
     Route::redirect('settings', '/settings/profile');
     Route::get('settings/travel-benefits', [\App\Http\Controllers\Settings\TravelBenefitSettingController::class, 'edit'])->name('settings.travel-benefits.edit');
     Route::patch('settings/travel-benefits', [\App\Http\Controllers\Settings\TravelBenefitSettingController::class, 'update'])->name('settings.travel-benefits.update');
+    Route::get('settings/compliance', [ComplianceSettingController::class, 'edit'])->name('settings.compliance.edit');
+    Route::patch('settings/compliance', [ComplianceSettingController::class, 'update'])->name('settings.compliance.update');
     Route::post('settings/travel-benefits/rates', [\App\Http\Controllers\Settings\TravelBenefitSettingController::class, 'rate'])->name('settings.travel-benefits.rates');
     Route::post('settings/travel-benefits/policies', [\App\Http\Controllers\Settings\TravelBenefitSettingController::class, 'policy'])->name('settings.travel-benefits.policies');
 

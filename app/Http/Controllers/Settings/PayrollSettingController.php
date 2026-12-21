@@ -96,6 +96,8 @@ class PayrollSettingController extends Controller
                 'overtime_events' => $setting->overtime_events ?? [],
                 'auto_overtime_from_attendance' => (bool) ($setting->auto_overtime_from_attendance ?? false),
                 'auto_overtime_min_minutes' => $setting->auto_overtime_min_minutes ?? 30,
+                'overtime_prompt_enabled' => (bool) ($setting->overtime_prompt_enabled ?? true),
+                'overtime_prompt_after_minutes' => (int) ($setting->overtime_prompt_after_minutes ?? 0),
                 'kasbon_max_salary_percentage' => $setting->kasbon_max_salary_percentage !== null ? (float) $setting->kasbon_max_salary_percentage : 50.0,
                 'kasbon_max_installments' => (int) ($setting->kasbon_max_installments ?? 12),
                 'bpjs_kesehatan_enabled' => (bool) ($setting->bpjs_kesehatan_enabled ?? true),

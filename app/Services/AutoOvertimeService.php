@@ -20,6 +20,11 @@ class AutoOvertimeService
             return null;
         }
 
+        $setting = CompanySetting::forAccount($ownerId)->first();
+        if (! ($setting?->overtime_prompt_enabled ?? true)) {
+            return null;
+        }
+
         $timezone = $this->resolveTimezone($attendance, $timezone);
         $shift = $this->resolveShift($attendance, $ownerId);
         if (! $shift || $shift->is_day_off || empty($shift->end_time)) {
@@ -36,7 +41,7 @@ class AutoOvertimeService
             return null;
         }
         $minutes = (int) $shiftEnd->diffInMinutes($checkOut);
-        if ($minutes < 1) {
+        if ($minutes < 1 || $minutes <= (int) ($setting?->overtime_prompt_after_minutes ?? 0)) {
             return null;
         }
 

@@ -1,4 +1,5 @@
 import TravelBenefitSettingController from './TravelBenefitSettingController'
+import ComplianceSettingController from './ComplianceSettingController'
 import ProfileController from './ProfileController'
 import CompanySettingController from './CompanySettingController'
 import AttendanceSettingController from './AttendanceSettingController'
@@ -12,6 +13,7 @@ import TwoFactorAuthenticationController from './TwoFactorAuthenticationControll
 
 const Settings = {
     TravelBenefitSettingController: Object.assign(TravelBenefitSettingController, TravelBenefitSettingController),
+    ComplianceSettingController: Object.assign(ComplianceSettingController, ComplianceSettingController),
     ProfileController: Object.assign(ProfileController, ProfileController),
     CompanySettingController: Object.assign(CompanySettingController, CompanySettingController),
     AttendanceSettingController: Object.assign(AttendanceSettingController, AttendanceSettingController),
