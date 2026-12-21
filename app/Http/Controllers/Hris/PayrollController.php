@@ -1754,7 +1754,11 @@ class PayrollController extends Controller
     {
         $ownerId = $request->user()->accountOwnerId();
         abort_if((int) $payrollRun->user_id !== $ownerId, 403);
-        abort_unless($payrollRun->is_saved, 422, 'Simpan payroll terlebih dahulu.');
+        abort_unless(
+            $payrollRun->is_saved || $payrollRun->is_locked || $payrollRun->isReleased(),
+            422,
+            'Kunci atau release payroll terlebih dahulu.',
+        );
 
         $payrollRun->loadMissing([
             'items.employee:id,employee_code,first_name,last_name,sub_company_id',
@@ -1898,7 +1902,11 @@ class PayrollController extends Controller
     {
         $ownerId = $request->user()->accountOwnerId();
         abort_if((int) $payrollRun->user_id !== $ownerId, 403);
-        abort_unless($payrollRun->is_saved, 422, 'Simpan payroll terlebih dahulu.');
+        abort_unless(
+            $payrollRun->is_saved || $payrollRun->is_locked || $payrollRun->isReleased(),
+            422,
+            'Kunci atau release payroll terlebih dahulu.',
+        );
 
         $payrollRun->loadMissing([
             'items.employee:id,employee_code,first_name,last_name,sub_company_id',

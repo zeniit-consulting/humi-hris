@@ -421,7 +421,7 @@ mandiri.form = mandiriForm
 
 /**
 * @see \App\Http\Controllers\Hris\PayrollController::bca
-* @see app/Http/Controllers/Hris/PayrollController.php:1897
+* @see app/Http/Controllers/Hris/PayrollController.php:1901
 * @route '/hris/payrolls/{payrollRun}/export/bca'
 */
 export const bca = (args: { payrollRun: number | { id: number } } | [payrollRun: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -436,7 +436,7 @@ bca.definition = {
 
 /**
 * @see \App\Http\Controllers\Hris\PayrollController::bca
-* @see app/Http/Controllers/Hris/PayrollController.php:1897
+* @see app/Http/Controllers/Hris/PayrollController.php:1901
 * @route '/hris/payrolls/{payrollRun}/export/bca'
 */
 bca.url = (args: { payrollRun: number | { id: number } } | [payrollRun: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -469,7 +469,7 @@ bca.url = (args: { payrollRun: number | { id: number } } | [payrollRun: number |
 
 /**
 * @see \App\Http\Controllers\Hris\PayrollController::bca
-* @see app/Http/Controllers/Hris/PayrollController.php:1897
+* @see app/Http/Controllers/Hris/PayrollController.php:1901
 * @route '/hris/payrolls/{payrollRun}/export/bca'
 */
 bca.get = (args: { payrollRun: number | { id: number } } | [payrollRun: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -479,7 +479,7 @@ bca.get = (args: { payrollRun: number | { id: number } } | [payrollRun: number |
 
 /**
 * @see \App\Http\Controllers\Hris\PayrollController::bca
-* @see app/Http/Controllers/Hris/PayrollController.php:1897
+* @see app/Http/Controllers/Hris/PayrollController.php:1901
 * @route '/hris/payrolls/{payrollRun}/export/bca'
 */
 bca.head = (args: { payrollRun: number | { id: number } } | [payrollRun: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -489,7 +489,7 @@ bca.head = (args: { payrollRun: number | { id: number } } | [payrollRun: number 
 
 /**
 * @see \App\Http\Controllers\Hris\PayrollController::bca
-* @see app/Http/Controllers/Hris/PayrollController.php:1897
+* @see app/Http/Controllers/Hris/PayrollController.php:1901
 * @route '/hris/payrolls/{payrollRun}/export/bca'
 */
 const bcaForm = (args: { payrollRun: number | { id: number } } | [payrollRun: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -499,7 +499,7 @@ const bcaForm = (args: { payrollRun: number | { id: number } } | [payrollRun: nu
 
 /**
 * @see \App\Http\Controllers\Hris\PayrollController::bca
-* @see app/Http/Controllers/Hris/PayrollController.php:1897
+* @see app/Http/Controllers/Hris/PayrollController.php:1901
 * @route '/hris/payrolls/{payrollRun}/export/bca'
 */
 bcaForm.get = (args: { payrollRun: number | { id: number } } | [payrollRun: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -509,7 +509,7 @@ bcaForm.get = (args: { payrollRun: number | { id: number } } | [payrollRun: numb
 
 /**
 * @see \App\Http\Controllers\Hris\PayrollController::bca
-* @see app/Http/Controllers/Hris/PayrollController.php:1897
+* @see app/Http/Controllers/Hris/PayrollController.php:1901
 * @route '/hris/payrolls/{payrollRun}/export/bca'
 */
 bcaForm.head = (args: { payrollRun: number | { id: number } } | [payrollRun: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({

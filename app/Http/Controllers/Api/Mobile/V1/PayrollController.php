@@ -10,8 +10,11 @@ use App\Models\PayrollRun;
 use App\Models\User;
 use App\Services\PayrollAdjustmentService;
 use App\Services\PayrollGenerationService;
+use App\Services\TaxAndBpjsReportService;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response as HttpResponse;
 use Illuminate\Support\Carbon;
 
 class PayrollController extends Controller
@@ -46,6 +49,20 @@ class PayrollController extends Controller
         }
 
         return $this->success($this->payload($period, $run, $user));
+    }
+
+    public function download1721A1(Request $request, TaxAndBpjsReportService $taxReports): HttpResponse
+    {
+        $employee = $this->resolveRequiredSelfServiceEmployee($request->user());
+        $year = (int) $request->query('year', now($employee->timezone ?: config('app.timezone'))->year);
+        abort_if($year < 2000 || $year > 2100, 422, 'Tahun pajak tidak valid.');
+
+        $certificate = $taxReports->certificateData((int) $employee->user_id, $employee, $year);
+        abort_if($certificate === null, 404, 'Tidak ada data payroll released pada tahun tersebut.');
+
+        $pdf = Pdf::loadView('hris.tax_bpjs.1721_a1_pdf', $certificate)->setPaper('a4');
+
+        return $pdf->download("1721-A1_{$employee->employee_code}_{$year}.pdf");
     }
 
     public function generate(GeneratePayrollRequest $request, PayrollGenerationService $payrolls): JsonResponse
@@ -171,6 +188,7 @@ class PayrollController extends Controller
                         : '-',
                     'base_salary' => $item->base_salary,
                     'allowances_total' => $item->allowances_total,
+                    'salary_type' => $item->salary_type ?? 'gross',
                     'pph21_method' => $item->pph21_method,
                     'pph21_rate' => $item->pph21_rate,
                     'pph21_allowance' => $item->pph21_allowance,
@@ -191,6 +209,8 @@ class PayrollController extends Controller
                     'unpaid_leave_deduction' => $item->unpaid_leave_deduction,
                     'manual_deduction_total' => (float) ($item->manual_deduction_total ?? 0),
                     'manual_deduction_breakdown' => $item->manual_deduction_breakdown ?? [],
+                    'company_saving_deduction' => (float) ($item->company_saving_deduction ?? 0),
+                    'company_saving_benefit' => (float) ($item->company_saving_benefit ?? 0),
                     'deductions_total' => $item->deductions_total,
                     'net_salary' => $item->net_salary,
                     'allowance_breakdown' => $item->allowance_breakdown ?? [],

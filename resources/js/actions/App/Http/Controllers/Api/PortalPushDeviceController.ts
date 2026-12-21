@@ -2,14 +2,69 @@ import { queryParams, type RouteQueryOptions, type RouteDefinition, type RouteFo
 /**
 * @see \App\Http\Controllers\Api\PortalPushDeviceController::store
 * @see app/Http/Controllers/Api/PortalPushDeviceController.php:65
-* @route '/portal/api/push-devices'
+* @route '/api/mobile/v1/portal/push-devices'
 */
-export const store = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
-    url: store.url(options),
+const storebc993095cfb92293c341bdd8dd907bf1 = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
+    url: storebc993095cfb92293c341bdd8dd907bf1.url(options),
     method: 'post',
 })
 
-store.definition = {
+storebc993095cfb92293c341bdd8dd907bf1.definition = {
+    methods: ["post"],
+    url: '/api/mobile/v1/portal/push-devices',
+} satisfies RouteDefinition<["post"]>
+
+/**
+* @see \App\Http\Controllers\Api\PortalPushDeviceController::store
+* @see app/Http/Controllers/Api/PortalPushDeviceController.php:65
+* @route '/api/mobile/v1/portal/push-devices'
+*/
+storebc993095cfb92293c341bdd8dd907bf1.url = (options?: RouteQueryOptions) => {
+    return storebc993095cfb92293c341bdd8dd907bf1.definition.url + queryParams(options)
+}
+
+/**
+* @see \App\Http\Controllers\Api\PortalPushDeviceController::store
+* @see app/Http/Controllers/Api/PortalPushDeviceController.php:65
+* @route '/api/mobile/v1/portal/push-devices'
+*/
+storebc993095cfb92293c341bdd8dd907bf1.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
+    url: storebc993095cfb92293c341bdd8dd907bf1.url(options),
+    method: 'post',
+})
+
+/**
+* @see \App\Http\Controllers\Api\PortalPushDeviceController::store
+* @see app/Http/Controllers/Api/PortalPushDeviceController.php:65
+* @route '/api/mobile/v1/portal/push-devices'
+*/
+const storebc993095cfb92293c341bdd8dd907bf1Form = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+    action: storebc993095cfb92293c341bdd8dd907bf1.url(options),
+    method: 'post',
+})
+
+/**
+* @see \App\Http\Controllers\Api\PortalPushDeviceController::store
+* @see app/Http/Controllers/Api/PortalPushDeviceController.php:65
+* @route '/api/mobile/v1/portal/push-devices'
+*/
+storebc993095cfb92293c341bdd8dd907bf1Form.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+    action: storebc993095cfb92293c341bdd8dd907bf1.url(options),
+    method: 'post',
+})
+
+storebc993095cfb92293c341bdd8dd907bf1.form = storebc993095cfb92293c341bdd8dd907bf1Form
+/**
+* @see \App\Http\Controllers\Api\PortalPushDeviceController::store
+* @see app/Http/Controllers/Api/PortalPushDeviceController.php:65
+* @route '/portal/api/push-devices'
+*/
+const store8b696143555d046927cc9ef0f8603c84 = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
+    url: store8b696143555d046927cc9ef0f8603c84.url(options),
+    method: 'post',
+})
+
+store8b696143555d046927cc9ef0f8603c84.definition = {
     methods: ["post"],
     url: '/portal/api/push-devices',
 } satisfies RouteDefinition<["post"]>
@@ -19,8 +74,8 @@ store.definition = {
 * @see app/Http/Controllers/Api/PortalPushDeviceController.php:65
 * @route '/portal/api/push-devices'
 */
-store.url = (options?: RouteQueryOptions) => {
-    return store.definition.url + queryParams(options)
+store8b696143555d046927cc9ef0f8603c84.url = (options?: RouteQueryOptions) => {
+    return store8b696143555d046927cc9ef0f8603c84.definition.url + queryParams(options)
 }
 
 /**
@@ -28,8 +83,8 @@ store.url = (options?: RouteQueryOptions) => {
 * @see app/Http/Controllers/Api/PortalPushDeviceController.php:65
 * @route '/portal/api/push-devices'
 */
-store.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
-    url: store.url(options),
+store8b696143555d046927cc9ef0f8603c84.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
+    url: store8b696143555d046927cc9ef0f8603c84.url(options),
     method: 'post',
 })
 
@@ -38,8 +93,8 @@ store.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
 * @see app/Http/Controllers/Api/PortalPushDeviceController.php:65
 * @route '/portal/api/push-devices'
 */
-const storeForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
-    action: store.url(options),
+const store8b696143555d046927cc9ef0f8603c84Form = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+    action: store8b696143555d046927cc9ef0f8603c84.url(options),
     method: 'post',
 })
 
@@ -48,24 +103,94 @@ const storeForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => 
 * @see app/Http/Controllers/Api/PortalPushDeviceController.php:65
 * @route '/portal/api/push-devices'
 */
-storeForm.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
-    action: store.url(options),
+store8b696143555d046927cc9ef0f8603c84Form.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+    action: store8b696143555d046927cc9ef0f8603c84.url(options),
     method: 'post',
 })
 
-store.form = storeForm
+store8b696143555d046927cc9ef0f8603c84.form = store8b696143555d046927cc9ef0f8603c84Form
 
+export const store = {
+    '/api/mobile/v1/portal/push-devices': storebc993095cfb92293c341bdd8dd907bf1,
+    '/portal/api/push-devices': store8b696143555d046927cc9ef0f8603c84,
+}
+
+/**
+* @see \App\Http\Controllers\Api\PortalPushDeviceController::destroy
+* @see app/Http/Controllers/Api/PortalPushDeviceController.php:90
+* @route '/api/mobile/v1/portal/push-devices'
+*/
+const destroybc993095cfb92293c341bdd8dd907bf1 = (options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
+    url: destroybc993095cfb92293c341bdd8dd907bf1.url(options),
+    method: 'delete',
+})
+
+destroybc993095cfb92293c341bdd8dd907bf1.definition = {
+    methods: ["delete"],
+    url: '/api/mobile/v1/portal/push-devices',
+} satisfies RouteDefinition<["delete"]>
+
+/**
+* @see \App\Http\Controllers\Api\PortalPushDeviceController::destroy
+* @see app/Http/Controllers/Api/PortalPushDeviceController.php:90
+* @route '/api/mobile/v1/portal/push-devices'
+*/
+destroybc993095cfb92293c341bdd8dd907bf1.url = (options?: RouteQueryOptions) => {
+    return destroybc993095cfb92293c341bdd8dd907bf1.definition.url + queryParams(options)
+}
+
+/**
+* @see \App\Http\Controllers\Api\PortalPushDeviceController::destroy
+* @see app/Http/Controllers/Api/PortalPushDeviceController.php:90
+* @route '/api/mobile/v1/portal/push-devices'
+*/
+destroybc993095cfb92293c341bdd8dd907bf1.delete = (options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
+    url: destroybc993095cfb92293c341bdd8dd907bf1.url(options),
+    method: 'delete',
+})
+
+/**
+* @see \App\Http\Controllers\Api\PortalPushDeviceController::destroy
+* @see app/Http/Controllers/Api/PortalPushDeviceController.php:90
+* @route '/api/mobile/v1/portal/push-devices'
+*/
+const destroybc993095cfb92293c341bdd8dd907bf1Form = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+    action: destroybc993095cfb92293c341bdd8dd907bf1.url({
+        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+            _method: 'DELETE',
+            ...(options?.query ?? options?.mergeQuery ?? {}),
+        }
+    }),
+    method: 'post',
+})
+
+/**
+* @see \App\Http\Controllers\Api\PortalPushDeviceController::destroy
+* @see app/Http/Controllers/Api/PortalPushDeviceController.php:90
+* @route '/api/mobile/v1/portal/push-devices'
+*/
+destroybc993095cfb92293c341bdd8dd907bf1Form.delete = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+    action: destroybc993095cfb92293c341bdd8dd907bf1.url({
+        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+            _method: 'DELETE',
+            ...(options?.query ?? options?.mergeQuery ?? {}),
+        }
+    }),
+    method: 'post',
+})
+
+destroybc993095cfb92293c341bdd8dd907bf1.form = destroybc993095cfb92293c341bdd8dd907bf1Form
 /**
 * @see \App\Http\Controllers\Api\PortalPushDeviceController::destroy
 * @see app/Http/Controllers/Api/PortalPushDeviceController.php:90
 * @route '/portal/api/push-devices'
 */
-export const destroy = (options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
-    url: destroy.url(options),
+const destroy8b696143555d046927cc9ef0f8603c84 = (options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
+    url: destroy8b696143555d046927cc9ef0f8603c84.url(options),
     method: 'delete',
 })
 
-destroy.definition = {
+destroy8b696143555d046927cc9ef0f8603c84.definition = {
     methods: ["delete"],
     url: '/portal/api/push-devices',
 } satisfies RouteDefinition<["delete"]>
@@ -75,8 +200,8 @@ destroy.definition = {
 * @see app/Http/Controllers/Api/PortalPushDeviceController.php:90
 * @route '/portal/api/push-devices'
 */
-destroy.url = (options?: RouteQueryOptions) => {
-    return destroy.definition.url + queryParams(options)
+destroy8b696143555d046927cc9ef0f8603c84.url = (options?: RouteQueryOptions) => {
+    return destroy8b696143555d046927cc9ef0f8603c84.definition.url + queryParams(options)
 }
 
 /**
@@ -84,8 +209,8 @@ destroy.url = (options?: RouteQueryOptions) => {
 * @see app/Http/Controllers/Api/PortalPushDeviceController.php:90
 * @route '/portal/api/push-devices'
 */
-destroy.delete = (options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
-    url: destroy.url(options),
+destroy8b696143555d046927cc9ef0f8603c84.delete = (options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
+    url: destroy8b696143555d046927cc9ef0f8603c84.url(options),
     method: 'delete',
 })
 
@@ -94,8 +219,8 @@ destroy.delete = (options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
 * @see app/Http/Controllers/Api/PortalPushDeviceController.php:90
 * @route '/portal/api/push-devices'
 */
-const destroyForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
-    action: destroy.url({
+const destroy8b696143555d046927cc9ef0f8603c84Form = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+    action: destroy8b696143555d046927cc9ef0f8603c84.url({
         [options?.mergeQuery ? 'mergeQuery' : 'query']: {
             _method: 'DELETE',
             ...(options?.query ?? options?.mergeQuery ?? {}),
@@ -109,8 +234,8 @@ const destroyForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> =
 * @see app/Http/Controllers/Api/PortalPushDeviceController.php:90
 * @route '/portal/api/push-devices'
 */
-destroyForm.delete = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
-    action: destroy.url({
+destroy8b696143555d046927cc9ef0f8603c84Form.delete = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+    action: destroy8b696143555d046927cc9ef0f8603c84.url({
         [options?.mergeQuery ? 'mergeQuery' : 'query']: {
             _method: 'DELETE',
             ...(options?.query ?? options?.mergeQuery ?? {}),
@@ -119,7 +244,12 @@ destroyForm.delete = (options?: RouteQueryOptions): RouteFormDefinition<'post'> 
     method: 'post',
 })
 
-destroy.form = destroyForm
+destroy8b696143555d046927cc9ef0f8603c84.form = destroy8b696143555d046927cc9ef0f8603c84Form
+
+export const destroy = {
+    '/api/mobile/v1/portal/push-devices': destroybc993095cfb92293c341bdd8dd907bf1,
+    '/portal/api/push-devices': destroy8b696143555d046927cc9ef0f8603c84,
+}
 
 /**
 * @see \App\Http\Controllers\Api\PortalPushDeviceController::storeWebPushSubscription

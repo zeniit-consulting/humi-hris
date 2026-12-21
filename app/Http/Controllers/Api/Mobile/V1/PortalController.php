@@ -455,6 +455,7 @@ class PortalController extends Controller
                 'exit_checklist' => $employee && \App\Models\EmployeeChecklist::forAccount((int) $employee->user_id)->where('employee_id', $employee->id)->where('type', 'offboarding')->exists(),
                 'business_travel' => (bool) $companySetting?->business_travel_enabled,
                 'medical_benefits' => (bool) $companySetting?->medical_benefits_enabled,
+                'company_savings' => (bool) $companySetting?->company_saving_enabled,
                 'kasbon' => $kasbonEnabled,
                 'approvals' => $hasApprovalLine,
                 'backup_attendance' => $backupEnabled,
@@ -475,7 +476,8 @@ class PortalController extends Controller
                 'backup_attendance' => $backupEnabled
                     ? route('portal.backup-attendance')
                     : null,
-                'schedules' => route('portal.attendance'),
+                'schedules' => route('portal.schedules'),
+                'company_savings' => route('portal.company-savings'),
                 'leaves' => route('portal.leaves'),
                 'overtimes' => route('portal.overtimes'),
                 'kasbons' => $kasbonEnabled

@@ -175,6 +175,14 @@ export default function PortalApprovalsPage({
             eyebrow="Persetujuan"
             description="Proses pengajuan yang menunggu persetujuan Anda."
             active="approvals"
+            homeStyle
+            headerAction={
+                items.length > 0 ? (
+                    <span className="inline-flex min-w-7 items-center justify-center rounded-full bg-white/20 px-2 py-0.5 text-xs font-bold text-white">
+                        {items.length}
+                    </span>
+                ) : null
+            }
             links={{
                 attendance: '/portal/attendance',
                 leaves: '/portal/leaves',
@@ -186,35 +194,6 @@ export default function PortalApprovalsPage({
             }}
         >
             <div className="space-y-4">
-                {/* Header Card */}
-                <section className="rounded-2xl border border-stone-200/80 bg-white p-5 shadow-xs">
-                    <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-3.5">
-                            <div className="flex size-11 items-center justify-center rounded-xl bg-teal-50 text-teal-700">
-                                <ClipboardCheck className="size-6" />
-                            </div>
-                            <div>
-                                <p className="text-[11px] font-semibold tracking-wider text-teal-700 uppercase">
-                                    Inbox Approval
-                                </p>
-                                <h2 className="text-lg font-bold tracking-tight text-slate-900">
-                                    Menunggu Tindakan
-                                </h2>
-                            </div>
-                        </div>
-                        {items.length > 0 && (
-                            <span className="flex size-7 items-center justify-center rounded-full bg-teal-600 text-xs font-bold text-white shadow-xs">
-                                {items.length}
-                            </span>
-                        )}
-                    </div>
-                    {items.length > 0 && (
-                        <p className="mt-3 text-xs text-slate-500">
-                            Geser kartu ke kiri <span className="font-semibold text-slate-700">←</span> untuk menyetujui atau menolak dengan cepat, atau klik kartu untuk melihat detail lengkap.
-                        </p>
-                    )}
-                </section>
-
                 {/* List Items */}
                 <div className="space-y-3">
                     {items.length ? (
@@ -244,7 +223,7 @@ export default function PortalApprovalsPage({
                             );
                         })
                     ) : (
-                        <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-stone-200 bg-stone-50/60 px-4 py-12 text-center">
+                        <div className="portal-workflow-surface flex flex-col items-center justify-center rounded-[var(--portal-radius-surface)] border border-stone-200/80 bg-white px-4 py-12 text-center shadow-xs">
                             <div className="flex size-12 items-center justify-center rounded-full bg-stone-100 text-stone-400">
                                 <ClipboardCheck className="size-6" />
                             </div>

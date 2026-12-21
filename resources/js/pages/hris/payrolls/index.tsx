@@ -51,6 +51,12 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
@@ -1739,6 +1745,33 @@ export default function PayrollPage() {
                                         XLS
                                     </a>
                                 </Button>
+                                {(Boolean(run.is_locked) || isPayrollReleased) && (
+                                    <DropdownMenu>
+                                        <DropdownMenuTrigger asChild>
+                                            <Button
+                                                variant="outline"
+                                                size="sm"
+                                                className="border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 hover:text-indigo-800"
+                                            >
+                                                <Download className="size-3.5" />
+                                                Export Bank
+                                                <ChevronDown className="size-3.5" />
+                                            </Button>
+                                        </DropdownMenuTrigger>
+                                        <DropdownMenuContent align="end">
+                                            <DropdownMenuItem asChild>
+                                                <a href={`/hris/payrolls/${run.id}/export/mandiri`}>
+                                                    CSV Bank Mandiri
+                                                </a>
+                                            </DropdownMenuItem>
+                                            <DropdownMenuItem asChild>
+                                                <a href={`/hris/payrolls/${run.id}/export/bca`}>
+                                                    CSV Bank BCA
+                                                </a>
+                                            </DropdownMenuItem>
+                                        </DropdownMenuContent>
+                                    </DropdownMenu>
+                                )}
                                 <ExcelImportDialog
                                     title="Import / Export Tunjangan & Potongan Massal"
                                     description="Tambahkan tunjangan atau potongan karyawan secara massal via file Excel."
