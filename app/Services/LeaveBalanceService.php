@@ -21,8 +21,7 @@ class LeaveBalanceService
      */
     public function getPolicy(User $owner, string $leaveType): ?LeavePolicy
     {
-        return LeavePolicy::withoutGlobalScopes()
-            ->where('user_id', $owner->id)
+        return LeavePolicy::forAccount($owner->id)
             ->where('leave_type', $leaveType)
             ->where('is_active', true)
             ->first();
@@ -108,8 +107,7 @@ class LeaveBalanceService
         }
 
         $maxLookupDays = max(60, $minNoticeDays * 4 + 14);
-        $holidayDates = PublicHoliday::withoutGlobalScopes()
-            ->where('user_id', $owner->id)
+        $holidayDates = PublicHoliday::forAccount($owner->id)
             ->whereDate('date', '>=', $current->toDateString())
             ->whereDate('date', '<=', $current->copy()->addDays($maxLookupDays)->toDateString())
             ->pluck('date')
@@ -181,7 +179,7 @@ class LeaveBalanceService
             : Carbon::create($year, 12, 31));
         $calculation = $this->calculateEntitlement($employee, $policy, $referenceDate);
 
-        $existing = EmployeeLeaveBalance::withoutGlobalScopes()
+        $existing = EmployeeLeaveBalance::forAccount((int) $employee->user_id)
             ->where('employee_id', $employee->id)
             ->where('leave_type', $leaveType)
             ->where(function ($q) use ($calculation, $year) {
@@ -197,7 +195,7 @@ class LeaveBalanceService
         $balanceYear = $calculation['balance_year'];
 
         return DB::transaction(function () use ($employee, $leaveType, $policy, $calculation, $balanceYear) {
-            $balance = EmployeeLeaveBalance::withoutGlobalScopes()->create([
+            $balance = EmployeeLeaveBalance::forAccount((int) $employee->user_id)->create([
                 'user_id' => $employee->user_id,
                 'employee_id' => $employee->id,
                 'leave_type' => $leaveType,
@@ -212,7 +210,7 @@ class LeaveBalanceService
             ]);
 
             if ($calculation['accrued_days'] > 0) {
-                EmployeeLeaveBalanceTransaction::withoutGlobalScopes()->create([
+                EmployeeLeaveBalanceTransaction::forAccount((int) $employee->user_id)->create([
                     'user_id' => $employee->user_id,
                     'employee_id' => $employee->id,
                     'leave_type' => $leaveType,
@@ -243,8 +241,7 @@ class LeaveBalanceService
         $referenceDate = Carbon::create($year, 12, 31);
         $asOfForAccrual = $year === (int) now()->year ? now() : $referenceDate;
 
-        $employees = Employee::withoutGlobalScopes()
-            ->where('user_id', $owner->id)
+        $employees = Employee::forAccount($owner->id)
             ->where('is_active', true)
             ->where('employment_status', '!=', 'resigned')
             ->when($employeeIds !== null, fn ($query) => $query->whereIn('id', $employeeIds))
@@ -260,7 +257,7 @@ class LeaveBalanceService
 
             $targetYear = $year;
 
-            $existing = EmployeeLeaveBalance::withoutGlobalScopes()
+            $existing = EmployeeLeaveBalance::forAccount((int) $employee->user_id)
                 ->where('employee_id', $employee->id)
                 ->where('leave_type', $leaveType)
                 ->where(function ($q) use ($targetYear, $calculation) {
@@ -271,7 +268,7 @@ class LeaveBalanceService
 
             if (! $existing) {
                 DB::transaction(function () use ($employee, $leaveType, $policy, $calculation, $targetYear) {
-                    $balance = EmployeeLeaveBalance::withoutGlobalScopes()->create([
+                    $balance = EmployeeLeaveBalance::forAccount((int) $employee->user_id)->create([
                         'user_id' => $employee->user_id,
                         'employee_id' => $employee->id,
                         'leave_type' => $leaveType,
@@ -286,7 +283,7 @@ class LeaveBalanceService
                     ]);
 
                     if ($calculation['accrued_days'] > 0) {
-                        EmployeeLeaveBalanceTransaction::withoutGlobalScopes()->create([
+                        EmployeeLeaveBalanceTransaction::forAccount((int) $employee->user_id)->create([
                             'user_id' => $employee->user_id,
                             'employee_id' => $employee->id,
                             'leave_type' => $leaveType,
@@ -318,7 +315,7 @@ class LeaveBalanceService
                     $existing->refresh();
 
                     if ($diff != 0) {
-                        EmployeeLeaveBalanceTransaction::withoutGlobalScopes()->create([
+                        EmployeeLeaveBalanceTransaction::forAccount((int) $existing->user_id)->create([
                             'user_id' => $existing->user_id,
                             'employee_id' => $existing->employee_id,
                             'leave_type' => $existing->leave_type,
@@ -364,8 +361,7 @@ class LeaveBalanceService
             return 0;
         }
 
-        $employees = Employee::withoutGlobalScopes()
-            ->where('user_id', $owner->id)
+        $employees = Employee::forAccount($owner->id)
             ->where('is_active', true)
             ->where('employment_status', '!=', 'resigned')
             ->when($employeeIds !== null, fn ($query) => $query->whereIn('id', $employeeIds))
@@ -376,7 +372,7 @@ class LeaveBalanceService
         DB::transaction(function () use ($employees, $policy, $leaveType, &$count) {
             foreach ($employees as $employee) {
                 $calculation = $this->calculateEntitlement($employee, $policy, now());
-                $balance = EmployeeLeaveBalance::withoutGlobalScopes()
+                $balance = EmployeeLeaveBalance::forAccount((int) $employee->user_id)
                     ->where('employee_id', $employee->id)
                     ->where('leave_type', $leaveType)
                     ->where('year', $calculation['balance_year'])
@@ -406,7 +402,7 @@ class LeaveBalanceService
 
                 $balanceAfter = $balance->remainingBalance();
 
-                EmployeeLeaveBalanceTransaction::withoutGlobalScopes()->create([
+                EmployeeLeaveBalanceTransaction::forAccount((int) $balance->user_id)->create([
                     'user_id' => $balance->user_id,
                     'employee_id' => $balance->employee_id,
                     'leave_type' => $leaveType,
@@ -431,7 +427,9 @@ class LeaveBalanceService
      */
     public function deductBalance(LeaveRequest $leave): bool
     {
-        $employee = Employee::withoutGlobalScopes()->find($leave->employee_id);
+        $employee = Employee::forAccount((int) $leave->user_id)
+            ->withoutGlobalScope('sub_user_sub_company_records')
+            ->find($leave->employee_id);
         if (! $employee) {
             return false;
         }
@@ -451,7 +449,7 @@ class LeaveBalanceService
             $balance->increment('used_days', (float) $leave->total_days);
             $balance->refresh();
 
-            EmployeeLeaveBalanceTransaction::withoutGlobalScopes()->create([
+            EmployeeLeaveBalanceTransaction::forAccount((int) $balance->user_id)->create([
                 'user_id' => $balance->user_id,
                 'employee_id' => $leave->employee_id,
                 'leave_type' => $leave->leave_type,
@@ -473,7 +471,9 @@ class LeaveBalanceService
      */
     public function restoreBalance(LeaveRequest $leave): void
     {
-        $employee = Employee::withoutGlobalScopes()->find($leave->employee_id);
+        $employee = Employee::forAccount((int) $leave->user_id)
+            ->withoutGlobalScope('sub_user_sub_company_records')
+            ->find($leave->employee_id);
         if (! $employee) {
             return;
         }
@@ -486,7 +486,7 @@ class LeaveBalanceService
         $calculation = $this->calculateEntitlement($employee, $policy, $leave->start_date);
         $balanceYear = $calculation['balance_year'];
 
-        $balance = EmployeeLeaveBalance::withoutGlobalScopes()
+        $balance = EmployeeLeaveBalance::forAccount((int) $employee->user_id)
             ->where('employee_id', $leave->employee_id)
             ->where('leave_type', $leave->leave_type)
             ->where('year', $balanceYear)
@@ -500,7 +500,7 @@ class LeaveBalanceService
             $balance->decrement('used_days', (float) $leave->total_days);
             $balance->refresh();
 
-            EmployeeLeaveBalanceTransaction::withoutGlobalScopes()->create([
+            EmployeeLeaveBalanceTransaction::forAccount((int) $balance->user_id)->create([
                 'user_id' => $balance->user_id,
                 'employee_id' => $leave->employee_id,
                 'leave_type' => $leave->leave_type,
@@ -520,7 +520,7 @@ class LeaveBalanceService
      */
     public function adjustBalance(Employee $employee, string $leaveType, int $year, float $amount, string $description): void
     {
-        $balance = EmployeeLeaveBalance::withoutGlobalScopes()
+        $balance = EmployeeLeaveBalance::forAccount((int) $employee->user_id)
             ->where('employee_id', $employee->id)
             ->where('leave_type', $leaveType)
             ->where('year', $year)
@@ -534,7 +534,7 @@ class LeaveBalanceService
             $balance->increment('adjusted_days', $amount);
             $balance->refresh();
 
-            EmployeeLeaveBalanceTransaction::withoutGlobalScopes()->create([
+            EmployeeLeaveBalanceTransaction::forAccount((int) $balance->user_id)->create([
                 'user_id' => $balance->user_id,
                 'employee_id' => $employee->id,
                 'leave_type' => $leaveType,
@@ -554,9 +554,8 @@ class LeaveBalanceService
      */
     public function getBalanceSummary(User $owner, int $year, string $leaveType): Collection
     {
-        return EmployeeLeaveBalance::withoutGlobalScopes()
+        return EmployeeLeaveBalance::forAccount($owner->id)
             ->with('employee:id,employee_code,first_name,last_name')
-            ->where('user_id', $owner->id)
             ->where('leave_type', $leaveType)
             ->where(function ($q) use ($year) {
                 $q->where('year', $year)
@@ -575,7 +574,7 @@ class LeaveBalanceService
      */
     public function getLedger(Employee $employee, int $year, string $leaveType): Collection
     {
-        return EmployeeLeaveBalanceTransaction::withoutGlobalScopes()
+        return EmployeeLeaveBalanceTransaction::forAccount((int) $employee->user_id)
             ->with('leaveRequest:id,start_date,end_date,status')
             ->where('employee_id', $employee->id)
             ->where('leave_type', $leaveType)

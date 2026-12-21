@@ -26,19 +26,51 @@ class PortalApprovalController extends Controller
 
     public function index(Request $request): JsonResponse
     {
+        $workflow = app(ApprovalWorkflowService::class);
         $employee = $this->employee($request->user());
-        abort_unless($employee && app(ApprovalWorkflowService::class)->hasApprovalLine($employee), 404);
+        abort_unless($employee && $workflow->hasApprovalLine($employee), 404);
 
         $activeTz = $this->resolveActiveUserTimezone($request, $employee);
         $activeTzLabel = $this->timezoneLabel($activeTz);
 
+        $approverIdsFor = fn (string $type): array => array_values(array_unique([
+            $employee->id,
+            ...$workflow->activeDelegatorIdsFor($employee, $type),
+        ]));
+        $allDelegatorIds = collect(['attendance', 'leave', 'overtime', 'shift_change', 'business_trip'])
+            ->flatMap(fn (string $type): array => $workflow->activeDelegatorIdsFor($employee, $type))
+            ->unique()
+            ->values()
+            ->all();
+        $delegatorNames = $allDelegatorIds !== []
+            ? Employee::forAccount((int) $employee->user_id)
+                ->withoutGlobalScope('sub_user_sub_company_records')
+                ->whereIn('id', $allDelegatorIds)
+                ->get(['id', 'first_name', 'last_name'])
+                ->mapWithKeys(fn (Employee $e): array => [$e->id => $e->full_name])
+                ->all()
+            : [];
+        $metaFor = function ($row) use ($employee, $delegatorNames): array {
+            $expectedId = (int) $row->approval_stage === 0 ? (int) $row->first_approver_employee_id : (int) $row->second_approver_employee_id;
+            $isDelegated = $expectedId > 0 && $expectedId !== (int) $employee->id;
+
+            return [
+                'is_delegated' => $isDelegated,
+                'delegated_from' => $isDelegated ? ($delegatorNames[$expectedId] ?? null) : null,
+                'is_escalated' => $row->escalated_at !== null,
+            ];
+        };
+
+        $attApproverIds = $approverIdsFor('attendance');
         $attendanceRows = AttendanceCorrectionRequest::query()
             ->where('status', 'pending')
-            ->where(fn ($q) => $q->where('approval_stage', 0)->where('first_approver_employee_id', $employee->id)->orWhere('approval_stage', 1)->where('second_approver_employee_id', $employee->id))
+            ->where(fn ($q) => $q
+                ->where(fn ($s) => $s->where('approval_stage', 0)->whereIn('first_approver_employee_id', $attApproverIds))
+                ->orWhere(fn ($s) => $s->where('approval_stage', 1)->whereIn('second_approver_employee_id', $attApproverIds)))
             ->with(['employee:id,employee_code,first_name,last_name,timezone', 'shift:id,name,code,start_time,end_time'])
             ->latest()
             ->get()
-            ->map(function ($row) use ($activeTz, $activeTzLabel) {
+            ->map(function ($row) use ($activeTz, $activeTzLabel, $metaFor) {
                 $checkIn = $row->check_in_at
                     ? Carbon::parse($row->check_in_at, 'UTC')->setTimezone($activeTz)->format('H:i')
                     : null;
@@ -70,16 +102,19 @@ class PortalApprovalController extends Controller
                     'subtitle' => $dateFormatted.' • '.$timeText,
                     'reason' => $row->reason,
                     'badge' => $row->request_type === 'clock_out' ? 'Lupa Clock Out' : ($row->request_type === 'clock_in' ? 'Lupa Clock In' : 'Koreksi Absen'),
-                ];
+                ] + $metaFor($row);
             });
 
+        $leaveApproverIds = $approverIdsFor('leave');
         $leaveRows = LeaveRequest::query()
             ->where('status', 'pending')
-            ->where(fn ($q) => $q->where('approval_stage', 0)->where('first_approver_employee_id', $employee->id)->orWhere('approval_stage', 1)->where('second_approver_employee_id', $employee->id))
+            ->where(fn ($q) => $q
+                ->where(fn ($s) => $s->where('approval_stage', 0)->whereIn('first_approver_employee_id', $leaveApproverIds))
+                ->orWhere(fn ($s) => $s->where('approval_stage', 1)->whereIn('second_approver_employee_id', $leaveApproverIds)))
             ->with('employee:id,employee_code,first_name,last_name')
             ->latest()
             ->get()
-            ->map(function ($row) use ($activeTz, $activeTzLabel) {
+            ->map(function ($row) use ($activeTz, $activeTzLabel, $metaFor) {
                 $start = $row->start_date ? Carbon::parse($row->start_date)->locale('id')->isoFormat('D MMM') : '-';
                 $end = $row->end_date ? Carbon::parse($row->end_date)->locale('id')->isoFormat('D MMM Y') : '-';
                 $days = (float) $row->total_days;
@@ -104,16 +139,19 @@ class PortalApprovalController extends Controller
                     'attachment' => $row->attachment ? asset('storage/'.$row->attachment) : null,
                     'attachment_name' => $row->attachment_name,
                     'badge' => $leaveTypeMap[$row->leave_type] ?? ucfirst((string) $row->leave_type),
-                ];
+                ] + $metaFor($row);
             });
 
+        $otApproverIds = $approverIdsFor('overtime');
         $overtimeRows = OvertimeRequest::query()
             ->where('status', 'pending')
-            ->where(fn ($q) => $q->where('approval_stage', 0)->where('first_approver_employee_id', $employee->id)->orWhere('approval_stage', 1)->where('second_approver_employee_id', $employee->id))
+            ->where(fn ($q) => $q
+                ->where(fn ($s) => $s->where('approval_stage', 0)->whereIn('first_approver_employee_id', $otApproverIds))
+                ->orWhere(fn ($s) => $s->where('approval_stage', 1)->whereIn('second_approver_employee_id', $otApproverIds)))
             ->with('employee:id,employee_code,first_name,last_name,timezone')
             ->latest()
             ->get()
-            ->map(function ($row) use ($activeTz, $activeTzLabel) {
+            ->map(function ($row) use ($activeTz, $activeTzLabel, $metaFor) {
                 $requesterTz = is_string($row->employee?->timezone) && in_array($row->employee?->timezone, timezone_identifiers_list(), true) && $row->employee->timezone !== 'UTC'
                     ? $row->employee->timezone
                     : $activeTz;
@@ -143,16 +181,19 @@ class PortalApprovalController extends Controller
                     'subtitle' => $dateFormatted.' • '.$start.' - '.$end.' '.$activeTzLabel.' ('.$this->formatDurationHours($hours).')',
                     'reason' => $row->reason,
                     'badge' => $row->is_event ? 'Event' : 'Lembur',
-                ];
+                ] + $metaFor($row);
             });
 
+        $shiftApproverIds = $approverIdsFor('shift_change');
         $shiftRows = ShiftChangeRequest::query()
             ->where('status', 'pending')
-            ->where(fn ($q) => $q->where('approval_stage', 0)->where('first_approver_employee_id', $employee->id)->orWhere('approval_stage', 1)->where('second_approver_employee_id', $employee->id))
+            ->where(fn ($q) => $q
+                ->where(fn ($s) => $s->where('approval_stage', 0)->whereIn('first_approver_employee_id', $shiftApproverIds))
+                ->orWhere(fn ($s) => $s->where('approval_stage', 1)->whereIn('second_approver_employee_id', $shiftApproverIds)))
             ->with(['employee:id,employee_code,first_name,last_name,timezone', 'currentShift:id,name,code,start_time,end_time', 'requestedShift:id,name,code,start_time,end_time'])
             ->latest()
             ->get()
-            ->map(function ($row) use ($activeTz, $activeTzLabel) {
+            ->map(function ($row) use ($activeTz, $activeTzLabel, $metaFor) {
                 $requesterTz = is_string($row->employee?->timezone) && in_array($row->employee?->timezone, timezone_identifiers_list(), true) && $row->employee->timezone !== 'UTC'
                     ? $row->employee->timezone
                     : $activeTz;
@@ -191,10 +232,23 @@ class PortalApprovalController extends Controller
                     'subtitle' => 'Tanggal: '.$dateFormatted,
                     'reason' => $row->reason,
                     'badge' => 'Tukar Shift',
-                ];
+                ] + $metaFor($row);
             });
 
+        $tripApproverIds = $approverIdsFor('business_trip');
+        $tripRows = \App\Models\BusinessTrip::query()->where('user_id', $employee->user_id)->where('status', 'pending')
+            ->where(fn ($query) => $query->where(fn ($stage) => $stage->where('approval_stage', 0)->whereIn('first_approver_employee_id', $tripApproverIds))
+                ->orWhere(fn ($stage) => $stage->where('approval_stage', 1)->whereIn('second_approver_employee_id', $tripApproverIds)))
+            ->when(! \App\Models\CompanySetting::forAccount((int) $employee->user_id)->value('business_travel_enabled'), fn ($query) => $query->whereRaw('1 = 0'))
+            ->with('employee:id,employee_code,first_name,last_name')->latest('id')->get()
+            ->map(fn ($row) => [
+                'id' => $row->id, 'type' => 'business_trip', 'employee_label' => $row->employee?->full_name,
+                'stage' => $row->approval_stage + 1, 'created_at' => $row->created_at?->format('d/m/Y'), 'created_at_raw' => $row->created_at?->timestamp ?? 0,
+                'title' => 'Dinas ke '.$row->destination, 'subtitle' => $row->start_date->format('d/m/Y').' s.d. '.$row->end_date->format('d/m/Y'),
+                'reason' => $row->purpose.' Cash advance: Rp '.number_format((float) $row->advance_requested, 0, ',', '.'), 'badge' => 'Perjalanan Dinas',
+            ] + $metaFor($row));
         $items = $attendanceRows
+            ->concat($tripRows)
             ->concat($leaveRows)
             ->concat($overtimeRows)
             ->concat($shiftRows)
@@ -213,6 +267,10 @@ class PortalApprovalController extends Controller
     {
         $model = $this->requestFor($type, $id);
         $actor = $request->user();
+        if ($model instanceof \App\Models\BusinessTrip) {
+            app(\App\Services\BusinessTripService::class)->decide($model, $actor, true);
+            return response()->json(['message' => 'Approval perjalanan dinas disimpan.']);
+        }
         $result = app(ApprovalWorkflowService::class)->approve($model, $actor);
         if ($result === ApprovalWorkflowService::ADVANCED) {
             return response()->json(['message' => 'Approval tahap 1 berhasil.']);
@@ -232,15 +290,20 @@ class PortalApprovalController extends Controller
     {
         $data = $request->validate(['reason' => ['required', 'string', 'max:255']]);
         $model = $this->requestFor($type, $id);
+        if ($model instanceof \App\Models\BusinessTrip) {
+            app(\App\Services\BusinessTripService::class)->decide($model, $request->user(), false, $data['reason']);
+            return response()->json(['message' => 'Perjalanan dinas ditolak.']);
+        }
         app(ApprovalWorkflowService::class)->reject($model, $request->user(), $data['reason']);
         app(\App\Services\TelegramNotificationService::class)->notifyEmployeeRequestStatus($type, $model, 'rejected', $data['reason']);
 
         return response()->json(['message' => 'Request ditolak.']);
     }
 
-    private function requestFor(string $type, int $id): AttendanceCorrectionRequest|LeaveRequest|OvertimeRequest|ShiftChangeRequest
+    private function requestFor(string $type, int $id): AttendanceCorrectionRequest|LeaveRequest|OvertimeRequest|ShiftChangeRequest|\App\Models\BusinessTrip
     {
         return match ($type) {
+            'business_trip' => \App\Models\BusinessTrip::findOrFail($id),
             'attendance' => AttendanceCorrectionRequest::findOrFail($id), 'leave' => LeaveRequest::findOrFail($id), 'overtime' => OvertimeRequest::findOrFail($id), 'shift_change' => ShiftChangeRequest::findOrFail($id), default => abort(404)
         };
     }

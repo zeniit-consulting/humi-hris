@@ -14,6 +14,10 @@ use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth', 'account.not_suspended', 'admin.access'])->group(function () {
     Route::redirect('settings', '/settings/profile');
+    Route::get('settings/travel-benefits', [\App\Http\Controllers\Settings\TravelBenefitSettingController::class, 'edit'])->name('settings.travel-benefits.edit');
+    Route::patch('settings/travel-benefits', [\App\Http\Controllers\Settings\TravelBenefitSettingController::class, 'update'])->name('settings.travel-benefits.update');
+    Route::post('settings/travel-benefits/rates', [\App\Http\Controllers\Settings\TravelBenefitSettingController::class, 'rate'])->name('settings.travel-benefits.rates');
+    Route::post('settings/travel-benefits/policies', [\App\Http\Controllers\Settings\TravelBenefitSettingController::class, 'policy'])->name('settings.travel-benefits.policies');
 
     Route::get('settings/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('settings/profile', [ProfileController::class, 'update'])->name('profile.update');

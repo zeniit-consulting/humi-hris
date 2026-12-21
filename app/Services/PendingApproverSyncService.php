@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\DB;
 
 class PendingApproverSyncService
 {
-    public const TYPES = ['attendance' => AttendanceCorrectionRequest::class, 'leave' => LeaveRequest::class, 'overtime' => OvertimeRequest::class, 'shift_change' => ShiftChangeRequest::class];
+    public const TYPES = ['attendance' => AttendanceCorrectionRequest::class, 'leave' => LeaveRequest::class, 'overtime' => OvertimeRequest::class, 'shift_change' => ShiftChangeRequest::class, 'business_trip' => \App\Models\BusinessTrip::class];
 
     public function candidates(int $ownerId, string $type): Builder
     {

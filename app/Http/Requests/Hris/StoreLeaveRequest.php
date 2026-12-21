@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Hris;
 
 use App\Http\Requests\Hris\Concerns\ValidatesAnnualLeavePolicy;
+use App\Models\CompanySetting;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -27,10 +28,17 @@ class StoreLeaveRequest extends FormRequest
     public function rules(): array
     {
         $ownerId = $this->user()->accountOwnerId();
+        $configured = CompanySetting::forAccount($ownerId)->first()?->allowed_leave_types;
+        $allowedLeaveTypes = is_array($configured) && $configured !== []
+            ? array_values(array_intersect(array_unique($configured), CompanySetting::DEFAULT_LEAVE_TYPES))
+            : CompanySetting::DEFAULT_LEAVE_TYPES;
+        if ($allowedLeaveTypes === []) {
+            $allowedLeaveTypes = CompanySetting::DEFAULT_LEAVE_TYPES;
+        }
 
         return [
             'employee_id' => ['required', 'integer', Rule::exists('employees', 'id')->where('user_id', $ownerId)],
-            'leave_type' => ['required', Rule::in(['annual', 'sick', 'unpaid', 'other'])],
+            'leave_type' => ['required', Rule::in($allowedLeaveTypes)],
             'start_date' => ['required', 'date'],
             'end_date' => ['required', 'date', 'after_or_equal:start_date'],
             'reason' => ['nullable', 'string', 'max:1000'],

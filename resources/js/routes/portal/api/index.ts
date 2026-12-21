@@ -1,5 +1,6 @@
 import { queryParams, type RouteQueryOptions, type RouteDefinition, type RouteFormDefinition } from './../../../wayfinder'
 import notifications from './notifications'
+import reimbursements from './reimbursements'
 import quotaEarlyLeave from './quota-early-leave'
 import pushDevices from './push-devices'
 import webPushSubscriptions from './web-push-subscriptions'
@@ -9,7 +10,6 @@ import backupAttendance from './backup-attendance'
 import leaves from './leaves'
 import overtimes from './overtimes'
 import kasbons from './kasbons'
-import reimbursements from './reimbursements'
 import shiftChangeRequests from './shift-change-requests'
 import payrolls from './payrolls'
 import profile from './profile'
@@ -105,6 +105,7 @@ summary.form = summaryForm
 const api = {
     notifications: Object.assign(notifications, notifications),
     summary: Object.assign(summary, summary),
+    reimbursements: Object.assign(reimbursements, reimbursements),
     quotaEarlyLeave: Object.assign(quotaEarlyLeave, quotaEarlyLeave),
     pushDevices: Object.assign(pushDevices, pushDevices),
     webPushSubscriptions: Object.assign(webPushSubscriptions, webPushSubscriptions),
@@ -114,7 +115,6 @@ const api = {
     leaves: Object.assign(leaves, leaves),
     overtimes: Object.assign(overtimes, overtimes),
     kasbons: Object.assign(kasbons, kasbons),
-    reimbursements: Object.assign(reimbursements, reimbursements),
     shiftChangeRequests: Object.assign(shiftChangeRequests, shiftChangeRequests),
     payrolls: Object.assign(payrolls, payrolls),
     profile: Object.assign(profile, profile),

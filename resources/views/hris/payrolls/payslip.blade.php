@@ -293,23 +293,25 @@
                                         <td>(Rp {{ number_format((float) $slip->pph21_deduction, 0, ',', '.') }})</td>
                                     </tr>
                                 @endif
-                                @if ((float) ($slip->bpjs_kesehatan_employee ?? 0) > 0)
-                                    <tr>
-                                        <td>BPJS Kesehatan (1%)</td>
-                                        <td>(Rp {{ number_format((float) $slip->bpjs_kesehatan_employee, 0, ',', '.') }})</td>
-                                    </tr>
-                                @endif
-                                @if ((float) ($slip->bpjs_jht_employee ?? 0) > 0)
-                                    <tr>
-                                        <td>BPJS Ketenagakerjaan (JHT 2%)</td>
-                                        <td>(Rp {{ number_format((float) $slip->bpjs_jht_employee, 0, ',', '.') }})</td>
-                                    </tr>
-                                @endif
-                                @if ((float) ($slip->bpjs_jp_employee ?? 0) > 0)
-                                    <tr>
-                                        <td>BPJS Ketenagakerjaan (JP 1%)</td>
-                                        <td>(Rp {{ number_format((float) $slip->bpjs_jp_employee, 0, ',', '.') }})</td>
-                                    </tr>
+                                @if (($slip->salary_type ?? 'gross') !== 'net')
+                                    @if ((float) ($slip->bpjs_kesehatan_employee ?? 0) > 0)
+                                        <tr>
+                                            <td>BPJS Kesehatan (1%)</td>
+                                            <td>(Rp {{ number_format((float) $slip->bpjs_kesehatan_employee, 0, ',', '.') }})</td>
+                                        </tr>
+                                    @endif
+                                    @if ((float) ($slip->bpjs_jht_employee ?? 0) > 0)
+                                        <tr>
+                                            <td>BPJS Ketenagakerjaan (JHT 2%)</td>
+                                            <td>(Rp {{ number_format((float) $slip->bpjs_jht_employee, 0, ',', '.') }})</td>
+                                        </tr>
+                                    @endif
+                                    @if ((float) ($slip->bpjs_jp_employee ?? 0) > 0)
+                                        <tr>
+                                            <td>BPJS Ketenagakerjaan (JP 1%)</td>
+                                            <td>(Rp {{ number_format((float) $slip->bpjs_jp_employee, 0, ',', '.') }})</td>
+                                        </tr>
+                                    @endif
                                 @endif
                                 @if ((float) ($slip->private_insurance_nominal ?? 0) > 0)
                                     <tr>
@@ -437,6 +439,26 @@
                                 <td>BPJS Ketenagakerjaan JP Perusahaan (2%)</td>
                                 <td>Rp {{ number_format((float) $slip->bpjs_jp_company, 0, ',', '.') }}</td>
                             </tr>
+                        @endif
+                        @if (($slip->salary_type ?? 'gross') === 'net')
+                            @if ((float) ($slip->bpjs_kesehatan_employee ?? 0) > 0)
+                                <tr>
+                                    <td>BPJS Kesehatan Karyawan (1% - Ditanggung Perusahaan)</td>
+                                    <td>Rp {{ number_format((float) $slip->bpjs_kesehatan_employee, 0, ',', '.') }}</td>
+                                </tr>
+                            @endif
+                            @if ((float) ($slip->bpjs_jht_employee ?? 0) > 0)
+                                <tr>
+                                    <td>BPJS Ketenagakerjaan JHT Karyawan (2% - Ditanggung Perusahaan)</td>
+                                    <td>Rp {{ number_format((float) $slip->bpjs_jht_employee, 0, ',', '.') }}</td>
+                                </tr>
+                            @endif
+                            @if ((float) ($slip->bpjs_jp_employee ?? 0) > 0)
+                                <tr>
+                                    <td>BPJS Ketenagakerjaan JP Karyawan (1% - Ditanggung Perusahaan)</td>
+                                    <td>Rp {{ number_format((float) $slip->bpjs_jp_employee, 0, ',', '.') }}</td>
+                                </tr>
+                            @endif
                         @endif
                         @if ($hasPphAllowance)
                             <tr>

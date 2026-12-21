@@ -9,6 +9,7 @@ use Illuminate\Support\Carbon;
 class EmployeeInAppNotificationService
 {
     public const REQUEST_TYPES = [
+        \App\Models\BusinessTrip::class => ['key' => 'business_trip', 'label' => 'Perjalanan Dinas', 'url' => '/portal/business-trips', 'date' => 'start_date'],
         \App\Models\LeaveRequest::class => ['key' => 'leave', 'label' => 'Cuti/Izin', 'url' => '/portal/leaves', 'date' => 'start_date'],
         \App\Models\OvertimeRequest::class => ['key' => 'overtime', 'label' => 'Lembur', 'url' => '/portal/overtimes', 'date' => 'work_date'],
         \App\Models\AttendanceCorrectionRequest::class => ['key' => 'attendance', 'label' => 'Lupa Absen', 'url' => '/portal/attendance-request', 'date' => 'attendance_date'],

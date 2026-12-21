@@ -21,6 +21,7 @@ class CompanySetting extends Model
     public const array DEFAULT_LEAVE_TYPES = ['annual', 'sick', 'unpaid', 'other'];
 
     protected $fillable = [
+        'business_travel_enabled', 'medical_benefits_enabled',
         'document_signer_name', 'document_signer_position', 'document_signature_path', 'document_stamp_path',
         'daily_allowance_half_pay_enabled', 'daily_allowance_late_hours', 'daily_allowance_early_hours', 'daily_allowance_half_pay_names',
         'user_id',
@@ -124,6 +125,7 @@ class CompanySetting extends Model
     protected function casts(): array
     {
         return [
+            'business_travel_enabled' => 'boolean', 'medical_benefits_enabled' => 'boolean',
             'daily_allowance_half_pay_enabled' => 'boolean',
             'daily_allowance_late_hours' => 'decimal:2',
             'daily_allowance_early_hours' => 'decimal:2',

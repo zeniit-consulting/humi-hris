@@ -292,9 +292,19 @@ class PayrollAdjustmentService
 
     public function itemTotals(PayrollItem $item): void
     {
-        $item->bpjs_total_company = round((float) $item->bpjs_kesehatan_company + (float) $item->bpjs_jkk_company + (float) $item->bpjs_jkm_company + (float) $item->bpjs_jht_company + (float) $item->bpjs_jp_company, 2);
-        $item->bpjs_total_employee = round((float) $item->bpjs_kesehatan_employee + (float) $item->bpjs_jht_employee + (float) $item->bpjs_jp_employee + (float) $item->private_insurance_nominal, 2);
-        $item->deductions_total = round(max(0, (float) $item->pph21_deduction + (float) $item->kasbon_deduction + (float) $item->denda_deduction + (float) $item->unpaid_leave_deduction + (float) $item->manual_deduction_total + (float) $item->bpjs_total_employee + (float) $item->company_saving_deduction), 2);
+        $statutoryCompany = (float) $item->bpjs_kesehatan_company
+            + (float) $item->bpjs_jkk_company
+            + (float) $item->bpjs_jkm_company
+            + (float) $item->bpjs_jht_company
+            + (float) $item->bpjs_jp_company;
+        $statutoryEmployee = (float) $item->bpjs_kesehatan_employee
+            + (float) $item->bpjs_jht_employee
+            + (float) $item->bpjs_jp_employee;
+        $isNetSalary = ($item->salary_type ?? 'gross') === 'net';
+
+        $item->bpjs_total_company = round($statutoryCompany + ($isNetSalary ? $statutoryEmployee : 0.0), 2);
+        $item->bpjs_total_employee = round(($isNetSalary ? 0.0 : $statutoryEmployee) + (float) $item->private_insurance_nominal, 2);
+        $item->deductions_total = round((float) $item->pph21_deduction + (float) $item->kasbon_deduction + (float) $item->denda_deduction + (float) $item->unpaid_leave_deduction + (float) $item->manual_deduction_total + (float) $item->bpjs_total_employee + (float) $item->company_saving_deduction, 2);
         $grossUp = in_array($item->pph21_method, ['gross_up', 'ter_bulanan_gross_up'], true);
         $income = $item->payrollRun->type === 'thr' ? (float) $item->thr_amount
             : (float) $item->base_salary + (float) $item->allowances_total + (float) $item->overtime_pay;
@@ -311,9 +321,9 @@ class PayrollAdjustmentService
         ]);
     }
 
-    public function release(PayrollRun $run, ?int $actorId, bool $requireLock = true): void
+    public function release(PayrollRun $run, ?int $actorId, bool $requireLock = true, bool $confirmTaxReviewed = false): void
     {
-        DB::transaction(function () use ($run, $actorId, $requireLock): void {
+        DB::transaction(function () use ($run, $actorId, $requireLock, $confirmTaxReviewed): void {
             // Serialize releases across this account, including different batches of the same employee.
             User::query()->whereKey($run->user_id)->lockForUpdate()->firstOrFail();
             $run = PayrollRun::query()->lockForUpdate()->findOrFail($run->id);
@@ -339,10 +349,14 @@ class PayrollAdjustmentService
                         throw ValidationException::withMessages(['payroll' => 'Riwayat payroll/THR '.$employeeLabel.' berubah setelah draft dihitung. Buka Edit Payroll karyawan tersebut, periksa hasil perhitungan pajak, lalu simpan kembali sebelum release.']);
                     }
                     if (! $item->tax_reviewed) {
-                        $this->logReleaseRejection($run, $actorId, 'tax_not_reviewed', $item);
-                        $missing = $item->calculation_basis['pph21_calculation']['missing_periods'] ?? [];
-                        $detail = $missing ? ' Riwayat payroll belum lengkap untuk '.implode(', ', $missing).'.' : '';
-                        throw ValidationException::withMessages(['payroll' => 'PPh21 '.$employeeLabel.' belum ditinjau.'.$detail.' Buka Edit Payroll, lengkapi riwayat atau koreksi pajak berdasarkan bukti potong, lalu tandai sudah ditinjau dan simpan.']);
+                        if ($confirmTaxReviewed) {
+                            $item->update(['tax_reviewed' => true]);
+                        } else {
+                            $this->logReleaseRejection($run, $actorId, 'tax_not_reviewed', $item);
+                            $missing = $item->calculation_basis['pph21_calculation']['missing_periods'] ?? [];
+                            $detail = $missing ? ' Riwayat payroll belum lengkap untuk '.implode(', ', $missing).'.' : '';
+                            throw ValidationException::withMessages(['payroll' => 'PPh21 '.$employeeLabel.' belum ditinjau.'.$detail.' Buka Edit Payroll, lengkapi riwayat atau koreksi pajak berdasarkan bukti potong, lalu tandai sudah ditinjau dan simpan.']);
+                        }
                     }
                 }
             }

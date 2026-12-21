@@ -570,9 +570,18 @@ class PayrollController extends Controller
             return back()->with('error', 'Kunci (lock) draft payroll terlebih dahulu sebelum melakukan release.');
         }
 
+        $validated = $request->validate([
+            'confirm_tax_reviewed' => ['nullable', 'boolean'],
+        ]);
+
         $summary = $readiness->summarize($ownerId, $payrollRun->period, $payrollRun);
 
-        app(PayrollAdjustmentService::class)->release($payrollRun, $request->user()?->id, true);
+        app(PayrollAdjustmentService::class)->release(
+            $payrollRun,
+            $request->user()?->id,
+            true,
+            (bool) ($validated['confirm_tax_reviewed'] ?? false),
+        );
 
         $redirect = to_route('hris.payrolls.index', ['period' => $payrollRun->period, 'type' => $payrollRun->type ?? 'regular', 'run_id' => $payrollRun->id]);
 

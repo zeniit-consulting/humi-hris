@@ -30,6 +30,7 @@ class LeaveRequest extends Model
         'status',
         'approval_stage',
         'approval_levels', 'first_approver_employee_id', 'second_approver_employee_id', 'rejection_stage',
+        'delegated_from_employee_id', 'escalated_at',
         'first_approved_by',
         'first_approved_at',
         'approved_by',
@@ -52,6 +53,7 @@ class LeaveRequest extends Model
             'approval_levels' => 'integer', 'rejection_stage' => 'integer',
             'first_approved_at' => 'datetime',
             'approved_at' => 'datetime',
+            'escalated_at' => 'datetime',
         ];
     }
 

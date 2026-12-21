@@ -1,7 +1,8 @@
 import { queryParams, type RouteQueryOptions, type RouteDefinition, type RouteFormDefinition, applyUrlDefaults } from './../../../wayfinder'
+import delegations from './delegations'
 /**
 * @see \App\Http\Controllers\Hris\ApprovalSettingController::index
-* @see app/Http/Controllers/Hris/ApprovalSettingController.php:17
+* @see app/Http/Controllers/Hris/ApprovalSettingController.php:20
 * @route '/hris/approval-settings'
 */
 export const index = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -16,7 +17,7 @@ index.definition = {
 
 /**
 * @see \App\Http\Controllers\Hris\ApprovalSettingController::index
-* @see app/Http/Controllers/Hris/ApprovalSettingController.php:17
+* @see app/Http/Controllers/Hris/ApprovalSettingController.php:20
 * @route '/hris/approval-settings'
 */
 index.url = (options?: RouteQueryOptions) => {
@@ -25,7 +26,7 @@ index.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\Hris\ApprovalSettingController::index
-* @see app/Http/Controllers/Hris/ApprovalSettingController.php:17
+* @see app/Http/Controllers/Hris/ApprovalSettingController.php:20
 * @route '/hris/approval-settings'
 */
 index.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -35,7 +36,7 @@ index.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
 
 /**
 * @see \App\Http\Controllers\Hris\ApprovalSettingController::index
-* @see app/Http/Controllers/Hris/ApprovalSettingController.php:17
+* @see app/Http/Controllers/Hris/ApprovalSettingController.php:20
 * @route '/hris/approval-settings'
 */
 index.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -45,7 +46,7 @@ index.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
 
 /**
 * @see \App\Http\Controllers\Hris\ApprovalSettingController::index
-* @see app/Http/Controllers/Hris/ApprovalSettingController.php:17
+* @see app/Http/Controllers/Hris/ApprovalSettingController.php:20
 * @route '/hris/approval-settings'
 */
 const indexForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -55,7 +56,7 @@ const indexForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => (
 
 /**
 * @see \App\Http\Controllers\Hris\ApprovalSettingController::index
-* @see app/Http/Controllers/Hris/ApprovalSettingController.php:17
+* @see app/Http/Controllers/Hris/ApprovalSettingController.php:20
 * @route '/hris/approval-settings'
 */
 indexForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -65,7 +66,7 @@ indexForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
 
 /**
 * @see \App\Http\Controllers\Hris\ApprovalSettingController::index
-* @see app/Http/Controllers/Hris/ApprovalSettingController.php:17
+* @see app/Http/Controllers/Hris/ApprovalSettingController.php:20
 * @route '/hris/approval-settings'
 */
 indexForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -81,8 +82,64 @@ indexForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
 index.form = indexForm
 
 /**
+* @see \App\Http\Controllers\Hris\ApprovalSettingController::escalateNow
+* @see app/Http/Controllers/Hris/ApprovalSettingController.php:180
+* @route '/hris/approval-settings/escalate-now'
+*/
+export const escalateNow = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
+    url: escalateNow.url(options),
+    method: 'post',
+})
+
+escalateNow.definition = {
+    methods: ["post"],
+    url: '/hris/approval-settings/escalate-now',
+} satisfies RouteDefinition<["post"]>
+
+/**
+* @see \App\Http\Controllers\Hris\ApprovalSettingController::escalateNow
+* @see app/Http/Controllers/Hris/ApprovalSettingController.php:180
+* @route '/hris/approval-settings/escalate-now'
+*/
+escalateNow.url = (options?: RouteQueryOptions) => {
+    return escalateNow.definition.url + queryParams(options)
+}
+
+/**
+* @see \App\Http\Controllers\Hris\ApprovalSettingController::escalateNow
+* @see app/Http/Controllers/Hris/ApprovalSettingController.php:180
+* @route '/hris/approval-settings/escalate-now'
+*/
+escalateNow.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
+    url: escalateNow.url(options),
+    method: 'post',
+})
+
+/**
+* @see \App\Http\Controllers\Hris\ApprovalSettingController::escalateNow
+* @see app/Http/Controllers/Hris/ApprovalSettingController.php:180
+* @route '/hris/approval-settings/escalate-now'
+*/
+const escalateNowForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+    action: escalateNow.url(options),
+    method: 'post',
+})
+
+/**
+* @see \App\Http\Controllers\Hris\ApprovalSettingController::escalateNow
+* @see app/Http/Controllers/Hris/ApprovalSettingController.php:180
+* @route '/hris/approval-settings/escalate-now'
+*/
+escalateNowForm.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+    action: escalateNow.url(options),
+    method: 'post',
+})
+
+escalateNow.form = escalateNowForm
+
+/**
 * @see \App\Http\Controllers\Hris\ApprovalSettingController::sync
-* @see app/Http/Controllers/Hris/ApprovalSettingController.php:46
+* @see app/Http/Controllers/Hris/ApprovalSettingController.php:122
 * @route '/hris/approval-settings/{type}/sync-approvers'
 */
 export const sync = (args: { type: string | number } | [type: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -97,7 +154,7 @@ sync.definition = {
 
 /**
 * @see \App\Http\Controllers\Hris\ApprovalSettingController::sync
-* @see app/Http/Controllers/Hris/ApprovalSettingController.php:46
+* @see app/Http/Controllers/Hris/ApprovalSettingController.php:122
 * @route '/hris/approval-settings/{type}/sync-approvers'
 */
 sync.url = (args: { type: string | number } | [type: string | number ] | string | number, options?: RouteQueryOptions) => {
@@ -124,7 +181,7 @@ sync.url = (args: { type: string | number } | [type: string | number ] | string 
 
 /**
 * @see \App\Http\Controllers\Hris\ApprovalSettingController::sync
-* @see app/Http/Controllers/Hris/ApprovalSettingController.php:46
+* @see app/Http/Controllers/Hris/ApprovalSettingController.php:122
 * @route '/hris/approval-settings/{type}/sync-approvers'
 */
 sync.post = (args: { type: string | number } | [type: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -134,7 +191,7 @@ sync.post = (args: { type: string | number } | [type: string | number ] | string
 
 /**
 * @see \App\Http\Controllers\Hris\ApprovalSettingController::sync
-* @see app/Http/Controllers/Hris/ApprovalSettingController.php:46
+* @see app/Http/Controllers/Hris/ApprovalSettingController.php:122
 * @route '/hris/approval-settings/{type}/sync-approvers'
 */
 const syncForm = (args: { type: string | number } | [type: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -144,7 +201,7 @@ const syncForm = (args: { type: string | number } | [type: string | number ] | s
 
 /**
 * @see \App\Http\Controllers\Hris\ApprovalSettingController::sync
-* @see app/Http/Controllers/Hris/ApprovalSettingController.php:46
+* @see app/Http/Controllers/Hris/ApprovalSettingController.php:122
 * @route '/hris/approval-settings/{type}/sync-approvers'
 */
 syncForm.post = (args: { type: string | number } | [type: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -156,7 +213,7 @@ sync.form = syncForm
 
 /**
 * @see \App\Http\Controllers\Hris\ApprovalSettingController::update
-* @see app/Http/Controllers/Hris/ApprovalSettingController.php:32
+* @see app/Http/Controllers/Hris/ApprovalSettingController.php:106
 * @route '/hris/approval-settings/{type}'
 */
 export const update = (args: { type: string | number } | [type: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'put'> => ({
@@ -171,7 +228,7 @@ update.definition = {
 
 /**
 * @see \App\Http\Controllers\Hris\ApprovalSettingController::update
-* @see app/Http/Controllers/Hris/ApprovalSettingController.php:32
+* @see app/Http/Controllers/Hris/ApprovalSettingController.php:106
 * @route '/hris/approval-settings/{type}'
 */
 update.url = (args: { type: string | number } | [type: string | number ] | string | number, options?: RouteQueryOptions) => {
@@ -198,7 +255,7 @@ update.url = (args: { type: string | number } | [type: string | number ] | strin
 
 /**
 * @see \App\Http\Controllers\Hris\ApprovalSettingController::update
-* @see app/Http/Controllers/Hris/ApprovalSettingController.php:32
+* @see app/Http/Controllers/Hris/ApprovalSettingController.php:106
 * @route '/hris/approval-settings/{type}'
 */
 update.put = (args: { type: string | number } | [type: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'put'> => ({
@@ -208,7 +265,7 @@ update.put = (args: { type: string | number } | [type: string | number ] | strin
 
 /**
 * @see \App\Http\Controllers\Hris\ApprovalSettingController::update
-* @see app/Http/Controllers/Hris/ApprovalSettingController.php:32
+* @see app/Http/Controllers/Hris/ApprovalSettingController.php:106
 * @route '/hris/approval-settings/{type}'
 */
 const updateForm = (args: { type: string | number } | [type: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -223,7 +280,7 @@ const updateForm = (args: { type: string | number } | [type: string | number ] |
 
 /**
 * @see \App\Http\Controllers\Hris\ApprovalSettingController::update
-* @see app/Http/Controllers/Hris/ApprovalSettingController.php:32
+* @see app/Http/Controllers/Hris/ApprovalSettingController.php:106
 * @route '/hris/approval-settings/{type}'
 */
 updateForm.put = (args: { type: string | number } | [type: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -240,6 +297,8 @@ update.form = updateForm
 
 const approvalSettings = {
     index: Object.assign(index, index),
+    delegations: Object.assign(delegations, delegations),
+    escalateNow: Object.assign(escalateNow, escalateNow),
     sync: Object.assign(sync, sync),
     update: Object.assign(update, update),
 }

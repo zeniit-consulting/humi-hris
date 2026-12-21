@@ -162,6 +162,224 @@ historyForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => 
 history.form = historyForm
 
 /**
+* @see \App\Http\Controllers\Hris\MasterDataExcelController::initialTemplate
+* @see app/Http/Controllers/Hris/MasterDataExcelController.php:41
+* @route '/hris/company-savings/initial-template'
+*/
+export const initialTemplate = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
+    url: initialTemplate.url(options),
+    method: 'get',
+})
+
+initialTemplate.definition = {
+    methods: ["get","head"],
+    url: '/hris/company-savings/initial-template',
+} satisfies RouteDefinition<["get","head"]>
+
+/**
+* @see \App\Http\Controllers\Hris\MasterDataExcelController::initialTemplate
+* @see app/Http/Controllers/Hris/MasterDataExcelController.php:41
+* @route '/hris/company-savings/initial-template'
+*/
+initialTemplate.url = (options?: RouteQueryOptions) => {
+    return initialTemplate.definition.url + queryParams(options)
+}
+
+/**
+* @see \App\Http\Controllers\Hris\MasterDataExcelController::initialTemplate
+* @see app/Http/Controllers/Hris/MasterDataExcelController.php:41
+* @route '/hris/company-savings/initial-template'
+*/
+initialTemplate.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
+    url: initialTemplate.url(options),
+    method: 'get',
+})
+
+/**
+* @see \App\Http\Controllers\Hris\MasterDataExcelController::initialTemplate
+* @see app/Http/Controllers/Hris/MasterDataExcelController.php:41
+* @route '/hris/company-savings/initial-template'
+*/
+initialTemplate.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
+    url: initialTemplate.url(options),
+    method: 'head',
+})
+
+/**
+* @see \App\Http\Controllers\Hris\MasterDataExcelController::initialTemplate
+* @see app/Http/Controllers/Hris/MasterDataExcelController.php:41
+* @route '/hris/company-savings/initial-template'
+*/
+const initialTemplateForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: initialTemplate.url(options),
+    method: 'get',
+})
+
+/**
+* @see \App\Http\Controllers\Hris\MasterDataExcelController::initialTemplate
+* @see app/Http/Controllers/Hris/MasterDataExcelController.php:41
+* @route '/hris/company-savings/initial-template'
+*/
+initialTemplateForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: initialTemplate.url(options),
+    method: 'get',
+})
+
+/**
+* @see \App\Http\Controllers\Hris\MasterDataExcelController::initialTemplate
+* @see app/Http/Controllers/Hris/MasterDataExcelController.php:41
+* @route '/hris/company-savings/initial-template'
+*/
+initialTemplateForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: initialTemplate.url({
+        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+            _method: 'HEAD',
+            ...(options?.query ?? options?.mergeQuery ?? {}),
+        }
+    }),
+    method: 'get',
+})
+
+initialTemplate.form = initialTemplateForm
+
+/**
+* @see \App\Http\Controllers\Hris\MasterDataExcelController::initialExport
+* @see app/Http/Controllers/Hris/MasterDataExcelController.php:46
+* @route '/hris/company-savings/initial-export'
+*/
+export const initialExport = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
+    url: initialExport.url(options),
+    method: 'get',
+})
+
+initialExport.definition = {
+    methods: ["get","head"],
+    url: '/hris/company-savings/initial-export',
+} satisfies RouteDefinition<["get","head"]>
+
+/**
+* @see \App\Http\Controllers\Hris\MasterDataExcelController::initialExport
+* @see app/Http/Controllers/Hris/MasterDataExcelController.php:46
+* @route '/hris/company-savings/initial-export'
+*/
+initialExport.url = (options?: RouteQueryOptions) => {
+    return initialExport.definition.url + queryParams(options)
+}
+
+/**
+* @see \App\Http\Controllers\Hris\MasterDataExcelController::initialExport
+* @see app/Http/Controllers/Hris/MasterDataExcelController.php:46
+* @route '/hris/company-savings/initial-export'
+*/
+initialExport.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
+    url: initialExport.url(options),
+    method: 'get',
+})
+
+/**
+* @see \App\Http\Controllers\Hris\MasterDataExcelController::initialExport
+* @see app/Http/Controllers/Hris/MasterDataExcelController.php:46
+* @route '/hris/company-savings/initial-export'
+*/
+initialExport.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
+    url: initialExport.url(options),
+    method: 'head',
+})
+
+/**
+* @see \App\Http\Controllers\Hris\MasterDataExcelController::initialExport
+* @see app/Http/Controllers/Hris/MasterDataExcelController.php:46
+* @route '/hris/company-savings/initial-export'
+*/
+const initialExportForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: initialExport.url(options),
+    method: 'get',
+})
+
+/**
+* @see \App\Http\Controllers\Hris\MasterDataExcelController::initialExport
+* @see app/Http/Controllers/Hris/MasterDataExcelController.php:46
+* @route '/hris/company-savings/initial-export'
+*/
+initialExportForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: initialExport.url(options),
+    method: 'get',
+})
+
+/**
+* @see \App\Http\Controllers\Hris\MasterDataExcelController::initialExport
+* @see app/Http/Controllers/Hris/MasterDataExcelController.php:46
+* @route '/hris/company-savings/initial-export'
+*/
+initialExportForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: initialExport.url({
+        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+            _method: 'HEAD',
+            ...(options?.query ?? options?.mergeQuery ?? {}),
+        }
+    }),
+    method: 'get',
+})
+
+initialExport.form = initialExportForm
+
+/**
+* @see \App\Http\Controllers\Hris\MasterDataExcelController::initialImport
+* @see app/Http/Controllers/Hris/MasterDataExcelController.php:51
+* @route '/hris/company-savings/initial-import'
+*/
+export const initialImport = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
+    url: initialImport.url(options),
+    method: 'post',
+})
+
+initialImport.definition = {
+    methods: ["post"],
+    url: '/hris/company-savings/initial-import',
+} satisfies RouteDefinition<["post"]>
+
+/**
+* @see \App\Http\Controllers\Hris\MasterDataExcelController::initialImport
+* @see app/Http/Controllers/Hris/MasterDataExcelController.php:51
+* @route '/hris/company-savings/initial-import'
+*/
+initialImport.url = (options?: RouteQueryOptions) => {
+    return initialImport.definition.url + queryParams(options)
+}
+
+/**
+* @see \App\Http\Controllers\Hris\MasterDataExcelController::initialImport
+* @see app/Http/Controllers/Hris/MasterDataExcelController.php:51
+* @route '/hris/company-savings/initial-import'
+*/
+initialImport.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
+    url: initialImport.url(options),
+    method: 'post',
+})
+
+/**
+* @see \App\Http\Controllers\Hris\MasterDataExcelController::initialImport
+* @see app/Http/Controllers/Hris/MasterDataExcelController.php:51
+* @route '/hris/company-savings/initial-import'
+*/
+const initialImportForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+    action: initialImport.url(options),
+    method: 'post',
+})
+
+/**
+* @see \App\Http\Controllers\Hris\MasterDataExcelController::initialImport
+* @see app/Http/Controllers/Hris/MasterDataExcelController.php:51
+* @route '/hris/company-savings/initial-import'
+*/
+initialImportForm.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+    action: initialImport.url(options),
+    method: 'post',
+})
+
+initialImport.form = initialImportForm
+
+/**
 * @see \App\Http\Controllers\Hris\CompanySavingController::adjust
 * @see app/Http/Controllers/Hris/CompanySavingController.php:98
 * @route '/hris/company-savings/{employee}/adjust'
@@ -244,6 +462,9 @@ adjust.form = adjustForm
 const companySavings = {
     index: Object.assign(index, index),
     history: Object.assign(history, history),
+    initialTemplate: Object.assign(initialTemplate, initialTemplate),
+    initialExport: Object.assign(initialExport, initialExport),
+    initialImport: Object.assign(initialImport, initialImport),
     adjust: Object.assign(adjust, adjust),
 }
 

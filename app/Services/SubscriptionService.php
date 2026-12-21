@@ -17,6 +17,36 @@ class SubscriptionService
 {
     public const TRIAL_DAYS = 30;
 
+    /**
+     * Features exclusively unlocked on the Corporate plan.
+     *
+     * @var list<string>
+     */
+    public const CORPORATE_FEATURES = [
+        'corporate_customization',
+    ];
+
+    public function canUseFeature(User $user, string $feature): bool
+    {
+        if ($user->isSuperAdmin()) {
+            return true;
+        }
+
+        $subscription = $this->getActiveSubscription($user);
+        if (! $subscription) {
+            return false;
+        }
+
+        return ! $subscription->isFeatureLocked($feature);
+    }
+
+    public function isCorporatePlan(User $user): bool
+    {
+        $subscription = $this->getActiveSubscription($user);
+
+        return $subscription !== null && $subscription->plan_slug === 'corporate';
+    }
+
     public function __construct(
         protected ?PakasirPaymentGateway $pakasir = null,
         protected ?SumopodPaymentGateway $sumopod = null,

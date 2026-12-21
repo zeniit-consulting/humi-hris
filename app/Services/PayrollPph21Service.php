@@ -48,8 +48,12 @@ class PayrollPph21Service
             : (float) $item->base_salary + (float) $item->allowances_total + (float) $item->overtime_pay
                 - (float) $item->unpaid_leave_deduction;
 
+        $employeeBorne = ($item->salary_type ?? 'gross') === 'net'
+            ? (float) $item->bpjs_kesehatan_employee + (float) $item->bpjs_jht_employee + (float) $item->bpjs_jp_employee
+            : 0.0;
+
         return max(0, round($cash + (float) $item->bpjs_jkk_company + (float) $item->bpjs_jkm_company
-            + (float) $item->bpjs_kesehatan_company, 2));
+            + (float) $item->bpjs_kesehatan_company + $employeeBorne, 2));
     }
 
     public function calculate(PayrollItem $item, Collection $history): void

@@ -74,15 +74,24 @@ export default function PortalLeavesPage({
     } | null>(null);
     const fileInputRef = useRef<HTMLInputElement | null>(null);
 
-    const [form, setForm] = useState({
-        leave_type:
-            typeof window !== 'undefined' &&
-            new URLSearchParams(window.location.search).get('type') === 'sick'
-                ? 'sick'
-                : 'annual',
-        start_date: '',
-        end_date: '',
-        reason: '',
+    const [form, setForm] = useState(() => {
+        const requestedType =
+            typeof window !== 'undefined'
+                ? new URLSearchParams(window.location.search).get('type')
+                : null;
+        const initialType =
+            requestedType && allowedLeaveTypes.includes(requestedType)
+                ? requestedType
+                : allowedLeaveTypes.includes('annual')
+                  ? 'annual'
+                  : (allowedLeaveTypes[0] ?? 'annual');
+
+        return {
+            leave_type: initialType,
+            start_date: '',
+            end_date: '',
+            reason: '',
+        };
     });
 
     const loadData = useCallback(async () => {

@@ -44,6 +44,17 @@ import {
     TableRow,
 } from '@/components/ui/table';
 import AppLayout from '@/layouts/app-layout';
+import {
+    BASIC_FEATURES,
+    CORPORATE_FEATURES,
+    FREE_TRIAL_FEATURES,
+    PLUS_FEATURES,
+    PRICE_CORE,
+    PRICE_CORPORATE,
+    PRICE_PLUS,
+    getPlanPrice,
+    type PlanSlug,
+} from '@/config/plans';
 import { formatDeviceDateTime } from '@/lib/utils';
 import type { BreadcrumbItem, SubscriptionInfo } from '@/types';
 
@@ -52,7 +63,7 @@ import type { BreadcrumbItem, SubscriptionInfo } from '@/types';
 type Invoice = {
     id: number;
     invoice_number: string;
-    plan_slug: 'free' | 'core' | 'plus';
+    plan_slug: PlanSlug;
     employee_count: number;
     amount: number;
     status: 'pending' | 'paid' | 'expired' | 'cancelled';
@@ -89,9 +100,6 @@ const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Billing & Langganan', href: '/billing' },
 ];
 
-const PRICE_CORE = 2900;
-const PRICE_PLUS = 7500;
-
 type PaymentMethod =
     | 'cimb_niaga_va'
     | 'bni_va'
@@ -121,6 +129,7 @@ const planLabels: Record<string, string> = {
     free: 'Free Trial',
     core: 'Basic',
     plus: 'Plus',
+    corporate: 'Corporate',
 };
 
 const statusConfig: Record<
@@ -261,7 +270,7 @@ function SubscriptionBanner({ sub }: { sub: SubscriptionInfo }) {
 type UpgradeDialogProps = {
     open: boolean;
     onClose: () => void;
-    planSlug: 'core' | 'plus';
+    planSlug: Exclude<PlanSlug, 'free'>;
     defaultEmployees: number;
     invoiceStoreUrl: string;
 };
@@ -273,8 +282,8 @@ function UpgradeDialog({
     defaultEmployees,
     invoiceStoreUrl,
 }: UpgradeDialogProps) {
-    const price = planSlug === 'core' ? PRICE_CORE : PRICE_PLUS;
-    const planLabel = planSlug === 'core' ? 'Basic' : 'Plus';
+    const price = getPlanPrice(planSlug);
+    const planLabel = planLabels[planSlug] ?? planSlug;
 
     const { data, errors } = useForm({
         plan_slug: planSlug,
@@ -484,21 +493,9 @@ function UploadProofDialog({
 
 // ── Plan Features ─────────────────────────────────────────────────────────────
 
-const coreFeaturesIncluded = [
-    'Data Karyawan & Organisasi',
-    'Kehadiran, Shift & Cuti',
-    'Lembur & Notifikasi',
-    'Portal Karyawan (HSS)',
-];
+const coreFeaturesIncluded = BASIC_FEATURES;
 
-const coreFeatureLocked = [
-    'Penggajian',
-    'Rekrutmen',
-    'Performance',
-    'Kasbon',
-    'Asset Management',
-];
-const plusFeatures = ['Seluruh fitur Basic', ...coreFeatureLocked];
+const plusFeatures = PLUS_FEATURES;
 
 // ── Plan Card ─────────────────────────────────────────────────────────────────
 
@@ -880,11 +877,7 @@ export default function BillingPage() {
                             priceLabel="Gratis"
                             badge="30 HARI"
                             badgeVariant="secondary"
-                            features={[
-                                'Maks. 10 karyawan',
-                                'Maks. 30 hari',
-                                'Fitur inti Basic',
-                            ]}
+                            features={FREE_TRIAL_FEATURES}
                             isActive={currentPlan === 'free'}
                         />
 
@@ -900,7 +893,10 @@ export default function BillingPage() {
                                 currentPlan === 'core' &&
                                 subscription?.status === 'active'
                             }
-                            onSelect={() => setUpgradeDialog('core')}
+                            onSelect={() => {
+                                setPlanModalOpen(false);
+                                setUpgradeDialog('core');
+                            }}
                         />
 
                         <PlanCard
@@ -917,26 +913,29 @@ export default function BillingPage() {
                                 currentPlan === 'plus' &&
                                 subscription?.status === 'active'
                             }
-                            onSelect={() => setUpgradeDialog('plus')}
+                            onSelect={() => {
+                                setPlanModalOpen(false);
+                                setUpgradeDialog('plus');
+                            }}
                             highlight
                         />
 
                         <PlanCard
                             title="Corporate"
-                            priceLabel={fmt.format(9900)}
+                            priceLabel={fmt.format(PRICE_CORPORATE)}
                             priceDetail="/ karyawan / bulan"
-                            estimatedTotal={fmt.format(employeeCount * 9900)}
-                            features={[
-                                'Semua fitur paket Plus',
-                                'Customized features sesuai alur perusahaan',
-                                'Custom format slip gaji & laporan',
-                                'Integrasi & dukungan prioritas',
-                            ]}
+                            estimatedTotal={fmt.format(
+                                employeeCount * PRICE_CORPORATE,
+                            )}
+                            features={CORPORATE_FEATURES}
                             isActive={
                                 currentPlan === 'corporate' &&
                                 subscription?.status === 'active'
                             }
-                            onSelect={() => setUpgradeDialog('corporate')}
+                            onSelect={() => {
+                                setPlanModalOpen(false);
+                                setUpgradeDialog('corporate');
+                            }}
                         />
                     </div>
                     <p className="mt-3 text-xs text-muted-foreground">
@@ -965,7 +964,7 @@ export default function BillingPage() {
                 </section>
             </div>
 
-            {(upgradeDialog === 'core' || upgradeDialog === 'plus') && (
+            {upgradeDialog !== null && (
                 <UpgradeDialog
                     open={upgradeDialog !== null}
                     onClose={() => setUpgradeDialog(null)}

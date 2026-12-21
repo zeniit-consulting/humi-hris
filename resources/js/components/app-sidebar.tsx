@@ -8,10 +8,12 @@ import {
     CalendarDays,
     CalendarRange,
     CalendarSync,
+    ClipboardCheck,
     ClipboardList,
     FileText,
     GitBranch,
     HandCoins,
+    Landmark,
     ReceiptText,
     LayoutGrid,
     MapPinned,
@@ -54,6 +56,8 @@ import { index as schedulesIndex } from '@/routes/hris/schedules';
 import type { NavGroup, NavItem } from '@/types';
 
 type CompanyFeatures = {
+    business_travel_enabled?: boolean;
+    medical_benefits_enabled?: boolean;
     show_sub_company_menu?: boolean;
     show_manpower_request_menu?: boolean;
 };
@@ -101,6 +105,11 @@ function buildNavGroups(
                   title: 'Mutasi Jabatan',
                   href: '/hris/career-transitions',
                   icon: ArrowLeftRight,
+              },
+              {
+                  title: 'Onboarding & Exit',
+                  href: '/hris/checklists',
+                  icon: ClipboardCheck,
               },
               ...(companyFeatures.show_manpower_request_menu === false
                   ? []
@@ -223,10 +232,18 @@ function buildNavGroups(
 
     const payrollItems: NavItem[] = can('payrolls')
         ? [
+              ...(companyFeatures.business_travel_enabled ? [{ title: 'Perjalanan Dinas', href: '/hris/business-trips', icon: FileText }] : []),
+              ...(companyFeatures.medical_benefits_enabled ? [{ title: 'Plafon & Medical Claim', href: '/hris/medical-benefits', icon: ReceiptText }] : []),
               {
                   title: 'Penggajian',
                   href: payrollsIndex(),
                   icon: WalletCards,
+                  ...locked('payroll'),
+              },
+              {
+                  title: 'Pajak & BPJS',
+                  href: '/hris/tax-bpjs',
+                  icon: Landmark,
                   ...locked('payroll'),
               },
               {

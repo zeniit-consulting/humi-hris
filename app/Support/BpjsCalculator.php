@@ -45,8 +45,8 @@ class BpjsCalculator
     ): array {
         $calculationBase = max($calculationBase, 0);
 
-        // 1. BPJS Kesehatan (4% Perusahaan, 1% Karyawan, Cap Rp 12.000.000)
-        // Jika gaji yang dilaporkan diisi (> 0), gunakan nilai tersebut sebagai dasar BPJS Kes.
+        // 1. BPJS Kesehatan (tarif resmi: 4% Perusahaan, 1% Karyawan, Cap Rp 12.000.000)
+        // Porsi statutory tetap dipisah agar pelaporan e-Dabu sesuai ketentuan meski gaji bertipe net.
         $actualKesBase = ($kesCalculationBase !== null && $kesCalculationBase > 0)
             ? max($kesCalculationBase, 0)
             : $calculationBase;
@@ -56,17 +56,11 @@ class BpjsCalculator
         $bpjsKesEmployee = 0.0;
 
         if ($bpjsKesEnabled && $empBpjsKesEnabled) {
-            if ($isNetSalary) {
-                // Jika salary nett, 1% ditanggung perusahaan (total 5% menjadi beban perusahaan)
-                $bpjsKesCompany = round($kesBase * 0.05, 2);
-                $bpjsKesEmployee = 0.0;
-            } else {
-                $bpjsKesCompany = round($kesBase * 0.04, 2);
-                $bpjsKesEmployee = round($kesBase * 0.01, 2);
-            }
+            $bpjsKesCompany = round($kesBase * 0.04, 2);
+            $bpjsKesEmployee = round($kesBase * 0.01, 2);
         }
 
-        // 2. BPJS Ketenagakerjaan
+        // 2. BPJS Ketenagakerjaan (tarif resmi tetap dipisah untuk pelaporan SIPP)
         $bpjsJkkCompany = 0.0;
         $bpjsJkmCompany = 0.0;
         $bpjsJhtCompany = 0.0;
@@ -85,27 +79,17 @@ class BpjsCalculator
                 $bpjsJkmCompany = round($calculationBase * 0.003, 2);
             }
 
-            // JHT (Normal: 3.7% Perusahaan, 2% Karyawan. Nett: 5.7% Perusahaan, 0% Karyawan)
+            // JHT (3.7% Perusahaan, 2% Karyawan)
             if ($empBpjsJhtEnabled) {
-                if ($isNetSalary) {
-                    $bpjsJhtCompany = round($calculationBase * 0.057, 2);
-                    $bpjsJhtEmployee = 0.0;
-                } else {
-                    $bpjsJhtCompany = round($calculationBase * 0.037, 2);
-                    $bpjsJhtEmployee = round($calculationBase * 0.020, 2);
-                }
+                $bpjsJhtCompany = round($calculationBase * 0.037, 2);
+                $bpjsJhtEmployee = round($calculationBase * 0.020, 2);
             }
 
-            // JP (Normal: 2% Perusahaan, 1% Karyawan. Nett: 3% Perusahaan, 0% Karyawan, Cap JP)
+            // JP (2% Perusahaan, 1% Karyawan, Cap JP)
             if ($empBpjsJpEnabled) {
                 $jpBase = min($calculationBase, $jpWageCap);
-                if ($isNetSalary) {
-                    $bpjsJpCompany = round($jpBase * 0.030, 2);
-                    $bpjsJpEmployee = 0.0;
-                } else {
-                    $bpjsJpCompany = round($jpBase * 0.020, 2);
-                    $bpjsJpEmployee = round($jpBase * 0.010, 2);
-                }
+                $bpjsJpCompany = round($jpBase * 0.020, 2);
+                $bpjsJpEmployee = round($jpBase * 0.010, 2);
             }
         }
 
@@ -114,21 +98,28 @@ class BpjsCalculator
             $privateInsuranceDeduction = round($privateInsuranceNominal, 2);
         }
 
-        $totalCompany = round(
+        $statutoryCompany = round(
             $bpjsKesCompany + $bpjsJkkCompany + $bpjsJkmCompany + $bpjsJhtCompany + $bpjsJpCompany,
             2
         );
-
-        $totalEmployee = round(
-            $bpjsKesEmployee + $bpjsJhtEmployee + $bpjsJpEmployee + $privateInsuranceDeduction,
+        $statutoryEmployee = round(
+            $bpjsKesEmployee + $bpjsJhtEmployee + $bpjsJpEmployee,
             2
         );
+
+        // Untuk salary_type = 'net', porsi karyawan tetap dicatat pada kolom statutory masing-masing,
+        // namun dibebankan ke perusahaan dan tidak dipotong dari take-home pay karyawan.
+        $employeeBorneByCompany = $isNetSalary ? $statutoryEmployee : 0.0;
+
+        $totalCompany = round($statutoryCompany + $employeeBorneByCompany, 2);
+        $totalEmployee = round(($isNetSalary ? 0.0 : $statutoryEmployee) + $privateInsuranceDeduction, 2);
 
         // Deductible for PPh 21 calculation (JHT Karyawan + JP Karyawan)
         $deductibleForTax = round($bpjsJhtEmployee + $bpjsJpEmployee, 2);
 
-        // Taxable additions from employer-borne premiums (JKK, JKM, BPJS Kes Perusahaan)
-        $taxableAdditions = round($bpjsKesCompany + $bpjsJkkCompany + $bpjsJkmCompany, 2);
+        // Taxable additions (PMK 168/2023): JKK, JKM, BPJS Kes perusahaan,
+        // ditambah seluruh porsi BPJS karyawan (Kes 1%, JHT 2%, JP 1%) bila ditanggung perusahaan (salary_type = 'net').
+        $taxableAdditions = round($bpjsKesCompany + $bpjsJkkCompany + $bpjsJkmCompany + $employeeBorneByCompany, 2);
 
         return [
             'bpjs_kesehatan_company' => $bpjsKesCompany,
@@ -139,6 +130,7 @@ class BpjsCalculator
             'bpjs_jht_employee' => $bpjsJhtEmployee,
             'bpjs_jp_company' => $bpjsJpCompany,
             'bpjs_jp_employee' => $bpjsJpEmployee,
+            'bpjs_employee_borne_by_company' => $employeeBorneByCompany,
             'private_insurance_deduction' => $privateInsuranceDeduction,
             'bpjs_total_company' => $totalCompany,
             'bpjs_total_employee' => $totalEmployee,

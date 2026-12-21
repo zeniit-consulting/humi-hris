@@ -486,7 +486,7 @@ contract.form = contractForm
 
 /**
 * @see \App\Http\Controllers\Hris\EmployeeController::activatePortalUser
-* @see app/Http/Controllers/Hris/EmployeeController.php:1832
+* @see app/Http/Controllers/Hris/EmployeeController.php:1835
 * @route '/hris/employees/{employee}/activate-user'
 */
 export const activatePortalUser = (args: { employee: number | { id: number } } | [employee: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -501,7 +501,7 @@ activatePortalUser.definition = {
 
 /**
 * @see \App\Http\Controllers\Hris\EmployeeController::activatePortalUser
-* @see app/Http/Controllers/Hris/EmployeeController.php:1832
+* @see app/Http/Controllers/Hris/EmployeeController.php:1835
 * @route '/hris/employees/{employee}/activate-user'
 */
 activatePortalUser.url = (args: { employee: number | { id: number } } | [employee: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -534,7 +534,7 @@ activatePortalUser.url = (args: { employee: number | { id: number } } | [employe
 
 /**
 * @see \App\Http\Controllers\Hris\EmployeeController::activatePortalUser
-* @see app/Http/Controllers/Hris/EmployeeController.php:1832
+* @see app/Http/Controllers/Hris/EmployeeController.php:1835
 * @route '/hris/employees/{employee}/activate-user'
 */
 activatePortalUser.post = (args: { employee: number | { id: number } } | [employee: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -544,7 +544,7 @@ activatePortalUser.post = (args: { employee: number | { id: number } } | [employ
 
 /**
 * @see \App\Http\Controllers\Hris\EmployeeController::activatePortalUser
-* @see app/Http/Controllers/Hris/EmployeeController.php:1832
+* @see app/Http/Controllers/Hris/EmployeeController.php:1835
 * @route '/hris/employees/{employee}/activate-user'
 */
 const activatePortalUserForm = (args: { employee: number | { id: number } } | [employee: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -554,7 +554,7 @@ const activatePortalUserForm = (args: { employee: number | { id: number } } | [e
 
 /**
 * @see \App\Http\Controllers\Hris\EmployeeController::activatePortalUser
-* @see app/Http/Controllers/Hris/EmployeeController.php:1832
+* @see app/Http/Controllers/Hris/EmployeeController.php:1835
 * @route '/hris/employees/{employee}/activate-user'
 */
 activatePortalUserForm.post = (args: { employee: number | { id: number } } | [employee: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -566,7 +566,7 @@ activatePortalUser.form = activatePortalUserForm
 
 /**
 * @see \App\Http\Controllers\Hris\EmployeeController::invitePortalUser
-* @see app/Http/Controllers/Hris/EmployeeController.php:1840
+* @see app/Http/Controllers/Hris/EmployeeController.php:1843
 * @route '/hris/employees/{employee}/invite-user'
 */
 export const invitePortalUser = (args: { employee: number | { id: number } } | [employee: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -581,7 +581,7 @@ invitePortalUser.definition = {
 
 /**
 * @see \App\Http\Controllers\Hris\EmployeeController::invitePortalUser
-* @see app/Http/Controllers/Hris/EmployeeController.php:1840
+* @see app/Http/Controllers/Hris/EmployeeController.php:1843
 * @route '/hris/employees/{employee}/invite-user'
 */
 invitePortalUser.url = (args: { employee: number | { id: number } } | [employee: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -614,7 +614,7 @@ invitePortalUser.url = (args: { employee: number | { id: number } } | [employee:
 
 /**
 * @see \App\Http\Controllers\Hris\EmployeeController::invitePortalUser
-* @see app/Http/Controllers/Hris/EmployeeController.php:1840
+* @see app/Http/Controllers/Hris/EmployeeController.php:1843
 * @route '/hris/employees/{employee}/invite-user'
 */
 invitePortalUser.post = (args: { employee: number | { id: number } } | [employee: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -624,7 +624,7 @@ invitePortalUser.post = (args: { employee: number | { id: number } } | [employee
 
 /**
 * @see \App\Http\Controllers\Hris\EmployeeController::invitePortalUser
-* @see app/Http/Controllers/Hris/EmployeeController.php:1840
+* @see app/Http/Controllers/Hris/EmployeeController.php:1843
 * @route '/hris/employees/{employee}/invite-user'
 */
 const invitePortalUserForm = (args: { employee: number | { id: number } } | [employee: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -634,7 +634,7 @@ const invitePortalUserForm = (args: { employee: number | { id: number } } | [emp
 
 /**
 * @see \App\Http\Controllers\Hris\EmployeeController::invitePortalUser
-* @see app/Http/Controllers/Hris/EmployeeController.php:1840
+* @see app/Http/Controllers/Hris/EmployeeController.php:1843
 * @route '/hris/employees/{employee}/invite-user'
 */
 invitePortalUserForm.post = (args: { employee: number | { id: number } } | [employee: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -646,7 +646,7 @@ invitePortalUser.form = invitePortalUserForm
 
 /**
 * @see \App\Http\Controllers\Hris\EmployeeController::activatePkwtt
-* @see app/Http/Controllers/Hris/EmployeeController.php:1794
+* @see app/Http/Controllers/Hris/EmployeeController.php:1797
 * @route '/hris/employees/{employee}/activate-pkwtt'
 */
 export const activatePkwtt = (args: { employee: number | { id: number } } | [employee: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -661,7 +661,7 @@ activatePkwtt.definition = {
 
 /**
 * @see \App\Http\Controllers\Hris\EmployeeController::activatePkwtt
-* @see app/Http/Controllers/Hris/EmployeeController.php:1794
+* @see app/Http/Controllers/Hris/EmployeeController.php:1797
 * @route '/hris/employees/{employee}/activate-pkwtt'
 */
 activatePkwtt.url = (args: { employee: number | { id: number } } | [employee: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -694,7 +694,7 @@ activatePkwtt.url = (args: { employee: number | { id: number } } | [employee: nu
 
 /**
 * @see \App\Http\Controllers\Hris\EmployeeController::activatePkwtt
-* @see app/Http/Controllers/Hris/EmployeeController.php:1794
+* @see app/Http/Controllers/Hris/EmployeeController.php:1797
 * @route '/hris/employees/{employee}/activate-pkwtt'
 */
 activatePkwtt.post = (args: { employee: number | { id: number } } | [employee: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -704,7 +704,7 @@ activatePkwtt.post = (args: { employee: number | { id: number } } | [employee: n
 
 /**
 * @see \App\Http\Controllers\Hris\EmployeeController::activatePkwtt
-* @see app/Http/Controllers/Hris/EmployeeController.php:1794
+* @see app/Http/Controllers/Hris/EmployeeController.php:1797
 * @route '/hris/employees/{employee}/activate-pkwtt'
 */
 const activatePkwttForm = (args: { employee: number | { id: number } } | [employee: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -714,7 +714,7 @@ const activatePkwttForm = (args: { employee: number | { id: number } } | [employ
 
 /**
 * @see \App\Http\Controllers\Hris\EmployeeController::activatePkwtt
-* @see app/Http/Controllers/Hris/EmployeeController.php:1794
+* @see app/Http/Controllers/Hris/EmployeeController.php:1797
 * @route '/hris/employees/{employee}/activate-pkwtt'
 */
 activatePkwttForm.post = (args: { employee: number | { id: number } } | [employee: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -726,7 +726,7 @@ activatePkwtt.form = activatePkwttForm
 
 /**
 * @see \App\Http\Controllers\Hris\EmployeeController::offboard
-* @see app/Http/Controllers/Hris/EmployeeController.php:1892
+* @see app/Http/Controllers/Hris/EmployeeController.php:1895
 * @route '/hris/employees/{employee}/offboard'
 */
 export const offboard = (args: { employee: number | { id: number } } | [employee: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -741,7 +741,7 @@ offboard.definition = {
 
 /**
 * @see \App\Http\Controllers\Hris\EmployeeController::offboard
-* @see app/Http/Controllers/Hris/EmployeeController.php:1892
+* @see app/Http/Controllers/Hris/EmployeeController.php:1895
 * @route '/hris/employees/{employee}/offboard'
 */
 offboard.url = (args: { employee: number | { id: number } } | [employee: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -774,7 +774,7 @@ offboard.url = (args: { employee: number | { id: number } } | [employee: number 
 
 /**
 * @see \App\Http\Controllers\Hris\EmployeeController::offboard
-* @see app/Http/Controllers/Hris/EmployeeController.php:1892
+* @see app/Http/Controllers/Hris/EmployeeController.php:1895
 * @route '/hris/employees/{employee}/offboard'
 */
 offboard.post = (args: { employee: number | { id: number } } | [employee: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -784,7 +784,7 @@ offboard.post = (args: { employee: number | { id: number } } | [employee: number
 
 /**
 * @see \App\Http\Controllers\Hris\EmployeeController::offboard
-* @see app/Http/Controllers/Hris/EmployeeController.php:1892
+* @see app/Http/Controllers/Hris/EmployeeController.php:1895
 * @route '/hris/employees/{employee}/offboard'
 */
 const offboardForm = (args: { employee: number | { id: number } } | [employee: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -794,7 +794,7 @@ const offboardForm = (args: { employee: number | { id: number } } | [employee: n
 
 /**
 * @see \App\Http\Controllers\Hris\EmployeeController::offboard
-* @see app/Http/Controllers/Hris/EmployeeController.php:1892
+* @see app/Http/Controllers/Hris/EmployeeController.php:1895
 * @route '/hris/employees/{employee}/offboard'
 */
 offboardForm.post = (args: { employee: number | { id: number } } | [employee: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -806,7 +806,7 @@ offboard.form = offboardForm
 
 /**
 * @see \App\Http\Controllers\Hris\EmployeeController::cancelOffboard
-* @see app/Http/Controllers/Hris/EmployeeController.php:1921
+* @see app/Http/Controllers/Hris/EmployeeController.php:1924
 * @route '/hris/employees/{employee}/offboard'
 */
 export const cancelOffboard = (args: { employee: number | { id: number } } | [employee: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
@@ -821,7 +821,7 @@ cancelOffboard.definition = {
 
 /**
 * @see \App\Http\Controllers\Hris\EmployeeController::cancelOffboard
-* @see app/Http/Controllers/Hris/EmployeeController.php:1921
+* @see app/Http/Controllers/Hris/EmployeeController.php:1924
 * @route '/hris/employees/{employee}/offboard'
 */
 cancelOffboard.url = (args: { employee: number | { id: number } } | [employee: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -854,7 +854,7 @@ cancelOffboard.url = (args: { employee: number | { id: number } } | [employee: n
 
 /**
 * @see \App\Http\Controllers\Hris\EmployeeController::cancelOffboard
-* @see app/Http/Controllers/Hris/EmployeeController.php:1921
+* @see app/Http/Controllers/Hris/EmployeeController.php:1924
 * @route '/hris/employees/{employee}/offboard'
 */
 cancelOffboard.delete = (args: { employee: number | { id: number } } | [employee: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
@@ -864,7 +864,7 @@ cancelOffboard.delete = (args: { employee: number | { id: number } } | [employee
 
 /**
 * @see \App\Http\Controllers\Hris\EmployeeController::cancelOffboard
-* @see app/Http/Controllers/Hris/EmployeeController.php:1921
+* @see app/Http/Controllers/Hris/EmployeeController.php:1924
 * @route '/hris/employees/{employee}/offboard'
 */
 const cancelOffboardForm = (args: { employee: number | { id: number } } | [employee: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -879,7 +879,7 @@ const cancelOffboardForm = (args: { employee: number | { id: number } } | [emplo
 
 /**
 * @see \App\Http\Controllers\Hris\EmployeeController::cancelOffboard
-* @see app/Http/Controllers/Hris/EmployeeController.php:1921
+* @see app/Http/Controllers/Hris/EmployeeController.php:1924
 * @route '/hris/employees/{employee}/offboard'
 */
 cancelOffboardForm.delete = (args: { employee: number | { id: number } } | [employee: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -1042,7 +1042,7 @@ update.form = updateForm
 
 /**
 * @see \App\Http\Controllers\Hris\EmployeeController::resetFace
-* @see app/Http/Controllers/Hris/EmployeeController.php:1933
+* @see app/Http/Controllers/Hris/EmployeeController.php:1936
 * @route '/hris/employees/{employee}/face'
 */
 export const resetFace = (args: { employee: number | { id: number } } | [employee: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
@@ -1057,7 +1057,7 @@ resetFace.definition = {
 
 /**
 * @see \App\Http\Controllers\Hris\EmployeeController::resetFace
-* @see app/Http/Controllers/Hris/EmployeeController.php:1933
+* @see app/Http/Controllers/Hris/EmployeeController.php:1936
 * @route '/hris/employees/{employee}/face'
 */
 resetFace.url = (args: { employee: number | { id: number } } | [employee: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -1090,7 +1090,7 @@ resetFace.url = (args: { employee: number | { id: number } } | [employee: number
 
 /**
 * @see \App\Http\Controllers\Hris\EmployeeController::resetFace
-* @see app/Http/Controllers/Hris/EmployeeController.php:1933
+* @see app/Http/Controllers/Hris/EmployeeController.php:1936
 * @route '/hris/employees/{employee}/face'
 */
 resetFace.delete = (args: { employee: number | { id: number } } | [employee: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
@@ -1100,7 +1100,7 @@ resetFace.delete = (args: { employee: number | { id: number } } | [employee: num
 
 /**
 * @see \App\Http\Controllers\Hris\EmployeeController::resetFace
-* @see app/Http/Controllers/Hris/EmployeeController.php:1933
+* @see app/Http/Controllers/Hris/EmployeeController.php:1936
 * @route '/hris/employees/{employee}/face'
 */
 const resetFaceForm = (args: { employee: number | { id: number } } | [employee: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -1115,7 +1115,7 @@ const resetFaceForm = (args: { employee: number | { id: number } } | [employee: 
 
 /**
 * @see \App\Http\Controllers\Hris\EmployeeController::resetFace
-* @see app/Http/Controllers/Hris/EmployeeController.php:1933
+* @see app/Http/Controllers/Hris/EmployeeController.php:1936
 * @route '/hris/employees/{employee}/face'
 */
 resetFaceForm.delete = (args: { employee: number | { id: number } } | [employee: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -1132,7 +1132,7 @@ resetFace.form = resetFaceForm
 
 /**
 * @see \App\Http\Controllers\Hris\EmployeeController::destroy
-* @see app/Http/Controllers/Hris/EmployeeController.php:1963
+* @see app/Http/Controllers/Hris/EmployeeController.php:1966
 * @route '/hris/employees/{employee}'
 */
 export const destroy = (args: { employee: number | { id: number } } | [employee: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
@@ -1147,7 +1147,7 @@ destroy.definition = {
 
 /**
 * @see \App\Http\Controllers\Hris\EmployeeController::destroy
-* @see app/Http/Controllers/Hris/EmployeeController.php:1963
+* @see app/Http/Controllers/Hris/EmployeeController.php:1966
 * @route '/hris/employees/{employee}'
 */
 destroy.url = (args: { employee: number | { id: number } } | [employee: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -1180,7 +1180,7 @@ destroy.url = (args: { employee: number | { id: number } } | [employee: number |
 
 /**
 * @see \App\Http\Controllers\Hris\EmployeeController::destroy
-* @see app/Http/Controllers/Hris/EmployeeController.php:1963
+* @see app/Http/Controllers/Hris/EmployeeController.php:1966
 * @route '/hris/employees/{employee}'
 */
 destroy.delete = (args: { employee: number | { id: number } } | [employee: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
@@ -1190,7 +1190,7 @@ destroy.delete = (args: { employee: number | { id: number } } | [employee: numbe
 
 /**
 * @see \App\Http\Controllers\Hris\EmployeeController::destroy
-* @see app/Http/Controllers/Hris/EmployeeController.php:1963
+* @see app/Http/Controllers/Hris/EmployeeController.php:1966
 * @route '/hris/employees/{employee}'
 */
 const destroyForm = (args: { employee: number | { id: number } } | [employee: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -1205,7 +1205,7 @@ const destroyForm = (args: { employee: number | { id: number } } | [employee: nu
 
 /**
 * @see \App\Http\Controllers\Hris\EmployeeController::destroy
-* @see app/Http/Controllers/Hris/EmployeeController.php:1963
+* @see app/Http/Controllers/Hris/EmployeeController.php:1966
 * @route '/hris/employees/{employee}'
 */
 destroyForm.delete = (args: { employee: number | { id: number } } | [employee: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({

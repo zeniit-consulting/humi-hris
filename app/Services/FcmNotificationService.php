@@ -11,9 +11,19 @@ use Kreait\Firebase\Messaging\CloudMessage;
 
 class FcmNotificationService
 {
-    public function sendToToken(string $token, string $title, string $body, string $url): bool
+    private function resolveCredentialsPath(): string
     {
         $credentials = (string) config('services.firebase.credentials');
+        if ($credentials === '') {
+            return '';
+        }
+
+        return str_starts_with($credentials, '/') ? $credentials : base_path($credentials);
+    }
+
+    public function sendToToken(string $token, string $title, string $body, string $url): bool
+    {
+        $credentials = $this->resolveCredentialsPath();
 
         if ($credentials === '' || ! is_file($credentials)) {
             Log::warning('fcm.disabled_missing_credentials');
@@ -41,7 +51,7 @@ class FcmNotificationService
 
     public function sendToUser(User $user, string $title, string $body, string $url): int
     {
-        $credentials = (string) config('services.firebase.credentials');
+        $credentials = $this->resolveCredentialsPath();
         $sent = 0;
 
         if ($credentials !== '' && is_file($credentials)) {

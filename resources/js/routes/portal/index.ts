@@ -1,6 +1,8 @@
 import { queryParams, type RouteQueryOptions, type RouteDefinition, type RouteFormDefinition } from './../../wayfinder'
 import loginDf2c2a from './login'
 import api from './api'
+import exitChecklist1f7efb from './exit-checklist'
+import businessTripsD960e8 from './business-trips'
 import payrollCe309f from './payroll'
 import activity260dc3 from './activity'
 /**
@@ -164,6 +166,168 @@ indexForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
 })
 
 index.form = indexForm
+
+/**
+* @see \App\Http\Controllers\Api\PortalExitChecklistController::exitChecklist
+* @see app/Http/Controllers/Api/PortalExitChecklistController.php:16
+* @route '/portal/exit-checklist'
+*/
+export const exitChecklist = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
+    url: exitChecklist.url(options),
+    method: 'get',
+})
+
+exitChecklist.definition = {
+    methods: ["get","head"],
+    url: '/portal/exit-checklist',
+} satisfies RouteDefinition<["get","head"]>
+
+/**
+* @see \App\Http\Controllers\Api\PortalExitChecklistController::exitChecklist
+* @see app/Http/Controllers/Api/PortalExitChecklistController.php:16
+* @route '/portal/exit-checklist'
+*/
+exitChecklist.url = (options?: RouteQueryOptions) => {
+    return exitChecklist.definition.url + queryParams(options)
+}
+
+/**
+* @see \App\Http\Controllers\Api\PortalExitChecklistController::exitChecklist
+* @see app/Http/Controllers/Api/PortalExitChecklistController.php:16
+* @route '/portal/exit-checklist'
+*/
+exitChecklist.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
+    url: exitChecklist.url(options),
+    method: 'get',
+})
+
+/**
+* @see \App\Http\Controllers\Api\PortalExitChecklistController::exitChecklist
+* @see app/Http/Controllers/Api/PortalExitChecklistController.php:16
+* @route '/portal/exit-checklist'
+*/
+exitChecklist.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
+    url: exitChecklist.url(options),
+    method: 'head',
+})
+
+/**
+* @see \App\Http\Controllers\Api\PortalExitChecklistController::exitChecklist
+* @see app/Http/Controllers/Api/PortalExitChecklistController.php:16
+* @route '/portal/exit-checklist'
+*/
+const exitChecklistForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: exitChecklist.url(options),
+    method: 'get',
+})
+
+/**
+* @see \App\Http\Controllers\Api\PortalExitChecklistController::exitChecklist
+* @see app/Http/Controllers/Api/PortalExitChecklistController.php:16
+* @route '/portal/exit-checklist'
+*/
+exitChecklistForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: exitChecklist.url(options),
+    method: 'get',
+})
+
+/**
+* @see \App\Http\Controllers\Api\PortalExitChecklistController::exitChecklist
+* @see app/Http/Controllers/Api/PortalExitChecklistController.php:16
+* @route '/portal/exit-checklist'
+*/
+exitChecklistForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: exitChecklist.url({
+        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+            _method: 'HEAD',
+            ...(options?.query ?? options?.mergeQuery ?? {}),
+        }
+    }),
+    method: 'get',
+})
+
+exitChecklist.form = exitChecklistForm
+
+/**
+* @see \App\Http\Controllers\Hris\BusinessTripController::businessTrips
+* @see app/Http/Controllers/Hris/BusinessTripController.php:46
+* @route '/portal/business-trips'
+*/
+export const businessTrips = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
+    url: businessTrips.url(options),
+    method: 'get',
+})
+
+businessTrips.definition = {
+    methods: ["get","head"],
+    url: '/portal/business-trips',
+} satisfies RouteDefinition<["get","head"]>
+
+/**
+* @see \App\Http\Controllers\Hris\BusinessTripController::businessTrips
+* @see app/Http/Controllers/Hris/BusinessTripController.php:46
+* @route '/portal/business-trips'
+*/
+businessTrips.url = (options?: RouteQueryOptions) => {
+    return businessTrips.definition.url + queryParams(options)
+}
+
+/**
+* @see \App\Http\Controllers\Hris\BusinessTripController::businessTrips
+* @see app/Http/Controllers/Hris/BusinessTripController.php:46
+* @route '/portal/business-trips'
+*/
+businessTrips.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
+    url: businessTrips.url(options),
+    method: 'get',
+})
+
+/**
+* @see \App\Http\Controllers\Hris\BusinessTripController::businessTrips
+* @see app/Http/Controllers/Hris/BusinessTripController.php:46
+* @route '/portal/business-trips'
+*/
+businessTrips.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
+    url: businessTrips.url(options),
+    method: 'head',
+})
+
+/**
+* @see \App\Http\Controllers\Hris\BusinessTripController::businessTrips
+* @see app/Http/Controllers/Hris/BusinessTripController.php:46
+* @route '/portal/business-trips'
+*/
+const businessTripsForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: businessTrips.url(options),
+    method: 'get',
+})
+
+/**
+* @see \App\Http\Controllers\Hris\BusinessTripController::businessTrips
+* @see app/Http/Controllers/Hris/BusinessTripController.php:46
+* @route '/portal/business-trips'
+*/
+businessTripsForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: businessTrips.url(options),
+    method: 'get',
+})
+
+/**
+* @see \App\Http\Controllers\Hris\BusinessTripController::businessTrips
+* @see app/Http/Controllers/Hris/BusinessTripController.php:46
+* @route '/portal/business-trips'
+*/
+businessTripsForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: businessTrips.url({
+        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+            _method: 'HEAD',
+            ...(options?.query ?? options?.mergeQuery ?? {}),
+        }
+    }),
+    method: 'get',
+})
+
+businessTrips.form = businessTripsForm
 
 /**
 * @see \App\Http\Controllers\UserPortalSectionController::attendance
@@ -1138,8 +1302,89 @@ payrollForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => 
 payroll.form = payrollForm
 
 /**
-* @see \App\Http\Controllers\UserPortalSectionController::activity
+* @see \App\Http\Controllers\UserPortalSectionController::companySavings
 * @see app/Http/Controllers/UserPortalSectionController.php:213
+* @route '/portal/company-savings'
+*/
+export const companySavings = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
+    url: companySavings.url(options),
+    method: 'get',
+})
+
+companySavings.definition = {
+    methods: ["get","head"],
+    url: '/portal/company-savings',
+} satisfies RouteDefinition<["get","head"]>
+
+/**
+* @see \App\Http\Controllers\UserPortalSectionController::companySavings
+* @see app/Http/Controllers/UserPortalSectionController.php:213
+* @route '/portal/company-savings'
+*/
+companySavings.url = (options?: RouteQueryOptions) => {
+    return companySavings.definition.url + queryParams(options)
+}
+
+/**
+* @see \App\Http\Controllers\UserPortalSectionController::companySavings
+* @see app/Http/Controllers/UserPortalSectionController.php:213
+* @route '/portal/company-savings'
+*/
+companySavings.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
+    url: companySavings.url(options),
+    method: 'get',
+})
+
+/**
+* @see \App\Http\Controllers\UserPortalSectionController::companySavings
+* @see app/Http/Controllers/UserPortalSectionController.php:213
+* @route '/portal/company-savings'
+*/
+companySavings.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
+    url: companySavings.url(options),
+    method: 'head',
+})
+
+/**
+* @see \App\Http\Controllers\UserPortalSectionController::companySavings
+* @see app/Http/Controllers/UserPortalSectionController.php:213
+* @route '/portal/company-savings'
+*/
+const companySavingsForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: companySavings.url(options),
+    method: 'get',
+})
+
+/**
+* @see \App\Http\Controllers\UserPortalSectionController::companySavings
+* @see app/Http/Controllers/UserPortalSectionController.php:213
+* @route '/portal/company-savings'
+*/
+companySavingsForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: companySavings.url(options),
+    method: 'get',
+})
+
+/**
+* @see \App\Http\Controllers\UserPortalSectionController::companySavings
+* @see app/Http/Controllers/UserPortalSectionController.php:213
+* @route '/portal/company-savings'
+*/
+companySavingsForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: companySavings.url({
+        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+            _method: 'HEAD',
+            ...(options?.query ?? options?.mergeQuery ?? {}),
+        }
+    }),
+    method: 'get',
+})
+
+companySavings.form = companySavingsForm
+
+/**
+* @see \App\Http\Controllers\UserPortalSectionController::activity
+* @see app/Http/Controllers/UserPortalSectionController.php:309
 * @route '/portal/activity'
 */
 export const activity = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -1154,7 +1399,7 @@ activity.definition = {
 
 /**
 * @see \App\Http\Controllers\UserPortalSectionController::activity
-* @see app/Http/Controllers/UserPortalSectionController.php:213
+* @see app/Http/Controllers/UserPortalSectionController.php:309
 * @route '/portal/activity'
 */
 activity.url = (options?: RouteQueryOptions) => {
@@ -1163,7 +1408,7 @@ activity.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\UserPortalSectionController::activity
-* @see app/Http/Controllers/UserPortalSectionController.php:213
+* @see app/Http/Controllers/UserPortalSectionController.php:309
 * @route '/portal/activity'
 */
 activity.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -1173,7 +1418,7 @@ activity.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
 
 /**
 * @see \App\Http\Controllers\UserPortalSectionController::activity
-* @see app/Http/Controllers/UserPortalSectionController.php:213
+* @see app/Http/Controllers/UserPortalSectionController.php:309
 * @route '/portal/activity'
 */
 activity.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -1183,7 +1428,7 @@ activity.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
 
 /**
 * @see \App\Http\Controllers\UserPortalSectionController::activity
-* @see app/Http/Controllers/UserPortalSectionController.php:213
+* @see app/Http/Controllers/UserPortalSectionController.php:309
 * @route '/portal/activity'
 */
 const activityForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -1193,7 +1438,7 @@ const activityForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> =
 
 /**
 * @see \App\Http\Controllers\UserPortalSectionController::activity
-* @see app/Http/Controllers/UserPortalSectionController.php:213
+* @see app/Http/Controllers/UserPortalSectionController.php:309
 * @route '/portal/activity'
 */
 activityForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -1203,7 +1448,7 @@ activityForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => 
 
 /**
 * @see \App\Http\Controllers\UserPortalSectionController::activity
-* @see app/Http/Controllers/UserPortalSectionController.php:213
+* @see app/Http/Controllers/UserPortalSectionController.php:309
 * @route '/portal/activity'
 */
 activityForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -1220,7 +1465,7 @@ activity.form = activityForm
 
 /**
 * @see \App\Http\Controllers\UserPortalSectionController::profile
-* @see app/Http/Controllers/UserPortalSectionController.php:228
+* @see app/Http/Controllers/UserPortalSectionController.php:324
 * @route '/portal/profile'
 */
 export const profile = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -1235,7 +1480,7 @@ profile.definition = {
 
 /**
 * @see \App\Http\Controllers\UserPortalSectionController::profile
-* @see app/Http/Controllers/UserPortalSectionController.php:228
+* @see app/Http/Controllers/UserPortalSectionController.php:324
 * @route '/portal/profile'
 */
 profile.url = (options?: RouteQueryOptions) => {
@@ -1244,7 +1489,7 @@ profile.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\UserPortalSectionController::profile
-* @see app/Http/Controllers/UserPortalSectionController.php:228
+* @see app/Http/Controllers/UserPortalSectionController.php:324
 * @route '/portal/profile'
 */
 profile.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -1254,7 +1499,7 @@ profile.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
 
 /**
 * @see \App\Http\Controllers\UserPortalSectionController::profile
-* @see app/Http/Controllers/UserPortalSectionController.php:228
+* @see app/Http/Controllers/UserPortalSectionController.php:324
 * @route '/portal/profile'
 */
 profile.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -1264,7 +1509,7 @@ profile.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
 
 /**
 * @see \App\Http\Controllers\UserPortalSectionController::profile
-* @see app/Http/Controllers/UserPortalSectionController.php:228
+* @see app/Http/Controllers/UserPortalSectionController.php:324
 * @route '/portal/profile'
 */
 const profileForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -1274,7 +1519,7 @@ const profileForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> =>
 
 /**
 * @see \App\Http\Controllers\UserPortalSectionController::profile
-* @see app/Http/Controllers/UserPortalSectionController.php:228
+* @see app/Http/Controllers/UserPortalSectionController.php:324
 * @route '/portal/profile'
 */
 profileForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -1284,7 +1529,7 @@ profileForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => (
 
 /**
 * @see \App\Http\Controllers\UserPortalSectionController::profile
-* @see app/Http/Controllers/UserPortalSectionController.php:228
+* @see app/Http/Controllers/UserPortalSectionController.php:324
 * @route '/portal/profile'
 */
 profileForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -1301,7 +1546,7 @@ profile.form = profileForm
 
 /**
 * @see \App\Http\Controllers\UserPortalSectionController::announcements
-* @see app/Http/Controllers/UserPortalSectionController.php:233
+* @see app/Http/Controllers/UserPortalSectionController.php:329
 * @route '/portal/announcements'
 */
 export const announcements = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -1316,7 +1561,7 @@ announcements.definition = {
 
 /**
 * @see \App\Http\Controllers\UserPortalSectionController::announcements
-* @see app/Http/Controllers/UserPortalSectionController.php:233
+* @see app/Http/Controllers/UserPortalSectionController.php:329
 * @route '/portal/announcements'
 */
 announcements.url = (options?: RouteQueryOptions) => {
@@ -1325,7 +1570,7 @@ announcements.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\UserPortalSectionController::announcements
-* @see app/Http/Controllers/UserPortalSectionController.php:233
+* @see app/Http/Controllers/UserPortalSectionController.php:329
 * @route '/portal/announcements'
 */
 announcements.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -1335,7 +1580,7 @@ announcements.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
 
 /**
 * @see \App\Http\Controllers\UserPortalSectionController::announcements
-* @see app/Http/Controllers/UserPortalSectionController.php:233
+* @see app/Http/Controllers/UserPortalSectionController.php:329
 * @route '/portal/announcements'
 */
 announcements.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -1345,7 +1590,7 @@ announcements.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => (
 
 /**
 * @see \App\Http\Controllers\UserPortalSectionController::announcements
-* @see app/Http/Controllers/UserPortalSectionController.php:233
+* @see app/Http/Controllers/UserPortalSectionController.php:329
 * @route '/portal/announcements'
 */
 const announcementsForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -1355,7 +1600,7 @@ const announcementsForm = (options?: RouteQueryOptions): RouteFormDefinition<'ge
 
 /**
 * @see \App\Http\Controllers\UserPortalSectionController::announcements
-* @see app/Http/Controllers/UserPortalSectionController.php:233
+* @see app/Http/Controllers/UserPortalSectionController.php:329
 * @route '/portal/announcements'
 */
 announcementsForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -1365,7 +1610,7 @@ announcementsForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'
 
 /**
 * @see \App\Http\Controllers\UserPortalSectionController::announcements
-* @see app/Http/Controllers/UserPortalSectionController.php:233
+* @see app/Http/Controllers/UserPortalSectionController.php:329
 * @route '/portal/announcements'
 */
 announcementsForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -1382,7 +1627,7 @@ announcements.form = announcementsForm
 
 /**
 * @see \App\Http\Controllers\UserPortalSectionController::surveys
-* @see app/Http/Controllers/UserPortalSectionController.php:238
+* @see app/Http/Controllers/UserPortalSectionController.php:334
 * @route '/portal/surveys'
 */
 export const surveys = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -1397,7 +1642,7 @@ surveys.definition = {
 
 /**
 * @see \App\Http\Controllers\UserPortalSectionController::surveys
-* @see app/Http/Controllers/UserPortalSectionController.php:238
+* @see app/Http/Controllers/UserPortalSectionController.php:334
 * @route '/portal/surveys'
 */
 surveys.url = (options?: RouteQueryOptions) => {
@@ -1406,7 +1651,7 @@ surveys.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\UserPortalSectionController::surveys
-* @see app/Http/Controllers/UserPortalSectionController.php:238
+* @see app/Http/Controllers/UserPortalSectionController.php:334
 * @route '/portal/surveys'
 */
 surveys.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -1416,7 +1661,7 @@ surveys.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
 
 /**
 * @see \App\Http\Controllers\UserPortalSectionController::surveys
-* @see app/Http/Controllers/UserPortalSectionController.php:238
+* @see app/Http/Controllers/UserPortalSectionController.php:334
 * @route '/portal/surveys'
 */
 surveys.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -1426,7 +1671,7 @@ surveys.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
 
 /**
 * @see \App\Http\Controllers\UserPortalSectionController::surveys
-* @see app/Http/Controllers/UserPortalSectionController.php:238
+* @see app/Http/Controllers/UserPortalSectionController.php:334
 * @route '/portal/surveys'
 */
 const surveysForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -1436,7 +1681,7 @@ const surveysForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> =>
 
 /**
 * @see \App\Http\Controllers\UserPortalSectionController::surveys
-* @see app/Http/Controllers/UserPortalSectionController.php:238
+* @see app/Http/Controllers/UserPortalSectionController.php:334
 * @route '/portal/surveys'
 */
 surveysForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -1446,7 +1691,7 @@ surveysForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => (
 
 /**
 * @see \App\Http\Controllers\UserPortalSectionController::surveys
-* @see app/Http/Controllers/UserPortalSectionController.php:238
+* @see app/Http/Controllers/UserPortalSectionController.php:334
 * @route '/portal/surveys'
 */
 surveysForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -1463,7 +1708,7 @@ surveys.form = surveysForm
 
 /**
 * @see \App\Http\Controllers\UserPortalSectionController::assets
-* @see app/Http/Controllers/UserPortalSectionController.php:243
+* @see app/Http/Controllers/UserPortalSectionController.php:339
 * @route '/portal/assets'
 */
 export const assets = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -1478,7 +1723,7 @@ assets.definition = {
 
 /**
 * @see \App\Http\Controllers\UserPortalSectionController::assets
-* @see app/Http/Controllers/UserPortalSectionController.php:243
+* @see app/Http/Controllers/UserPortalSectionController.php:339
 * @route '/portal/assets'
 */
 assets.url = (options?: RouteQueryOptions) => {
@@ -1487,7 +1732,7 @@ assets.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\UserPortalSectionController::assets
-* @see app/Http/Controllers/UserPortalSectionController.php:243
+* @see app/Http/Controllers/UserPortalSectionController.php:339
 * @route '/portal/assets'
 */
 assets.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -1497,7 +1742,7 @@ assets.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
 
 /**
 * @see \App\Http\Controllers\UserPortalSectionController::assets
-* @see app/Http/Controllers/UserPortalSectionController.php:243
+* @see app/Http/Controllers/UserPortalSectionController.php:339
 * @route '/portal/assets'
 */
 assets.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -1507,7 +1752,7 @@ assets.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
 
 /**
 * @see \App\Http\Controllers\UserPortalSectionController::assets
-* @see app/Http/Controllers/UserPortalSectionController.php:243
+* @see app/Http/Controllers/UserPortalSectionController.php:339
 * @route '/portal/assets'
 */
 const assetsForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -1517,7 +1762,7 @@ const assetsForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => 
 
 /**
 * @see \App\Http\Controllers\UserPortalSectionController::assets
-* @see app/Http/Controllers/UserPortalSectionController.php:243
+* @see app/Http/Controllers/UserPortalSectionController.php:339
 * @route '/portal/assets'
 */
 assetsForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -1527,7 +1772,7 @@ assetsForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
 
 /**
 * @see \App\Http\Controllers\UserPortalSectionController::assets
-* @see app/Http/Controllers/UserPortalSectionController.php:243
+* @see app/Http/Controllers/UserPortalSectionController.php:339
 * @route '/portal/assets'
 */
 assetsForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -1544,7 +1789,7 @@ assets.form = assetsForm
 
 /**
 * @see \App\Http\Controllers\UserPortalSectionController::reprimands
-* @see app/Http/Controllers/UserPortalSectionController.php:248
+* @see app/Http/Controllers/UserPortalSectionController.php:344
 * @route '/portal/reprimands'
 */
 export const reprimands = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -1559,7 +1804,7 @@ reprimands.definition = {
 
 /**
 * @see \App\Http\Controllers\UserPortalSectionController::reprimands
-* @see app/Http/Controllers/UserPortalSectionController.php:248
+* @see app/Http/Controllers/UserPortalSectionController.php:344
 * @route '/portal/reprimands'
 */
 reprimands.url = (options?: RouteQueryOptions) => {
@@ -1568,7 +1813,7 @@ reprimands.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\UserPortalSectionController::reprimands
-* @see app/Http/Controllers/UserPortalSectionController.php:248
+* @see app/Http/Controllers/UserPortalSectionController.php:344
 * @route '/portal/reprimands'
 */
 reprimands.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -1578,7 +1823,7 @@ reprimands.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
 
 /**
 * @see \App\Http\Controllers\UserPortalSectionController::reprimands
-* @see app/Http/Controllers/UserPortalSectionController.php:248
+* @see app/Http/Controllers/UserPortalSectionController.php:344
 * @route '/portal/reprimands'
 */
 reprimands.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -1588,7 +1833,7 @@ reprimands.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
 
 /**
 * @see \App\Http\Controllers\UserPortalSectionController::reprimands
-* @see app/Http/Controllers/UserPortalSectionController.php:248
+* @see app/Http/Controllers/UserPortalSectionController.php:344
 * @route '/portal/reprimands'
 */
 const reprimandsForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -1598,7 +1843,7 @@ const reprimandsForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'>
 
 /**
 * @see \App\Http\Controllers\UserPortalSectionController::reprimands
-* @see app/Http/Controllers/UserPortalSectionController.php:248
+* @see app/Http/Controllers/UserPortalSectionController.php:344
 * @route '/portal/reprimands'
 */
 reprimandsForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -1608,7 +1853,7 @@ reprimandsForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> =
 
 /**
 * @see \App\Http\Controllers\UserPortalSectionController::reprimands
-* @see app/Http/Controllers/UserPortalSectionController.php:248
+* @see app/Http/Controllers/UserPortalSectionController.php:344
 * @route '/portal/reprimands'
 */
 reprimandsForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -1625,7 +1870,7 @@ reprimands.form = reprimandsForm
 
 /**
 * @see \App\Http\Controllers\UserPortalSectionController::approvals
-* @see app/Http/Controllers/UserPortalSectionController.php:253
+* @see app/Http/Controllers/UserPortalSectionController.php:349
 * @route '/portal/approvals'
 */
 export const approvals = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -1640,7 +1885,7 @@ approvals.definition = {
 
 /**
 * @see \App\Http\Controllers\UserPortalSectionController::approvals
-* @see app/Http/Controllers/UserPortalSectionController.php:253
+* @see app/Http/Controllers/UserPortalSectionController.php:349
 * @route '/portal/approvals'
 */
 approvals.url = (options?: RouteQueryOptions) => {
@@ -1649,7 +1894,7 @@ approvals.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\UserPortalSectionController::approvals
-* @see app/Http/Controllers/UserPortalSectionController.php:253
+* @see app/Http/Controllers/UserPortalSectionController.php:349
 * @route '/portal/approvals'
 */
 approvals.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -1659,7 +1904,7 @@ approvals.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
 
 /**
 * @see \App\Http\Controllers\UserPortalSectionController::approvals
-* @see app/Http/Controllers/UserPortalSectionController.php:253
+* @see app/Http/Controllers/UserPortalSectionController.php:349
 * @route '/portal/approvals'
 */
 approvals.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -1669,7 +1914,7 @@ approvals.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
 
 /**
 * @see \App\Http\Controllers\UserPortalSectionController::approvals
-* @see app/Http/Controllers/UserPortalSectionController.php:253
+* @see app/Http/Controllers/UserPortalSectionController.php:349
 * @route '/portal/approvals'
 */
 const approvalsForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -1679,7 +1924,7 @@ const approvalsForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> 
 
 /**
 * @see \App\Http\Controllers\UserPortalSectionController::approvals
-* @see app/Http/Controllers/UserPortalSectionController.php:253
+* @see app/Http/Controllers/UserPortalSectionController.php:349
 * @route '/portal/approvals'
 */
 approvalsForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -1689,7 +1934,7 @@ approvalsForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> =>
 
 /**
 * @see \App\Http\Controllers\UserPortalSectionController::approvals
-* @see app/Http/Controllers/UserPortalSectionController.php:253
+* @see app/Http/Controllers/UserPortalSectionController.php:349
 * @route '/portal/approvals'
 */
 approvalsForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -1708,6 +1953,8 @@ const portal = {
     login: Object.assign(login, loginDf2c2a),
     index: Object.assign(index, index),
     api: Object.assign(api, api),
+    exitChecklist: Object.assign(exitChecklist, exitChecklist1f7efb),
+    businessTrips: Object.assign(businessTrips, businessTripsD960e8),
     attendance: Object.assign(attendance, attendance),
     schedules: Object.assign(schedules, schedules),
     checkIn: Object.assign(checkIn, checkIn),
@@ -1720,6 +1967,7 @@ const portal = {
     kasbons: Object.assign(kasbons, kasbons),
     reimbursements: Object.assign(reimbursements, reimbursements),
     payroll: Object.assign(payroll, payrollCe309f),
+    companySavings: Object.assign(companySavings, companySavings),
     activity: Object.assign(activity, activity260dc3),
     profile: Object.assign(profile, profile),
     announcements: Object.assign(announcements, announcements),

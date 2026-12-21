@@ -1,4 +1,10 @@
 import { Link, usePage } from '@inertiajs/react';
+import {
+    CORPORATE_FEATURES,
+    PLUS_FEATURES,
+    PRICE_CORPORATE,
+    PRICE_PLUS,
+} from '@/config/plans';
 import type { LucideIcon } from 'lucide-react';
 import {
     ArrowRight,
@@ -76,7 +82,7 @@ type Faq = {
 };
 
 const PRICE_BASIC = 2900;
-const PRICE_PLUS = 7500;
+
 const WHATSAPP_CONTACT_URL =
     'https://wa.me/6285710999144?text=Halo%20Humi%2C%20saya%20ingin%20konsultasi%20tentang%20HRIS.';
 const SEO_TITLE = 'Humi HRIS - Software HRIS Indonesia';
@@ -212,13 +218,7 @@ const basicFeatures = [
     'Struktur Organisasi',
 ];
 
-const plusFeatures = [
-    'Seluruh fitur Basic',
-    'Penggajian',
-    'Rekrutmen',
-    'Kasbon',
-    'Asset Management',
-];
+const plusFeatures = PLUS_FEATURES;
 
 const pricingPlans: PricingPlanData[] = [
     {
@@ -257,17 +257,12 @@ const pricingPlans: PricingPlanData[] = [
     },
     {
         name: 'Corporate',
-        price: 'Rp 9.900',
+        price: currency.format(PRICE_CORPORATE),
         period: '/karyawan/bulan',
         description:
             'Paket khusus dengan fitur yang lebih customized untuk kebutuhan perusahaan.',
         cta: 'Pilih Corporate',
-        features: [
-            'Semua fitur paket Plus',
-            'Customized features sesuai alur perusahaan',
-            'Custom format slip gaji & laporan',
-            'Integrasi & dukungan prioritas',
-        ],
+        features: CORPORATE_FEATURES,
     },
 ];
 

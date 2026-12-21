@@ -1,7 +1,8 @@
+import type {
+    CalendarDays} from 'lucide-react';
 import {
     AlertCircle,
     Calendar,
-    CalendarDays,
     CalendarSync,
     Check,
     ChevronRight,
@@ -41,12 +42,19 @@ type Item = {
     attachment?: string | null;
     attachment_name?: string | null;
     badge?: string;
+    is_delegated?: boolean;
+    delegated_from?: string | null;
+    is_escalated?: boolean;
 };
 
 const typeConfig: Record<
     string,
     { label: string; icon: typeof CalendarDays; color: string; badgeBg: string; badgeText: string }
 > = {
+    business_trip: {
+        label: 'Perjalanan Dinas', icon: PlaneTakeoff,
+        color: 'bg-teal-700 text-white', badgeBg: 'bg-teal-50 border-teal-200', badgeText: 'text-teal-900',
+    },
     attendance: {
         label: 'Koreksi Absensi',
         icon: Clock,
@@ -566,6 +574,16 @@ function SwipeableApprovalCard({
                             <span className="rounded-full bg-stone-100 px-1.5 py-0.5 text-[10px] font-medium text-stone-500">
                                 Tahap {item.stage}
                             </span>
+                            {item.is_delegated && (
+                                <span className="rounded-full border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 text-[10px] font-medium text-emerald-700">
+                                    Delegasi{item.delegated_from ? `: ${item.delegated_from}` : ''}
+                                </span>
+                            )}
+                            {item.is_escalated && (
+                                <span className="rounded-full border border-rose-200 bg-rose-50 px-1.5 py-0.5 text-[10px] font-medium text-rose-700">
+                                    Eskalasi
+                                </span>
+                            )}
                             {item.attachment && (
                                 <span className="inline-flex items-center gap-1 rounded-full border border-teal-200 bg-teal-50 px-1.5 py-0.5 text-[10px] font-medium text-teal-700">
                                     <Paperclip className="size-2.5" />

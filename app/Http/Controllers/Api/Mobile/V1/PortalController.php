@@ -452,6 +452,9 @@ class PortalController extends Controller
                 ->take(6)
                 ->values(),
             'features' => [
+                'exit_checklist' => $employee && \App\Models\EmployeeChecklist::forAccount((int) $employee->user_id)->where('employee_id', $employee->id)->where('type', 'offboarding')->exists(),
+                'business_travel' => (bool) $companySetting?->business_travel_enabled,
+                'medical_benefits' => (bool) $companySetting?->medical_benefits_enabled,
                 'kasbon' => $kasbonEnabled,
                 'approvals' => $hasApprovalLine,
                 'backup_attendance' => $backupEnabled,
@@ -479,6 +482,8 @@ class PortalController extends Controller
                     ? route('portal.kasbons')
                     : null,
                 'reimbursements' => route('portal.reimbursements'),
+                'business_trips' => $companySetting?->business_travel_enabled ? '/portal/business-trips' : null,
+                'exit_checklist' => '/portal/exit-checklist',
                 'payroll' => route('portal.payroll'),
                 'activity' => route('portal.activity'),
                 'client_visits' => route('portal.activity.client-visits'),

@@ -1,6 +1,7 @@
 import { Head, Link, useForm } from '@inertiajs/react';
 import { History, PiggyBank, Search } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import { ExcelImportDialog } from '@/components/excel-import-dialog';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
@@ -83,12 +84,24 @@ export default function CompanySavingsPage({
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Tabungan Perusahaan" />
             <div className="space-y-6 px-4 py-6 md:px-6">
-                <div className="flex items-start gap-2.5">
-                    <PiggyBank className="mt-1 size-5 shrink-0 text-primary" />
-                    <Heading
-                        variant="small"
-                        title="Tabungan Perusahaan"
-                        description="Rekap saldo awal, iuran karyawan, benefit perusahaan, dan riwayat per periode payroll."
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                    <div className="flex items-start gap-2.5">
+                        <PiggyBank className="mt-1 size-5 shrink-0 text-primary" />
+                        <Heading
+                            variant="small"
+                            title="Tabungan Perusahaan"
+                            description="Rekap saldo awal, iuran karyawan, benefit perusahaan, dan riwayat per periode payroll."
+                        />
+                    </div>
+                    <ExcelImportDialog
+                        title="Import / Export Saldo Awal Tabungan"
+                        description="Unduh template berisi daftar karyawan, isi kolom Saldo Awal Baru, lalu unggah kembali."
+                        triggerLabel="Import Saldo Awal"
+                        templateUrl="/hris/company-savings/initial-template"
+                        exportUrl="/hris/company-savings/initial-export"
+                        importUrl="/hris/company-savings/initial-import"
+                        showOverwriteOption
+                        overwriteLabel="Timpa saldo awal yang sudah terisi (> 0)"
                     />
                 </div>
 

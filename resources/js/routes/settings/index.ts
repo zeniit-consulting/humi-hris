@@ -1,3 +1,4 @@
+import travelBenefits from './travel-benefits'
 import attendance from './attendance'
 import leave from './leave'
 import overtime from './overtime'
@@ -7,6 +8,7 @@ import whatsapp from './whatsapp'
 import pushNotification from './push-notification'
 
 const settings = {
+    travelBenefits: Object.assign(travelBenefits, travelBenefits),
     attendance: Object.assign(attendance, attendance),
     leave: Object.assign(leave, leave),
     overtime: Object.assign(overtime, overtime),

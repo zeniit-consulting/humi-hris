@@ -1,5 +1,12 @@
 import { Link, usePage } from '@inertiajs/react';
 import {
+    CORPORATE_FEATURES,
+    PLUS_FEATURES,
+    PRICE_CORE,
+    PRICE_CORPORATE,
+    PRICE_PLUS,
+} from '@/config/plans';
+import {
     ArrowRight,
     CalendarClock,
     CheckCircle2,
@@ -78,8 +85,7 @@ const fmt = new Intl.NumberFormat('id-ID', {
     maximumFractionDigits: 0,
 });
 
-const PRICE_CORE = 2900;
-const PRICE_PLUS = 7500;
+
 const SEO_TITLE = 'Humi HRIS - Software HRIS Indonesia';
 const SEO_DESCRIPTION =
     'Humi adalah software HRIS Indonesia untuk mengelola data karyawan, absensi, cuti, lembur, payroll, approval, dan portal karyawan dalam satu platform.';
@@ -97,13 +103,7 @@ const coreFeaturesIncluded = [
     'Struktur Organisasi',
 ];
 
-const plusFeatures = [
-    'Seluruh fitur Basic',
-    'Penggajian',
-    'Rekrutmen',
-    'Kasbon',
-    'Asset Management',
-];
+const plusFeatures = PLUS_FEATURES;
 
 const pricingPlans = [
     {
@@ -139,18 +139,13 @@ const pricingPlans = [
     },
     {
         name: 'Corporate',
-        price: fmt.format(9900),
+        price: fmt.format(PRICE_CORPORATE),
         period: '/karyawan/bulan',
         description:
             'Paket khusus dengan fitur yang lebih customized untuk kebutuhan perusahaan.',
         cta: 'Pilih Corporate',
         badge: 'CUSTOM',
-        features: [
-            'Semua fitur paket Plus',
-            'Customized features sesuai alur perusahaan',
-            'Custom format slip gaji & laporan',
-            'Integrasi & dukungan prioritas',
-        ],
+        features: CORPORATE_FEATURES,
     },
 ];
 

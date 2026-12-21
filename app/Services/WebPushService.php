@@ -11,11 +11,8 @@ class WebPushService
 {
     public function sendToUser(User $user, string $title, string $body, string $url = '/portal'): void
     {
-        $publicKey = config('services.webpush.public_key');
-        $privateKey = config('services.webpush.private_key');
-        if (! $publicKey || ! $privateKey) {
-            return;
-        }
+        // Primary unified pipeline: FCM devices + WebPushSubscription via FcmNotificationService.
+        app(FcmNotificationService::class)->sendToUser($user, $title, $body, $url);
 
         $subscriptions = PushSubscription::query()->where('user_id', $user->id)->get();
         if ($subscriptions->isEmpty()) {
@@ -24,27 +21,10 @@ class WebPushService
 
         $fcmSubs = $subscriptions->where('content_encoding', 'fcm');
         if ($fcmSubs->isNotEmpty()) {
-            $credentialsPath = env('FIREBASE_CREDENTIALS', 'storage/app/firebase-credentials.json');
-            if (! str_starts_with($credentialsPath, '/')) {
-                $credentialsPath = base_path($credentialsPath);
-            }
-            if (is_file($credentialsPath)) {
-                $messaging = (new \Kreait\Firebase\Factory())
-                    ->withServiceAccount($credentialsPath)
-                    ->createMessaging();
-                foreach ($fcmSubs as $sub) {
-                    if (! $sub->public_key) {
-                        continue;
-                    }
-                    try {
-                        $message = \Kreait\Firebase\Messaging\CloudMessage::new()
-                            ->toToken($sub->public_key)
-                            ->withNotification(\Kreait\Firebase\Messaging\Notification::create($title, $body))
-                            ->withData(['url' => $url]);
-                        $messaging->send($message);
-                    } catch (\Throwable $e) {
-                        report($e);
-                    }
+            $fcm = app(FcmNotificationService::class);
+            foreach ($fcmSubs as $sub) {
+                if ($sub->public_key) {
+                    $fcm->sendToToken($sub->public_key, $title, $body, $url);
                 }
             }
         }
@@ -54,9 +34,16 @@ class WebPushService
             return;
         }
 
+        $publicKey = config('services.web_push.public_key') ?: config('services.webpush.public_key');
+        $privateKey = config('services.web_push.private_key') ?: config('services.webpush.private_key');
+        $subject = config('services.web_push.subject') ?: config('app.url');
+        if (! $publicKey || ! $privateKey) {
+            return;
+        }
+
         $webPush = new WebPush([
             'VAPID' => [
-                'subject' => config('app.url'),
+                'subject' => $subject,
                 'publicKey' => $publicKey,
                 'privateKey' => $privateKey,
             ],

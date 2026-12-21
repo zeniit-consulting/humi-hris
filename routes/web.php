@@ -400,6 +400,14 @@ Route::middleware(['auth', 'account.activated', 'account.not_suspended'])->group
     Route::get('portal/api/notifications', [\App\Http\Controllers\Api\Mobile\V1\EmployeeNotificationController::class, 'index'])->name('portal.api.notifications.index');
     Route::post('portal/api/notifications/{notification}/read', [\App\Http\Controllers\Api\Mobile\V1\EmployeeNotificationController::class, 'read'])->whereNumber('notification')->name('portal.api.notifications.read');
     Route::get('portal/api/summary', [PortalController::class, 'summary'])->name('portal.api.summary');
+    Route::get('portal/exit-checklist', [\App\Http\Controllers\Api\PortalExitChecklistController::class, 'index'])->name('portal.exit-checklist');
+    Route::post('portal/exit-checklist/{checklist}', [\App\Http\Controllers\Api\PortalExitChecklistController::class, 'save'])->name('portal.exit-checklist.save');
+    Route::get('portal/api/reimbursements/{reimbursement}/attachments/{index}', [\App\Http\Controllers\Api\PortalReimbursementController::class, 'attachment'])->whereNumber('index')->name('portal.api.reimbursements.attachment');
+    Route::get('portal/business-trips', [\App\Http\Controllers\Hris\BusinessTripController::class, 'index'])->name('portal.business-trips');
+    Route::post('portal/business-trips', [\App\Http\Controllers\Hris\BusinessTripController::class, 'store'])->name('portal.business-trips.store');
+    Route::post('portal/business-trips/{trip}/settlement', [\App\Http\Controllers\Hris\BusinessTripController::class, 'settle'])->name('portal.business-trips.settlement');
+    Route::get('portal/business-trips/{trip}/letter', [\App\Http\Controllers\Hris\BusinessTripController::class, 'letter'])->name('portal.business-trips.letter');
+    Route::get('portal/business-trips/{trip}/receipts/{line}/{file}', [\App\Http\Controllers\Hris\BusinessTripController::class, 'receipt'])->whereNumber(['line', 'file'])->name('portal.business-trips.receipt');
     Route::post('portal/api/quota-early-leave', [\App\Http\Controllers\Api\PortalQuotaEarlyLeaveController::class, 'store'])->name('portal.api.quota-early-leave.store');
     Route::post('portal/api/push-devices', [PortalPushDeviceController::class, 'store'])->name('portal.api.push-devices.store');
     Route::delete('portal/api/push-devices', [PortalPushDeviceController::class, 'destroy'])->name('portal.api.push-devices.destroy');
@@ -464,6 +472,7 @@ Route::middleware(['auth', 'account.activated', 'account.not_suspended'])->group
     Route::get('portal/kasbons', [UserPortalSectionController::class, 'kasbons'])->name('portal.kasbons');
     Route::get('portal/reimbursements', [UserPortalSectionController::class, 'reimbursements'])->name('portal.reimbursements');
     Route::get('portal/payroll', [UserPortalSectionController::class, 'payroll'])->name('portal.payroll');
+    Route::get('portal/company-savings', [UserPortalSectionController::class, 'companySavings'])->name('portal.company-savings');
     Route::get('portal/activity', [UserPortalSectionController::class, 'activity'])->name('portal.activity');
     Route::get('portal/activity/client-visits', [UserPortalSectionController::class, 'clientVisits'])->name('portal.activity.client-visits');
     Route::get('portal/activity/performance', [UserPortalSectionController::class, 'performanceActivity'])->name('portal.activity.performance');

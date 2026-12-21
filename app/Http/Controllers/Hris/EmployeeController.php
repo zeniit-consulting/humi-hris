@@ -1696,6 +1696,9 @@ class EmployeeController extends Controller
 
                 $wasOffboarded = $employee->offboarded_at !== null || $employee->employment_status === 'resigned';
                 $isRejoining = $wasOffboarded && ($validated['employment_status'] ?? null) !== 'resigned';
+                if (($validated['employment_status'] ?? null) === 'resigned' && $employee->employment_status !== 'resigned') {
+                    app(\App\Services\ExitChecklistWorkflowService::class)->assertReady($employee);
+                }
 
                 if ($isRejoining) {
                     $validated['offboarded_at'] = null;

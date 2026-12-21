@@ -228,9 +228,7 @@ class PayrollGenerationService
      */
     private function payrollItems(int $ownerId, PayrollRun $run, Carbon $start, Carbon $end, bool $includeSubCompanyEmployees = true, array $excludedEmployeeIds = []): Collection
     {
-        $setting = CompanySetting::query()
-            ->withoutGlobalScopes()
-            ->where('user_id', $ownerId)
+        $setting = CompanySetting::forAccount($ownerId)
             ->first();
 
         $employees = $this->employees($ownerId, $start, $end, $includeSubCompanyEmployees, $excludedEmployeeIds, $run->selected_employee_ids);
@@ -264,9 +262,7 @@ class PayrollGenerationService
                 ->pluck('employee_id');
             $employees = $employees->whereNotIn('id', $alreadyPaid);
         }
-        $religiousHolidaysByDate = PublicHoliday::query()
-            ->withoutGlobalScopes()
-            ->where('user_id', $ownerId)
+        $religiousHolidaysByDate = PublicHoliday::forAccount($ownerId)
             ->when(! ($setting?->use_scheduled_daily_payroll ?? false), fn ($query) => $query->whereNotNull('religion'))
             ->where('date', '>=', $start->toDateString())
             ->where('date', '<', $end->copy()->addDay()->toDateString())
@@ -287,29 +283,27 @@ class PayrollGenerationService
      */
     private function employees(int $ownerId, Carbon $start, Carbon $end, bool $includeSubCompanyEmployees = true, array $excludedEmployeeIds = [], ?array $selectedEmployeeIds = null): Collection
     {
-        return Employee::query()
-            ->withoutGlobalScopes()
-            ->where('user_id', $ownerId)
+        return Employee::forAccount($ownerId)
             ->whereDate('hire_date', '<=', $end->toDateString())
-            ->where(function ($query) use ($start, $end, $selectedEmployeeIds): void {
+            ->where(function ($query) use ($ownerId, $start, $end, $selectedEmployeeIds): void {
                 $query
                     ->where(function ($active): void {
                         $active->where('is_active', true)
                             ->whereIn('employment_status', ['active', 'probation', 'on_leave']);
                     })
-                    ->orWhere(function ($resigned) use ($start, $end): void {
+                    ->orWhere(function ($resigned) use ($ownerId, $start, $end): void {
                         $resigned->where('employment_status', 'resigned')
-                            ->where(function ($q) use ($start, $end): void {
+                            ->where(function ($q) use ($ownerId, $start, $end): void {
                                 $q->where(function ($offboarded) use ($start, $end): void {
                                     $offboarded->whereNotNull('offboarded_at')
                                         ->whereBetween('offboarded_at', [$start->toDateString(), $end->toDateString()]);
                                 })
-                                    ->orWhere(function ($withAtt) use ($start, $end): void {
+                                    ->orWhere(function ($withAtt) use ($ownerId, $start, $end): void {
                                         $withAtt->where(function ($o) use ($start): void {
                                             $o->whereNull('offboarded_at')
                                                 ->orWhere('offboarded_at', '>=', $start->toDateString());
-                                        })->whereHas('attendances', function ($attQuery) use ($start, $end): void {
-                                            $attQuery->withoutGlobalScopes()
+                                        })->whereHas('attendances', function ($attQuery) use ($ownerId, $start, $end): void {
+                                            $attQuery->forAccount($ownerId)
                                                 ->whereBetween('attendance_date', [$start->toDateString(), $end->toDateString()])
                                                 ->where(function ($att): void {
                                                     $att->whereNotNull('check_in_at')
@@ -329,8 +323,7 @@ class PayrollGenerationService
             ->with([
                 'allowances' => function ($query) use ($ownerId, $start, $end): void {
                     $query
-                        ->withoutGlobalScopes()
-                        ->where('user_id', $ownerId)
+                        ->forAccount($ownerId)
                         ->where('is_active', true)
                         ->where(function ($builder) use ($end): void {
                             $builder->whereNull('effective_start_date')
@@ -342,27 +335,24 @@ class PayrollGenerationService
                         });
                 },
                 'overtimeRequests' => function ($query) use ($ownerId, $start, $end): void {
-                    $query->withoutGlobalScopes()
-                        ->where('user_id', $ownerId)
+                    $query->forAccount($ownerId)
                         ->where('status', 'approved')
                         ->whereDate('work_date', '>=', $start->toDateString())
                         ->whereDate('work_date', '<=', $end->toDateString());
                 },
                 'schedules' => function ($query) use ($ownerId, $start, $end): void {
-                    $query->withoutGlobalScopes()
-                        ->where('user_id', $ownerId)
+                    $query->forAccount($ownerId)
                         ->whereDate('work_date', '>=', $start->toDateString())
                         ->whereDate('work_date', '<=', $end->toDateString());
                 },
                 'attendances' => function ($query) use ($ownerId, $start, $end): void {
-                    $query->withoutGlobalScopes()
+                    $query->withoutGlobalScope('account_owner')
                         ->where(fn ($q) => $q->where('user_id', $ownerId)->orWhereNull('user_id'))
                         ->whereDate('attendance_date', '>=', $start->toDateString())
                         ->whereDate('attendance_date', '<=', $end->toDateString());
                 },
                 'leaveRequests' => function ($query) use ($ownerId, $start, $end): void {
-                    $query->withoutGlobalScopes()
-                        ->where('user_id', $ownerId)
+                    $query->forAccount($ownerId)
                         ->where('status', 'approved')
                         ->whereDate('start_date', '<=', $end->toDateString())
                         ->whereDate('end_date', '>=', $start->toDateString());
@@ -586,13 +576,9 @@ class PayrollGenerationService
             $pph21Method = (string) $employee->pph21_method;
 
             // Taxable Gross Income for TER Bulanan:
-            // Base salary (prorated if applicable) + Allowances + Overtime + Taxable company benefits (BPJS JKK, JKM, BPJS Kes)
-            $taxableBenefits = round(
-                (float) ($bpjs['bpjs_jkk_company'] ?? 0)
-                + (float) ($bpjs['bpjs_jkm_company'] ?? 0)
-                + (float) ($bpjs['bpjs_kesehatan_company'] ?? 0),
-                2
-            );
+            // Base salary (prorated if applicable) + Allowances + Overtime + Taxable company benefits
+            // (BPJS JKK, JKM, BPJS Kes perusahaan, plus employee BPJS portions borne by company when salary_type = 'net')
+            $taxableBenefits = round((float) ($bpjs['taxable_additions'] ?? 0), 2);
             $taxableGross = round($baseSalary + $allowancesTotal + $overtimePay + $taxableBenefits, 2);
 
             $terCalculator = app(Pph21TerCalculatorService::class);
@@ -628,8 +614,8 @@ class PayrollGenerationService
             );
         }
 
-        $kasbonInstallments = EmployeeDeduction::query()->withoutGlobalScopes()
-            ->where('user_id', $ownerId)->where('employee_id', $employee->id)
+        $kasbonInstallments = EmployeeDeduction::forAccount($ownerId)
+            ->where('employee_id', $employee->id)
             ->where('type', 'kasbon')
             ->whereBetween('deduction_date', [$start->toDateString(), $end->toDateString()])
             ->orderBy('deduction_date')->orderBy('id')
@@ -648,9 +634,7 @@ class PayrollGenerationService
             $unrecordedBreakdownItems = [];
             $dendaBreakdown = [];
         } else {
-            $manualDendas = EmployeeDeduction::query()
-                ->withoutGlobalScopes()
-                ->where('user_id', $ownerId)
+            $manualDendas = EmployeeDeduction::forAccount($ownerId)
                 ->where('employee_id', $employee->id)
                 ->where('type', 'denda')
                 ->whereBetween('deduction_date', [$start->toDateString(), $end->toDateString()])
@@ -790,9 +774,7 @@ class PayrollGenerationService
             $allowancesTotal = $allowanceResult['total'] + array_sum($holidayBonus);
         }
         $manualDeductionBreakdown = [];
-        $otherDeductions = EmployeeDeduction::query()
-            ->withoutGlobalScopes()
-            ->where('user_id', $ownerId)
+        $otherDeductions = EmployeeDeduction::forAccount($ownerId)
             ->where('employee_id', $employee->id)
             ->whereNotIn('type', ['kasbon', 'denda'])
             ->whereBetween('deduction_date', [$start->toDateString(), $end->toDateString()])
@@ -1203,8 +1185,8 @@ class PayrollGenerationService
         $halfPayDates = [];
         if ($setting?->daily_allowance_half_pay_enabled) {
             $earlyLeaveExemptions ??= app(QuotaEarlyLeaveService::class)->exemptionsForPeriod((int) $employee->user_id, (int) $employee->id, $employmentStart->toDateString(), $employmentEnd->toDateString());
-            $attendances = \App\Models\EmployeeAttendance::query()->withoutGlobalScopes()
-                ->where('user_id', $employee->user_id)->where('employee_id', $employee->id)
+            $attendances = \App\Models\EmployeeAttendance::forAccount((int) $employee->user_id)
+                ->where('employee_id', $employee->id)
                 ->where('is_backup', false)
                 ->whereBetween('attendance_date', [$employmentStart->toDateString(), $employmentEnd->toDateString()])
                 ->get(['attendance_date', 'late_minutes', 'early_leave_minutes']);
@@ -1317,15 +1299,13 @@ class PayrollGenerationService
      */
     private function thrItems(int $ownerId, PayrollRun $run, Carbon $ref): Collection
     {
-        $companySetting = CompanySetting::query()->withoutGlobalScopes()->where('user_id', $ownerId)->first();
-        $employees = Employee::query()
-            ->withoutGlobalScopes()
-            ->where('user_id', $ownerId)
+        $companySetting = CompanySetting::forAccount($ownerId)->first();
+        $employees = Employee::forAccount($ownerId)
             ->where('is_active', true)
             ->whereIn('employment_status', ['active', 'probation', 'on_leave'])
             ->whereNotNull('hire_date')
             ->orderBy('first_name')->orderBy('last_name')
-            ->with(['subCompany' => fn ($q) => $q->withoutGlobalScopes()->where('user_id', $ownerId)])
+            ->with(['subCompany' => fn ($q) => $q->forAccount($ownerId)])
             ->get(['id', 'hire_date', 'base_salary', 'user_id', 'sub_company_id']);
 
         return $employees->map(function (Employee $employee) use ($ownerId, $run, $ref, $companySetting): array {
@@ -1383,9 +1363,7 @@ class PayrollGenerationService
 
     private function deductionTotal(int $ownerId, Employee $employee, Carbon $start, Carbon $end, string $type): float
     {
-        return round((float) EmployeeDeduction::query()
-            ->withoutGlobalScopes()
-            ->where('user_id', $ownerId)
+        return round((float) EmployeeDeduction::forAccount($ownerId)
             ->where('employee_id', $employee->id)
             ->where('type', $type)
             ->whereBetween('deduction_date', [$start->toDateString(), $end->toDateString()])

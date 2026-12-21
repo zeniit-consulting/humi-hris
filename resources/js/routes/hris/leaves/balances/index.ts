@@ -81,6 +81,224 @@ indexForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
 index.form = indexForm
 
 /**
+* @see \App\Http\Controllers\Hris\MasterDataExcelController::importTemplate
+* @see app/Http/Controllers/Hris/MasterDataExcelController.php:70
+* @route '/hris/leaves/balances/import-template'
+*/
+export const importTemplate = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
+    url: importTemplate.url(options),
+    method: 'get',
+})
+
+importTemplate.definition = {
+    methods: ["get","head"],
+    url: '/hris/leaves/balances/import-template',
+} satisfies RouteDefinition<["get","head"]>
+
+/**
+* @see \App\Http\Controllers\Hris\MasterDataExcelController::importTemplate
+* @see app/Http/Controllers/Hris/MasterDataExcelController.php:70
+* @route '/hris/leaves/balances/import-template'
+*/
+importTemplate.url = (options?: RouteQueryOptions) => {
+    return importTemplate.definition.url + queryParams(options)
+}
+
+/**
+* @see \App\Http\Controllers\Hris\MasterDataExcelController::importTemplate
+* @see app/Http/Controllers/Hris/MasterDataExcelController.php:70
+* @route '/hris/leaves/balances/import-template'
+*/
+importTemplate.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
+    url: importTemplate.url(options),
+    method: 'get',
+})
+
+/**
+* @see \App\Http\Controllers\Hris\MasterDataExcelController::importTemplate
+* @see app/Http/Controllers/Hris/MasterDataExcelController.php:70
+* @route '/hris/leaves/balances/import-template'
+*/
+importTemplate.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
+    url: importTemplate.url(options),
+    method: 'head',
+})
+
+/**
+* @see \App\Http\Controllers\Hris\MasterDataExcelController::importTemplate
+* @see app/Http/Controllers/Hris/MasterDataExcelController.php:70
+* @route '/hris/leaves/balances/import-template'
+*/
+const importTemplateForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: importTemplate.url(options),
+    method: 'get',
+})
+
+/**
+* @see \App\Http\Controllers\Hris\MasterDataExcelController::importTemplate
+* @see app/Http/Controllers/Hris/MasterDataExcelController.php:70
+* @route '/hris/leaves/balances/import-template'
+*/
+importTemplateForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: importTemplate.url(options),
+    method: 'get',
+})
+
+/**
+* @see \App\Http\Controllers\Hris\MasterDataExcelController::importTemplate
+* @see app/Http/Controllers/Hris/MasterDataExcelController.php:70
+* @route '/hris/leaves/balances/import-template'
+*/
+importTemplateForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: importTemplate.url({
+        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+            _method: 'HEAD',
+            ...(options?.query ?? options?.mergeQuery ?? {}),
+        }
+    }),
+    method: 'get',
+})
+
+importTemplate.form = importTemplateForm
+
+/**
+* @see \App\Http\Controllers\Hris\MasterDataExcelController::exportMethod
+* @see app/Http/Controllers/Hris/MasterDataExcelController.php:77
+* @route '/hris/leaves/balances/export'
+*/
+export const exportMethod = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
+    url: exportMethod.url(options),
+    method: 'get',
+})
+
+exportMethod.definition = {
+    methods: ["get","head"],
+    url: '/hris/leaves/balances/export',
+} satisfies RouteDefinition<["get","head"]>
+
+/**
+* @see \App\Http\Controllers\Hris\MasterDataExcelController::exportMethod
+* @see app/Http/Controllers/Hris/MasterDataExcelController.php:77
+* @route '/hris/leaves/balances/export'
+*/
+exportMethod.url = (options?: RouteQueryOptions) => {
+    return exportMethod.definition.url + queryParams(options)
+}
+
+/**
+* @see \App\Http\Controllers\Hris\MasterDataExcelController::exportMethod
+* @see app/Http/Controllers/Hris/MasterDataExcelController.php:77
+* @route '/hris/leaves/balances/export'
+*/
+exportMethod.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
+    url: exportMethod.url(options),
+    method: 'get',
+})
+
+/**
+* @see \App\Http\Controllers\Hris\MasterDataExcelController::exportMethod
+* @see app/Http/Controllers/Hris/MasterDataExcelController.php:77
+* @route '/hris/leaves/balances/export'
+*/
+exportMethod.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
+    url: exportMethod.url(options),
+    method: 'head',
+})
+
+/**
+* @see \App\Http\Controllers\Hris\MasterDataExcelController::exportMethod
+* @see app/Http/Controllers/Hris/MasterDataExcelController.php:77
+* @route '/hris/leaves/balances/export'
+*/
+const exportMethodForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: exportMethod.url(options),
+    method: 'get',
+})
+
+/**
+* @see \App\Http\Controllers\Hris\MasterDataExcelController::exportMethod
+* @see app/Http/Controllers/Hris/MasterDataExcelController.php:77
+* @route '/hris/leaves/balances/export'
+*/
+exportMethodForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: exportMethod.url(options),
+    method: 'get',
+})
+
+/**
+* @see \App\Http\Controllers\Hris\MasterDataExcelController::exportMethod
+* @see app/Http/Controllers/Hris/MasterDataExcelController.php:77
+* @route '/hris/leaves/balances/export'
+*/
+exportMethodForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: exportMethod.url({
+        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+            _method: 'HEAD',
+            ...(options?.query ?? options?.mergeQuery ?? {}),
+        }
+    }),
+    method: 'get',
+})
+
+exportMethod.form = exportMethodForm
+
+/**
+* @see \App\Http\Controllers\Hris\MasterDataExcelController::importMethod
+* @see app/Http/Controllers/Hris/MasterDataExcelController.php:84
+* @route '/hris/leaves/balances/import'
+*/
+export const importMethod = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
+    url: importMethod.url(options),
+    method: 'post',
+})
+
+importMethod.definition = {
+    methods: ["post"],
+    url: '/hris/leaves/balances/import',
+} satisfies RouteDefinition<["post"]>
+
+/**
+* @see \App\Http\Controllers\Hris\MasterDataExcelController::importMethod
+* @see app/Http/Controllers/Hris/MasterDataExcelController.php:84
+* @route '/hris/leaves/balances/import'
+*/
+importMethod.url = (options?: RouteQueryOptions) => {
+    return importMethod.definition.url + queryParams(options)
+}
+
+/**
+* @see \App\Http\Controllers\Hris\MasterDataExcelController::importMethod
+* @see app/Http/Controllers/Hris/MasterDataExcelController.php:84
+* @route '/hris/leaves/balances/import'
+*/
+importMethod.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
+    url: importMethod.url(options),
+    method: 'post',
+})
+
+/**
+* @see \App\Http\Controllers\Hris\MasterDataExcelController::importMethod
+* @see app/Http/Controllers/Hris/MasterDataExcelController.php:84
+* @route '/hris/leaves/balances/import'
+*/
+const importMethodForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+    action: importMethod.url(options),
+    method: 'post',
+})
+
+/**
+* @see \App\Http\Controllers\Hris\MasterDataExcelController::importMethod
+* @see app/Http/Controllers/Hris/MasterDataExcelController.php:84
+* @route '/hris/leaves/balances/import'
+*/
+importMethodForm.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+    action: importMethod.url(options),
+    method: 'post',
+})
+
+importMethod.form = importMethodForm
+
+/**
 * @see \App\Http\Controllers\Hris\LeaveBalanceController::initialize
 * @see app/Http/Controllers/Hris/LeaveBalanceController.php:118
 * @route '/hris/leaves/balances/initialize'
@@ -389,6 +607,9 @@ ledger.form = ledgerForm
 
 const balances = {
     index: Object.assign(index, index),
+    importTemplate: Object.assign(importTemplate, importTemplate),
+    export: Object.assign(exportMethod, exportMethod),
+    import: Object.assign(importMethod, importMethod),
     initialize: Object.assign(initialize, initialize),
     accrue: Object.assign(accrue, accrue),
     adjust: Object.assign(adjust, adjust),

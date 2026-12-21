@@ -2882,30 +2882,40 @@ class PayrollGenerationTest extends TestCase
             ->post(route('hris.payrolls.generate'), ['period' => '2026-05'])
             ->assertRedirect();
 
-        // For net salary:
-        // Reported Kes wage = 5M -> BPJS Kes: 5% company = 250k, 0 employee
+        // For net salary (statutory split preserved for e-Dabu/SIPP; employee portions borne by company):
+        // Reported Kes wage = 5M -> BPJS Kes: 4% company = 200k, 1% employee = 50k (borne by company)
         // Base wage = 10M -> JKK (0.24%): 24k, JKM (0.3%): 30k
-        // JHT (5.7%): 570k company, 0 employee
-        // JP (3%): 300k company, 0 employee
-        // Total BPJS employee deduction = 0
+        // JHT (3.7%/2%): 370k company, 200k employee (borne by company)
+        // JP (2%/1%): 200k company, 100k employee (borne by company)
+        // Total BPJS borne by company = 1,174,000; employee deduction = 0
         // Net salary remains 10,000,000 without BPJS deduction
         $this->assertDatabaseHas('payroll_items', [
             'employee_id' => $employee->id,
             'base_salary' => 10000000.00,
             'salary_type' => 'net',
             'bpjs_kesehatan_reported_wage' => 5000000.00,
-            'bpjs_kesehatan_company' => 250000.00,
-            'bpjs_kesehatan_employee' => 0.00,
+            'bpjs_kesehatan_company' => 200000.00,
+            'bpjs_kesehatan_employee' => 50000.00,
             'bpjs_jkk_company' => 24000.00,
             'bpjs_jkm_company' => 30000.00,
-            'bpjs_jht_company' => 570000.00,
-            'bpjs_jht_employee' => 0.00,
-            'bpjs_jp_company' => 300000.00,
-            'bpjs_jp_employee' => 0.00,
+            'bpjs_jht_company' => 370000.00,
+            'bpjs_jht_employee' => 200000.00,
+            'bpjs_jp_company' => 200000.00,
+            'bpjs_jp_employee' => 100000.00,
             'bpjs_total_company' => 1174000.00,
             'bpjs_total_employee' => 0.00,
             'net_salary' => 10000000.00,
         ]);
+
+        // Verify PayrollPph21Service::gross() includes borne employee BPJS (50k + 200k + 100k = 350k).
+        $item = \App\Models\PayrollItem::query()->where('employee_id', $employee->id)->firstOrFail();
+        $this->assertSame(10604000.0, app(\App\Services\PayrollPph21Service::class)->gross($item));
+
+        // Verify PayrollAdjustmentService::itemTotals() preserves statutory split and zero employee deduction.
+        app(\App\Services\PayrollAdjustmentService::class)->itemTotals($item);
+        $this->assertSame(1174000.0, (float) $item->bpjs_total_company);
+        $this->assertSame(0.0, (float) $item->bpjs_total_employee);
+        $this->assertSame(10000000.0, (float) $item->net_salary);
     }
 
     public function test_dynamic_h_minus_3_cutoff_follows_calendar_days_and_supports_custom_override(): void

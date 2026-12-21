@@ -56,10 +56,11 @@ class BpjsCalculatorTest extends TestCase
             isNetSalary: true,
         );
 
-        // For net salary: employee portions (1% Kes, 2% JHT, 1% JP) are shifted to company (0% deduction for employee)
-        // BPJS Kes: 5% company, 0% employee
-        $this->assertEquals(500_000.00, $res['bpjs_kesehatan_company']);
-        $this->assertEquals(0.00, $res['bpjs_kesehatan_employee']);
+        // Statutory splits stay separated for e-Dabu / SIPP compliance even when salary_type is net.
+        // Employee portions (1% Kes, 2% JHT, 1% JP) are borne by company (0 deduction from employee take-home pay)
+        // and included in taxable_additions for PPh 21.
+        $this->assertEquals(400_000.00, $res['bpjs_kesehatan_company']);
+        $this->assertEquals(100_000.00, $res['bpjs_kesehatan_employee']);
 
         // JKK: 0.24% company
         $this->assertEquals(24_000.00, $res['bpjs_jkk_company']);
@@ -67,17 +68,22 @@ class BpjsCalculatorTest extends TestCase
         // JKM: 0.3% company
         $this->assertEquals(30_000.00, $res['bpjs_jkm_company']);
 
-        // JHT: 5.7% company, 0% employee
-        $this->assertEquals(570_000.00, $res['bpjs_jht_company']);
-        $this->assertEquals(0.00, $res['bpjs_jht_employee']);
+        // JHT: statutory 3.7% company, 2% employee
+        $this->assertEquals(370_000.00, $res['bpjs_jht_company']);
+        $this->assertEquals(200_000.00, $res['bpjs_jht_employee']);
 
-        // JP: 3% company, 0% employee
-        $this->assertEquals(300_000.00, $res['bpjs_jp_company']);
-        $this->assertEquals(0.00, $res['bpjs_jp_employee']);
+        // JP: statutory 2% company, 1% employee
+        $this->assertEquals(200_000.00, $res['bpjs_jp_company']);
+        $this->assertEquals(100_000.00, $res['bpjs_jp_employee']);
 
-        // Totals: company pays 500k + 24k + 30k + 570k + 300k = 1,424,000; employee = 0
+        // Totals: company pays statutory (1,024,000) + borne employee (400,000) = 1,424,000; employee pays 0
+        $this->assertEquals(400_000.00, $res['bpjs_employee_borne_by_company']);
         $this->assertEquals(1_424_000.00, $res['bpjs_total_company']);
         $this->assertEquals(0.00, $res['bpjs_total_employee']);
+
+        // Taxable additions: Kes 4% + JKK + JKM + borne employee (Kes 1% + JHT 2% + JP 1%) = 854,000
+        $this->assertEquals(854_000.00, $res['taxable_additions']);
+        $this->assertEquals(300_000.00, $res['deductible_for_tax']);
     }
 
     public function test_custom_bpjs_kesehatan_reported_wage(): void

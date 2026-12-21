@@ -3,66 +3,54 @@
 namespace App\Http\Controllers\Settings;
 
 use App\Http\Controllers\Controller;
+use App\Models\FcmDeviceToken;
 use App\Models\PushSubscription;
+use App\Models\WebPushSubscription;
+use App\Services\FcmNotificationService;
 use App\Services\WebPushService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 
 class PushNotificationTestController extends Controller
 {
-    public function send(Request $request, WebPushService $webPush): RedirectResponse
+    public function send(Request $request, FcmNotificationService $fcm, WebPushService $legacyWebPush): RedirectResponse
     {
-        $sub = PushSubscription::query()
-            ->where('user_id', $request->user()->id)
-            ->latest()
-            ->first()
-            ?? PushSubscription::query()->latest()->first();
+        $title = 'Test Notifikasi Humi';
+        $body = 'Notifikasi push dari server berhasil dikirim.';
+        $url = '/portal';
 
-        if ($sub && $sub->user) {
-            $webPush->sendToUser(
-                $sub->user,
-                'Test Notifikasi Humi',
-                'Notifikasi push dari server berhasil dikirim.',
-                '/portal',
-            );
+        $targetUser = $request->user();
+        $hasOwnDevice = FcmDeviceToken::query()->where('user_id', $targetUser->id)->exists()
+            || WebPushSubscription::query()->where('user_id', $targetUser->id)->exists()
+            || PushSubscription::query()->where('user_id', $targetUser->id)->exists();
 
-            return back()->with('status', "Test notifikasi push dikirim ke {$sub->user->name}.");
+        if (! $hasOwnDevice) {
+            $ownerId = $targetUser->accountOwnerId();
+            $fallbackUserId = FcmDeviceToken::query()
+                ->whereHas('user', fn ($q) => $q->where('id', $ownerId)->orWhere('parent_user_id', $ownerId))
+                ->latest('id')
+                ->value('user_id')
+                ?? WebPushSubscription::query()
+                    ->whereHas('user', fn ($q) => $q->where('id', $ownerId)->orWhere('parent_user_id', $ownerId))
+                    ->latest('id')
+                    ->value('user_id')
+                ?? PushSubscription::query()
+                    ->whereHas('user', fn ($q) => $q->where('id', $ownerId)->orWhere('parent_user_id', $ownerId))
+                    ->latest('id')
+                    ->value('user_id');
+
+            if (! $fallbackUserId) {
+                return back()->with('error', 'Belum ada perangkat yang terdaftar untuk notifikasi push pada akun perusahaan ini.');
+            }
+
+            $targetUser = \App\Models\User::query()->findOrFail($fallbackUserId);
         }
 
-        $fcm = DB::table('fcm_device_tokens')
-            ->where('user_id', $request->user()->id)
-            ->latest('id')
-            ->first()
-            ?? DB::table('fcm_device_tokens')->latest('id')->first();
-
-        if (! $fcm || empty($fcm->token)) {
-            return back()->with('error', 'Belum ada perangkat yang terdaftar pada push_subscriptions maupun fcm_device_tokens.');
+        $sent = $fcm->sendToUser($targetUser, $title, $body, $url);
+        if ($sent === 0 && PushSubscription::query()->where('user_id', $targetUser->id)->exists()) {
+            $legacyWebPush->sendToUser($targetUser, $title, $body, $url);
         }
 
-        $credentialsPath = env('FIREBASE_CREDENTIALS', 'storage/app/firebase-credentials.json');
-        if (! str_starts_with($credentialsPath, '/')) {
-            $credentialsPath = base_path($credentialsPath);
-        }
-
-        if (! is_file($credentialsPath)) {
-            return back()->with('error', 'File FIREBASE_CREDENTIALS tidak ditemukan.');
-        }
-
-        $messaging = (new \Kreait\Firebase\Factory())
-            ->withServiceAccount($credentialsPath)
-            ->createMessaging();
-
-        $message = \Kreait\Firebase\Messaging\CloudMessage::new()
-            ->toToken($fcm->token)
-            ->withNotification(\Kreait\Firebase\Messaging\Notification::create(
-                'Test Notifikasi Humi',
-                'Notifikasi push dari server berhasil dikirim.',
-            ))
-            ->withData(['url' => '/portal']);
-
-        $messaging->send($message);
-
-        return back()->with('status', 'Test notifikasi FCM berhasil dikirim.');
+        return back()->with('status', "Test notifikasi push dikirim ke {$targetUser->name}.");
     }
 }

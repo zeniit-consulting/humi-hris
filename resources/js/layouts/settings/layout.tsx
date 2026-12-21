@@ -82,6 +82,7 @@ const settingsNavGroups: SettingsNavGroup[] = [
     {
         title: 'Payroll & Operasional',
         items: [
+            { title: 'Dinas & Benefit', href: '/settings/travel-benefits', icon: WalletCards },
             {
                 title: 'Pengaturan Payroll',
                 href: '/settings/payroll',

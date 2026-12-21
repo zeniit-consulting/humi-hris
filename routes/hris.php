@@ -12,6 +12,7 @@ use App\Http\Controllers\Hris\CompanyAssetProcurementRequestController;
 use App\Http\Controllers\Hris\DivisionController;
 use App\Http\Controllers\Hris\EmployeeAllowanceController;
 use App\Http\Controllers\Hris\EmployeeBankAccountController;
+use App\Http\Controllers\Hris\EmployeeChecklistController;
 use App\Http\Controllers\Hris\EmployeeController;
 use App\Http\Controllers\Hris\EmployeeDocumentController;
 use App\Http\Controllers\Hris\EmployeeMasterController;
@@ -21,6 +22,7 @@ use App\Http\Controllers\Hris\LeaveBalanceController;
 use App\Http\Controllers\Hris\LeaveController;
 use App\Http\Controllers\Hris\LeavePolicyController;
 use App\Http\Controllers\Hris\ManpowerRequestController;
+use App\Http\Controllers\Hris\MasterDataExcelController;
 use App\Http\Controllers\Hris\NotificationController;
 use App\Http\Controllers\Hris\OrganizationChartController;
 use App\Http\Controllers\Hris\OvertimeController;
@@ -35,12 +37,17 @@ use App\Http\Controllers\Hris\ScheduleController;
 use App\Http\Controllers\Hris\ShiftChangeApprovalController;
 use App\Http\Controllers\Hris\SubCompanyController;
 use App\Http\Controllers\Hris\SurveyController;
+use App\Http\Controllers\Hris\TaxBpjsController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth', 'account.activated', 'account.not_suspended', 'admin.access', 'subscription.active'])->prefix('hris')->name('hris.')->group(function () {
     // Approval Settings (Accessible if user has access to any approval module)
     Route::middleware('module.access:attendances,schedules,leaves,overtimes')->group(function () {
         Route::get('approval-settings', [ApprovalSettingController::class, 'index'])->name('approval-settings.index');
+        Route::post('approval-settings/delegations', [ApprovalSettingController::class, 'storeDelegation'])->name('approval-settings.delegations.store');
+        Route::patch('approval-settings/delegations/{delegation}/toggle', [ApprovalSettingController::class, 'toggleDelegation'])->name('approval-settings.delegations.toggle');
+        Route::delete('approval-settings/delegations/{delegation}', [ApprovalSettingController::class, 'destroyDelegation'])->name('approval-settings.delegations.destroy');
+        Route::post('approval-settings/escalate-now', [ApprovalSettingController::class, 'escalateNow'])->name('approval-settings.escalate-now');
         Route::post('approval-settings/{type}/sync-approvers', [ApprovalSettingController::class, 'sync'])->name('approval-settings.sync');
         Route::put('approval-settings/{type}', [ApprovalSettingController::class, 'update'])->name('approval-settings.update');
     });
@@ -89,6 +96,16 @@ Route::middleware(['auth', 'account.activated', 'account.not_suspended', 'admin.
 
         Route::get('organization-chart', [OrganizationChartController::class, 'index'])->name('organization-chart.index');
         Route::post('organization-chart/exclusions', [OrganizationChartController::class, 'updateExclusions'])->name('organization-chart.exclusions.update');
+
+        // Onboarding & Exit Clearance Checklists
+        Route::get('checklists', [EmployeeChecklistController::class, 'index'])->name('checklists.index');
+        Route::post('checklists/employees/{employee}', [EmployeeChecklistController::class, 'storeForEmployee'])->name('checklists.employees.store');
+        Route::post('checklists/{checklist}/sync', [EmployeeChecklistController::class, 'sync'])->name('checklists.sync');
+        Route::post('checklists/{checklist}/review', [EmployeeChecklistController::class, 'reviewExit'])->name('checklists.review');
+        Route::patch('checklists/items/{item}/assignment', [EmployeeChecklistController::class, 'assignExitItem'])->name('checklists.items.assignment');
+        Route::patch('checklists/items/{item}', [EmployeeChecklistController::class, 'toggleItem'])->name('checklists.items.toggle');
+        Route::post('checklists/templates/{template}/items', [EmployeeChecklistController::class, 'storeTemplateItem'])->name('checklists.templates.items.store');
+        Route::delete('checklists/templates/{template}/items/{item}', [EmployeeChecklistController::class, 'destroyTemplateItem'])->name('checklists.templates.items.destroy');
 
         Route::middleware('subscription.feature:performance')->group(function () {
             Route::get('performances', [PerformanceController::class, 'index'])->name('performances.index');
@@ -224,7 +241,22 @@ Route::middleware(['auth', 'account.activated', 'account.not_suspended', 'admin.
             Route::get('payrolls', [PayrollController::class, 'index'])->name('payrolls.index');
             Route::get('company-savings', [CompanySavingController::class, 'index'])->name('company-savings.index');
             Route::get('company-savings/history', [CompanySavingController::class, 'history'])->name('company-savings.history');
+            Route::get('company-savings/initial-template', [MasterDataExcelController::class, 'savingInitialTemplate'])->name('company-savings.initial-template');
+            Route::get('company-savings/initial-export', [MasterDataExcelController::class, 'exportSavingInitial'])->name('company-savings.initial-export');
+            Route::post('company-savings/initial-import', [MasterDataExcelController::class, 'importSavingInitial'])->name('company-savings.initial-import');
             Route::post('company-savings/{employee}/adjust', [CompanySavingController::class, 'adjust'])->name('company-savings.adjust');
+
+            // Tax & BPJS Reporting (1721-A1, e-Bupot/Coretax, e-Dabu, SIPP)
+            Route::get('tax-bpjs', [TaxBpjsController::class, 'index'])->name('tax-bpjs.index');
+            Route::get('tax-bpjs/1721-a1/{employee}', [TaxBpjsController::class, 'download1721A1'])->name('tax-bpjs.1721-a1');
+            Route::get('tax-bpjs/ebupot/export', [TaxBpjsController::class, 'exportEbupot'])->name('tax-bpjs.ebupot.export');
+            Route::get('tax-bpjs/bpjs-kesehatan/export', [TaxBpjsController::class, 'exportBpjsKesehatan'])->name('tax-bpjs.bpjs-kesehatan.export');
+            Route::get('tax-bpjs/bpjs-tk/export', [TaxBpjsController::class, 'exportBpjsTk'])->name('tax-bpjs.bpjs-tk.export');
+
+            // Bulk Compensation Excel Import/Export
+            Route::get('payrolls/compensation/import-template', [MasterDataExcelController::class, 'compensationTemplate'])->name('payrolls.compensation.import-template');
+            Route::get('payrolls/compensation/export', [MasterDataExcelController::class, 'exportCompensation'])->name('payrolls.compensation.export');
+            Route::post('payrolls/compensation/import', [MasterDataExcelController::class, 'importCompensation'])->name('payrolls.compensation.import');
             Route::post('payrolls/bulk-compensation', [PayrollController::class, 'bulkAssignCompensation'])->name('payrolls.bulk-compensation');
             Route::post('payrolls/generate', [PayrollController::class, 'generate'])->name('payrolls.generate');
             Route::post('payrolls/thr/generate', [PayrollController::class, 'generateThr'])->name('payrolls.thr.generate');
@@ -255,6 +287,16 @@ Route::middleware(['auth', 'account.activated', 'account.not_suspended', 'admin.
         });
 
         Route::get('reimbursements', [ReimbursementController::class, 'index'])->name('reimbursements.index');
+        Route::get('medical-benefits', [\App\Http\Controllers\Hris\MedicalBenefitController::class, 'index'])->name('medical-benefits.index');
+        Route::get('business-trips', [\App\Http\Controllers\Hris\BusinessTripController::class, 'index'])->name('business-trips.index');
+        Route::post('business-trips', [\App\Http\Controllers\Hris\BusinessTripController::class, 'store'])->name('business-trips.store');
+        Route::post('business-trips/{trip}/decision', [\App\Http\Controllers\Hris\BusinessTripController::class, 'decide'])->name('business-trips.decision');
+        Route::post('business-trips/{trip}/advance', [\App\Http\Controllers\Hris\BusinessTripController::class, 'advance'])->name('business-trips.advance');
+        Route::post('business-trips/{trip}/settlement', [\App\Http\Controllers\Hris\BusinessTripController::class, 'settle'])->name('business-trips.settlement');
+        Route::post('business-trips/{trip}/review', [\App\Http\Controllers\Hris\BusinessTripController::class, 'review'])->name('business-trips.review');
+        Route::post('business-trips/{trip}/close', [\App\Http\Controllers\Hris\BusinessTripController::class, 'close'])->name('business-trips.close');
+        Route::get('business-trips/{trip}/letter', [\App\Http\Controllers\Hris\BusinessTripController::class, 'letter'])->name('business-trips.letter');
+        Route::get('business-trips/{trip}/receipts/{line}/{file}', [\App\Http\Controllers\Hris\BusinessTripController::class, 'receipt'])->whereNumber(['line', 'file'])->name('business-trips.receipt');
         Route::get('reimbursements/export', [ReimbursementController::class, 'export'])->name('reimbursements.export');
         Route::post('reimbursements/bulk-approve', [ReimbursementController::class, 'bulkApprove'])->name('reimbursements.bulk-approve');
         Route::post('reimbursements/bulk-reject', [ReimbursementController::class, 'bulkReject'])->name('reimbursements.bulk-reject');
@@ -282,6 +324,9 @@ Route::middleware(['auth', 'account.activated', 'account.not_suspended', 'admin.
 
         // Leave Balance
         Route::get('leaves/balances', [LeaveBalanceController::class, 'index'])->name('leaves.balances.index');
+        Route::get('leaves/balances/import-template', [MasterDataExcelController::class, 'leaveBalanceTemplate'])->name('leaves.balances.import-template');
+        Route::get('leaves/balances/export', [MasterDataExcelController::class, 'exportLeaveBalance'])->name('leaves.balances.export');
+        Route::post('leaves/balances/import', [MasterDataExcelController::class, 'importLeaveBalance'])->name('leaves.balances.import');
         Route::post('leaves/balances/initialize', [LeaveBalanceController::class, 'initialize'])->name('leaves.balances.initialize');
         Route::post('leaves/balances/accrue', [LeaveBalanceController::class, 'accrue'])->name('leaves.balances.accrue');
         Route::put('leaves/balances/{employee}/adjust', [LeaveBalanceController::class, 'adjust'])->name('leaves.balances.adjust');

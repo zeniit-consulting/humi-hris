@@ -91,7 +91,7 @@ class BillingController extends Controller
     public function createInvoice(Request $request): RedirectResponse
     {
         $validated = $request->validate([
-            'plan_slug' => ['required', 'string', 'in:core,plus'],
+            'plan_slug' => ['required', 'string', 'in:core,plus,corporate'],
             'employee_count' => ['nullable', 'integer', 'min:0'],
             'payment_method' => ['nullable', 'string', 'in:'.implode(',', PakasirPaymentGateway::METHODS)],
         ]);

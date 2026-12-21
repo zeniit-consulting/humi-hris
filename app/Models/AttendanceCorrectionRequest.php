@@ -26,6 +26,7 @@ class AttendanceCorrectionRequest extends Model
         'quota_early_leave_minutes',
         'status',
         'approval_levels', 'approval_stage', 'first_approver_employee_id', 'second_approver_employee_id', 'first_approved_by', 'first_approved_at', 'rejection_stage',
+        'delegated_from_employee_id', 'escalated_at',
         'approved_by',
         'approved_at',
         'rejection_reason',
@@ -42,6 +43,7 @@ class AttendanceCorrectionRequest extends Model
             'check_in_at' => 'datetime',
             'check_out_at' => 'datetime',
             'approved_at' => 'datetime',
+            'escalated_at' => 'datetime',
             'first_approved_at' => 'datetime', 'approval_levels' => 'integer', 'approval_stage' => 'integer', 'rejection_stage' => 'integer',
         ];
     }

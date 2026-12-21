@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
+import { ExcelImportDialog } from '@/components/excel-import-dialog';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -258,13 +259,21 @@ export default function BalancesPage() {
 
             <div className="space-y-4 p-4">
                 {/* Back link */}
-                <div>
+                <div className="flex flex-wrap items-center justify-between gap-2">
                     <Button asChild variant="ghost" size="sm" className="-ml-2">
                         <Link href={leavesIndex()}>
                             <ArrowLeft className="size-4" />
                             Kembali ke Pengajuan Cuti
                         </Link>
                     </Button>
+                    <ExcelImportDialog
+                        title={`Import / Export Saldo Cuti (${year})`}
+                        description="Setiap baris penyesuaian akan dicatat otomatis ke ledger saldo cuti karyawan."
+                        triggerLabel="Import Saldo Cuti"
+                        templateUrl={`/hris/leaves/balances/import-template?year=${year}`}
+                        exportUrl={`/hris/leaves/balances/export?year=${year}`}
+                        importUrl="/hris/leaves/balances/import"
+                    />
                 </div>
 
                 {/* Section A: Policy Card */}

@@ -169,12 +169,17 @@ type PortalSummary = {
         overtimes: string;
         kasbons?: string;
         reimbursements?: string;
+        business_trips?: string;
+        exit_checklist?: string;
         payroll: string;
         activity?: string;
         profile?: string;
         dashboard: string;
     };
     features?: {
+        business_travel?: boolean;
+        exit_checklist?: boolean;
+        medical_benefits?: boolean;
         kasbon?: boolean;
         backup_attendance?: boolean;
     };
@@ -200,6 +205,8 @@ const fallbackLinks: PortalSummary['links'] = {
     leaves: '/portal/leaves',
     overtimes: '/portal/overtimes',
     reimbursements: '/portal/reimbursements',
+    business_trips: '/portal/business-trips',
+    exit_checklist: '/portal/exit-checklist',
     payroll: '/portal/payroll',
     activity: '/portal/activity',
     profile: '/portal/profile',
@@ -213,6 +220,8 @@ const quickLinks = [
     { key: 'overtimes', label: 'Lembur', icon: Clock3 },
     { key: 'kasbons', label: 'Kasbon', icon: HandCoins },
     { key: 'reimbursements', label: 'Reimburse', icon: ReceiptText },
+    { key: 'business_trips', label: 'Dinas', icon: CalendarDays },
+    { key: 'exit_checklist', label: 'Exit Checklist', icon: ReceiptText },
     { key: 'payroll', label: 'Payroll', icon: Wallet },
 ] as const;
 
@@ -441,6 +450,8 @@ export default function PortalPage() {
     const visibleQuickLinks = useMemo(
         () =>
             quickLinks.filter((item) => {
+                if (item.key === 'exit_checklist') return summary?.features?.exit_checklist === true;
+                if (item.key === 'business_trips') return summary?.features?.business_travel === true;
                 if (item.key === 'kasbons') {
                     return summary?.features?.kasbon === true;
                 }
@@ -899,12 +910,45 @@ export default function PortalPage() {
                                 </section>
 
                                 {summary?.work_hour_quota && (
-                                    <section className="flex items-center justify-between gap-3 rounded-[var(--portal-radius-surface)] border border-[var(--portal-color-rule)] bg-[var(--portal-color-surface)] p-4 sm:p-5" aria-labelledby="weekly-work-quota">
-                                        <div>
-                                            <h2 id="weekly-work-quota" className="text-sm font-bold">Jam Kerja Mingguan</h2>
-                                            <p className="mt-0.5 text-xs text-[var(--portal-color-muted)]">{summary.work_hour_quota.week_start} s.d. {summary.work_hour_quota.week_end}</p>
+                                    <section className="rounded-[var(--portal-radius-surface)] border border-[var(--portal-color-rule)] bg-[var(--portal-color-surface)] p-4 sm:p-5" aria-labelledby="weekly-work-quota">
+                                        <div className="flex items-center justify-between gap-3">
+                                            <div>
+                                                <h2 id="weekly-work-quota" className="text-sm font-bold">Jam Kerja Mingguan</h2>
+                                                <p className="mt-0.5 text-xs text-[var(--portal-color-muted)]">{summary.work_hour_quota.week_start} s.d. {summary.work_hour_quota.week_end}</p>
+                                            </div>
+                                            <p className="portal-tabular text-lg font-bold">{summary.work_hour_quota.worked_label} / {summary.work_hour_quota.quota_label}</p>
                                         </div>
-                                        <p className="portal-tabular text-lg font-bold">{summary.work_hour_quota.worked_label} / {summary.work_hour_quota.quota_label}</p>
+                                        {summary.work_hour_quota.can_request_early_leave && (
+                                            <button
+                                                type="button"
+                                                className="portal-focus-ring portal-primary-bg mt-3 min-h-10 w-full rounded-[var(--portal-radius-control)] px-4 text-xs font-semibold text-white"
+                                                onClick={() => {
+                                                    setDepartureAt('');
+                                                    setDepartureReason('');
+                                                    setDepartureError('');
+                                                    setEarlyLeaveOpen(true);
+                                                }}
+                                            >
+                                                Ajukan Pulang Mendahului
+                                            </button>
+                                        )}
+                                        {summary.work_hour_quota.requests.length > 0 && (
+                                            <div className="mt-3 space-y-1.5 border-t border-[var(--portal-color-rule)] pt-2.5 text-xs text-[var(--portal-color-muted)]">
+                                                {summary.work_hour_quota.requests.map((request) => (
+                                                    <p key={request.id}>
+                                                        {request.date}, {request.time} ({request.minutes} mnt) ·{' '}
+                                                        <span className="font-semibold text-[var(--portal-color-ink)]">
+                                                            {request.status === 'pending'
+                                                                ? 'Menunggu approval'
+                                                                : request.status === 'approved'
+                                                                  ? 'Disetujui'
+                                                                  : 'Ditolak'}
+                                                        </span>
+                                                        {request.rejection_reason ? `: ${request.rejection_reason}` : ''}
+                                                    </p>
+                                                ))}
+                                            </div>
+                                        )}
                                     </section>
                                 )}
                                 <section aria-labelledby="quick-menu">

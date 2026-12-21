@@ -210,6 +210,102 @@ class UserPortalSectionController extends Controller
         return $this->renderForUser($request, 'portal/payroll', 'Payroll');
     }
 
+    public function companySavings(Request $request): Response|RedirectResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+        if ($user->role !== 'user') {
+            return redirect()->to(RoleRedirect::for($user));
+        }
+
+        $employee = $this->resolveSelfServiceEmployee($user);
+        if (! $employee) {
+            return $this->renderForUser($request, 'portal/company-savings', 'Tabungan Perusahaan', [
+                'label' => 'Tabungan Perusahaan',
+                'enabled' => false,
+                'minBalance' => 0.0,
+                'disbursementPeriod' => 'end_of_year',
+                'resignAmount' => 0.0,
+                'balance' => [
+                    'initial' => 0.0,
+                    'employee_deduction' => 0.0,
+                    'company_benefit' => 0.0,
+                    'adjustments' => 0.0,
+                    'current_balance' => 0.0,
+                ],
+                'payrollHistory' => [],
+                'adjustments' => [],
+            ]);
+        }
+
+        $ownerId = (int) $employee->user_id;
+        $setting = CompanySetting::forAccount($ownerId)->first();
+        $label = trim((string) ($setting?->company_saving_label ?? '')) !== ''
+            ? (string) $setting->company_saving_label
+            : 'Tabungan Perusahaan';
+
+        $balance = app(\App\Services\CompanySavingService::class)->calculateBalance($ownerId, $employee);
+
+        $payrollHistory = PayrollItem::forAccount($ownerId)
+            ->where('employee_id', $employee->id)
+            ->whereHas('payrollRun', fn ($query) => $query->forAccount($ownerId)->where('status', '!=', 'void'))
+            ->where(function ($query): void {
+                $query->where('company_saving_deduction', '>', 0)
+                    ->orWhere('company_saving_benefit', '>', 0);
+            })
+            ->with('payrollRun:id,code,period,status')
+            ->orderByDesc('id')
+            ->get([
+                'id',
+                'payroll_run_id',
+                'company_saving_deduction',
+                'company_saving_benefit',
+            ])
+            ->map(function (PayrollItem $item): array {
+                $deduction = (float) $item->company_saving_deduction;
+                $benefit = (float) $item->company_saving_benefit;
+
+                return [
+                    'id' => $item->id,
+                    'period' => $item->payrollRun?->period ?? '-',
+                    'code' => $item->payrollRun?->code ?? '-',
+                    'status' => $item->payrollRun?->status ?? '-',
+                    'employee_deduction' => $deduction,
+                    'company_benefit' => $benefit,
+                    'total' => round($deduction + $benefit, 2),
+                ];
+            })
+            ->values()
+            ->all();
+
+        $adjustments = \App\Models\CompanySavingAdjustment::forAccount($ownerId)
+            ->where('employee_id', $employee->id)
+            ->orderByDesc('id')
+            ->get(['id', 'amount', 'balance_before', 'balance_after', 'reason', 'created_at'])
+            ->map(fn (\App\Models\CompanySavingAdjustment $row): array => [
+                'id' => $row->id,
+                'amount' => (float) $row->amount,
+                'balance_before' => (float) $row->balance_before,
+                'balance_after' => (float) $row->balance_after,
+                'reason' => (string) $row->reason,
+                'created_at' => $row->created_at?->toIso8601String(),
+                'date_label' => $row->created_at?->locale('id')->translatedFormat('d M Y') ?? '-',
+            ])
+            ->values()
+            ->all();
+
+        return $this->renderForUser($request, 'portal/company-savings', $label, [
+            'label' => $label,
+            'enabled' => (bool) ($setting?->company_saving_enabled ?? false),
+            'minBalance' => (float) ($setting?->company_saving_min_balance ?? 0),
+            'disbursementPeriod' => (string) ($setting?->company_saving_disbursement_period ?? 'end_of_year'),
+            'resignAmount' => (float) ($setting?->company_saving_resign_amount ?? 0),
+            'balance' => $balance,
+            'payrollHistory' => $payrollHistory,
+            'adjustments' => $adjustments,
+        ]);
+    }
+
     public function activity(Request $request): Response|RedirectResponse
     {
         return $this->renderForUser($request, 'portal/activity', 'Aktivitas');

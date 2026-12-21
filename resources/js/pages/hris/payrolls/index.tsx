@@ -32,6 +32,7 @@ import {
 } from 'lucide-react';
 import { useMemo, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
+import { ExcelImportDialog } from '@/components/excel-import-dialog';
 import { LockedFeatureBanner } from '@/components/locked-feature-banner';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -661,6 +662,7 @@ export default function PayrollPage() {
     const [unlockPin, setUnlockPin] = useState('');
     const [isLockSubmitting, setIsLockSubmitting] = useState(false);
     const [releaseDialogOpen, setReleaseDialogOpen] = useState(false);
+    const [releaseTaxConfirmed, setReleaseTaxConfirmed] = useState(false);
     const [releaseError, setReleaseError] = useState('');
     const [isReleaseSubmitting, setIsReleaseSubmitting] = useState(false);
     const [deleteBatchDialogOpen, setDeleteBatchDialogOpen] = useState(false);
@@ -1369,10 +1371,11 @@ export default function PayrollPage() {
         setIsReleaseSubmitting(true);
         router.post(
             `/hris/payrolls/${run.id}/release`,
-            {},
+            { confirm_tax_reviewed: releaseTaxConfirmed },
             {
                 preserveScroll: true,
                 onSuccess: () => {
+                    setReleaseTaxConfirmed(false);
                     setReleaseDialogOpen(false);
                 },
                 onError: (errors) => {
@@ -1736,6 +1739,14 @@ export default function PayrollPage() {
                                         XLS
                                     </a>
                                 </Button>
+                                <ExcelImportDialog
+                                    title="Import / Export Tunjangan & Potongan Massal"
+                                    description="Tambahkan tunjangan atau potongan karyawan secara massal via file Excel."
+                                    triggerLabel="Import Kompensasi"
+                                    templateUrl="/hris/payrolls/compensation/import-template"
+                                    exportUrl="/hris/payrolls/compensation/export"
+                                    importUrl="/hris/payrolls/compensation/import"
+                                />
                                 {!isPayrollVoid && (
                                     <Button
                                         type="button"
@@ -5936,26 +5947,6 @@ export default function PayrollPage() {
                                     Rekonsiliasi dihitung dari payroll yang sudah dirilis. Lengkapi riwayat atau koreksi nominal pajak berdasarkan bukti potong sebelum menyetujui hasilnya.
                                 </p>
                             )}
-                            {(run?.batch_purpose === 'additional' || editingItem.calculation_basis?.pph21_calculation?.mode === 'final_period') && (
-                                <label className="flex items-start gap-3 rounded-md border p-3 text-sm">
-                                    <Checkbox
-                                        checked={editItemForm.data.tax_reviewed}
-                                        onCheckedChange={(checked) =>
-                                            editItemForm.setData(
-                                                'tax_reviewed',
-                                                checked === true,
-                                            )
-                                        }
-                                    />
-                                    <span>
-                                        Saya sudah meninjau kelengkapan riwayat
-                                        penghasilan dan nominal PPh21, termasuk
-                                        pengembalian pajak atau pajak nihil.
-                                        Perhitungan otomatis menggunakan payroll
-                                        dan THR yang sudah dirilis.
-                                    </span>
-                                </label>
-                            )}
                             {Object.keys(editItemForm.errors).length > 0 && (
                                 <div
                                     role="alert"
@@ -6045,7 +6036,13 @@ export default function PayrollPage() {
 
             <Dialog
                 open={releaseDialogOpen}
-                onOpenChange={setReleaseDialogOpen}
+                onOpenChange={(open) => {
+                    setReleaseDialogOpen(open);
+                    if (!open) {
+                        setReleaseTaxConfirmed(false);
+                        setReleaseError('');
+                    }
+                }}
             >
                 <DialogContent className="sm:max-w-md">
                     <DialogHeader>
@@ -6084,6 +6081,20 @@ export default function PayrollPage() {
                             </p>
                         </div>
 
+                        <label className="flex cursor-pointer items-start gap-3 rounded-md border p-3 text-xs">
+                            <Checkbox
+                                checked={releaseTaxConfirmed}
+                                onCheckedChange={(checked) =>
+                                    setReleaseTaxConfirmed(checked === true)
+                                }
+                            />
+                            <span>
+                                Saya sudah meninjau dan mengonfirmasi
+                                kelengkapan riwayat penghasilan serta nominal
+                                PPh 21 pada batch payroll ini.
+                            </span>
+                        </label>
+
                         {releaseError && (
                             <p role="alert" className="whitespace-pre-line text-sm text-destructive">{releaseError}</p>
                         )}
@@ -6100,7 +6111,9 @@ export default function PayrollPage() {
                                 type="button"
                                 className="bg-emerald-600 text-white hover:bg-emerald-700"
                                 onClick={handleRelease}
-                                disabled={isReleaseSubmitting}
+                                disabled={
+                                    isReleaseSubmitting || !releaseTaxConfirmed
+                                }
                             >
                                 {isReleaseSubmitting
                                     ? 'Merilis...'

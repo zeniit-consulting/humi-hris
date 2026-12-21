@@ -6,6 +6,7 @@ import {
     ClipboardList,
     MapPinned,
     ScrollText,
+    Wallet,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -122,6 +123,12 @@ export default function PortalActivityPage({ pageTitle }: Props) {
             description: 'Lihat jadwal shift bulanan dan jadwal tim.',
             href: '/portal/schedules',
             icon: CalendarDays,
+        },
+        {
+            title: 'Tabungan',
+            description: 'Lihat saldo dan riwayat tabungan.',
+            href: '/portal/company-savings',
+            icon: Wallet,
         },
     ];
 

@@ -21,7 +21,7 @@ class ReimbursementController extends Controller
         $validated = $request->validate([
             'period' => ['nullable', 'date_format:Y-m'],
             'status' => ['nullable', Rule::in(ReimbursementRequest::STATUSES)],
-            'category' => ['nullable', Rule::in(ReimbursementRequest::CATEGORIES)],
+            'category' => ['nullable', Rule::in([...ReimbursementRequest::CATEGORIES, 'Medical'])],
             'sort_by' => ['nullable', Rule::in(['employee', 'title', 'category', 'amount', 'receipt', 'status', 'created_at'])],
             'sort_dir' => ['nullable', Rule::in(['asc', 'desc'])],
         ]);
@@ -68,7 +68,7 @@ class ReimbursementController extends Controller
             'period' => $period,
             'status' => $status,
             'category' => $category,
-            'categories' => ReimbursementRequest::CATEGORIES,
+            'categories' => [...ReimbursementRequest::CATEGORIES, ...((app(\App\Services\MedicalBenefitService::class)->enabled($request->user()->accountOwnerId()) || ReimbursementRequest::query()->whereNotNull('benefit_category')->exists()) ? ['Medical'] : [])],
             'sort' => ['by' => $sortBy, 'direction' => $sortDir],
             'stats' => collect(ReimbursementRequest::STATUSES)->mapWithKeys(fn (string $st) => [$st => (int) ($stats[$st] ?? 0)]),
         ]);
@@ -80,7 +80,7 @@ class ReimbursementController extends Controller
         $validated = $request->validate([
             'period' => ['nullable', 'date_format:Y-m'],
             'status' => ['nullable', Rule::in(ReimbursementRequest::STATUSES)],
-            'category' => ['nullable', Rule::in(ReimbursementRequest::CATEGORIES)],
+            'category' => ['nullable', Rule::in([...ReimbursementRequest::CATEGORIES, 'Medical'])],
             'employee_id' => ['nullable', 'integer', Rule::exists('employees', 'id')->where('user_id', $ownerId)],
         ]);
         $status = $validated['status'] ?? '';
@@ -337,7 +337,9 @@ class ReimbursementController extends Controller
             'description' => $row->description,
             'amount' => (string) $row->amount,
             'status' => $row->status,
-            'receipt_url' => $row->receipt_path ? Storage::disk('public')->url($row->receipt_path) : null,
+            'benefit_category' => $row->benefit_category, 'benefit_year' => $row->benefit_year,
+            'beneficiary_name' => $row->beneficiary_name, 'expense_date' => $row->expense_date?->toDateString(),
+            'receipt_url' => $row->receiptAttachments()[0]['url'] ?? null,
             'receipt_name' => $row->receipt_original_name,
             'attachments' => $row->receiptAttachments(),
             'approved_by' => $row->approver?->name,

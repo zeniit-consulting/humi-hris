@@ -43,6 +43,10 @@ import AppLayout from '@/layouts/app-layout';
 import type { BreadcrumbItem } from '@/types';
 
 type Row = {
+    benefit_category?: string | null;
+    benefit_year?: number | null;
+    beneficiary_name?: string | null;
+    expense_date?: string | null;
     id: number;
     employee_label: string;
     division_name: string | null;
@@ -599,6 +603,7 @@ export default function ReimbursementsPage() {
                                                     <div className="font-semibold">
                                                         {row.title}
                                                     </div>
+                                                    {row.benefit_category && <p className="mt-1 text-xs text-primary">Medical claim {row.benefit_category}, tahun {row.benefit_year}. {row.beneficiary_name} ({row.expense_date})</p>}
                                                     <div className="mt-1 line-clamp-2 text-xs text-muted-foreground">
                                                         {row.description}
                                                     </div>

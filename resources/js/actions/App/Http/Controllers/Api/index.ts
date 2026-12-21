@@ -5,8 +5,9 @@ import PublicCareerController from './PublicCareerController'
 import ThirdParty from './ThirdParty'
 import Mobile from './Mobile'
 import PortalQuotaEarlyLeaveController from './PortalQuotaEarlyLeaveController'
-import PortalPushDeviceController from './PortalPushDeviceController'
+import PortalExitChecklistController from './PortalExitChecklistController'
 import PortalReimbursementController from './PortalReimbursementController'
+import PortalPushDeviceController from './PortalPushDeviceController'
 import PortalResourceController from './PortalResourceController'
 import PortalApprovalController from './PortalApprovalController'
 import PortalPerformanceController from './PortalPerformanceController'
@@ -21,8 +22,9 @@ const Api = {
     ThirdParty: Object.assign(ThirdParty, ThirdParty),
     Mobile: Object.assign(Mobile, Mobile),
     PortalQuotaEarlyLeaveController: Object.assign(PortalQuotaEarlyLeaveController, PortalQuotaEarlyLeaveController),
-    PortalPushDeviceController: Object.assign(PortalPushDeviceController, PortalPushDeviceController),
+    PortalExitChecklistController: Object.assign(PortalExitChecklistController, PortalExitChecklistController),
     PortalReimbursementController: Object.assign(PortalReimbursementController, PortalReimbursementController),
+    PortalPushDeviceController: Object.assign(PortalPushDeviceController, PortalPushDeviceController),
     PortalResourceController: Object.assign(PortalResourceController, PortalResourceController),
     PortalApprovalController: Object.assign(PortalApprovalController, PortalApprovalController),
     PortalPerformanceController: Object.assign(PortalPerformanceController, PortalPerformanceController),

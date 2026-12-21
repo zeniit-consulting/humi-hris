@@ -4,6 +4,7 @@ import subCompanies from './sub-companies'
 import manpowerRequests from './manpower-requests'
 import reprimands from './reprimands'
 import organizationChart from './organization-chart'
+import checklists from './checklists'
 import performances from './performances'
 import recruitment from './recruitment'
 import careerTransitions from './career-transitions'
@@ -17,8 +18,11 @@ import shiftChangeRequests from './shift-change-requests'
 import clientBillings from './client-billings'
 import payrolls from './payrolls'
 import companySavings from './company-savings'
+import taxBpjs from './tax-bpjs'
 import kasbons from './kasbons'
 import reimbursements from './reimbursements'
+import medicalBenefits from './medical-benefits'
+import businessTrips from './business-trips'
 import reports from './reports'
 import leaves from './leaves'
 import leaveApprovals from './leave-approvals'
@@ -35,6 +39,7 @@ const hris = {
     manpowerRequests: Object.assign(manpowerRequests, manpowerRequests),
     reprimands: Object.assign(reprimands, reprimands),
     organizationChart: Object.assign(organizationChart, organizationChart),
+    checklists: Object.assign(checklists, checklists),
     performances: Object.assign(performances, performances),
     recruitment: Object.assign(recruitment, recruitment),
     careerTransitions: Object.assign(careerTransitions, careerTransitions),
@@ -48,8 +53,11 @@ const hris = {
     clientBillings: Object.assign(clientBillings, clientBillings),
     payrolls: Object.assign(payrolls, payrolls),
     companySavings: Object.assign(companySavings, companySavings),
+    taxBpjs: Object.assign(taxBpjs, taxBpjs),
     kasbons: Object.assign(kasbons, kasbons),
     reimbursements: Object.assign(reimbursements, reimbursements),
+    medicalBenefits: Object.assign(medicalBenefits, medicalBenefits),
+    businessTrips: Object.assign(businessTrips, businessTrips),
     reports: Object.assign(reports, reports),
     leaves: Object.assign(leaves, leaves),
     leaveApprovals: Object.assign(leaveApprovals, leaveApprovals),

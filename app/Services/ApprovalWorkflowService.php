@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\ApprovalDelegation;
 use App\Models\ApprovalSetting;
 use App\Models\AttendanceCorrectionRequest;
 use App\Models\Employee;
@@ -10,6 +11,7 @@ use App\Models\LeaveRequest;
 use App\Models\OvertimeRequest;
 use App\Models\ShiftChangeRequest;
 use App\Models\User;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
@@ -53,11 +55,23 @@ class ApprovalWorkflowService
             throw ValidationException::withMessages(['approval' => 'Approver tingkat 2 harus berbeda dari approver tingkat 1.']);
         }
         $expectedId = $stage === 0 ? $request->first_approver_employee_id : $request->second_approver_employee_id;
-        $this->ensureActor($actor, $expectedId ? (int) $expectedId : null);
+        $delegatedFrom = $this->ensureActor($actor, $expectedId ? (int) $expectedId : null, $this->typeFor($request));
+
         if ((int) $request->approval_levels === 2 && $stage === 0) {
-            $request->update(['approval_stage' => 1, 'first_approved_by' => $actor->id, 'first_approved_at' => now(), 'rejection_reason' => null]);
+            $request->update([
+                'approval_stage' => 1,
+                'first_approved_by' => $actor->id,
+                'first_approved_at' => now(),
+                'rejection_reason' => null,
+                'escalated_at' => null,
+                'delegated_from_employee_id' => $delegatedFrom,
+            ]);
 
             return self::ADVANCED;
+        }
+
+        if ($delegatedFrom !== null) {
+            $request->update(['delegated_from_employee_id' => $delegatedFrom]);
         }
 
         return self::FINAL;
@@ -69,27 +83,78 @@ class ApprovalWorkflowService
             throw ValidationException::withMessages(['approval' => 'Request sudah diproses.']);
         }
         $expectedId = (int) $request->approval_stage === 0 ? $request->first_approver_employee_id : $request->second_approver_employee_id;
-        $this->ensureActor($actor, $expectedId ? (int) $expectedId : null);
-        $request->update(['status' => 'rejected', 'approved_by' => $actor->id, 'approved_at' => now(), ($request instanceof OvertimeRequest ? 'notes' : 'rejection_reason') => $reason, 'rejection_stage' => (int) $request->approval_stage + 1]);
+        $delegatedFrom = $this->ensureActor($actor, $expectedId ? (int) $expectedId : null, $this->typeFor($request));
+        $request->update([
+            'status' => 'rejected',
+            'approved_by' => $actor->id,
+            'approved_at' => now(),
+            ($request instanceof OvertimeRequest ? 'notes' : 'rejection_reason') => $reason,
+            'rejection_stage' => (int) $request->approval_stage + 1,
+            'delegated_from_employee_id' => $delegatedFrom,
+        ]);
     }
 
-    private function ensureActor(User $actor, ?int $expectedEmployeeId): void
+    /**
+     * Return active delegator employee IDs for which the given delegate can act on the request type.
+     *
+     * @return list<int>
+     */
+    public function activeDelegatorIdsFor(Employee $delegate, string $requestType, ?CarbonInterface $asOf = null): array
+    {
+        return ApprovalDelegation::forAccount((int) $delegate->user_id)
+            ->where('delegate_employee_id', $delegate->id)
+            ->activeOn($asOf)
+            ->get(['delegator_employee_id', 'request_types'])
+            ->filter(fn (ApprovalDelegation $delegation): bool => $delegation->appliesTo($requestType))
+            ->pluck('delegator_employee_id')
+            ->map(fn ($id): int => (int) $id)
+            ->unique()
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Returns delegator employee ID if acting via active delegation, or null if direct/admin.
+     */
+    private function ensureActor(User $actor, ?int $expectedEmployeeId, string $requestType): ?int
     {
         if ($actor->role !== 'user') {
-            return;
+            return null;
         }
-        $employee = $actor->employee_id
-            ? Employee::query()->where('user_id', $actor->accountOwnerId())->find($actor->employee_id)
-            : null;
-        $employee ??= Employee::query()->where('user_id', $actor->accountOwnerId())->where(function ($query) use ($actor): void {
-            $actor->email ? $query->where('email', $actor->email) : $query->whereRaw('1 = 0');
-            if ($actor->phone) {
-                $query->orWhere('phone', $actor->phone);
-            }
-        })->first();
-        if (! $employee || $employee->id !== $expectedEmployeeId) {
+
+        $employee = $this->resolveActorEmployee($actor);
+        if (! $employee || ! $expectedEmployeeId) {
             throw ValidationException::withMessages(['approval' => 'Anda bukan approver untuk tahap ini.']);
         }
+
+        if ($employee->id === $expectedEmployeeId) {
+            return null;
+        }
+
+        $delegatorIds = $this->activeDelegatorIdsFor($employee, $requestType);
+        if (in_array($expectedEmployeeId, $delegatorIds, true)) {
+            return $expectedEmployeeId;
+        }
+
+        throw ValidationException::withMessages(['approval' => 'Anda bukan approver untuk tahap ini.']);
+    }
+
+    private function resolveActorEmployee(User $actor): ?Employee
+    {
+        $ownerId = $actor->accountOwnerId();
+        $employee = $actor->employee_id
+            ? Employee::forAccount($ownerId)->withoutGlobalScope('sub_user_sub_company_records')->find($actor->employee_id)
+            : null;
+
+        return $employee ?? Employee::forAccount($ownerId)
+            ->withoutGlobalScope('sub_user_sub_company_records')
+            ->where(function ($query) use ($actor): void {
+                $actor->email ? $query->where('email', $actor->email) : $query->whereRaw('1 = 0');
+                if ($actor->phone) {
+                    $query->orWhere('phone', $actor->phone);
+                }
+            })
+            ->first();
     }
 
     private function defaultFirst(Employee $requester, ?Collection $companyEmployees = null): ?int
@@ -123,10 +188,14 @@ class ApprovalWorkflowService
         return Employee::query()->where('user_id', $ownerId)->where('is_active', true)->whereHas('position', fn ($query) => $query->where('level', '0'))->value('id');
     }
 
-    private function typeFor(Model $request): string
+    public function typeFor(Model $request): string
     {
         return match ($request::class) {
-            AttendanceCorrectionRequest::class => 'attendance', LeaveRequest::class => 'leave', OvertimeRequest::class => 'overtime', ShiftChangeRequest::class => 'shift_change'
+            AttendanceCorrectionRequest::class => 'attendance',
+            LeaveRequest::class => 'leave',
+            OvertimeRequest::class => 'overtime',
+            ShiftChangeRequest::class => 'shift_change',
+            \App\Models\BusinessTrip::class => 'business_trip',
         };
     }
 
@@ -149,7 +218,8 @@ class ApprovalWorkflowService
             ->where('user_id', $employee->user_id)
             ->where(function ($query) use ($employee) {
                 $query->where('first_approver_employee_id', $employee->id)
-                    ->orWhere('second_approver_employee_id', $employee->id);
+                    ->orWhere('second_approver_employee_id', $employee->id)
+                    ->orWhere('escalation_approver_employee_id', $employee->id);
             })
             ->exists();
 
@@ -157,8 +227,17 @@ class ApprovalWorkflowService
             return true;
         }
 
+        $isActiveDelegate = ApprovalDelegation::forAccount((int) $employee->user_id)
+            ->where('delegate_employee_id', $employee->id)
+            ->activeOn()
+            ->exists();
+
+        if ($isActiveDelegate) {
+            return true;
+        }
+
         $union = null;
-        foreach ([AttendanceCorrectionRequest::class, LeaveRequest::class, OvertimeRequest::class, ShiftChangeRequest::class] as $model) {
+        foreach ([AttendanceCorrectionRequest::class, LeaveRequest::class, OvertimeRequest::class, ShiftChangeRequest::class, \App\Models\BusinessTrip::class] as $model) {
             $query = $model::query()
                 ->where('user_id', $employee->user_id)
                 ->where(function ($query) use ($employee): void {

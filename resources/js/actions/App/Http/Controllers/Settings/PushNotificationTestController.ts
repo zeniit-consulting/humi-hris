@@ -1,7 +1,7 @@
 import { queryParams, type RouteQueryOptions, type RouteDefinition, type RouteFormDefinition } from './../../../../../wayfinder'
 /**
 * @see \App\Http\Controllers\Settings\PushNotificationTestController::send
-* @see app/Http/Controllers/Settings/PushNotificationTestController.php:14
+* @see app/Http/Controllers/Settings/PushNotificationTestController.php:16
 * @route '/settings/push-notification/test'
 */
 export const send = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -16,7 +16,7 @@ send.definition = {
 
 /**
 * @see \App\Http\Controllers\Settings\PushNotificationTestController::send
-* @see app/Http/Controllers/Settings/PushNotificationTestController.php:14
+* @see app/Http/Controllers/Settings/PushNotificationTestController.php:16
 * @route '/settings/push-notification/test'
 */
 send.url = (options?: RouteQueryOptions) => {
@@ -25,7 +25,7 @@ send.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\Settings\PushNotificationTestController::send
-* @see app/Http/Controllers/Settings/PushNotificationTestController.php:14
+* @see app/Http/Controllers/Settings/PushNotificationTestController.php:16
 * @route '/settings/push-notification/test'
 */
 send.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -35,7 +35,7 @@ send.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
 
 /**
 * @see \App\Http\Controllers\Settings\PushNotificationTestController::send
-* @see app/Http/Controllers/Settings/PushNotificationTestController.php:14
+* @see app/Http/Controllers/Settings/PushNotificationTestController.php:16
 * @route '/settings/push-notification/test'
 */
 const sendForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -45,7 +45,7 @@ const sendForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => (
 
 /**
 * @see \App\Http\Controllers\Settings\PushNotificationTestController::send
-* @see app/Http/Controllers/Settings/PushNotificationTestController.php:14
+* @see app/Http/Controllers/Settings/PushNotificationTestController.php:16
 * @route '/settings/push-notification/test'
 */
 sendForm.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
