@@ -633,6 +633,16 @@ class DashboardTest extends TestCase
                         ->has('total')
                         ->has('reasons')
                     )
+                    ->has('employment_composition', fn (AssertableInertia $sub) => $sub
+                        ->has('total_active')
+                        ->has('types')
+                        ->has('tenure_buckets')
+                        ->has('expiring_contracts', fn (AssertableInertia $exp) => $exp
+                            ->has('days_30')
+                            ->has('days_60')
+                            ->has('days_90')
+                        )
+                    )
                 )
             );
     }

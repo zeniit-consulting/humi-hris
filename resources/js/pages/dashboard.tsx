@@ -21,6 +21,11 @@ import {
 
 } from '@/components/dashboard-analytics-charts';
 import type {EmployeeMobilitySummary, InsuranceBurnrateSummary, PayrollBurnrateSummary, ReimburseRateSummary} from '@/components/dashboard-analytics-charts';
+import {
+    EmploymentTypeCard,
+    TenureDistributionCard,
+} from '@/components/dashboard-employment-charts';
+import type { EmploymentCompositionData } from '@/components/dashboard-employment-charts';
 import type {ExecutiveInsightsData} from '@/components/dashboard-executive-qa';
 import {
     GenderByDivisionCard,
@@ -259,7 +264,9 @@ export default function Dashboard({
     recentRequests: RecentRequests;
     contractReminders: ContractReminders;
     outsourcing: OutsourcingSummary;
-    pieCharts?: PieChartsData;
+    pieCharts?: PieChartsData & {
+        employment_composition?: EmploymentCompositionData;
+    };
 }) {
     const cacheExpiresAt = dashboardCache?.expires_at;
     useEffect(() => {
@@ -559,12 +566,12 @@ export default function Dashboard({
                     </div>
                 </div>
 
-                {/* Row 3: Employee Mobility (60%), Offboarding Reason (20%), Gender per Divisi (20% far right) */}
-                <div className="grid gap-3 grid-cols-1 lg:grid-cols-10">
-                    <div className="lg:col-span-6">
+                {/* Row 3: Employee Mobility (70%), Offboarding Reason (30%) */}
+                <div className="grid grid-cols-1 gap-3 lg:grid-cols-10">
+                    <div className="lg:col-span-7">
                         <EmployeeMobilityCard data={employeeMobility} />
                     </div>
-                    <div className="lg:col-span-2">
+                    <div className="lg:col-span-3">
                         {pieCharts?.resign_reasons && (
                             <ResignReasonsCard
                                 data={pieCharts.resign_reasons}
@@ -572,7 +579,22 @@ export default function Dashboard({
                             />
                         )}
                     </div>
-                    <div className="lg:col-span-2">
+                </div>
+
+                {/* Row 4: Komposisi Status Kerja, Masa Kerja (Tenure), Gender per Divisi */}
+                {(pieCharts?.employment_composition ||
+                    pieCharts?.gender_by_division) && (
+                    <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
+                        {pieCharts?.employment_composition && (
+                            <EmploymentTypeCard
+                                data={pieCharts.employment_composition}
+                            />
+                        )}
+                        {pieCharts?.employment_composition && (
+                            <TenureDistributionCard
+                                data={pieCharts.employment_composition}
+                            />
+                        )}
                         {pieCharts?.gender_by_division && (
                             <GenderByDivisionCard
                                 data={pieCharts.gender_by_division}
@@ -580,7 +602,7 @@ export default function Dashboard({
                             />
                         )}
                     </div>
-                </div>
+                )}
 
                 {companyFeatures?.show_outsourcing_dashboard !== false ? (
                     <Collapsible
