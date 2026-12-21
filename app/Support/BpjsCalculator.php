@@ -15,7 +15,7 @@ class BpjsCalculator
      * @param bool $empBpjsJpEnabled Employee enrollment for JP (Jaminan Pensiun)
      * @param float $jkkRate JKK rate percentage (e.g. 0.24 for 0.24%)
      * @param float $kesWageCap Max wage for BPJS Kesehatan (default 12,000,000)
-     * @param float $jpWageCap Max wage for BPJS Ketenagakerjaan JP (default 10,042,300)
+     * @param float $jpWageCap Max wage for BPJS Ketenagakerjaan JP (default 11,086,300 - 2026 cap)
      * @param bool $empBpjsJkkEnabled Employee enrollment for JKK
      * @param bool $empBpjsJkmEnabled Employee enrollment for JKM
      * @param bool $empBpjsJhtEnabled Employee enrollment for JHT
@@ -34,7 +34,7 @@ class BpjsCalculator
         bool $empBpjsJpEnabled = true,
         float $jkkRate = 0.240,
         float $kesWageCap = 12_000_000,
-        float $jpWageCap = 10_042_300,
+        float $jpWageCap = 11_086_300,
         bool $empBpjsJkkEnabled = true,
         bool $empBpjsJkmEnabled = true,
         bool $empBpjsJhtEnabled = true,

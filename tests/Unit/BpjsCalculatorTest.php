@@ -111,4 +111,22 @@ class BpjsCalculatorTest extends TestCase
         $this->assertEquals(370_000.00, $res['bpjs_jht_company']);
         $this->assertEquals(200_000.00, $res['bpjs_jht_employee']);
     }
+
+    public function test_default_jp_wage_cap_uses_2026_limit(): void
+    {
+        $res = BpjsCalculator::calculate(
+            calculationBase: 15_000_000,
+            bpjsKesEnabled: true,
+            bpjsTkEnabled: true,
+            empBpjsKesEnabled: true,
+            empBpjsTkEnabled: true,
+            empBpjsJpEnabled: true,
+            jkkRate: 0.24,
+            isNetSalary: false,
+        );
+
+        // JP 2026 cap: Rp 11,086,300 -> 2% company = 221,726; 1% employee = 110,863
+        $this->assertEquals(221_726.00, $res['bpjs_jp_company']);
+        $this->assertEquals(110_863.00, $res['bpjs_jp_employee']);
+    }
 }

@@ -1206,6 +1206,14 @@ class DashboardController extends Controller
     private function insuranceBurnrateSummary(int $ownerId, Carbon|array $periodDate): array
     {
         $months = $this->resolveTrendMonths($periodDate);
+        $bpjsSetting = \App\Models\CompanySetting::forAccount($ownerId)->first([
+            'bpjs_jkk_rate',
+            'bpjs_kesehatan_wage_cap',
+            'bpjs_jp_wage_cap',
+        ]);
+        $kesWageCap = (float) ($bpjsSetting?->bpjs_kesehatan_wage_cap ?? 12_000_000);
+        $jpWageCap = (float) ($bpjsSetting?->bpjs_jp_wage_cap ?? 11_086_300);
+        $jkkRateDecimal = (float) ($bpjsSetting?->bpjs_jkk_rate ?? 0.240) / 100;
 
         $allRuns = PayrollRun::query()
             ->where('user_id', $ownerId)
@@ -1219,7 +1227,7 @@ class DashboardController extends Controller
             ->get()
             ->groupBy('period');
 
-        $trend = $months->map(function (Carbon $m) use ($allRuns): array {
+        $trend = $months->map(function (Carbon $m) use ($allRuns, $kesWageCap, $jpWageCap, $jkkRateDecimal): array {
             $p = $m->format('Y-m');
             $runs = $allRuns->get($p, collect());
             $items = $runs->flatMap->items;
@@ -1242,8 +1250,8 @@ class DashboardController extends Controller
                     $bpjsTk = 0.0;
                     foreach ($items as $it) {
                         $base = (float) $it->base_salary;
-                        $bpjsKes += min($base, 12_000_000) * 0.04;
-                        $bpjsTk += ($base * 0.0424) + (min($base, 10_042_300) * 0.02);
+                        $bpjsKes += min($base, $kesWageCap) * 0.04;
+                        $bpjsTk += ($base * (0.037 + 0.003 + $jkkRateDecimal)) + (min($base, $jpWageCap) * 0.02);
                     }
                     $privateIns = 0.0;
                     $totalIns = $bpjsKes + $bpjsTk;

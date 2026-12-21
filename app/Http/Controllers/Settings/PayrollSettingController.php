@@ -109,7 +109,7 @@ class PayrollSettingController extends Controller
                 'private_insurance_name' => (string) ($setting->private_insurance_name ?? ''),
                 'private_insurance_nominal' => (float) ($setting->private_insurance_nominal ?? 0),
                 'bpjs_kesehatan_wage_cap' => (float) ($setting->bpjs_kesehatan_wage_cap ?? 12000000),
-                'bpjs_jp_wage_cap' => (float) ($setting->bpjs_jp_wage_cap ?? 10042300),
+                'bpjs_jp_wage_cap' => (float) ($setting->bpjs_jp_wage_cap ?? 11086300),
                 'bpjs_jkk_rate' => (float) ($setting->bpjs_jkk_rate ?? 0.240),
             ],
         ]);

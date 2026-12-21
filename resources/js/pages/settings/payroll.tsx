@@ -1109,7 +1109,7 @@ export default function PayrollSettings({
                                                     }
                                                 />
                                                 <p className="text-xs text-muted-foreground">
-                                                    Default batas atas JP: Rp 10.042.300
+                                                    Default batas atas JP (2026): Rp 11.086.300
                                                 </p>
                                                 <InputError message={form.errors.bpjs_jp_wage_cap} />
                                             </div>

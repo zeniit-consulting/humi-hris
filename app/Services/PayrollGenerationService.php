@@ -554,7 +554,7 @@ class PayrollGenerationService
             empBpjsJpEnabled: $empBpjsJp,
             jkkRate: (float) ($setting?->bpjs_jkk_rate ?? 0.240),
             kesWageCap: (float) ($setting?->bpjs_kesehatan_wage_cap ?? 12_000_000),
-            jpWageCap: (float) ($setting?->bpjs_jp_wage_cap ?? 10_042_300),
+            jpWageCap: (float) ($setting?->bpjs_jp_wage_cap ?? 11_086_300),
             empBpjsJkkEnabled: $empBpjsJkk,
             empBpjsJkmEnabled: $empBpjsJkm,
             empBpjsJhtEnabled: $empBpjsJht,

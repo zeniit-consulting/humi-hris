@@ -317,6 +317,17 @@ class TaxAndBpjsReportService
                 $jpCompany = round((float) $item->bpjs_jp_company, 2);
                 $jpEmployee = round((float) $item->bpjs_jp_employee, 2);
 
+                $basis = is_array($item->calculation_basis) ? $item->calculation_basis : [];
+                $fixedAllowances = is_array($basis['fixed_allowances'] ?? null)
+                    ? array_sum(array_map(
+                        fn ($val): float => is_array($val) ? (float) ($val['amount'] ?? 0) : (float) $val,
+                        $basis['fixed_allowances'],
+                    ))
+                    : null;
+                $reportedWage = (isset($basis['base_salary']) && $fixedAllowances !== null)
+                    ? round((float) $basis['base_salary'] + (float) $fixedAllowances, 2)
+                    : round((float) $item->base_salary, 2);
+
                 return [
                     'id' => $item->id,
                     'employee_code' => $emp?->employee_code ?? '-',
@@ -324,7 +335,7 @@ class TaxAndBpjsReportService
                     'nik' => $emp?->ktp_number ?: '',
                     'full_name' => $emp?->full_name ?? '-',
                     'birth_date' => $emp?->birth_date?->toDateString() ?? '',
-                    'reported_wage' => round((float) $item->base_salary + (float) $item->allowances_total, 2),
+                    'reported_wage' => $reportedWage,
                     'jkk_company' => $jkk,
                     'jkm_company' => $jkm,
                     'jht_company' => $jhtCompany,
