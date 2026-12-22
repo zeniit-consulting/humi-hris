@@ -42,15 +42,15 @@ export function PortalShell({
     return (
         <>
             <Head title={title}>
-                <meta name="theme-color" content="#006069" />
+                <meta name="theme-color" content="#004d4d" />
                 <meta
                     name="theme-color"
-                    content="#006069"
+                    content="#004d4d"
                     media="(prefers-color-scheme: light)"
                 />
                 <meta
                     name="theme-color"
-                    content="#006069"
+                    content="#004d4d"
                     media="(prefers-color-scheme: dark)"
                 />
                 <meta name="apple-mobile-web-app-capable" content="yes" />

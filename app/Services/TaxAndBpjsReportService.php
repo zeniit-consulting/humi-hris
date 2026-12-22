@@ -77,7 +77,7 @@ class TaxAndBpjsReportService
                 ->whereBetween('period', [$start, $end]))
             ->with([
                 'payrollRun:id,period,code,type,status',
-                'employee:id,employee_code,first_name,last_name,ktp_number,npwp_number,ptkp_category,address,gender,position_id,employment_type,hire_date,offboarded_at',
+                'employee:id,employee_code,first_name,last_name,ktp_number,npwp_number,ptkp_category,address,gender,position_id,employment_type,hire_date,offboarded_at,employment_status',
                 'employee.position:id,name',
             ])
             ->orderBy('id')
@@ -89,6 +89,9 @@ class TaxAndBpjsReportService
 
         foreach ($grouped as $employeeItems) {
             $row = $this->buildAnnualRowForEmployee($employeeItems, $year);
+            $employee = $employeeItems->first()?->employee;
+            $row['is_offboarded'] = $employee?->employment_status === 'resigned'
+                || ($employee?->offboarded_at !== null && $employee->offboarded_at->lte(today()));
             $rows[] = $row;
 
             if (! empty($row['missing_fields'])) {
@@ -102,7 +105,9 @@ class TaxAndBpjsReportService
             }
         }
 
-        usort($rows, fn (array $a, array $b): int => strcmp((string) $a['full_name'], (string) $b['full_name']));
+        usort($rows, fn (array $a, array $b): int => ((int) $a['is_offboarded'] <=> (int) $b['is_offboarded'])
+            ?: strcmp((string) $a['full_name'], (string) $b['full_name'])
+            ?: strcmp((string) $a['employee_code'], (string) $b['employee_code']));
 
         return [
             'rows' => $rows,

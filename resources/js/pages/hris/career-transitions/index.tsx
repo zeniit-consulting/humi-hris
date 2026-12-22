@@ -61,6 +61,7 @@ import {
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import AppLayout from '@/layouts/app-layout';
+import { formatThousandDigits, normalizeDigitInput } from '@/lib/currency-input';
 import { cn } from '@/lib/utils';
 import type { BreadcrumbItem } from '@/types';
 
@@ -910,7 +911,7 @@ export default function CareerTransitionsIndex({
                                 Rincian Jabatan / Divisi / Gaji Baru
                             </div>
 
-                            <div className="grid gap-3 sm:grid-cols-2">
+                            <div className="grid grid-cols-1 gap-3">
                                 <div className="space-y-1.5">
                                     <Label htmlFor="new_position_id" className="text-xs">
                                         Jabatan Baru
@@ -919,7 +920,7 @@ export default function CareerTransitionsIndex({
                                         value={createForm.data.new_position_id}
                                         onValueChange={(val) => createForm.setData('new_position_id', val)}
                                     >
-                                        <SelectTrigger id="new_position_id" className="text-xs">
+                                        <SelectTrigger id="new_position_id" className="w-full text-xs">
                                             <SelectValue placeholder="Pilih jabatan baru" />
                                         </SelectTrigger>
                                         <SelectContent>
@@ -941,7 +942,7 @@ export default function CareerTransitionsIndex({
                                         value={createForm.data.new_division_id}
                                         onValueChange={(val) => createForm.setData('new_division_id', val)}
                                     >
-                                        <SelectTrigger id="new_division_id" className="text-xs">
+                                        <SelectTrigger id="new_division_id" className="w-full text-xs">
                                             <SelectValue placeholder="Pilih divisi baru" />
                                         </SelectTrigger>
                                         <SelectContent>
@@ -964,7 +965,7 @@ export default function CareerTransitionsIndex({
                                             value={createForm.data.new_sub_company_id}
                                             onValueChange={(val) => createForm.setData('new_sub_company_id', val)}
                                         >
-                                            <SelectTrigger id="new_sub_company_id" className="text-xs">
+                                            <SelectTrigger id="new_sub_company_id" className="w-full text-xs">
                                                 <SelectValue placeholder="Pilih entitas / cabang baru" />
                                             </SelectTrigger>
                                             <SelectContent>
@@ -984,11 +985,12 @@ export default function CareerTransitionsIndex({
                                     </Label>
                                     <Input
                                         id="new_base_salary"
-                                        type="number"
-                                        placeholder="cth: 8500000"
-                                        value={createForm.data.new_base_salary}
-                                        onChange={(e) => createForm.setData('new_base_salary', e.target.value)}
-                                        className="text-xs"
+                                        type="text"
+                                        inputMode="numeric"
+                                        placeholder="cth: 8.500.000"
+                                        value={formatThousandDigits(createForm.data.new_base_salary)}
+                                        onChange={(e) => createForm.setData('new_base_salary', normalizeDigitInput(e.target.value))}
+                                        className="w-full text-xs"
                                     />
                                     <InputError message={createForm.errors.new_base_salary} />
                                 </div>
@@ -1001,7 +1003,7 @@ export default function CareerTransitionsIndex({
                                         value={createForm.data.new_employment_status}
                                         onValueChange={(val) => createForm.setData('new_employment_status', val)}
                                     >
-                                        <SelectTrigger id="new_employment_status" className="text-xs">
+                                        <SelectTrigger id="new_employment_status" className="w-full text-xs">
                                             <SelectValue placeholder="Pilih status kerja" />
                                         </SelectTrigger>
                                         <SelectContent>

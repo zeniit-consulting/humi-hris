@@ -87,7 +87,7 @@ export function PortalNavbar({ active, links }: PortalNavbarProps) {
                             aria-current={isActive ? 'page' : undefined}
                             className={`portal-focus-ring portal-pressable flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-[var(--portal-radius-control)] ${
                                 isActive
-                                    ? 'border border-teal-600 bg-teal-600 text-white shadow-sm'
+                                    ? 'border border-[var(--portal-color-accent-strong)] bg-[var(--portal-color-accent-strong)] text-white shadow-sm'
                                     : 'border border-transparent text-[var(--portal-color-muted)]'
                             }`}
                         >

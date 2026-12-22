@@ -5,9 +5,9 @@
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="csrf-token" content="{{ csrf_token() }}">
         <meta name="facebook-domain-verification" content="2xfuntvrjxp6z7ve63sph7h6flo9rz" />
-        <meta name="theme-color" content="#006069">
-        <meta name="theme-color" content="#006069" media="(prefers-color-scheme: light)">
-        <meta name="theme-color" content="#006069" media="(prefers-color-scheme: dark)">
+        <meta name="theme-color" content="#004d4d">
+        <meta name="theme-color" content="#004d4d" media="(prefers-color-scheme: light)">
+        <meta name="theme-color" content="#004d4d" media="(prefers-color-scheme: dark)">
         <meta name="apple-mobile-web-app-capable" content="yes">
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
         <meta name="apple-mobile-web-app-title" content="Humi">
@@ -45,7 +45,7 @@
                     padding-right: env(safe-area-inset-right);
                     padding-bottom: env(safe-area-inset-bottom);
                     padding-left: env(safe-area-inset-left);
-                    background-color: #006069;
+                    background-color: #004d4d;
                 }
             }
         </style>

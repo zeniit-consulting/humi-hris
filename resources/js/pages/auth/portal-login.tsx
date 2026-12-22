@@ -92,7 +92,7 @@ export default function PortalLogin() {
     return (
         <>
             <Head title="HSS (Humi Self-service)">
-                <meta name="theme-color" content="#006069" />
+                <meta name="theme-color" content="#004d4d" />
                 <meta name="apple-mobile-web-app-capable" content="yes" />
                 <meta
                     name="apple-mobile-web-app-status-bar-style"
