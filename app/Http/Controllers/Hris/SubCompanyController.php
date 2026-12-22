@@ -99,7 +99,7 @@ class SubCompanyController extends Controller
             'file' => ['required', 'file', 'mimes:xlsx,xls,csv,txt', 'max:5120'],
         ]);
 
-        $spreadsheet = \PhpOffice\PhpSpreadsheet\IOFactory::load($request->file('file')->getRealPath());
+        $spreadsheet = \App\Support\SafeSpreadsheetLoader::load($request->file('file')->getRealPath(), true);
         $rows = $spreadsheet->getActiveSheet()->toArray(null, true, true, false);
 
         $imported = 0;

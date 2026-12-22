@@ -423,7 +423,7 @@ class MasterDataExcelService
      */
     private function readRows(UploadedFile $file): array
     {
-        $spreadsheet = IOFactory::load($file->getRealPath());
+        $spreadsheet = \App\Support\SafeSpreadsheetLoader::load($file->getRealPath(), true);
 
         return $spreadsheet->getActiveSheet()->toArray(null, true, true, false);
     }

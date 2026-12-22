@@ -2093,7 +2093,7 @@ class EmployeeController extends Controller
      */
     private function parseImportRows(UploadedFile $file): array
     {
-        $spreadsheet = IOFactory::load($file->getRealPath());
+        $spreadsheet = \App\Support\SafeSpreadsheetLoader::load($file->getRealPath(), true);
         $sheet = $spreadsheet->getActiveSheet();
         $rows = $sheet->toArray(null, false, false, false);
 

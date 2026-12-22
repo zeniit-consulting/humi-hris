@@ -1213,7 +1213,7 @@ class ScheduleController extends Controller
         }
 
         $file = $request->file('file');
-        $spreadsheet = IOFactory::load($file->getPathname());
+        $spreadsheet = \App\Support\SafeSpreadsheetLoader::load($file->getPathname());
         $sheet = $spreadsheet->getActiveSheet();
 
         $month = $this->parseImportMonth($sheet, $request->input('month'));
