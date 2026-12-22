@@ -2167,54 +2167,24 @@ class EmployeeManagementTest extends TestCase
         $this->assertEquals(0, (float) $employee->base_salary);
     }
 
-    public function test_employee_import_fails_when_division_code_is_unknown(): void
+    public function test_employee_import_auto_creates_missing_division_position_and_allows_missing_sub_company(): void
     {
         $user = User::factory()->create([
             'email_verified_at' => now(),
         ]);
 
-        $division = Division::factory()->create([
-            'user_id' => $user->id,
-            'code' => 'HR',
-        ]);
-
-        Position::factory()->create([
-            'user_id' => $user->id,
-            'division_id' => $division->id,
-            'code' => 'STF',
-            'level' => '4',
-        ]);
-
         $file = $this->buildEmployeeImportFile([
             [
-                'full_name' => 'Dio Manuaba',
-                'email' => 'dio@example.com',
-                'phone' => '08123456789',
-                'gender' => 'male',
-                'birth_date' => '1998-05-20',
-                'last_education' => 'S1',
-                'marital_status' => 'single',
-                'children_count' => '0',
-                'hire_date' => '2026-03-01',
+                'employee_code' => 'SBB-001',
+                'full_name' => 'Burhan Duru',
+                'email' => '',
+                'phone' => '081338609111',
+                'hire_date' => '2026-01-01',
                 'employment_status' => 'active',
-                'employment_type' => 'permanent',
-                'pph21_method' => 'gross',
-                'pph21_rate' => '5',
-                'division_code' => 'XXX',
-                'position_code' => 'STF',
-                'manager_employee_code' => '',
-                'base_salary' => '5000000',
-                'address' => 'Jalan Mawar',
-                'family_card_number' => '',
-                'bpjs_kesehatan_number' => '',
-                'bpjs_ketenagakerjaan_number' => '',
-                'sim_a_number' => '',
-                'sim_b_number' => '',
-                'sim_c_number' => '',
-                'biological_mother_name' => 'Ni Made Sari',
-                'emergency_contact_name' => 'Rina',
-                'emergency_contact_phone' => '0811111111',
-                'notes' => 'Import test',
+                'employment_type' => 'OS',
+                'division_code' => 'OPS',
+                'position_code' => 'SVL',
+                'sub_company_code' => 'SC01',
                 'is_active' => '1',
             ],
         ]);
@@ -2226,8 +2196,25 @@ class EmployeeManagementTest extends TestCase
             ]);
 
         $response->assertRedirect(route('hris.employees.index'));
-        $response->assertSessionHasErrors(['import_file']);
-        $this->assertDatabaseCount('employees', 0);
+        $response->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('divisions', [
+            'user_id' => $user->id,
+            'code' => 'OPS',
+            'name' => 'OPS',
+        ]);
+        $this->assertDatabaseHas('positions', [
+            'user_id' => $user->id,
+            'code' => 'SVL',
+            'name' => 'SVL',
+            'level' => '4',
+        ]);
+        $this->assertDatabaseHas('employees', [
+            'user_id' => $user->id,
+            'employee_code' => 'SBB-001',
+            'sub_company_id' => null,
+            'employment_type' => 'OS',
+        ]);
     }
 
     public function test_two_companies_can_store_same_division_code_and_name(): void

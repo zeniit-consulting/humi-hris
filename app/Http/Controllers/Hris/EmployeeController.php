@@ -1212,7 +1212,11 @@ class EmployeeController extends Controller
         $subCompanyByCode = $subCompanies->keyBy(fn (SubCompany $subCompany) => strtoupper(trim((string) $subCompany->code)));
         $subCompanyByName = $subCompanies->keyBy(fn (SubCompany $subCompany) => strtoupper(trim((string) $subCompany->name)));
 
-        DB::transaction(function () use ($rows, $ownerId, $divisionByCode, $divisionByName, $positions, $positionByCode, $positionByName, $subCompanyByCode, $subCompanyByName): void {
+        $createdDivisions = 0;
+        $createdPositions = 0;
+        $skippedSubCompanies = 0;
+
+        DB::transaction(function () use ($rows, $ownerId, $divisionByCode, $divisionByName, $positions, $positionByCode, $positionByName, $subCompanyByCode, $subCompanyByName, &$createdDivisions, &$createdPositions, &$skippedSubCompanies): void {
             foreach ($rows as $rowNumber => $row) {
                 $rawDivision = trim((string) ($row['division_code'] ?? ''));
                 $rawSubCompany = trim((string) ($row['sub_company_code'] ?? ''));
@@ -1223,10 +1227,26 @@ class EmployeeController extends Controller
                 if ($rawDivision !== '') {
                     $division = $divisionByCode->get(strtoupper($rawDivision)) ?? $divisionByName->get(strtoupper($rawDivision));
                 }
+                if ($division === null) {
+                    $divLabel = $rawDivision !== '' ? $rawDivision : '-';
+                    $divCode = strtoupper($rawDivision !== '' ? substr($rawDivision, 0, 30) : '-');
+                    $division = Division::query()->firstOrCreate(
+                        ['user_id' => $ownerId, 'code' => $divCode],
+                        ['name' => $divLabel, 'is_active' => true],
+                    );
+                    if ($division->wasRecentlyCreated) {
+                        $createdDivisions++;
+                    }
+                    $divisionByCode->put(strtoupper($division->code), $division);
+                    $divisionByName->put(strtoupper($division->name), $division);
+                }
 
                 $subCompany = null;
                 if ($rawSubCompany !== '') {
                     $subCompany = $subCompanyByCode->get(strtoupper($rawSubCompany)) ?? $subCompanyByName->get(strtoupper($rawSubCompany));
+                    if ($subCompany === null) {
+                        $skippedSubCompanies++;
+                    }
                 }
 
                 $position = null;
@@ -1240,6 +1260,25 @@ class EmployeeController extends Controller
                     if ($position === null) {
                         $position = $positionByName->get(strtoupper($rawPosition));
                     }
+                }
+                if ($position === null) {
+                    $posLabel = $rawPosition !== '' ? $rawPosition : '-';
+                    $posCode = strtoupper($rawPosition !== '' ? substr($rawPosition, 0, 30) : '-');
+                    $position = Position::query()->firstOrCreate(
+                        ['user_id' => $ownerId, 'code' => $posCode],
+                        [
+                            'division_id' => $division->id,
+                            'name' => $posLabel,
+                            'level' => '4',
+                            'is_active' => true,
+                        ],
+                    );
+                    if ($position->wasRecentlyCreated) {
+                        $createdPositions++;
+                    }
+                    $positions->push($position);
+                    $positionByCode->put(strtoupper($position->code), $position);
+                    $positionByName->put(strtoupper($position->name), $position);
                 }
 
                 $managerId = null;
@@ -1404,24 +1443,6 @@ class EmployeeController extends Controller
                     'notes' => ['nullable', 'string', 'max:1000'],
                     'is_active' => ['required', 'boolean'],
                 ]);
-
-                if ($rawDivision !== '' && $division === null) {
-                    $validator->after(function ($validator) use ($rawDivision): void {
-                        $validator->errors()->add('division_id', 'Kode divisi '.$rawDivision.' tidak ditemukan.');
-                    });
-                }
-
-                if ($rawPosition !== '' && $position === null) {
-                    $validator->after(function ($validator) use ($rawPosition): void {
-                        $validator->errors()->add('position_id', 'Kode jabatan '.$rawPosition.' tidak ditemukan.');
-                    });
-                }
-
-                if ($rawSubCompany !== '' && $subCompany === null) {
-                    $validator->after(function ($validator) use ($rawSubCompany): void {
-                        $validator->errors()->add('sub_company_id', 'Kode sub-company '.$rawSubCompany.' tidak ditemukan.');
-                    });
-                }
 
                 if ($managerCode !== '' && $managerCode !== '-' && $managerId === null) {
                     $validator->after(function ($validator) use ($managerCode): void {
