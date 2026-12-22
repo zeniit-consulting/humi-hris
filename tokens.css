@@ -71,7 +71,7 @@
     --portal-color-muted: oklch(0.48 0.024 205);
     --portal-color-rule: oklch(0.86 0.018 195);
     --portal-color-accent: oklch(0.46 0.09 195);
-    --portal-color-accent-strong: oklch(0.37 0.083 195);
+    --portal-color-accent-strong: #004d4d; /* exact sRGB match for theme-color & PWA manifest (oklch(0.37 0.083 195) is out of sRGB gamut) */
     --portal-color-accent-soft: oklch(0.93 0.035 195);
     --portal-color-accent-glow: oklch(0.91 0.04 195);
     --portal-color-accent-ink: oklch(0.985 0.006 195);
