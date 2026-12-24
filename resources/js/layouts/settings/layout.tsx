@@ -4,6 +4,7 @@ import {
     CalendarCheck,
     CalendarDays,
     Clock,
+    Key,
     KeyRound,
     Palette,
     Scale,
@@ -93,6 +94,12 @@ const settingsNavGroups: SettingsNavGroup[] = [
                 title: 'Kepatuhan & Regulasi',
                 href: '/settings/compliance',
                 icon: Scale,
+            },
+            {
+                title: 'API Keys (Integrasi)',
+                href: '/settings/api-keys',
+                icon: Key,
+                requiresManageSubUsers: true,
             },
             {
                 title: 'Pengguna & Hak Akses',

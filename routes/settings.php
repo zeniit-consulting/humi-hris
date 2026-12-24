@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Settings\ApiKeySettingController;
 use App\Http\Controllers\Settings\CompanySettingController;
 use App\Http\Controllers\Settings\ComplianceSettingController;
 use App\Http\Controllers\Settings\AttendanceSettingController;
@@ -19,6 +20,9 @@ Route::middleware(['auth', 'account.not_suspended', 'admin.access'])->group(func
     Route::patch('settings/travel-benefits', [\App\Http\Controllers\Settings\TravelBenefitSettingController::class, 'update'])->name('settings.travel-benefits.update');
     Route::get('settings/compliance', [ComplianceSettingController::class, 'edit'])->name('settings.compliance.edit');
     Route::patch('settings/compliance', [ComplianceSettingController::class, 'update'])->name('settings.compliance.update');
+    Route::get('settings/api-keys', [ApiKeySettingController::class, 'index'])->name('settings.api-keys.index');
+    Route::post('settings/api-keys', [ApiKeySettingController::class, 'store'])->name('settings.api-keys.store');
+    Route::delete('settings/api-keys/{token}', [ApiKeySettingController::class, 'destroy'])->name('settings.api-keys.destroy');
     Route::post('settings/travel-benefits/rates', [\App\Http\Controllers\Settings\TravelBenefitSettingController::class, 'rate'])->name('settings.travel-benefits.rates');
     Route::post('settings/travel-benefits/policies', [\App\Http\Controllers\Settings\TravelBenefitSettingController::class, 'policy'])->name('settings.travel-benefits.policies');
 
