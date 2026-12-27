@@ -47,7 +47,7 @@ class KasbonService
         $maxInstallments = max(1, (int) ($setting?->kasbon_max_installments ?? 12));
 
         return [
-            'max_salary_percentage' => max(1.0, min(100.0, $pct)),
+            'max_salary_percentage' => max(1.0, $pct),
             'max_installments' => $maxInstallments,
         ];
     }

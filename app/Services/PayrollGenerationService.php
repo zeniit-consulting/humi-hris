@@ -13,6 +13,7 @@ use App\Support\TieredMinuteCalculator;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 
 class PayrollGenerationService
@@ -49,25 +50,60 @@ class PayrollGenerationService
         $setting = CompanySetting::query()->where('user_id', $ownerId)->first();
         [$start, $end] = $this->calculatePeriodDates($period, $setting, $customPeriodStart, $customPeriodEnd);
 
-        return DB::transaction(function () use ($ownerId, $period, $start, $end, $generatedBy, $markAsDraft, $includeSubCompanyEmployees, $excludedEmployeeIds, $serviceFeeTotal, $selectedEmployeeIds, $batchPurpose, $runId): PayrollRun {
-            $run = $runId ? PayrollRun::query()->where('user_id', $ownerId)->where('period', $period)->where('type', 'regular')->findOrFail($runId) : new PayrollRun;
-            if ($run->exists && ($run->isReleased() || $run->is_saved || $run->is_locked)) {
-                throw ValidationException::withMessages(['payroll' => 'Payroll terkunci atau sudah dirilis tidak dapat digenerate ulang.']);
-            }
-            if ($selectedEmployeeIds !== null && Employee::query()->where('user_id', $ownerId)->whereIn('id', $selectedEmployeeIds)->count() !== count(array_unique($selectedEmployeeIds))) {
-                throw ValidationException::withMessages(['selected_employee_ids' => 'Pilihan karyawan tidak valid.']);
-            }
-            $run->fill([
-                'user_id' => $ownerId, 'period' => $period, 'type' => 'regular',
-                'batch_purpose' => $run->exists ? $run->batch_purpose : $batchPurpose,
-                'selected_employee_ids' => $run->exists ? $run->selected_employee_ids : $selectedEmployeeIds,
-                'period_start' => $start->toDateString(), 'period_end' => $end->toDateString(),
-                'service_fee_total' => $batchPurpose === 'additional' ? 0 : round(max($serviceFeeTotal, 0), 2),
-                'generated_at' => now(), 'generated_by' => $generatedBy,
-            ])->save();
+        try {
+            return DB::transaction(function () use ($ownerId, $period, $start, $end, $generatedBy, $markAsDraft, $includeSubCompanyEmployees, $excludedEmployeeIds, $serviceFeeTotal, $selectedEmployeeIds, $batchPurpose, $runId): PayrollRun {
+                $run = $runId ? PayrollRun::query()->where('user_id', $ownerId)->where('period', $period)->where('type', 'regular')->findOrFail($runId) : new PayrollRun;
+                if ($run->exists && ($run->isReleased() || $run->is_saved || $run->is_locked)) {
+                    throw ValidationException::withMessages(['payroll' => 'Payroll terkunci atau sudah dirilis tidak dapat digenerate ulang.']);
+                }
+                if ($selectedEmployeeIds !== null && Employee::query()->where('user_id', $ownerId)->whereIn('id', $selectedEmployeeIds)->count() !== count(array_unique($selectedEmployeeIds))) {
+                    throw ValidationException::withMessages(['selected_employee_ids' => 'Pilihan karyawan tidak valid.']);
+                }
+                $effectiveBatchPurpose = $run->exists ? $run->batch_purpose : $batchPurpose;
+                $run->fill([
+                    'user_id' => $ownerId, 'period' => $period, 'type' => 'regular',
+                    'batch_purpose' => $effectiveBatchPurpose,
+                    'selected_employee_ids' => $run->exists ? $run->selected_employee_ids : $selectedEmployeeIds,
+                    'period_start' => $start->toDateString(), 'period_end' => $end->toDateString(),
+                    'service_fee_total' => $effectiveBatchPurpose === 'additional' ? 0 : round(max($serviceFeeTotal, 0), 2),
+                    'generated_at' => now(), 'generated_by' => $generatedBy,
+                ])->save();
 
-            return $this->recalculateRun($run, $generatedBy, $markAsDraft, $includeSubCompanyEmployees, $excludedEmployeeIds);
-        });
+                return $this->recalculateRun($run, $generatedBy, $markAsDraft, $includeSubCompanyEmployees, $excludedEmployeeIds);
+            });
+        } catch (ValidationException $e) {
+            Log::warning('Payroll generation validation failed', [
+                'owner_id' => $ownerId,
+                'period' => $period,
+                'run_id' => $runId,
+                'batch_purpose' => $batchPurpose,
+                'period_start' => $start->toDateString(),
+                'period_end' => $end->toDateString(),
+                'selected_employee_ids_count' => $selectedEmployeeIds !== null ? count($selectedEmployeeIds) : null,
+                'exception' => $e::class,
+                'message' => $e->getMessage(),
+                'file' => $e->getFile(),
+                'line' => $e->getLine(),
+            ]);
+
+            throw $e;
+        } catch (\Throwable $e) {
+            Log::error('Payroll generation failed unexpectedly', [
+                'owner_id' => $ownerId,
+                'period' => $period,
+                'run_id' => $runId,
+                'batch_purpose' => $batchPurpose,
+                'period_start' => $start->toDateString(),
+                'period_end' => $end->toDateString(),
+                'selected_employee_ids_count' => $selectedEmployeeIds !== null ? count($selectedEmployeeIds) : null,
+                'exception' => $e::class,
+                'message' => $e->getMessage(),
+                'file' => $e->getFile(),
+                'line' => $e->getLine(),
+            ]);
+
+            throw $e;
+        }
     }
 
     public function recalculateRun(

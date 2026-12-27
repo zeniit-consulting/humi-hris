@@ -1198,7 +1198,6 @@ export default function PayrollSettings({
                                         id="kasbon_max_salary_percentage"
                                         type="number"
                                         min="1"
-                                        max="100"
                                         value={form.data.kasbon_max_salary_percentage}
                                         onChange={(event) =>
                                             form.setData(

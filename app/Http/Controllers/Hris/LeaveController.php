@@ -11,6 +11,7 @@ use App\Models\LeaveRequest;
 use App\Models\User;
 use App\Services\LeaveApprovalService;
 use App\Services\LeaveBalanceService;
+use App\Services\LeaveFormPdfService;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -486,6 +487,37 @@ class LeaveController extends Controller
         }, $fileName, [
             'Content-Type' => 'application/vnd.ms-excel; charset=UTF-8',
         ]);
+    }
+
+    /**
+     * Download or stream printable leave request form PDF.
+     */
+    public function downloadForm(Request $request, LeaveRequest $leave, LeaveFormPdfService $pdfService)
+    {
+        $ownerId = $request->user()?->accountOwnerId();
+        abort_unless((int) $leave->user_id === (int) $ownerId, 403);
+
+        $validated = $request->validate([
+            'with_backup' => ['nullable', 'boolean'],
+            'backup_name' => ['nullable', 'string', 'max:255'],
+            'backup_position' => ['nullable', 'string', 'max:255'],
+            'backup_tasks' => ['nullable', 'string', 'max:2000'],
+            'mode' => ['nullable', 'in:download,stream'],
+        ]);
+
+        $pdf = $pdfService->build($leave, [
+            'with_backup' => filter_var($request->query('with_backup', false), FILTER_VALIDATE_BOOLEAN),
+            'backup_name' => $validated['backup_name'] ?? null,
+            'backup_position' => $validated['backup_position'] ?? null,
+            'backup_tasks' => $validated['backup_tasks'] ?? null,
+        ]);
+
+        $filename = $pdfService->filename($leave);
+        $mode = $validated['mode'] ?? 'download';
+
+        return $mode === 'stream'
+            ? $pdf->stream($filename)
+            : $pdf->download($filename);
     }
 
     /**

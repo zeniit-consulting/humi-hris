@@ -1,5 +1,6 @@
 import { Link, usePage } from '@inertiajs/react';
 import {
+    AlertTriangle,
     ArrowLeftRight,
     BellRing,
     Briefcase,
@@ -396,6 +397,11 @@ export function AppSidebar() {
                 title: 'Audit Log',
                 href: '/admin/audit-logs',
                 icon: ScrollText,
+            },
+            {
+                title: 'Log Audit',
+                href: '/admin/log-audit',
+                icon: AlertTriangle,
             },
         ];
 

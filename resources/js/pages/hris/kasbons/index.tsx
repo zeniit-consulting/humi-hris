@@ -749,7 +749,6 @@ export default function KasbonPage() {
                                 id="kasbon_max_salary_percentage"
                                 type="number"
                                 min={1}
-                                max={100}
                                 step="1"
                                 value={
                                     settingsForm.data

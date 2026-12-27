@@ -198,7 +198,7 @@ class KasbonController extends Controller
     {
         $ownerId = $request->user()->accountOwnerId();
         $validated = $request->validate([
-            'kasbon_max_salary_percentage' => ['required', 'numeric', 'min:1', 'max:100'],
+            'kasbon_max_salary_percentage' => ['required', 'numeric', 'min:1'],
             'kasbon_max_installments' => ['required', 'integer', 'min:1', 'max:60'],
             'period' => ['nullable', 'date_format:Y-m'],
         ]);

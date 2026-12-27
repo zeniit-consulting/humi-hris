@@ -103,7 +103,7 @@ class PayrollSettingUpdateRequest extends FormRequest
             'auto_overtime_min_minutes' => ['sometimes', 'integer', 'min:1', 'max:480'],
             'overtime_prompt_enabled' => ['sometimes', 'boolean'],
             'overtime_prompt_after_minutes' => ['sometimes', 'integer', 'min:0', 'max:1440'],
-            'kasbon_max_salary_percentage' => ['sometimes', 'numeric', 'min:1', 'max:100'],
+            'kasbon_max_salary_percentage' => ['sometimes', 'numeric', 'min:1'],
             'kasbon_max_installments' => ['sometimes', 'integer', 'min:1', 'max:60'],
             'bpjs_kesehatan_enabled' => ['sometimes', 'boolean'],
             'bpjs_ketenagakerjaan_enabled' => ['sometimes', 'boolean'],

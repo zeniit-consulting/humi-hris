@@ -10,6 +10,7 @@ use App\Models\Employee;
 use App\Models\PayrollItem;
 use App\Models\PayrollRun;
 use App\Models\SubCompany;
+use App\Services\ErrorAuditLogService;
 use App\Services\PayrollAdjustmentService;
 use App\Services\PayrollGenerationService;
 use App\Services\PayrollReadinessService;
@@ -19,7 +20,9 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
@@ -464,7 +467,7 @@ class PayrollController extends Controller
     /**
      * Auto-generate payroll for selected period.
      */
-    public function generate(GeneratePayrollRequest $request, PayrollGenerationService $payrolls): RedirectResponse
+    public function generate(GeneratePayrollRequest $request, PayrollGenerationService $payrolls, ErrorAuditLogService $errorAuditLog): RedirectResponse
     {
         $ownerId = $request->user()->accountOwnerId();
         $period = $request->validated('period');
@@ -473,21 +476,51 @@ class PayrollController extends Controller
         $serviceFeeTotal = (float) ($request->validated('service_fee_total') ?? 0);
         $periodStart = $request->validated('period_start');
         $periodEnd = $request->validated('period_end');
+        $selectedEmployeeIds = $request->validated('selected_employee_ids');
+        $batchPurpose = $request->validated('batch_purpose') ?? 'regular';
+        $runId = $request->validated('run_id');
 
-        $run = $payrolls->generateForPeriod(
-            $ownerId,
-            $period,
-            $request->user()?->id,
-            markAsDraft: true,
-            includeSubCompanyEmployees: $employeeScope === 'all',
-            excludedEmployeeIds: $excludedEmployeeIds,
-            serviceFeeTotal: $serviceFeeTotal,
-            customPeriodStart: $periodStart,
-            customPeriodEnd: $periodEnd,
-            selectedEmployeeIds: $request->validated('selected_employee_ids'),
-            batchPurpose: $request->validated('batch_purpose') ?? 'regular',
-            runId: $request->validated('run_id'),
-        );
+        try {
+            $run = $payrolls->generateForPeriod(
+                $ownerId,
+                $period,
+                $request->user()?->id,
+                markAsDraft: true,
+                includeSubCompanyEmployees: $employeeScope === 'all',
+                excludedEmployeeIds: $excludedEmployeeIds,
+                serviceFeeTotal: $serviceFeeTotal,
+                customPeriodStart: $periodStart,
+                customPeriodEnd: $periodEnd,
+                selectedEmployeeIds: $selectedEmployeeIds,
+                batchPurpose: $batchPurpose,
+                runId: $runId,
+            );
+        } catch (ValidationException $e) {
+            throw $e;
+        } catch (\Throwable $e) {
+            $context = [
+                'owner_id' => $ownerId,
+                'period' => $period,
+                'run_id' => $runId,
+                'batch_purpose' => $batchPurpose,
+                'period_start' => $periodStart,
+                'period_end' => $periodEnd,
+                'selected_employee_ids_count' => is_array($selectedEmployeeIds) ? count($selectedEmployeeIds) : null,
+                'exception' => $e::class,
+                'message' => $e->getMessage(),
+                'file' => $e->getFile(),
+                'line' => $e->getLine(),
+            ];
+
+            Log::error('Payroll generation controller caught unexpected error', $context);
+            $errorAuditLog->recordException($e, 'payroll', $context, 'error', $request);
+
+            return to_route('hris.payrolls.index', array_filter([
+                'period' => $period,
+                'type' => 'regular',
+                'run_id' => $runId,
+            ]))->with('error', 'Gagal memproses generate payroll: '.$e->getMessage());
+        }
 
         return to_route('hris.payrolls.index', ['period' => $period, 'type' => 'regular', 'run_id' => $run->id]);
     }

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\ErrorAuditLogController;
 use App\Http\Controllers\Admin\SubscriberManagementController;
 use App\Http\Controllers\Api\Mobile\V1\AttendanceController;
 use App\Http\Controllers\Api\Mobile\V1\AttendanceCorrectionRequestController;
@@ -371,6 +372,8 @@ Route::middleware(['auth', 'account.activated', 'account.not_suspended', 'admin.
     Route::get('subscribers', [SubscriberManagementController::class, 'index'])->name('subscribers.index');
     Route::get('invoices', [SubscriberManagementController::class, 'invoices'])->name('invoices.index');
     Route::get('audit-logs', [SubscriberManagementController::class, 'auditLogs'])->name('audit-logs.index');
+    Route::get('log-audit', [ErrorAuditLogController::class, 'index'])->name('log-audit.index');
+    Route::delete('log-audit/{errorAuditLog}', [ErrorAuditLogController::class, 'destroy'])->name('log-audit.destroy');
     Route::put('subscribers/{subscriber}/subscription', [SubscriberManagementController::class, 'updateSubscription'])
         ->name('subscribers.subscription.update');
     Route::post('subscribers/{subscriber}/suspend', [SubscriberManagementController::class, 'suspend'])

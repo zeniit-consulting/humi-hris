@@ -11,8 +11,9 @@ class GeneratePayrollRequest extends FormRequest
     protected function prepareForValidation(): void
     {
         if ($this->has('service_fee_total')) {
+            $cleaned = preg_replace('/[^0-9]/', '', (string) $this->input('service_fee_total'));
             $this->merge([
-                'service_fee_total' => preg_replace('/[^0-9]/', '', (string) $this->input('service_fee_total')),
+                'service_fee_total' => $cleaned === '' ? null : $cleaned,
             ]);
         }
     }

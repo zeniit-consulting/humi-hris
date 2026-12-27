@@ -375,7 +375,7 @@ class SubscriberManagementController extends Controller
         abort_unless($subscriber->role === 'admin' && $subscriber->parent_user_id === null, 404);
 
         $validated = $request->validate([
-            'plan_slug' => ['required', 'string', 'in:free,core,plus'],
+            'plan_slug' => ['required', 'string', 'in:free,core,plus,corporate'],
             'status' => ['required', 'string', 'in:trial,active,expired,cancelled'],
             'employee_count' => ['required', 'integer', 'min:0'],
             'current_period_start' => ['required', 'date'],

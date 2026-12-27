@@ -333,6 +333,7 @@ Route::middleware(['auth', 'account.activated', 'account.not_suspended', 'admin.
         Route::get('leaves/balances/{employee}/ledger', [LeaveBalanceController::class, 'ledger'])->name('leaves.balances.ledger');
 
         Route::post('leaves', [LeaveController::class, 'store'])->name('leaves.store');
+        Route::get('leaves/{leave}/form-pdf', [LeaveController::class, 'downloadForm'])->name('leaves.form-pdf');
         Route::put('leaves/{leave}', [LeaveController::class, 'update'])->name('leaves.update');
         Route::delete('leaves/{leave}', [LeaveController::class, 'destroy'])->name('leaves.destroy');
     });
