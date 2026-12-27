@@ -51,26 +51,25 @@ class PayrollGenerationService
         [$start, $end] = $this->calculatePeriodDates($period, $setting, $customPeriodStart, $customPeriodEnd);
 
         try {
-            return DB::transaction(function () use ($ownerId, $period, $start, $end, $generatedBy, $markAsDraft, $includeSubCompanyEmployees, $excludedEmployeeIds, $serviceFeeTotal, $selectedEmployeeIds, $batchPurpose, $runId): PayrollRun {
-                $run = $runId ? PayrollRun::query()->where('user_id', $ownerId)->where('period', $period)->where('type', 'regular')->findOrFail($runId) : new PayrollRun;
-                if ($run->exists && ($run->isReleased() || $run->is_saved || $run->is_locked)) {
-                    throw ValidationException::withMessages(['payroll' => 'Payroll terkunci atau sudah dirilis tidak dapat digenerate ulang.']);
-                }
-                if ($selectedEmployeeIds !== null && Employee::query()->where('user_id', $ownerId)->whereIn('id', $selectedEmployeeIds)->count() !== count(array_unique($selectedEmployeeIds))) {
-                    throw ValidationException::withMessages(['selected_employee_ids' => 'Pilihan karyawan tidak valid.']);
-                }
-                $effectiveBatchPurpose = $run->exists ? $run->batch_purpose : $batchPurpose;
-                $run->fill([
-                    'user_id' => $ownerId, 'period' => $period, 'type' => 'regular',
-                    'batch_purpose' => $effectiveBatchPurpose,
-                    'selected_employee_ids' => $run->exists ? $run->selected_employee_ids : $selectedEmployeeIds,
-                    'period_start' => $start->toDateString(), 'period_end' => $end->toDateString(),
-                    'service_fee_total' => $effectiveBatchPurpose === 'additional' ? 0 : round(max($serviceFeeTotal, 0), 2),
-                    'generated_at' => now(), 'generated_by' => $generatedBy,
-                ])->save();
+            $run = $runId ? PayrollRun::query()->where('user_id', $ownerId)->where('period', $period)->where('type', 'regular')->findOrFail($runId) : new PayrollRun;
+            if ($run->exists && ($run->isReleased() || $run->is_saved || $run->is_locked)) {
+                throw ValidationException::withMessages(['payroll' => 'Payroll terkunci atau sudah dirilis tidak dapat digenerate ulang.']);
+            }
+            if ($selectedEmployeeIds !== null && Employee::query()->where('user_id', $ownerId)->whereIn('id', $selectedEmployeeIds)->count() !== count(array_unique($selectedEmployeeIds))) {
+                throw ValidationException::withMessages(['selected_employee_ids' => 'Pilihan karyawan tidak valid.']);
+            }
 
-                return $this->recalculateRun($run, $generatedBy, $markAsDraft, $includeSubCompanyEmployees, $excludedEmployeeIds);
-            });
+            $effectiveBatchPurpose = $run->exists ? $run->batch_purpose : $batchPurpose;
+            $run->fill([
+                'user_id' => $ownerId, 'period' => $period, 'type' => 'regular',
+                'batch_purpose' => $effectiveBatchPurpose,
+                'selected_employee_ids' => $run->exists ? $run->selected_employee_ids : $selectedEmployeeIds,
+                'period_start' => $start->toDateString(), 'period_end' => $end->toDateString(),
+                'service_fee_total' => $effectiveBatchPurpose === 'additional' ? 0 : round(max($serviceFeeTotal, 0), 2),
+                'generated_at' => now(), 'generated_by' => $generatedBy,
+            ])->save();
+
+            return $this->recalculateRun($run, $generatedBy, $markAsDraft, $includeSubCompanyEmployees, $excludedEmployeeIds);
         } catch (ValidationException $e) {
             Log::warning('Payroll generation validation failed', [
                 'owner_id' => $ownerId,
@@ -127,75 +126,87 @@ class PayrollGenerationService
             [$start, $end] = $this->calculatePeriodDates($period, $setting);
         }
 
-        return DB::transaction(function () use ($run, $ownerId, $start, $end, $generatedBy, $markAsDraft, $includeSubCompanyEmployees, $excludedEmployeeIds): PayrollRun {
+        // Compute heavy payroll data OUTSIDE any database transaction so MySQL
+        // does not hold row locks on users.id or payroll_runs.id during calculation.
+        $items = $this->payrollItems($ownerId, $run, $start, $end, $includeSubCompanyEmployees, $excludedEmployeeIds);
+
+        if ($run->selected_employee_ids !== null && $items->isEmpty()) {
+            throw ValidationException::withMessages(['selected_employee_ids' => 'Tidak ada karyawan yang memenuhi pilihan batch. Karyawan yang sudah dibayar reguler dapat dipilih di batch tambahan.']);
+        }
+
+        $previous = $run->items()->get()->keyBy('employee_id');
+        $adjustments = app(PayrollAdjustmentService::class);
+
+        // Persist computed items in short chunked transactions to minimize lock duration.
+        foreach ($items->chunk(25) as $chunk) {
+            DB::transaction(function () use ($run, $chunk, $previous, $adjustments): void {
+                foreach ($chunk as $data) {
+                    $old = $previous->get($data['employee_id']);
+                    $item = $run->items()->firstOrNew(['employee_id' => $data['employee_id']]);
+                    $item->fill($data);
+                    if ($old) {
+                        if (array_key_exists('daily_allowance_manual_days', $old->calculation_basis ?? []) && isset($old->manual_overrides['proration_payable_days'])) {
+                            $basis = $item->calculation_basis;
+                            $basis['daily_allowance_manual_days'] = (int) $old->manual_overrides['proration_payable_days'];
+                            $item->calculation_basis = $basis;
+                        }
+                        $item->forceFill([
+                            'manual_overrides' => $old->manual_overrides,
+                            'company_name' => $old->company_name ?: $item->company_name,
+                            'company_identity' => $old->company_identity ?: $item->company_identity,
+                            'company_details' => $old->company_name ? $old->company_details : $item->company_details,
+                        ]);
+                        if (! empty($old->manual_overrides['is_manual_entry'])) {
+                            $item->forceFill([
+                                'is_prorated' => false,
+                                'proration_working_days' => 0,
+                                'proration_payable_days' => 0,
+                                'proration_factor' => 1.0,
+                                'pph21_method' => 'none',
+                                'denda_deduction' => 0,
+                                'denda_breakdown' => [],
+                                'kasbon_deduction' => 0,
+                                'unpaid_leave_deduction' => 0,
+                                'bpjs_kesehatan_company' => 0,
+                                'bpjs_kesehatan_employee' => 0,
+                                'bpjs_jkk_company' => 0,
+                                'bpjs_jkm_company' => 0,
+                                'bpjs_jht_company' => 0,
+                                'bpjs_jht_employee' => 0,
+                                'bpjs_jp_company' => 0,
+                                'bpjs_jp_employee' => 0,
+                                'bpjs_total_company' => 0,
+                                'bpjs_total_employee' => 0,
+                            ]);
+                        }
+                    }
+                    if ($run->batch_purpose === 'additional') {
+                        $adjustments->initializeAdditional($item);
+                    }
+                    $adjustments->apply($item, $old?->manual_overrides ?? []);
+                    $item->save();
+                }
+            });
+        }
+
+        return DB::transaction(function () use ($run, $items, $start, $end, $generatedBy, $markAsDraft): PayrollRun {
             $run = PayrollRun::query()->lockForUpdate()->findOrFail($run->id);
             if ($run->isReleased() || $run->is_saved || $run->is_locked) {
                 throw ValidationException::withMessages(['payroll' => 'Payroll terkunci atau sudah dirilis tidak dapat dihitung ulang.']);
             }
-            $items = $this->payrollItems($ownerId, $run, $start, $end, $includeSubCompanyEmployees, $excludedEmployeeIds);
-
-            if ($run->selected_employee_ids !== null && $items->isEmpty()) {
-                throw ValidationException::withMessages(['selected_employee_ids' => 'Tidak ada karyawan yang memenuhi pilihan batch. Karyawan yang sudah dibayar reguler dapat dipilih di batch tambahan.']);
-            }
-            $previous = $run->items()->get()->keyBy('employee_id');
-            $adjustments = app(PayrollAdjustmentService::class);
-            foreach ($items as $data) {
-                $old = $previous->get($data['employee_id']);
-                $item = $run->items()->updateOrCreate(['employee_id' => $data['employee_id']], $data);
-                if ($old) {
-                    if (array_key_exists('daily_allowance_manual_days', $old->calculation_basis ?? []) && isset($old->manual_overrides['proration_payable_days'])) {
-                        $basis = $item->calculation_basis;
-                        $basis['daily_allowance_manual_days'] = (int) $old->manual_overrides['proration_payable_days'];
-                        $item->calculation_basis = $basis;
-                    }
-                    $item->forceFill([
-                        'manual_overrides' => $old->manual_overrides,
-                        'company_name' => $old->company_name ?: $item->company_name,
-                        'company_identity' => $old->company_identity ?: $item->company_identity,
-                        'company_details' => $old->company_name ? $old->company_details : $item->company_details,
-                    ]);
-                    if (! empty($old->manual_overrides['is_manual_entry'])) {
-                        $item->forceFill([
-                            'is_prorated' => false,
-                            'proration_working_days' => 0,
-                            'proration_payable_days' => 0,
-                            'proration_factor' => 1.0,
-                            'pph21_method' => 'none',
-                            'denda_deduction' => 0,
-                            'denda_breakdown' => [],
-                            'kasbon_deduction' => 0,
-                            'unpaid_leave_deduction' => 0,
-                            'bpjs_kesehatan_company' => 0,
-                            'bpjs_kesehatan_employee' => 0,
-                            'bpjs_jkk_company' => 0,
-                            'bpjs_jkm_company' => 0,
-                            'bpjs_jht_company' => 0,
-                            'bpjs_jht_employee' => 0,
-                            'bpjs_jp_company' => 0,
-                            'bpjs_jp_employee' => 0,
-                            'bpjs_total_company' => 0,
-                            'bpjs_total_employee' => 0,
-                        ]);
-                    }
-                }
-                if ($run->batch_purpose === 'additional') {
-                    $adjustments->initializeAdditional($item);
-                }
-                $adjustments->apply($item, $old?->manual_overrides ?? []);
-                $item->save();
-            }
-            $run->items()->whereNotIn('employee_id', $items->pluck('employee_id'))->delete();
-            $run->update(['selected_employee_ids' => $items->pluck('employee_id')->all()]);
-            $items = $run->items()->get();
+            $employeeIds = $items->pluck('employee_id')->all();
+            $run->items()->whereNotIn('employee_id', $employeeIds)->delete();
+            $run->update(['selected_employee_ids' => $employeeIds]);
+            $savedItems = $run->items()->get();
 
             $run->update([
                 'period_start' => $start->toDateString(),
                 'period_end' => $end->toDateString(),
-                'employees_count' => $items->count(),
-                'total_base_salary' => round((float) $items->sum('base_salary'), 2),
-                'total_allowances' => round((float) $items->sum('allowances_total'), 2),
-                'total_deductions' => round((float) $items->sum('deductions_total'), 2),
-                'total_net_salary' => round((float) $items->sum('net_salary'), 2),
+                'employees_count' => $savedItems->count(),
+                'total_base_salary' => round((float) $savedItems->sum('base_salary'), 2),
+                'total_allowances' => round((float) $savedItems->sum('allowances_total'), 2),
+                'total_deductions' => round((float) $savedItems->sum('deductions_total'), 2),
+                'total_net_salary' => round((float) $savedItems->sum('net_salary'), 2),
                 'generated_at' => now(),
                 'generated_by' => $generatedBy ?? $run->generated_by,
                 ...($markAsDraft ? [
