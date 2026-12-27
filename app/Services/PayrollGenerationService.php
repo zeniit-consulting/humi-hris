@@ -51,8 +51,12 @@ class PayrollGenerationService
         $setting = CompanySetting::query()->where('user_id', $ownerId)->first();
         [$start, $end] = $this->calculatePeriodDates($period, $setting, $customPeriodStart, $customPeriodEnd);
 
+        $run = null;
+        $createdNewRun = false;
+
         try {
             $run = $runId ? PayrollRun::query()->where('user_id', $ownerId)->where('period', $period)->where('type', 'regular')->findOrFail($runId) : new PayrollRun;
+            $createdNewRun = ! $run->exists;
             if ($run->exists && ($run->isReleased() || $run->is_saved || $run->is_locked)) {
                 throw ValidationException::withMessages(['payroll' => 'Payroll terkunci atau sudah dirilis tidak dapat digenerate ulang.']);
             }
@@ -72,6 +76,8 @@ class PayrollGenerationService
 
             return $this->recalculateRun($run, $generatedBy, $markAsDraft, $includeSubCompanyEmployees, $excludedEmployeeIds);
         } catch (ValidationException $e) {
+            $this->cleanupFailedNewRun($run, $createdNewRun);
+
             Log::warning('Payroll generation validation failed', [
                 'owner_id' => $ownerId,
                 'period' => $period,
@@ -88,6 +94,8 @@ class PayrollGenerationService
 
             throw $e;
         } catch (\Throwable $e) {
+            $this->cleanupFailedNewRun($run, $createdNewRun);
+
             Log::error('Payroll generation failed unexpectedly', [
                 'owner_id' => $ownerId,
                 'period' => $period,
@@ -103,6 +111,20 @@ class PayrollGenerationService
             ]);
 
             throw $e;
+        }
+    }
+
+    private function cleanupFailedNewRun(?PayrollRun $run, bool $createdNewRun): void
+    {
+        if (! $createdNewRun || ! $run || ! $run->exists) {
+            return;
+        }
+
+        try {
+            $run->items()->delete();
+            $run->delete();
+        } catch (\Throwable) {
+            // Never mask the original payroll generation exception.
         }
     }
 
@@ -759,8 +781,8 @@ class PayrollGenerationService
                 : collect();
             $shiftLookup = $preloadedWorkShifts !== null
                 ? [
-                    'by_code' => $preloadedWorkShifts->filter(fn (WorkShift $s): bool => ! empty($s->code))->keyBy('code'),
-                    'by_name' => $preloadedWorkShifts->filter(fn (WorkShift $s): bool => ! empty($s->name))->keyBy('name'),
+                    'by_code' => $preloadedWorkShifts->filter(fn (WorkShift $s): bool => ! empty($s->code))->keyBy(fn (WorkShift $s): string => mb_strtolower(trim((string) $s->code))),
+                    'by_name' => $preloadedWorkShifts->filter(fn (WorkShift $s): bool => ! empty($s->name))->keyBy(fn (WorkShift $s): string => mb_strtolower(trim((string) $s->name))),
                     'by_id' => $preloadedWorkShifts->keyBy('id'),
                     'day_off' => $preloadedWorkShifts->first(fn (WorkShift $s): bool => (bool) $s->is_day_off),
                     'active' => $preloadedWorkShifts->filter(fn (WorkShift $s): bool => ! (bool) $s->is_day_off)->values(),
@@ -1313,12 +1335,13 @@ class PayrollGenerationService
 
         if ($schedule) {
             if (! empty($schedule->shift_code)) {
-                $byCode = $shiftLookup['by_code']->get($schedule->shift_code);
+                $normalizedCode = mb_strtolower(trim((string) $schedule->shift_code));
+                $byCode = $shiftLookup['by_code']->get($normalizedCode);
                 if ($byCode) {
                     return $byCode;
                 }
 
-                $byName = $shiftLookup['by_name']->get($schedule->shift_code);
+                $byName = $shiftLookup['by_name']->get($normalizedCode);
                 if ($byName) {
                     return $byName;
                 }

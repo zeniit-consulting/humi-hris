@@ -276,4 +276,56 @@ class RecentHrisUpdatesTest extends TestCase
         $this->assertLessThanOrEqual(1, $correctionQueries);
         $this->assertLessThanOrEqual(2, $attendanceSelectQueries);
     }
+
+    public function test_december_pph21_final_period_does_not_loop_with_immutable_hire_date(): void
+    {
+        $owner = User::factory()->create([
+            'role' => 'admin',
+            'email_verified_at' => now(),
+        ]);
+
+        $employee = Employee::factory()->create([
+            'user_id' => $owner->id,
+            'hire_date' => '2026-06-15',
+            'employment_status' => 'active',
+            'is_active' => true,
+            'base_salary' => 8_000_000,
+            'pph21_enabled' => true,
+            'pph21_method' => 'ter_bulanan',
+            'ptkp_category' => 'TK/0',
+        ]);
+
+        // Ensure CarbonImmutable hire_date never causes an infinite loop in PayrollPph21Service
+        $employee->setAttribute('hire_date', \Carbon\CarbonImmutable::parse('2026-06-15'));
+
+        $run = \App\Models\PayrollRun::query()->create([
+            'user_id' => $owner->id,
+            'period' => '2026-12',
+            'type' => 'regular',
+            'batch_purpose' => 'regular',
+            'status' => 'draft',
+            'period_start' => '2026-12-01',
+            'period_end' => '2026-12-31',
+        ]);
+
+        $item = \App\Models\PayrollItem::query()->create([
+            'user_id' => $owner->id,
+            'payroll_run_id' => $run->id,
+            'employee_id' => $employee->id,
+            'base_salary' => 8_000_000,
+            'allowances_total' => 0,
+            'overtime_pay' => 0,
+            'unpaid_leave_deduction' => 0,
+            'pph21_method' => 'ter_bulanan',
+            'salary_type' => 'gross',
+            'calculation_basis' => ['ptkp_category' => 'TK/0'],
+        ]);
+        $item->setRelation('employee', $employee);
+        $item->setRelation('payrollRun', $run);
+
+        app(\App\Services\PayrollPph21Service::class)->calculate($item, collect());
+
+        $missing = $item->calculation_basis['pph21_calculation']['missing_periods'] ?? [];
+        $this->assertSame(['2026-06', '2026-07', '2026-08', '2026-09', '2026-10', '2026-11'], $missing);
+    }
 }

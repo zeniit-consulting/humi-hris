@@ -43,7 +43,7 @@ class ScheduledPayrollRules
         foreach ($employee->leaveRequests->where('status', 'approved') as $leave) {
             $from = Carbon::parse($leave->start_date)->startOfDay()->max($start);
             $to = Carbon::parse($leave->end_date)->startOfDay()->min($end);
-            for ($day = $from->copy(); $day->lte($to); $day->addDay()) {
+            for ($day = $from->copy(); $day->lte($to); $day = $day->addDay()) {
                 if ($leave->leave_type === 'unpaid') {
                     $unpaid[$day->toDateString()] = true;
                 } else {
@@ -54,7 +54,7 @@ class ScheduledPayrollRules
         $paid = [];
         $worked = [];
         $holidaysWorked = [];
-        for ($day = $start->copy(); $day->lte($end); $day->addDay()) {
+        for ($day = $start->copy(); $day->lte($end); $day = $day->addDay()) {
             $date = $day->toDateString();
             $schedule = $schedules->get($date);
             $holidayWorked = isset($holidayDates[$date], $valid[$date]);

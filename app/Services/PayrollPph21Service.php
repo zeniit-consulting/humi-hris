@@ -74,7 +74,7 @@ class PayrollPph21Service
             $months = max(1, (int) $start->diffInMonths($period) + 1);
             $knownPeriods = $history->filter(fn ($row) => $row->payrollRun->type === 'regular')
                 ->map(fn ($row) => $row->payrollRun->period)->all();
-            for ($cursor = $start->copy(); $cursor->lessThan($period); $cursor->addMonth()) {
+            for ($cursor = Carbon::instance($start)->startOfMonth(); $cursor->lessThan($period); $cursor = $cursor->addMonth()) {
                 if (! in_array($cursor->format('Y-m'), $knownPeriods, true)) {
                     $missingPeriods[] = $cursor->format('Y-m');
                 }

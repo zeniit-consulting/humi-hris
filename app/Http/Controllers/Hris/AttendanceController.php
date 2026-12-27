@@ -501,7 +501,7 @@ class AttendanceController extends Controller
         if ($quotaEnabled && ! $employee->is_whitelisted) {
             // Virtual records request complete weekly buckets, including weeks with no attendance.
             $weekMarkers = collect();
-            for ($week = $start->copy()->startOfWeek(Carbon::MONDAY), $index = 1; $week->lte($end); $week->addWeek(), $index++) {
+            for ($week = $start->copy()->startOfWeek(Carbon::MONDAY), $index = 1; $week->lte($end); $week = $week->addWeek(), $index++) {
                 $marker = new EmployeeAttendance([
                     'user_id' => $employee->user_id, 'employee_id' => $employee->id,
                     'attendance_date' => $week->copy()->max($start)->toDateString(),
