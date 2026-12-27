@@ -90,7 +90,11 @@ class KasbonController extends Controller
             $limit = $kasbonService->limitPayload($employee, $usedAmount, $ownerId);
 
             if ((float) $validated['amount'] > (float) $limit['available_amount']) {
-                return $this->error('Nominal kasbon melebihi limit yang tersedia.');
+                return $this->error(
+                    $limit['limit_source'] === 'company_saving'
+                        ? 'Nominal kasbon melebihi saldo tabungan perusahaan yang tersedia.'
+                        : 'Nominal kasbon melebihi limit yang tersedia.'
+                );
             }
         }
 

@@ -32,6 +32,39 @@ class RecentHrisUpdatesTest extends TestCase
         $this->assertSame(150.5, $settings['max_salary_percentage']);
     }
 
+    public function test_kasbon_limit_uses_company_saving_balance_only_when_enabled(): void
+    {
+        $owner = User::factory()->create();
+        $setting = CompanySetting::query()->create([
+            'user_id' => $owner->id,
+            'name' => 'PT Demo',
+            'company_saving_enabled' => true,
+            'kasbon_limit_source' => 'company_saving',
+            'kasbon_max_salary_percentage' => 50,
+            'kasbon_max_installments' => 6,
+        ]);
+
+        $employee = Employee::factory()->create([
+            'user_id' => $owner->id,
+            'base_salary' => 10_000_000,
+            'company_saving_initial_balance' => 1_250_000,
+        ]);
+
+        $kasbonService = app(KasbonService::class);
+        $limit = $kasbonService->limitPayload($employee, 250_000, $owner->id);
+
+        $this->assertSame('company_saving', $limit['limit_source']);
+        $this->assertSame(1_250_000.0, $limit['max_amount']);
+        $this->assertSame(1_000_000.0, $limit['available_amount']);
+
+        // When company saving is disabled, automatically falls back to salary percentage
+        $setting->update(['company_saving_enabled' => false]);
+        $fallback = $kasbonService->limitPayload($employee, 0, $owner->id);
+
+        $this->assertSame('salary_percentage', $fallback['limit_source']);
+        $this->assertSame(5_000_000.0, $fallback['max_amount']);
+    }
+
     public function test_superadmin_can_update_subscriber_plan_to_corporate(): void
     {
         $superAdmin = User::factory()->create([

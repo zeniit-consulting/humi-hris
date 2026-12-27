@@ -165,6 +165,7 @@ class LeaveController extends Controller
                 'approver_name' => $leave->approver?->name,
                 'approved_at' => $leave->approved_at?->format('Y-m-d H:i'),
                 'approval_step' => $leave->approval_step,
+                'approval_stage' => (int) ($leave->approval_stage ?? 0),
                 'first_approver_name' => $leave->firstApprover?->name,
                 'first_approved_at' => $leave->first_approved_at?->format('Y-m-d H:i'),
             ]);

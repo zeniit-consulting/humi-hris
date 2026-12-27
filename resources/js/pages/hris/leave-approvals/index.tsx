@@ -600,7 +600,7 @@ export default function LeaveApprovalPage() {
                                                 >
                                                     {row.status === 'pending' &&
                                                     approvalLevels === 2
-                                                        ? `Menunggu ${row.approval_stage + 1}/2`
+                                                        ? `Menunggu ${Number(row.approval_stage ?? 0) + 1}/2`
                                                         : (statusLabels[
                                                                row.status
                                                            ] ?? row.status)}

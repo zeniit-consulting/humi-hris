@@ -63,6 +63,7 @@ type Settings = {
     auto_overtime_from_attendance: boolean;
     auto_overtime_min_minutes: number;
     kasbon_max_salary_percentage?: number;
+    kasbon_limit_source?: 'salary_percentage' | 'company_saving';
     kasbon_max_installments?: number;
     bpjs_kesehatan_enabled: boolean;
     bpjs_ketenagakerjaan_enabled: boolean;
@@ -139,6 +140,7 @@ export default function PayrollSettings({
         auto_overtime_from_attendance: settings.auto_overtime_from_attendance,
         auto_overtime_min_minutes: settings.auto_overtime_min_minutes ?? 30,
         kasbon_max_salary_percentage: settings.kasbon_max_salary_percentage ?? 50,
+        kasbon_limit_source: settings.kasbon_limit_source ?? 'salary_percentage',
         kasbon_max_installments: settings.kasbon_max_installments ?? 12,
     });
 
@@ -1101,12 +1103,23 @@ export default function PayrollSettings({
                                                 <Label htmlFor="bpjs_jp_wage_cap">Batas Maksimal Upah JP (Rp)</Label>
                                                 <Input
                                                     id="bpjs_jp_wage_cap"
-                                                    type="number"
-                                                    min="0"
-                                                    value={form.data.bpjs_jp_wage_cap}
-                                                    onChange={(event) =>
-                                                        form.setData('bpjs_jp_wage_cap', Number(event.target.value))
+                                                    type="text"
+                                                    inputMode="numeric"
+                                                    placeholder="0"
+                                                    value={
+                                                        !form.data.bpjs_jp_wage_cap
+                                                            ? ''
+                                                            : Number(
+                                                                  form.data.bpjs_jp_wage_cap,
+                                                              ).toLocaleString('id-ID')
                                                     }
+                                                    onChange={(event) => {
+                                                        const raw = event.target.value.replace(/\D/g, '');
+                                                        form.setData(
+                                                            'bpjs_jp_wage_cap',
+                                                            raw ? Number(raw) : 0,
+                                                        );
+                                                    }}
                                                 />
                                                 <p className="text-xs text-muted-foreground">
                                                     Default batas atas JP (2026): Rp 11.086.300
@@ -1190,6 +1203,42 @@ export default function PayrollSettings({
                                 </p>
                             </div>
                             <div className="grid gap-4 sm:grid-cols-2">
+                                {form.data.company_saving_enabled && (
+                                    <div className="grid gap-2 sm:col-span-2">
+                                        <Label htmlFor="kasbon_limit_source">
+                                            Basis Maksimal Penarikan Kasbon
+                                        </Label>
+                                        <Select
+                                            value={form.data.kasbon_limit_source}
+                                            onValueChange={(value) =>
+                                                form.setData(
+                                                    'kasbon_limit_source',
+                                                    value as 'salary_percentage' | 'company_saving',
+                                                )
+                                            }
+                                        >
+                                            <SelectTrigger id="kasbon_limit_source">
+                                                <SelectValue placeholder="Pilih basis batas kasbon" />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                <SelectItem value="salary_percentage">
+                                                    Persentase dari Gaji Pokok
+                                                </SelectItem>
+                                                <SelectItem value="company_saving">
+                                                    Saldo {form.data.company_saving_label || 'Tabungan Perusahaan'}
+                                                </SelectItem>
+                                            </SelectContent>
+                                        </Select>
+                                        <p className="text-xs text-muted-foreground">
+                                            {form.data.kasbon_limit_source === 'company_saving'
+                                                ? `Maksimal penarikan kasbon karyawan mengikuti saldo ${form.data.company_saving_label || 'tabungan perusahaan'} masing-masing karyawan.`
+                                                : 'Maksimal penarikan kasbon dihitung berdasarkan persentase dari gaji pokok karyawan.'}
+                                        </p>
+                                        <InputError
+                                            message={form.errors.kasbon_limit_source}
+                                        />
+                                    </div>
+                                )}
                                 <div className="grid gap-2">
                                     <Label htmlFor="kasbon_max_salary_percentage">
                                         Maksimal Pengajuan dari Nominal Gaji (%)
@@ -1198,6 +1247,10 @@ export default function PayrollSettings({
                                         id="kasbon_max_salary_percentage"
                                         type="number"
                                         min="1"
+                                        disabled={
+                                            form.data.company_saving_enabled &&
+                                            form.data.kasbon_limit_source === 'company_saving'
+                                        }
                                         value={form.data.kasbon_max_salary_percentage}
                                         onChange={(event) =>
                                             form.setData(
@@ -1207,7 +1260,10 @@ export default function PayrollSettings({
                                         }
                                     />
                                     <p className="text-xs text-muted-foreground">
-                                        Default: 50% dari gaji pokok per periode.
+                                        {form.data.company_saving_enabled &&
+                                        form.data.kasbon_limit_source === 'company_saving'
+                                            ? `Tidak aktif karena basis batas mengikuti saldo ${form.data.company_saving_label || 'tabungan perusahaan'}.`
+                                            : 'Default: 50% dari gaji pokok per periode.'}
                                     </p>
                                     <InputError
                                         message={form.errors.kasbon_max_salary_percentage}

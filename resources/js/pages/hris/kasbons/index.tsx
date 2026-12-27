@@ -61,6 +61,8 @@ type EmployeeOption = {
     id: number;
     label: string;
     salary_reference?: number;
+    limit_source?: 'salary_percentage' | 'company_saving';
+    company_saving_balance?: number | null;
     max_amount?: number;
     used_amount?: number;
     available_amount?: number;
@@ -78,6 +80,8 @@ type KasbonFormData = {
 type KasbonSettings = {
     max_salary_percentage: number;
     max_installments: number;
+    limit_source?: 'salary_percentage' | 'company_saving';
+    company_saving_enabled?: boolean;
 };
 
 type PageProps = {
@@ -145,6 +149,7 @@ export default function KasbonPage() {
 
     const settingsForm = useForm({
         kasbon_max_salary_percentage: kasbonSettings.max_salary_percentage ?? 50,
+        kasbon_limit_source: (kasbonSettings.limit_source ?? 'salary_percentage') as 'salary_percentage' | 'company_saving',
         kasbon_max_installments: kasbonSettings.max_installments ?? 12,
         period,
     });
@@ -215,6 +220,8 @@ export default function KasbonPage() {
         settingsForm.setData({
             kasbon_max_salary_percentage:
                 kasbonSettings.max_salary_percentage ?? 50,
+            kasbon_limit_source:
+                (kasbonSettings.limit_source ?? 'salary_percentage') as 'salary_percentage' | 'company_saving',
             kasbon_max_installments: kasbonSettings.max_installments ?? 12,
             period: periodState,
         });
@@ -559,11 +566,26 @@ export default function KasbonPage() {
                             />
                             <InputError message={kasbonForm.errors.employee_id} />
                             {selectedEmployeeOption &&
-                                (selectedEmployeeOption.salary_reference ?? 0) >
-                                    0 && (
+                                (selectedEmployeeOption.limit_source ===
+                                    'company_saving' ||
+                                    (selectedEmployeeOption.salary_reference ??
+                                        0) > 0) && (
                                     <div className="rounded-md border bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
-                                        Maksimal ({kasbonSettings.max_salary_percentage}%
-                                        gaji):{' '}
+                                        {selectedEmployeeOption.limit_source ===
+                                        'company_saving' ? (
+                                            <>
+                                                Maksimal (Saldo tabungan
+                                                perusahaan):{' '}
+                                            </>
+                                        ) : (
+                                            <>
+                                                Maksimal (
+                                                {
+                                                    kasbonSettings.max_salary_percentage
+                                                }
+                                                % gaji):{' '}
+                                            </>
+                                        )}
                                         <span className="font-semibold text-foreground">
                                             {formatCurrency(
                                                 selectedEmployeeOption.max_amount ??
@@ -741,6 +763,42 @@ export default function KasbonPage() {
                     </DialogHeader>
 
                     <form onSubmit={submitSettingsForm} className="space-y-4">
+                        {kasbonSettings.company_saving_enabled && (
+                            <div className="grid gap-2">
+                                <Label htmlFor="dialog_kasbon_limit_source">
+                                    Basis Maksimal Penarikan Kasbon
+                                </Label>
+                                <select
+                                    id="dialog_kasbon_limit_source"
+                                    className="border-input bg-background flex h-9 w-full rounded-md border px-3 py-1 text-sm shadow-xs"
+                                    value={settingsForm.data.kasbon_limit_source}
+                                    onChange={(event) =>
+                                        settingsForm.setData(
+                                            'kasbon_limit_source',
+                                            event.target.value as 'salary_percentage' | 'company_saving',
+                                        )
+                                    }
+                                >
+                                    <option value="salary_percentage">
+                                        Persentase dari Gaji Pokok
+                                    </option>
+                                    <option value="company_saving">
+                                        Saldo Tabungan Perusahaan
+                                    </option>
+                                </select>
+                                <p className="text-xs text-muted-foreground">
+                                    {settingsForm.data.kasbon_limit_source ===
+                                    'company_saving'
+                                        ? 'Maksimal penarikan kasbon mengikuti saldo tabungan perusahaan masing-masing karyawan.'
+                                        : 'Maksimal penarikan kasbon dihitung berdasarkan persentase dari gaji pokok karyawan.'}
+                                </p>
+                                <InputError
+                                    message={
+                                        settingsForm.errors.kasbon_limit_source
+                                    }
+                                />
+                            </div>
+                        )}
                         <div className="grid gap-2">
                             <Label htmlFor="kasbon_max_salary_percentage">
                                 Maksimal Pengajuan dari Nominal Gaji (%)
@@ -750,6 +808,13 @@ export default function KasbonPage() {
                                 type="number"
                                 min={1}
                                 step="1"
+                                disabled={
+                                    Boolean(
+                                        kasbonSettings.company_saving_enabled,
+                                    ) &&
+                                    settingsForm.data.kasbon_limit_source ===
+                                        'company_saving'
+                                }
                                 value={
                                     settingsForm.data
                                         .kasbon_max_salary_percentage

@@ -63,6 +63,8 @@ class KasbonController extends Controller
                     'id' => $employee->id,
                     'label' => $employee->employee_code.' - '.$employee->full_name,
                     'salary_reference' => $limit['salary_reference'],
+                    'limit_source' => $limit['limit_source'],
+                    'company_saving_balance' => $limit['company_saving_balance'],
                     'max_amount' => $limit['max_amount'],
                     'used_amount' => $limit['used_amount'],
                     'available_amount' => $limit['available_amount'],
@@ -110,7 +112,17 @@ class KasbonController extends Controller
         $usedAmount = $this->kasbonService->usedAmountForPeriod($ownerId, $employee->id, $startPeriod);
         $limit = $this->kasbonService->limitPayload($employee, $usedAmount, $ownerId);
 
-        if ($limit['salary_reference'] > 0 && $totalAmount > $limit['available_amount']) {
+        if ($limit['limit_source'] === 'company_saving' && $totalAmount > $limit['available_amount']) {
+            throw ValidationException::withMessages([
+                'amount' => sprintf(
+                    'Nominal kasbon melebihi saldo tabungan perusahaan (Saldo Rp %s, sisa limit periode ini Rp %s).',
+                    number_format($limit['max_amount'], 0, ',', '.'),
+                    number_format($limit['available_amount'], 0, ',', '.'),
+                ),
+            ]);
+        }
+
+        if ($limit['limit_source'] !== 'company_saving' && $limit['salary_reference'] > 0 && $totalAmount > $limit['available_amount']) {
             throw ValidationException::withMessages([
                 'amount' => sprintf(
                     'Nominal kasbon melebihi batas maksimal (%s%% dari gaji = Rp %s, sisa limit periode ini Rp %s).',
@@ -167,7 +179,17 @@ class KasbonController extends Controller
         );
         $limit = $this->kasbonService->limitPayload($employee, $usedAmount, $ownerId);
 
-        if ($limit['salary_reference'] > 0 && $amount > $limit['available_amount']) {
+        if ($limit['limit_source'] === 'company_saving' && $amount > $limit['available_amount']) {
+            throw ValidationException::withMessages([
+                'amount' => sprintf(
+                    'Nominal kasbon melebihi saldo tabungan perusahaan (Saldo Rp %s, sisa limit periode ini Rp %s).',
+                    number_format($limit['max_amount'], 0, ',', '.'),
+                    number_format($limit['available_amount'], 0, ',', '.'),
+                ),
+            ]);
+        }
+
+        if ($limit['limit_source'] !== 'company_saving' && $limit['salary_reference'] > 0 && $amount > $limit['available_amount']) {
             throw ValidationException::withMessages([
                 'amount' => sprintf(
                     'Nominal kasbon melebihi batas maksimal (%s%% dari gaji = Rp %s, sisa limit periode ini Rp %s).',
@@ -199,6 +221,7 @@ class KasbonController extends Controller
         $ownerId = $request->user()->accountOwnerId();
         $validated = $request->validate([
             'kasbon_max_salary_percentage' => ['required', 'numeric', 'min:1'],
+            'kasbon_limit_source' => ['nullable', 'string', 'in:salary_percentage,company_saving'],
             'kasbon_max_installments' => ['required', 'integer', 'min:1', 'max:60'],
             'period' => ['nullable', 'date_format:Y-m'],
         ]);
@@ -208,8 +231,14 @@ class KasbonController extends Controller
             ['name' => 'Perusahaan'],
         );
 
+        $requestedSource = $validated['kasbon_limit_source'] ?? ($setting->kasbon_limit_source ?? 'salary_percentage');
+        $effectiveSource = ($requestedSource === 'company_saving' && (bool) ($setting->company_saving_enabled ?? false))
+            ? 'company_saving'
+            : 'salary_percentage';
+
         $setting->update([
             'kasbon_max_salary_percentage' => (float) $validated['kasbon_max_salary_percentage'],
+            'kasbon_limit_source' => $effectiveSource,
             'kasbon_max_installments' => (int) $validated['kasbon_max_installments'],
         ]);
 

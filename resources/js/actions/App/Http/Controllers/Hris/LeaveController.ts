@@ -82,7 +82,7 @@ index.form = indexForm
 
 /**
 * @see \App\Http\Controllers\Hris\LeaveController::exportMethod
-* @see app/Http/Controllers/Hris/LeaveController.php:423
+* @see app/Http/Controllers/Hris/LeaveController.php:424
 * @route '/hris/leaves/export'
 */
 export const exportMethod = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -97,7 +97,7 @@ exportMethod.definition = {
 
 /**
 * @see \App\Http\Controllers\Hris\LeaveController::exportMethod
-* @see app/Http/Controllers/Hris/LeaveController.php:423
+* @see app/Http/Controllers/Hris/LeaveController.php:424
 * @route '/hris/leaves/export'
 */
 exportMethod.url = (options?: RouteQueryOptions) => {
@@ -106,7 +106,7 @@ exportMethod.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\Hris\LeaveController::exportMethod
-* @see app/Http/Controllers/Hris/LeaveController.php:423
+* @see app/Http/Controllers/Hris/LeaveController.php:424
 * @route '/hris/leaves/export'
 */
 exportMethod.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -116,7 +116,7 @@ exportMethod.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
 
 /**
 * @see \App\Http\Controllers\Hris\LeaveController::exportMethod
-* @see app/Http/Controllers/Hris/LeaveController.php:423
+* @see app/Http/Controllers/Hris/LeaveController.php:424
 * @route '/hris/leaves/export'
 */
 exportMethod.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -126,7 +126,7 @@ exportMethod.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
 
 /**
 * @see \App\Http\Controllers\Hris\LeaveController::exportMethod
-* @see app/Http/Controllers/Hris/LeaveController.php:423
+* @see app/Http/Controllers/Hris/LeaveController.php:424
 * @route '/hris/leaves/export'
 */
 const exportMethodForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -136,7 +136,7 @@ const exportMethodForm = (options?: RouteQueryOptions): RouteFormDefinition<'get
 
 /**
 * @see \App\Http\Controllers\Hris\LeaveController::exportMethod
-* @see app/Http/Controllers/Hris/LeaveController.php:423
+* @see app/Http/Controllers/Hris/LeaveController.php:424
 * @route '/hris/leaves/export'
 */
 exportMethodForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -146,7 +146,7 @@ exportMethodForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'>
 
 /**
 * @see \App\Http\Controllers\Hris\LeaveController::exportMethod
-* @see app/Http/Controllers/Hris/LeaveController.php:423
+* @see app/Http/Controllers/Hris/LeaveController.php:424
 * @route '/hris/leaves/export'
 */
 exportMethodForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -244,7 +244,7 @@ approvals.form = approvalsForm
 
 /**
 * @see \App\Http\Controllers\Hris\LeaveController::bulkApprove
-* @see app/Http/Controllers/Hris/LeaveController.php:239
+* @see app/Http/Controllers/Hris/LeaveController.php:240
 * @route '/hris/leave-approvals/bulk-approve'
 */
 export const bulkApprove = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -259,7 +259,7 @@ bulkApprove.definition = {
 
 /**
 * @see \App\Http\Controllers\Hris\LeaveController::bulkApprove
-* @see app/Http/Controllers/Hris/LeaveController.php:239
+* @see app/Http/Controllers/Hris/LeaveController.php:240
 * @route '/hris/leave-approvals/bulk-approve'
 */
 bulkApprove.url = (options?: RouteQueryOptions) => {
@@ -268,7 +268,7 @@ bulkApprove.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\Hris\LeaveController::bulkApprove
-* @see app/Http/Controllers/Hris/LeaveController.php:239
+* @see app/Http/Controllers/Hris/LeaveController.php:240
 * @route '/hris/leave-approvals/bulk-approve'
 */
 bulkApprove.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -278,7 +278,7 @@ bulkApprove.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
 
 /**
 * @see \App\Http\Controllers\Hris\LeaveController::bulkApprove
-* @see app/Http/Controllers/Hris/LeaveController.php:239
+* @see app/Http/Controllers/Hris/LeaveController.php:240
 * @route '/hris/leave-approvals/bulk-approve'
 */
 const bulkApproveForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -288,7 +288,7 @@ const bulkApproveForm = (options?: RouteQueryOptions): RouteFormDefinition<'post
 
 /**
 * @see \App\Http\Controllers\Hris\LeaveController::bulkApprove
-* @see app/Http/Controllers/Hris/LeaveController.php:239
+* @see app/Http/Controllers/Hris/LeaveController.php:240
 * @route '/hris/leave-approvals/bulk-approve'
 */
 bulkApproveForm.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -300,7 +300,7 @@ bulkApprove.form = bulkApproveForm
 
 /**
 * @see \App\Http\Controllers\Hris\LeaveController::bulkReject
-* @see app/Http/Controllers/Hris/LeaveController.php:268
+* @see app/Http/Controllers/Hris/LeaveController.php:269
 * @route '/hris/leave-approvals/bulk-reject'
 */
 export const bulkReject = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -315,7 +315,7 @@ bulkReject.definition = {
 
 /**
 * @see \App\Http\Controllers\Hris\LeaveController::bulkReject
-* @see app/Http/Controllers/Hris/LeaveController.php:268
+* @see app/Http/Controllers/Hris/LeaveController.php:269
 * @route '/hris/leave-approvals/bulk-reject'
 */
 bulkReject.url = (options?: RouteQueryOptions) => {
@@ -324,7 +324,7 @@ bulkReject.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\Hris\LeaveController::bulkReject
-* @see app/Http/Controllers/Hris/LeaveController.php:268
+* @see app/Http/Controllers/Hris/LeaveController.php:269
 * @route '/hris/leave-approvals/bulk-reject'
 */
 bulkReject.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -334,7 +334,7 @@ bulkReject.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
 
 /**
 * @see \App\Http\Controllers\Hris\LeaveController::bulkReject
-* @see app/Http/Controllers/Hris/LeaveController.php:268
+* @see app/Http/Controllers/Hris/LeaveController.php:269
 * @route '/hris/leave-approvals/bulk-reject'
 */
 const bulkRejectForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -344,7 +344,7 @@ const bulkRejectForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'
 
 /**
 * @see \App\Http\Controllers\Hris\LeaveController::bulkReject
-* @see app/Http/Controllers/Hris/LeaveController.php:268
+* @see app/Http/Controllers/Hris/LeaveController.php:269
 * @route '/hris/leave-approvals/bulk-reject'
 */
 bulkRejectForm.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -356,7 +356,7 @@ bulkReject.form = bulkRejectForm
 
 /**
 * @see \App\Http\Controllers\Hris\LeaveController::approve
-* @see app/Http/Controllers/Hris/LeaveController.php:196
+* @see app/Http/Controllers/Hris/LeaveController.php:197
 * @route '/hris/leave-approvals/{leave}/approve'
 */
 export const approve = (args: { leave: number | { id: number } } | [leave: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -371,7 +371,7 @@ approve.definition = {
 
 /**
 * @see \App\Http\Controllers\Hris\LeaveController::approve
-* @see app/Http/Controllers/Hris/LeaveController.php:196
+* @see app/Http/Controllers/Hris/LeaveController.php:197
 * @route '/hris/leave-approvals/{leave}/approve'
 */
 approve.url = (args: { leave: number | { id: number } } | [leave: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -404,7 +404,7 @@ approve.url = (args: { leave: number | { id: number } } | [leave: number | { id:
 
 /**
 * @see \App\Http\Controllers\Hris\LeaveController::approve
-* @see app/Http/Controllers/Hris/LeaveController.php:196
+* @see app/Http/Controllers/Hris/LeaveController.php:197
 * @route '/hris/leave-approvals/{leave}/approve'
 */
 approve.post = (args: { leave: number | { id: number } } | [leave: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -414,7 +414,7 @@ approve.post = (args: { leave: number | { id: number } } | [leave: number | { id
 
 /**
 * @see \App\Http\Controllers\Hris\LeaveController::approve
-* @see app/Http/Controllers/Hris/LeaveController.php:196
+* @see app/Http/Controllers/Hris/LeaveController.php:197
 * @route '/hris/leave-approvals/{leave}/approve'
 */
 const approveForm = (args: { leave: number | { id: number } } | [leave: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -424,7 +424,7 @@ const approveForm = (args: { leave: number | { id: number } } | [leave: number |
 
 /**
 * @see \App\Http\Controllers\Hris\LeaveController::approve
-* @see app/Http/Controllers/Hris/LeaveController.php:196
+* @see app/Http/Controllers/Hris/LeaveController.php:197
 * @route '/hris/leave-approvals/{leave}/approve'
 */
 approveForm.post = (args: { leave: number | { id: number } } | [leave: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -436,7 +436,7 @@ approve.form = approveForm
 
 /**
 * @see \App\Http\Controllers\Hris\LeaveController::reject
-* @see app/Http/Controllers/Hris/LeaveController.php:214
+* @see app/Http/Controllers/Hris/LeaveController.php:215
 * @route '/hris/leave-approvals/{leave}/reject'
 */
 export const reject = (args: { leave: number | { id: number } } | [leave: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -451,7 +451,7 @@ reject.definition = {
 
 /**
 * @see \App\Http\Controllers\Hris\LeaveController::reject
-* @see app/Http/Controllers/Hris/LeaveController.php:214
+* @see app/Http/Controllers/Hris/LeaveController.php:215
 * @route '/hris/leave-approvals/{leave}/reject'
 */
 reject.url = (args: { leave: number | { id: number } } | [leave: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -484,7 +484,7 @@ reject.url = (args: { leave: number | { id: number } } | [leave: number | { id: 
 
 /**
 * @see \App\Http\Controllers\Hris\LeaveController::reject
-* @see app/Http/Controllers/Hris/LeaveController.php:214
+* @see app/Http/Controllers/Hris/LeaveController.php:215
 * @route '/hris/leave-approvals/{leave}/reject'
 */
 reject.post = (args: { leave: number | { id: number } } | [leave: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -494,7 +494,7 @@ reject.post = (args: { leave: number | { id: number } } | [leave: number | { id:
 
 /**
 * @see \App\Http\Controllers\Hris\LeaveController::reject
-* @see app/Http/Controllers/Hris/LeaveController.php:214
+* @see app/Http/Controllers/Hris/LeaveController.php:215
 * @route '/hris/leave-approvals/{leave}/reject'
 */
 const rejectForm = (args: { leave: number | { id: number } } | [leave: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -504,7 +504,7 @@ const rejectForm = (args: { leave: number | { id: number } } | [leave: number | 
 
 /**
 * @see \App\Http\Controllers\Hris\LeaveController::reject
-* @see app/Http/Controllers/Hris/LeaveController.php:214
+* @see app/Http/Controllers/Hris/LeaveController.php:215
 * @route '/hris/leave-approvals/{leave}/reject'
 */
 rejectForm.post = (args: { leave: number | { id: number } } | [leave: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -516,7 +516,7 @@ reject.form = rejectForm
 
 /**
 * @see \App\Http\Controllers\Hris\LeaveController::store
-* @see app/Http/Controllers/Hris/LeaveController.php:306
+* @see app/Http/Controllers/Hris/LeaveController.php:307
 * @route '/hris/leaves'
 */
 export const store = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -531,7 +531,7 @@ store.definition = {
 
 /**
 * @see \App\Http\Controllers\Hris\LeaveController::store
-* @see app/Http/Controllers/Hris/LeaveController.php:306
+* @see app/Http/Controllers/Hris/LeaveController.php:307
 * @route '/hris/leaves'
 */
 store.url = (options?: RouteQueryOptions) => {
@@ -540,7 +540,7 @@ store.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\Hris\LeaveController::store
-* @see app/Http/Controllers/Hris/LeaveController.php:306
+* @see app/Http/Controllers/Hris/LeaveController.php:307
 * @route '/hris/leaves'
 */
 store.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -550,7 +550,7 @@ store.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
 
 /**
 * @see \App\Http\Controllers\Hris\LeaveController::store
-* @see app/Http/Controllers/Hris/LeaveController.php:306
+* @see app/Http/Controllers/Hris/LeaveController.php:307
 * @route '/hris/leaves'
 */
 const storeForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -560,7 +560,7 @@ const storeForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => 
 
 /**
 * @see \App\Http\Controllers\Hris\LeaveController::store
-* @see app/Http/Controllers/Hris/LeaveController.php:306
+* @see app/Http/Controllers/Hris/LeaveController.php:307
 * @route '/hris/leaves'
 */
 storeForm.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -572,7 +572,7 @@ store.form = storeForm
 
 /**
 * @see \App\Http\Controllers\Hris\LeaveController::downloadForm
-* @see app/Http/Controllers/Hris/LeaveController.php:495
+* @see app/Http/Controllers/Hris/LeaveController.php:496
 * @route '/hris/leaves/{leave}/form-pdf'
 */
 export const downloadForm = (args: { leave: number | { id: number } } | [leave: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -587,7 +587,7 @@ downloadForm.definition = {
 
 /**
 * @see \App\Http\Controllers\Hris\LeaveController::downloadForm
-* @see app/Http/Controllers/Hris/LeaveController.php:495
+* @see app/Http/Controllers/Hris/LeaveController.php:496
 * @route '/hris/leaves/{leave}/form-pdf'
 */
 downloadForm.url = (args: { leave: number | { id: number } } | [leave: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -620,7 +620,7 @@ downloadForm.url = (args: { leave: number | { id: number } } | [leave: number | 
 
 /**
 * @see \App\Http\Controllers\Hris\LeaveController::downloadForm
-* @see app/Http/Controllers/Hris/LeaveController.php:495
+* @see app/Http/Controllers/Hris/LeaveController.php:496
 * @route '/hris/leaves/{leave}/form-pdf'
 */
 downloadForm.get = (args: { leave: number | { id: number } } | [leave: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -630,7 +630,7 @@ downloadForm.get = (args: { leave: number | { id: number } } | [leave: number | 
 
 /**
 * @see \App\Http\Controllers\Hris\LeaveController::downloadForm
-* @see app/Http/Controllers/Hris/LeaveController.php:495
+* @see app/Http/Controllers/Hris/LeaveController.php:496
 * @route '/hris/leaves/{leave}/form-pdf'
 */
 downloadForm.head = (args: { leave: number | { id: number } } | [leave: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -640,7 +640,7 @@ downloadForm.head = (args: { leave: number | { id: number } } | [leave: number |
 
 /**
 * @see \App\Http\Controllers\Hris\LeaveController::downloadForm
-* @see app/Http/Controllers/Hris/LeaveController.php:495
+* @see app/Http/Controllers/Hris/LeaveController.php:496
 * @route '/hris/leaves/{leave}/form-pdf'
 */
 const downloadFormForm = (args: { leave: number | { id: number } } | [leave: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -650,7 +650,7 @@ const downloadFormForm = (args: { leave: number | { id: number } } | [leave: num
 
 /**
 * @see \App\Http\Controllers\Hris\LeaveController::downloadForm
-* @see app/Http/Controllers/Hris/LeaveController.php:495
+* @see app/Http/Controllers/Hris/LeaveController.php:496
 * @route '/hris/leaves/{leave}/form-pdf'
 */
 downloadFormForm.get = (args: { leave: number | { id: number } } | [leave: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -660,7 +660,7 @@ downloadFormForm.get = (args: { leave: number | { id: number } } | [leave: numbe
 
 /**
 * @see \App\Http\Controllers\Hris\LeaveController::downloadForm
-* @see app/Http/Controllers/Hris/LeaveController.php:495
+* @see app/Http/Controllers/Hris/LeaveController.php:496
 * @route '/hris/leaves/{leave}/form-pdf'
 */
 downloadFormForm.head = (args: { leave: number | { id: number } } | [leave: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -677,7 +677,7 @@ downloadForm.form = downloadFormForm
 
 /**
 * @see \App\Http\Controllers\Hris\LeaveController::update
-* @see app/Http/Controllers/Hris/LeaveController.php:351
+* @see app/Http/Controllers/Hris/LeaveController.php:352
 * @route '/hris/leaves/{leave}'
 */
 export const update = (args: { leave: number | { id: number } } | [leave: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'put'> => ({
@@ -692,7 +692,7 @@ update.definition = {
 
 /**
 * @see \App\Http\Controllers\Hris\LeaveController::update
-* @see app/Http/Controllers/Hris/LeaveController.php:351
+* @see app/Http/Controllers/Hris/LeaveController.php:352
 * @route '/hris/leaves/{leave}'
 */
 update.url = (args: { leave: number | { id: number } } | [leave: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -725,7 +725,7 @@ update.url = (args: { leave: number | { id: number } } | [leave: number | { id: 
 
 /**
 * @see \App\Http\Controllers\Hris\LeaveController::update
-* @see app/Http/Controllers/Hris/LeaveController.php:351
+* @see app/Http/Controllers/Hris/LeaveController.php:352
 * @route '/hris/leaves/{leave}'
 */
 update.put = (args: { leave: number | { id: number } } | [leave: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'put'> => ({
@@ -735,7 +735,7 @@ update.put = (args: { leave: number | { id: number } } | [leave: number | { id: 
 
 /**
 * @see \App\Http\Controllers\Hris\LeaveController::update
-* @see app/Http/Controllers/Hris/LeaveController.php:351
+* @see app/Http/Controllers/Hris/LeaveController.php:352
 * @route '/hris/leaves/{leave}'
 */
 const updateForm = (args: { leave: number | { id: number } } | [leave: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -750,7 +750,7 @@ const updateForm = (args: { leave: number | { id: number } } | [leave: number | 
 
 /**
 * @see \App\Http\Controllers\Hris\LeaveController::update
-* @see app/Http/Controllers/Hris/LeaveController.php:351
+* @see app/Http/Controllers/Hris/LeaveController.php:352
 * @route '/hris/leaves/{leave}'
 */
 updateForm.put = (args: { leave: number | { id: number } } | [leave: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -767,7 +767,7 @@ update.form = updateForm
 
 /**
 * @see \App\Http\Controllers\Hris\LeaveController::destroy
-* @see app/Http/Controllers/Hris/LeaveController.php:413
+* @see app/Http/Controllers/Hris/LeaveController.php:414
 * @route '/hris/leaves/{leave}'
 */
 export const destroy = (args: { leave: number | { id: number } } | [leave: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
@@ -782,7 +782,7 @@ destroy.definition = {
 
 /**
 * @see \App\Http\Controllers\Hris\LeaveController::destroy
-* @see app/Http/Controllers/Hris/LeaveController.php:413
+* @see app/Http/Controllers/Hris/LeaveController.php:414
 * @route '/hris/leaves/{leave}'
 */
 destroy.url = (args: { leave: number | { id: number } } | [leave: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -815,7 +815,7 @@ destroy.url = (args: { leave: number | { id: number } } | [leave: number | { id:
 
 /**
 * @see \App\Http\Controllers\Hris\LeaveController::destroy
-* @see app/Http/Controllers/Hris/LeaveController.php:413
+* @see app/Http/Controllers/Hris/LeaveController.php:414
 * @route '/hris/leaves/{leave}'
 */
 destroy.delete = (args: { leave: number | { id: number } } | [leave: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
@@ -825,7 +825,7 @@ destroy.delete = (args: { leave: number | { id: number } } | [leave: number | { 
 
 /**
 * @see \App\Http\Controllers\Hris\LeaveController::destroy
-* @see app/Http/Controllers/Hris/LeaveController.php:413
+* @see app/Http/Controllers/Hris/LeaveController.php:414
 * @route '/hris/leaves/{leave}'
 */
 const destroyForm = (args: { leave: number | { id: number } } | [leave: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -840,7 +840,7 @@ const destroyForm = (args: { leave: number | { id: number } } | [leave: number |
 
 /**
 * @see \App\Http\Controllers\Hris\LeaveController::destroy
-* @see app/Http/Controllers/Hris/LeaveController.php:413
+* @see app/Http/Controllers/Hris/LeaveController.php:414
 * @route '/hris/leaves/{leave}'
 */
 destroyForm.delete = (args: { leave: number | { id: number } } | [leave: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({

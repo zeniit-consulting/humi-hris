@@ -99,6 +99,7 @@ class PayrollSettingController extends Controller
                 'overtime_prompt_enabled' => (bool) ($setting->overtime_prompt_enabled ?? true),
                 'overtime_prompt_after_minutes' => (int) ($setting->overtime_prompt_after_minutes ?? 0),
                 'kasbon_max_salary_percentage' => $setting->kasbon_max_salary_percentage !== null ? (float) $setting->kasbon_max_salary_percentage : 50.0,
+                'kasbon_limit_source' => (string) ($setting->kasbon_limit_source ?? 'salary_percentage'),
                 'kasbon_max_installments' => (int) ($setting->kasbon_max_installments ?? 12),
                 'bpjs_kesehatan_enabled' => (bool) ($setting->bpjs_kesehatan_enabled ?? true),
                 'bpjs_ketenagakerjaan_enabled' => (bool) ($setting->bpjs_ketenagakerjaan_enabled ?? true),
@@ -142,6 +143,14 @@ class PayrollSettingController extends Controller
                 $validated['overtime_minute_tiers'],
                 amountKey: 'nominal',
             );
+        }
+
+        $effectiveSavingEnabled = array_key_exists('company_saving_enabled', $validated)
+            ? (bool) $validated['company_saving_enabled']
+            : (bool) ($this->settingFor($request)->company_saving_enabled ?? false);
+
+        if (! $effectiveSavingEnabled && ($validated['kasbon_limit_source'] ?? null) === 'company_saving') {
+            $validated['kasbon_limit_source'] = 'salary_percentage';
         }
 
         $this->settingFor($request)->update($validated);

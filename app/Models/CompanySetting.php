@@ -43,6 +43,7 @@ class CompanySetting extends Model
         'approval_email_notifications_enabled',
         'portal_kasbon_enabled',
         'kasbon_max_salary_percentage',
+        'kasbon_limit_source',
         'kasbon_max_installments',
         'backup_attendance_enabled',
         'allowed_leave_types',

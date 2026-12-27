@@ -32,30 +32,43 @@ class KasbonService
     /**
      * Resolve configured Kasbon policy limits for an account owner.
      *
-     * @return array{max_salary_percentage: float, max_installments: int}
+     * @return array{max_salary_percentage: float, max_installments: int, limit_source: string, company_saving_enabled: bool}
      */
     public function policyForOwner(int $ownerId): array
     {
         $setting = CompanySetting::query()
             ->withoutGlobalScopes()
             ->where('user_id', $ownerId)
-            ->first(['kasbon_max_salary_percentage', 'kasbon_max_installments', 'active_working_days']);
+            ->first([
+                'kasbon_max_salary_percentage',
+                'kasbon_limit_source',
+                'kasbon_max_installments',
+                'active_working_days',
+                'company_saving_enabled',
+            ]);
 
         $pct = $setting?->kasbon_max_salary_percentage !== null
             ? (float) $setting->kasbon_max_salary_percentage
             : 50.0;
         $maxInstallments = max(1, (int) ($setting?->kasbon_max_installments ?? 12));
+        $companySavingEnabled = (bool) ($setting?->company_saving_enabled ?? false);
+        $rawSource = (string) ($setting?->kasbon_limit_source ?? 'salary_percentage');
+        $limitSource = ($rawSource === 'company_saving' && $companySavingEnabled)
+            ? 'company_saving'
+            : 'salary_percentage';
 
         return [
             'max_salary_percentage' => max(1.0, $pct),
             'max_installments' => $maxInstallments,
+            'limit_source' => $limitSource,
+            'company_saving_enabled' => $companySavingEnabled,
         ];
     }
 
     /**
-     * Compute employee Kasbon limit details based on salary and owner policy.
+     * Compute employee Kasbon limit details based on salary or company saving balance.
      *
-     * @return array{max_salary_percentage: float, max_installments: int, salary_reference: float, max_amount: float, used_amount: float, available_amount: float}
+     * @return array{max_salary_percentage: float, max_installments: int, limit_source: string, company_saving_enabled: bool, company_saving_balance: float|null, salary_reference: float, max_amount: float, used_amount: float, available_amount: float}
      */
     public function limitPayload(Employee $employee, float $usedAmount, ?int $ownerId = null): array
     {
@@ -70,12 +83,23 @@ class KasbonService
             $salaryRef = round((float) $employee->daily_wage * max(1, $activeDays), 2);
         }
 
-        $maxAmount = round($salaryRef * ($policy['max_salary_percentage'] / 100), 2);
         $used = round(max($usedAmount, 0), 2);
+        $savingBalance = null;
+
+        if ($policy['limit_source'] === 'company_saving') {
+            $balanceData = app(CompanySavingService::class)->calculateBalance($resolvedOwnerId, $employee);
+            $savingBalance = round(max(0.0, (float) ($balanceData['current_balance'] ?? 0)), 2);
+            $maxAmount = $savingBalance;
+        } else {
+            $maxAmount = round($salaryRef * ($policy['max_salary_percentage'] / 100), 2);
+        }
 
         return [
             'max_salary_percentage' => $policy['max_salary_percentage'],
             'max_installments' => $policy['max_installments'],
+            'limit_source' => $policy['limit_source'],
+            'company_saving_enabled' => $policy['company_saving_enabled'],
+            'company_saving_balance' => $savingBalance,
             'salary_reference' => round($salaryRef, 2),
             'max_amount' => $maxAmount,
             'used_amount' => $used,
