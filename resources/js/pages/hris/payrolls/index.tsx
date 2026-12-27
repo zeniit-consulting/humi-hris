@@ -1238,6 +1238,14 @@ export default function PayrollPage() {
         generateForm.post(generatePayroll.url(), {
             preserveScroll: true,
             onSuccess: () => setGenerateDialogOpen(false),
+            onError: (errors) => {
+                console.error('Generate payroll validation errors:', errors);
+                window.setTimeout(() => {
+                    document
+                        .getElementById('generate-payroll-errors')
+                        ?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                }, 50);
+            },
         });
     };
 
@@ -5116,14 +5124,25 @@ export default function PayrollPage() {
 
                         {Object.keys(generateForm.errors).length > 0 && (
                             <div
+                                id="generate-payroll-errors"
                                 role="alert"
-                                className="text-sm text-destructive"
+                                className="space-y-1 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2.5 text-sm text-destructive"
                             >
-                                {Object.values(generateForm.errors).map(
-                                    (error, index) => (
-                                        <p key={index}>{error}</p>
-                                    ),
-                                )}
+                                <p className="font-semibold">
+                                    Gagal memproses generate payroll:
+                                </p>
+                                <ul className="list-disc space-y-0.5 pl-4 text-xs">
+                                    {Object.entries(generateForm.errors).map(
+                                        ([field, error]) => (
+                                            <li key={field}>
+                                                <span className="font-medium">
+                                                    {field}:
+                                                </span>{' '}
+                                                {String(error)}
+                                            </li>
+                                        ),
+                                    )}
+                                </ul>
                             </div>
                         )}
                         <div className="flex flex-col-reverse gap-2 border-t pt-4 sm:flex-row sm:justify-end">
