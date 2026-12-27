@@ -116,6 +116,36 @@ class QuotaEarlyLeaveService
             ->map(fn ($rows) => (int) $rows->max('quota_early_leave_minutes'))->all();
     }
 
+    /**
+     * Batch-load quota early leave exemptions for multiple employees in one query.
+     *
+     * @param  list<int>  $employeeIds
+     * @return array<int, array<string, int>>
+     */
+    public function exemptionsForEmployees(int $ownerId, array $employeeIds, string $start, string $end): array
+    {
+        if ($employeeIds === []) {
+            return [];
+        }
+
+        $endNextDate = Carbon::parse($end)->addDay()->toDateString();
+
+        return AttendanceCorrectionRequest::query()
+            ->where('user_id', $ownerId)
+            ->whereIn('employee_id', $employeeIds)
+            ->where('request_type', self::TYPE)
+            ->where('status', 'approved')
+            ->where('attendance_date', '>=', $start)
+            ->where('attendance_date', '<', $endNextDate)
+            ->get(['employee_id', 'attendance_date', 'quota_early_leave_minutes'])
+            ->groupBy('employee_id')
+            ->map(fn ($rows) => $rows
+                ->groupBy(fn ($row) => $row->attendance_date->toDateString())
+                ->map(fn ($dayRows) => (int) $dayRows->max('quota_early_leave_minutes'))
+                ->all())
+            ->all();
+    }
+
     private function shiftEnd(EmployeeAttendance $attendance, string $timezone): ?Carbon
     {
         $schedule = EmployeeSchedule::query()->where('user_id', $attendance->user_id)->where('employee_id', $attendance->employee_id)->whereDate('work_date', $attendance->attendance_date->toDateString())->first();

@@ -190,4 +190,90 @@ class RecentHrisUpdatesTest extends TestCase
         $stream->assertOk();
         $this->assertStringContainsString('application/pdf', (string) $stream->headers->get('content-type'));
     }
+
+    public function test_payroll_generation_batches_queries_without_shift_or_deduction_n_plus_one(): void
+    {
+        $owner = User::factory()->create([
+            'role' => 'admin',
+            'email_verified_at' => now(),
+        ]);
+
+        CompanySetting::query()->create([
+            'user_id' => $owner->id,
+            'name' => 'PT Query Test',
+            'late_penalty_enabled' => true,
+            'early_leave_penalty_enabled' => true,
+            'daily_allowance_half_pay_enabled' => true,
+        ]);
+
+        $shift = \App\Models\WorkShift::query()->create([
+            'user_id' => $owner->id,
+            'code' => 'PAGI',
+            'name' => 'Shift Pagi',
+            'start_time' => '09:00:00',
+            'end_time' => '17:00:00',
+            'is_day_off' => false,
+            'is_wfa' => false,
+            'late_tolerance_minutes' => 15,
+        ]);
+
+        $employees = Employee::factory()->count(14)->create([
+            'user_id' => $owner->id,
+            'hire_date' => '2026-01-01',
+            'employment_status' => 'active',
+            'is_active' => true,
+            'base_salary' => 5_000_000,
+        ]);
+
+        foreach ($employees as $employee) {
+            for ($day = 1; $day <= 10; $day++) {
+                $date = sprintf('2026-12-%02d', $day);
+                \App\Models\EmployeeSchedule::query()->create([
+                    'user_id' => $owner->id,
+                    'employee_id' => $employee->id,
+                    'work_date' => $date,
+                    'shift_code' => $shift->code,
+                    'start_time' => $shift->start_time,
+                    'end_time' => $shift->end_time,
+                    'is_day_off' => false,
+                ]);
+                \App\Models\EmployeeAttendance::query()->create([
+                    'user_id' => $owner->id,
+                    'employee_id' => $employee->id,
+                    'shift_id' => $shift->id,
+                    'attendance_date' => $date,
+                    'status' => 'present',
+                    'check_in_at' => "{$date} 09:00:00",
+                    'check_out_at' => "{$date} 17:00:00",
+                ]);
+            }
+        }
+
+        \Illuminate\Support\Facades\DB::flushQueryLog();
+        \Illuminate\Support\Facades\DB::enableQueryLog();
+
+        $run = app(\App\Services\PayrollGenerationService::class)->generateForPeriod($owner->id, '2026-12', $owner->id);
+
+        $queries = \Illuminate\Support\Facades\DB::getQueryLog();
+        \Illuminate\Support\Facades\DB::disableQueryLog();
+
+        $this->assertSame(14, $run->employees_count);
+
+        $selectCounts = collect($queries)
+            ->pluck('query')
+            ->filter(fn (string $sql): bool => str_starts_with(strtolower(ltrim($sql)), 'select'))
+            ->values();
+
+        $shiftQueries = $selectCounts->filter(fn (string $sql): bool => str_contains($sql, '"work_shifts"'))->count();
+        $scheduleQueries = $selectCounts->filter(fn (string $sql): bool => str_contains($sql, '"employee_schedules"'))->count();
+        $deductionQueries = $selectCounts->filter(fn (string $sql): bool => str_contains($sql, '"employee_deductions"'))->count();
+        $correctionQueries = $selectCounts->filter(fn (string $sql): bool => str_contains($sql, '"attendance_correction_requests"'))->count();
+        $attendanceSelectQueries = $selectCounts->filter(fn (string $sql): bool => str_contains($sql, '"employee_attendances"'))->count();
+
+        $this->assertLessThanOrEqual(1, $shiftQueries);
+        $this->assertLessThanOrEqual(1, $scheduleQueries);
+        $this->assertLessThanOrEqual(1, $deductionQueries);
+        $this->assertLessThanOrEqual(1, $correctionQueries);
+        $this->assertLessThanOrEqual(2, $attendanceSelectQueries);
+    }
 }

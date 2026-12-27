@@ -8,6 +8,7 @@ use App\Models\EmployeeAllowance;
 use App\Models\EmployeeDeduction;
 use App\Models\PayrollRun;
 use App\Models\PublicHoliday;
+use App\Models\WorkShift;
 use App\Support\PayrollCutoffPeriod;
 use App\Support\TieredMinuteCalculator;
 use Illuminate\Support\Carbon;
@@ -316,8 +317,46 @@ class PayrollGenerationService
             ->get()
             ->groupBy(fn (PublicHoliday $holiday): string => $holiday->date->toDateString());
 
+        $employeeIds = $employees->pluck('id')->map(fn ($id): int => (int) $id)->values()->all();
+        $startDate = $start->toDateString();
+        $endDate = $end->toDateString();
+        $endNextDate = $end->copy()->addDay()->toDateString();
+
+        // Batch-load deductions, work shifts, and quota early leave exemptions once
+        // for the whole run to avoid per-employee / per-attendance N+1 queries.
+        $deductionsByEmployee = $employeeIds !== []
+            ? EmployeeDeduction::forAccount($ownerId)
+                ->whereIn('employee_id', $employeeIds)
+                ->where('deduction_date', '>=', $startDate)
+                ->where('deduction_date', '<', $endNextDate)
+                ->orderBy('deduction_date')
+                ->orderBy('id')
+                ->get()
+                ->groupBy('employee_id')
+            : collect();
+
+        $workShifts = WorkShift::query()
+            ->where('user_id', $ownerId)
+            ->orderBy('id')
+            ->get();
+
+        $earlyLeaveExemptionsByEmployee = ($setting?->daily_allowance_half_pay_enabled && $employeeIds !== [])
+            ? app(QuotaEarlyLeaveService::class)->exemptionsForEmployees($ownerId, $employeeIds, $startDate, $endDate)
+            : [];
+
         $items = $employees
-            ->map(fn (Employee $employee): array => $this->payrollItem($ownerId, $run, $employee, $start, $end, $setting, $religiousHolidaysByDate))
+            ->map(fn (Employee $employee): array => $this->payrollItem(
+                $ownerId,
+                $run,
+                $employee,
+                $start,
+                $end,
+                $setting,
+                $religiousHolidaysByDate,
+                $deductionsByEmployee->get($employee->id, collect()),
+                $workShifts,
+                $earlyLeaveExemptionsByEmployee[(int) $employee->id] ?? [],
+            ))
             ->values();
 
         return $this->applyServiceFee($items, $employees, (float) ($run->service_fee_total ?? 0));
@@ -330,28 +369,32 @@ class PayrollGenerationService
      */
     private function employees(int $ownerId, Carbon $start, Carbon $end, bool $includeSubCompanyEmployees = true, array $excludedEmployeeIds = [], ?array $selectedEmployeeIds = null): Collection
     {
+        $startDate = $start->toDateString();
+        $endDate = $end->toDateString();
+        $endNextDate = $end->copy()->addDay()->toDateString();
+
         return Employee::forAccount($ownerId)
-            ->whereDate('hire_date', '<=', $end->toDateString())
-            ->where(function ($query) use ($ownerId, $start, $end, $selectedEmployeeIds): void {
+            ->where('hire_date', '<', $endNextDate)
+            ->where(function ($query) use ($ownerId, $startDate, $endDate, $selectedEmployeeIds): void {
                 $query
                     ->where(function ($active): void {
                         $active->where('is_active', true)
                             ->whereIn('employment_status', ['active', 'probation', 'on_leave']);
                     })
-                    ->orWhere(function ($resigned) use ($ownerId, $start, $end): void {
+                    ->orWhere(function ($resigned) use ($ownerId, $startDate, $endDate): void {
                         $resigned->where('employment_status', 'resigned')
-                            ->where(function ($q) use ($ownerId, $start, $end): void {
-                                $q->where(function ($offboarded) use ($start, $end): void {
+                            ->where(function ($q) use ($ownerId, $startDate, $endDate): void {
+                                $q->where(function ($offboarded) use ($startDate, $endDate): void {
                                     $offboarded->whereNotNull('offboarded_at')
-                                        ->whereBetween('offboarded_at', [$start->toDateString(), $end->toDateString()]);
+                                        ->whereBetween('offboarded_at', [$startDate, $endDate]);
                                 })
-                                    ->orWhere(function ($withAtt) use ($ownerId, $start, $end): void {
-                                        $withAtt->where(function ($o) use ($start): void {
+                                    ->orWhere(function ($withAtt) use ($ownerId, $startDate, $endDate): void {
+                                        $withAtt->where(function ($o) use ($startDate): void {
                                             $o->whereNull('offboarded_at')
-                                                ->orWhere('offboarded_at', '>=', $start->toDateString());
-                                        })->whereHas('attendances', function ($attQuery) use ($ownerId, $start, $end): void {
+                                                ->orWhere('offboarded_at', '>=', $startDate);
+                                        })->whereHas('attendances', function ($attQuery) use ($ownerId, $startDate, $endDate): void {
                                             $attQuery->forAccount($ownerId)
-                                                ->whereBetween('attendance_date', [$start->toDateString(), $end->toDateString()])
+                                                ->whereBetween('attendance_date', [$startDate, $endDate])
                                                 ->where(function ($att): void {
                                                     $att->whereNotNull('check_in_at')
                                                         ->orWhereIn('status', ['present', 'late', 'wfa']);
@@ -368,41 +411,42 @@ class PayrollGenerationService
             ->when(! $includeSubCompanyEmployees, fn ($query) => $query->whereNull('sub_company_id'))
             ->when($excludedEmployeeIds !== [], fn ($query) => $query->whereNotIn('id', $excludedEmployeeIds))
             ->with([
-                'allowances' => function ($query) use ($ownerId, $start, $end): void {
+                'subCompany',
+                'allowances' => function ($query) use ($ownerId, $startDate, $endDate): void {
                     $query
                         ->forAccount($ownerId)
                         ->where('is_active', true)
-                        ->where(function ($builder) use ($end): void {
+                        ->where(function ($builder) use ($endDate): void {
                             $builder->whereNull('effective_start_date')
-                                ->orWhere('effective_start_date', '<=', $end->toDateString());
+                                ->orWhere('effective_start_date', '<=', $endDate);
                         })
-                        ->where(function ($builder) use ($start): void {
+                        ->where(function ($builder) use ($startDate): void {
                             $builder->whereNull('effective_end_date')
-                                ->orWhere('effective_end_date', '>=', $start->toDateString());
+                                ->orWhere('effective_end_date', '>=', $startDate);
                         });
                 },
-                'overtimeRequests' => function ($query) use ($ownerId, $start, $end): void {
+                'overtimeRequests' => function ($query) use ($ownerId, $startDate, $endNextDate): void {
                     $query->forAccount($ownerId)
                         ->where('status', 'approved')
-                        ->whereDate('work_date', '>=', $start->toDateString())
-                        ->whereDate('work_date', '<=', $end->toDateString());
+                        ->where('work_date', '>=', $startDate)
+                        ->where('work_date', '<', $endNextDate);
                 },
-                'schedules' => function ($query) use ($ownerId, $start, $end): void {
+                'schedules' => function ($query) use ($ownerId, $startDate, $endNextDate): void {
                     $query->forAccount($ownerId)
-                        ->whereDate('work_date', '>=', $start->toDateString())
-                        ->whereDate('work_date', '<=', $end->toDateString());
+                        ->where('work_date', '>=', $startDate)
+                        ->where('work_date', '<', $endNextDate);
                 },
-                'attendances' => function ($query) use ($ownerId, $start, $end): void {
+                'attendances' => function ($query) use ($ownerId, $startDate, $endNextDate): void {
                     $query->withoutGlobalScope('account_owner')
                         ->where(fn ($q) => $q->where('user_id', $ownerId)->orWhereNull('user_id'))
-                        ->whereDate('attendance_date', '>=', $start->toDateString())
-                        ->whereDate('attendance_date', '<=', $end->toDateString());
+                        ->where('attendance_date', '>=', $startDate)
+                        ->where('attendance_date', '<', $endNextDate);
                 },
-                'leaveRequests' => function ($query) use ($ownerId, $start, $end): void {
+                'leaveRequests' => function ($query) use ($ownerId, $startDate, $endNextDate): void {
                     $query->forAccount($ownerId)
                         ->where('status', 'approved')
-                        ->whereDate('start_date', '<=', $end->toDateString())
-                        ->whereDate('end_date', '>=', $start->toDateString());
+                        ->where('start_date', '<', $endNextDate)
+                        ->where('end_date', '>=', $startDate);
                 },
             ])
             ->orderBy('first_name')
@@ -466,6 +510,9 @@ class PayrollGenerationService
         Carbon $end,
         ?CompanySetting $setting,
         ?Collection $religiousHolidaysByDate = null,
+        ?Collection $preloadedDeductions = null,
+        ?Collection $preloadedWorkShifts = null,
+        ?array $preloadedEarlyLeaveExemptions = null,
     ): array {
         $monthlyBaseSalary = (float) ($employee->base_salary ?? 0);
         [$prorationFactor, $workingDays, $payableDays] = $this->prorationDetails($employee, $start, $end, $setting);
@@ -490,7 +537,8 @@ class PayrollGenerationService
 
         $isWhitelisted = (bool) ($employee->is_whitelisted ?? false);
         $earlyLeaveExemptions = $setting?->daily_allowance_half_pay_enabled && ! $isWhitelisted
-            ? app(QuotaEarlyLeaveService::class)->exemptionsForPeriod($ownerId, (int) $employee->id, $start->toDateString(), $end->toDateString()) : [];
+            ? ($preloadedEarlyLeaveExemptions ?? app(QuotaEarlyLeaveService::class)->exemptionsForPeriod($ownerId, (int) $employee->id, $start->toDateString(), $end->toDateString()))
+            : [];
         $unrecordedCutoffDates = $isWhitelisted
             ? []
             : $this->unrecordedAttendanceCutoffDates($employee, $start, $end, $setting);
@@ -661,12 +709,15 @@ class PayrollGenerationService
             );
         }
 
-        $kasbonInstallments = EmployeeDeduction::forAccount($ownerId)
+        $deductionPool = $preloadedDeductions ?? EmployeeDeduction::forAccount($ownerId)
             ->where('employee_id', $employee->id)
-            ->where('type', 'kasbon')
-            ->whereBetween('deduction_date', [$start->toDateString(), $end->toDateString()])
-            ->orderBy('deduction_date')->orderBy('id')
-            ->get(['id', 'amount', 'installment_number', 'installment_count']);
+            ->where('deduction_date', '>=', $start->toDateString())
+            ->where('deduction_date', '<', $end->copy()->addDay()->toDateString())
+            ->orderBy('deduction_date')
+            ->orderBy('id')
+            ->get();
+
+        $kasbonInstallments = $deductionPool->where('type', 'kasbon')->values();
         $kasbonDeduction = round((float) $kasbonInstallments->sum('amount'), 2);
 
         if ($isWhitelisted) {
@@ -681,11 +732,7 @@ class PayrollGenerationService
             $unrecordedBreakdownItems = [];
             $dendaBreakdown = [];
         } else {
-            $manualDendas = EmployeeDeduction::forAccount($ownerId)
-                ->where('employee_id', $employee->id)
-                ->where('type', 'denda')
-                ->whereBetween('deduction_date', [$start->toDateString(), $end->toDateString()])
-                ->get();
+            $manualDendas = $deductionPool->where('type', 'denda')->values();
 
             $manualDendaDeduction = round((float) $manualDendas->sum('amount'), 2);
             $manualBreakdownItems = $manualDendas->map(function ($denda) use ($start): array {
@@ -707,6 +754,20 @@ class PayrollGenerationService
             $employmentStartDate = $employmentStart->toDateString();
             $employmentEndDate = $employmentEnd->toDateString();
 
+            $schedulesByDate = $employee->relationLoaded('schedules')
+                ? $employee->schedules->keyBy(fn ($s): string => $s->work_date?->toDateString() ?? '')
+                : collect();
+            $shiftLookup = $preloadedWorkShifts !== null
+                ? [
+                    'by_code' => $preloadedWorkShifts->filter(fn (WorkShift $s): bool => ! empty($s->code))->keyBy('code'),
+                    'by_name' => $preloadedWorkShifts->filter(fn (WorkShift $s): bool => ! empty($s->name))->keyBy('name'),
+                    'by_id' => $preloadedWorkShifts->keyBy('id'),
+                    'day_off' => $preloadedWorkShifts->first(fn (WorkShift $s): bool => (bool) $s->is_day_off),
+                    'active' => $preloadedWorkShifts->filter(fn (WorkShift $s): bool => ! (bool) $s->is_day_off)->values(),
+                    'active_with_start' => $preloadedWorkShifts->filter(fn (WorkShift $s): bool => ! (bool) $s->is_day_off && ! empty($s->start_time))->values(),
+                ]
+                : null;
+
             $attendanceLateDeduction = 0.0;
             $lateBreakdownItems = [];
             $attendanceEarlyLeaveDeduction = 0.0;
@@ -718,15 +779,25 @@ class PayrollGenerationService
                     continue;
                 }
 
+                $att->setRelation('employee', $employee);
+                $resolvedShift = $shiftLookup !== null
+                    ? $this->resolveShiftFromLoaded($att, $ownerId, $schedulesByDate, $shiftLookup)
+                    : null;
+
                 $penalty = $statusService->calculateLatePenaltyForAttendance(
                     $att,
                     $setting,
                     $employee,
+                    shift: $resolvedShift,
                     syncAttendanceRecord: true,
                     activeWorkingDays: $activeWorkingDays,
                 );
                 $earlyPenalty = $statusService->calculateEarlyLeavePenaltyForAttendance(
-                    $att, $setting, syncAttendanceRecord: true, employee: $employee,
+                    $att,
+                    $setting,
+                    shift: $resolvedShift,
+                    syncAttendanceRecord: true,
+                    employee: $employee,
                 );
                 $lateHalfDay = (int) ($att->late_minutes ?? 0) > (float) ($setting?->daily_allowance_late_hours ?? 2) * 60;
                 $earlyExempt = $earlyLeaveExemptions[$attDateStr] ?? 0;
@@ -821,11 +892,9 @@ class PayrollGenerationService
             $allowancesTotal = $allowanceResult['total'] + array_sum($holidayBonus);
         }
         $manualDeductionBreakdown = [];
-        $otherDeductions = EmployeeDeduction::forAccount($ownerId)
-            ->where('employee_id', $employee->id)
-            ->whereNotIn('type', ['kasbon', 'denda'])
-            ->whereBetween('deduction_date', [$start->toDateString(), $end->toDateString()])
-            ->get();
+        $otherDeductions = $deductionPool
+            ->reject(fn ($d): bool => in_array($d->type, ['kasbon', 'denda'], true))
+            ->values();
 
         foreach ($otherDeductions as $otherDeduction) {
             $label = ! empty($otherDeduction->notes) ? $otherDeduction->notes : ucfirst(str_replace('_', ' ', $otherDeduction->type));
@@ -873,7 +942,14 @@ class PayrollGenerationService
                 'daily_allowances' => $allowanceResult['daily_breakdown'],
                 'daily_allowance_details' => $allowanceResult['daily_details'],
                 'daily_allowance_deductions' => $dailyAllowanceDeductions,
-                'kasbon_installments' => $kasbonInstallments->toArray(),
+                'kasbon_installments' => $kasbonInstallments
+                    ->map(fn ($row): array => [
+                        'id' => $row->id,
+                        'amount' => $row->amount,
+                        'installment_number' => $row->installment_number,
+                        'installment_count' => $row->installment_count,
+                    ])
+                    ->all(),
                 'monthly' => ! $isDailyWorker,
                 'scheduled_daily_payroll' => $scheduledScheme,
                 'generated_payable_days' => $payableDays,
@@ -1212,6 +1288,102 @@ class PayrollGenerationService
      *     total: float
      * }
      */
+    /**
+     * Resolve an attendance's shift purely from preloaded schedules and work shifts,
+     * mirroring AttendanceStatusService::resolveShift() without per-attendance queries.
+     *
+     * @param  Collection<string, mixed>  $schedulesByDate
+     * @param  array{
+     *     by_code: Collection<string, WorkShift>,
+     *     by_name: Collection<string, WorkShift>,
+     *     by_id: Collection<int, WorkShift>,
+     *     day_off: WorkShift|null,
+     *     active: Collection<int, WorkShift>,
+     *     active_with_start: Collection<int, WorkShift>,
+     * }  $shiftLookup
+     */
+    private function resolveShiftFromLoaded(
+        \App\Models\EmployeeAttendance $attendance,
+        int $ownerId,
+        Collection $schedulesByDate,
+        array $shiftLookup,
+    ): ?WorkShift {
+        $dateStr = $attendance->attendance_date?->toDateString() ?? '';
+        $schedule = $dateStr !== '' ? $schedulesByDate->get($dateStr) : null;
+
+        if ($schedule) {
+            if (! empty($schedule->shift_code)) {
+                $byCode = $shiftLookup['by_code']->get($schedule->shift_code);
+                if ($byCode) {
+                    return $byCode;
+                }
+
+                $byName = $shiftLookup['by_name']->get($schedule->shift_code);
+                if ($byName) {
+                    return $byName;
+                }
+            }
+
+            if (! empty($schedule->start_time) && ! (bool) $schedule->is_day_off) {
+                $byTime = $shiftLookup['active']->first(function (WorkShift $shift) use ($schedule): bool {
+                    if ($shift->start_time !== $schedule->start_time) {
+                        return false;
+                    }
+
+                    return empty($schedule->end_time) || $shift->end_time === $schedule->end_time;
+                });
+                if ($byTime) {
+                    return $byTime;
+                }
+
+                return new WorkShift([
+                    'user_id' => $ownerId,
+                    'name' => $schedule->shift_code ?: 'Jadwal Kerja',
+                    'code' => $schedule->shift_code ?: 'CUSTOM',
+                    'start_time' => $schedule->start_time,
+                    'end_time' => $schedule->end_time,
+                    'is_day_off' => false,
+                    'is_wfa' => (bool) $schedule->is_wfa,
+                ]);
+            }
+
+            if ((bool) $schedule->is_day_off) {
+                return $shiftLookup['day_off'] ?? new WorkShift([
+                    'user_id' => $ownerId,
+                    'name' => 'OFF',
+                    'code' => 'OFF',
+                    'is_day_off' => true,
+                ]);
+            }
+        }
+
+        if (! empty($attendance->shift_id)) {
+            $byId = $shiftLookup['by_id']->get($attendance->shift_id);
+            if ($byId) {
+                return $byId;
+            }
+        }
+
+        if (! empty($attendance->check_in_at) && $shiftLookup['active_with_start']->isNotEmpty()) {
+            $checkIn = Carbon::parse($attendance->check_in_at, config('app.timezone'))->setTimezone(config('app.timezone'));
+            $checkInMinute = ((int) $checkIn->format('H')) * 60 + (int) $checkIn->format('i');
+
+            $bestShift = $shiftLookup['active_with_start']->map(function (WorkShift $shift) use ($checkInMinute): array {
+                $startMinute = ((int) substr((string) $shift->start_time, 0, 2)) * 60 + (int) substr((string) $shift->start_time, 3, 2);
+                $dist = abs($checkInMinute - $startMinute);
+                $dist = min($dist, 1440 - $dist);
+
+                return ['shift' => $shift, 'distance' => $dist];
+            })->sortBy('distance')->first();
+
+            if ($bestShift && $bestShift['distance'] <= 240) {
+                return $bestShift['shift'];
+            }
+        }
+
+        return $shiftLookup['active_with_start']->first();
+    }
+
     private function resolveAllowanceBreakdown(
         Employee $employee,
         Carbon $start,
@@ -1231,12 +1403,23 @@ class PayrollGenerationService
 
         $halfPayDates = [];
         if ($setting?->daily_allowance_half_pay_enabled) {
-            $earlyLeaveExemptions ??= app(QuotaEarlyLeaveService::class)->exemptionsForPeriod((int) $employee->user_id, (int) $employee->id, $employmentStart->toDateString(), $employmentEnd->toDateString());
-            $attendances = \App\Models\EmployeeAttendance::forAccount((int) $employee->user_id)
-                ->where('employee_id', $employee->id)
-                ->where('is_backup', false)
-                ->whereBetween('attendance_date', [$employmentStart->toDateString(), $employmentEnd->toDateString()])
-                ->get(['attendance_date', 'late_minutes', 'early_leave_minutes']);
+            $employmentStartStr = $employmentStart->toDateString();
+            $employmentEndStr = $employmentEnd->toDateString();
+            $earlyLeaveExemptions ??= app(QuotaEarlyLeaveService::class)->exemptionsForPeriod((int) $employee->user_id, (int) $employee->id, $employmentStartStr, $employmentEndStr);
+            $attendances = $employee->relationLoaded('attendances')
+                ? $employee->attendances->filter(function ($attendance) use ($employmentStartStr, $employmentEndStr): bool {
+                    $dateStr = $attendance->attendance_date?->toDateString() ?? '';
+
+                    return ! (bool) ($attendance->is_backup ?? false)
+                        && $dateStr >= $employmentStartStr
+                        && $dateStr <= $employmentEndStr;
+                })
+                : \App\Models\EmployeeAttendance::forAccount((int) $employee->user_id)
+                    ->where('employee_id', $employee->id)
+                    ->where('is_backup', false)
+                    ->where('attendance_date', '>=', $employmentStartStr)
+                    ->where('attendance_date', '<', $employmentEnd->copy()->addDay()->toDateString())
+                    ->get(['attendance_date', 'late_minutes', 'early_leave_minutes']);
             foreach ($attendances as $attendance) {
                 $earlyExempt = $earlyLeaveExemptions[$attendance->attendance_date->toDateString()] ?? 0;
                 if ((float) $attendance->late_minutes > (float) $setting->daily_allowance_late_hours * 60
