@@ -557,6 +557,28 @@ class LeaveBalanceService
     }
 
     /**
+     * Set an employee's remaining leave balance to an exact target value
+     * by computing and recording the necessary adjustment delta.
+     */
+    public function setBalance(Employee $employee, string $leaveType, int $year, float $targetRemaining, string $description): void
+    {
+        $balance = EmployeeLeaveBalance::forAccount((int) $employee->user_id)
+            ->where('employee_id', $employee->id)
+            ->where('leave_type', $leaveType)
+            ->where('year', $year)
+            ->first();
+
+        if (! $balance) {
+            $balance = $this->getOrCreateBalance($employee, $leaveType, $year);
+        }
+
+        $currentRemaining = (float) $balance->remainingBalance();
+        $diff = round($targetRemaining - $currentRemaining, 2);
+
+        $this->adjustBalance($employee, $leaveType, $year, $diff, $description);
+    }
+
+    /**
      * Grant additional leave balance days when an employee transitions from PKWT to PKWTT.
      */
     public function grantPkwttConversionBonus(

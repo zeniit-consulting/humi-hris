@@ -288,7 +288,10 @@ export default function BalancesPage() {
 
     const openAdjust = (row: BalanceRow) => {
         setAdjustTarget(row);
-        adjustForm.reset();
+        adjustForm.setData({
+            amount: String(row.remaining_balance ?? 0),
+            description: '',
+        });
         adjustForm.clearErrors();
         setAdjustDialogOpen(true);
     };
@@ -1118,21 +1121,26 @@ export default function BalancesPage() {
                     <form onSubmit={submitAdjust} className="grid gap-4">
                         <div className="grid gap-2">
                             <Label htmlFor="adjust_amount">
-                                Jumlah Penyesuaian
+                                Sisa Saldo Cuti Baru (Hari)
                                 <span className="ml-1 text-xs text-muted-foreground">
-                                    (positif = tambah, negatif = kurangi)
+                                    (saat ini: {adjustTarget?.remaining_balance ?? 0} hari)
                                 </span>
                             </Label>
                             <Input
                                 id="adjust_amount"
                                 type="number"
-                                placeholder="Contoh: 2 atau -1"
+                                min={0}
+                                step="0.5"
+                                placeholder="Masukkan sisa saldo cuti baru"
                                 value={adjustForm.data.amount}
                                 onChange={(e) =>
                                     adjustForm.setData('amount', e.target.value)
                                 }
                                 required
                             />
+                            <p className="text-xs text-muted-foreground">
+                                Nominal ini akan menggantikan sisa saldo cuti karyawan secara langsung. Selisihnya otomatis tercatat di riwayat ledger.
+                            </p>
                             <InputError message={adjustForm.errors.amount} />
                         </div>
                         <div className="grid gap-2">
