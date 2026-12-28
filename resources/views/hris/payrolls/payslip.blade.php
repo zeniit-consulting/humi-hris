@@ -204,7 +204,11 @@
                     <td class="label">Jabatan</td>
                     <td>{{ $employee->position?->name ?: '-' }}</td>
                 </tr>
-                @if ($slip->bpjs_kesehatan_class || $employee->bpjs_kesehatan_class)
+                @php
+                    $hasBpjsKesehatan = ((float) ($slip->bpjs_kesehatan_employee ?? 0) > 0)
+                        || ((float) ($slip->bpjs_kesehatan_company ?? 0) > 0);
+                @endphp
+                @if ($hasBpjsKesehatan && ($slip->bpjs_kesehatan_class || $employee->bpjs_kesehatan_class))
                 <tr>
                     <td class="label">Kelas BPJS Kes</td>
                     <td>Kelas {{ $slip->bpjs_kesehatan_class ?: $employee->bpjs_kesehatan_class }}</td>

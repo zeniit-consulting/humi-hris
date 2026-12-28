@@ -649,8 +649,11 @@ class PayrollGenerationService
         $privateInsuranceName = $employee->private_insurance_name
             ?: ($setting?->private_insurance_name ?: 'Asuransi Swasta');
 
-        $bpjsKesClass = $employee->bpjs_kesehatan_class
-            ?: ($setting?->bpjs_kesehatan_default_class ?: 'I');
+        $isBpjsKesActive = (bool) ($setting?->bpjs_kesehatan_enabled ?? false)
+            && (bool) ($employee->bpjs_kesehatan_enabled ?? false);
+        $bpjsKesClass = $isBpjsKesActive
+            ? ($employee->bpjs_kesehatan_class ?: ($setting?->bpjs_kesehatan_default_class ?: 'I'))
+            : null;
 
         // salary_type: 'gross' (default) atau 'net'
         $salaryType = (string) ($employee->salary_type ?? 'gross');
