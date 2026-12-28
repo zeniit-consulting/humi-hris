@@ -48,10 +48,8 @@ class SubscriptionService
     }
 
     public function __construct(
-        protected ?PakasirPaymentGateway $pakasir = null,
         protected ?SumopodPaymentGateway $sumopod = null,
     ) {
-        $this->pakasir = $pakasir ?? app(PakasirPaymentGateway::class);
         $this->sumopod = $sumopod ?? app(SumopodPaymentGateway::class);
     }
 
@@ -113,9 +111,7 @@ class SubscriptionService
         } while (SubscriptionInvoice::query()->where('invoice_number', $invoiceNumber)->exists());
 
         if ($paymentGateway === null && $paymentMethod !== null) {
-            $paymentGateway = ($paymentMethod === 'qris' && $this->sumopod?->isConfigured())
-                ? 'sumopod'
-                : 'pakasir';
+            $paymentGateway = 'sumopod';
         }
 
         return SubscriptionInvoice::query()->create([
@@ -280,10 +276,7 @@ class SubscriptionService
         $stats = ['generated' => 0, 'skipped' => 0, 'failed' => 0];
 
         foreach ($subscriptions as $subscription) {
-            $lock = Cache::lock('subscription:renewal:'.$subscription->user_id, max(
-                (int) config('services.pakasir.timeout', 15),
-                (int) config('services.sumopod.timeout', 15),
-            ) + 60);
+            $lock = Cache::lock('subscription:renewal:'.$subscription->user_id, (int) config('services.sumopod.timeout', 15) + 60);
 
             if (! $lock->get()) {
                 $stats['skipped']++;
@@ -347,7 +340,7 @@ class SubscriptionService
                         'due_date' => $subscription->current_period_end?->toDateString() ?? Carbon::today()->addDays($days)->toDateString(),
                     ]);
 
-                    // Auto-create QRIS transaction via Sumopod or Pakasir if configured
+                    // Auto-create QRIS transaction via Sumopod if configured
                     if ($this->sumopod && $this->sumopod->isConfigured()) {
                         try {
                             $response = $this->sumopod->createPayment($invoice);
@@ -356,16 +349,6 @@ class SubscriptionService
                             Log::warning('subscription.proforma_invoice.sumopod_failed', [
                                 'invoice_id' => $invoice->id,
                                 'error' => $se->getMessage(),
-                            ]);
-                        }
-                    } elseif ($this->pakasir && $this->pakasir->isConfigured()) {
-                        try {
-                            $response = $this->pakasir->createTransaction($invoice, 'qris');
-                            $this->pakasir->applyTransactionResponse($invoice, $response);
-                        } catch (\Throwable $pe) {
-                            Log::warning('subscription.proforma_invoice.pakasir_failed', [
-                                'invoice_id' => $invoice->id,
-                                'error' => $pe->getMessage(),
                             ]);
                         }
                     }

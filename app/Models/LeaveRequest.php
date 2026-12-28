@@ -19,6 +19,7 @@ class LeaveRequest extends Model
      */
     protected $fillable = [
         'user_id',
+        'request_number',
         'employee_id',
         'leave_type',
         'start_date',
@@ -46,6 +47,7 @@ class LeaveRequest extends Model
     protected function casts(): array
     {
         return [
+            'request_number' => 'integer',
             'start_date' => 'date',
             'end_date' => 'date',
             'total_days' => 'decimal:2',
@@ -57,7 +59,21 @@ class LeaveRequest extends Model
         ];
     }
 
-    protected static function booted(): void { static::creating(fn (self $request) => app(\App\Services\ApprovalWorkflowService::class)->snapshot($request)); }
+    protected static function booted(): void
+    {
+        static::creating(function (self $request): void {
+            app(\App\Services\ApprovalWorkflowService::class)->snapshot($request);
+
+            if ($request->request_number === null && $request->user_id) {
+                $max = (int) self::withoutGlobalScopes()
+                    ->where('user_id', $request->user_id)
+                    ->lockForUpdate()
+                    ->max('request_number');
+
+                $request->request_number = $max + 1;
+            }
+        });
+    }
 
     /**
      * Get employee for this leave request.

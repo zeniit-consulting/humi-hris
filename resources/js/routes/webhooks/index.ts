@@ -1,59 +1,59 @@
 import { queryParams, type RouteQueryOptions, type RouteDefinition, type RouteFormDefinition } from './../../wayfinder'
 /**
-* @see \App\Http\Controllers\Api\PakasirWebhookController::__invoke
-* @see app/Http/Controllers/Api/PakasirWebhookController.php:23
-* @route '/api/webhooks/pakasir'
+* @see \App\Http\Controllers\Api\MidtransWebhookController::__invoke
+* @see app/Http/Controllers/Api/MidtransWebhookController.php:21
+* @route '/api/webhooks/midtrans'
 */
-export const pakasir = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
-    url: pakasir.url(options),
+export const midtrans = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
+    url: midtrans.url(options),
     method: 'post',
 })
 
-pakasir.definition = {
+midtrans.definition = {
     methods: ["post"],
-    url: '/api/webhooks/pakasir',
+    url: '/api/webhooks/midtrans',
 } satisfies RouteDefinition<["post"]>
 
 /**
-* @see \App\Http\Controllers\Api\PakasirWebhookController::__invoke
-* @see app/Http/Controllers/Api/PakasirWebhookController.php:23
-* @route '/api/webhooks/pakasir'
+* @see \App\Http\Controllers\Api\MidtransWebhookController::__invoke
+* @see app/Http/Controllers/Api/MidtransWebhookController.php:21
+* @route '/api/webhooks/midtrans'
 */
-pakasir.url = (options?: RouteQueryOptions) => {
-    return pakasir.definition.url + queryParams(options)
+midtrans.url = (options?: RouteQueryOptions) => {
+    return midtrans.definition.url + queryParams(options)
 }
 
 /**
-* @see \App\Http\Controllers\Api\PakasirWebhookController::__invoke
-* @see app/Http/Controllers/Api/PakasirWebhookController.php:23
-* @route '/api/webhooks/pakasir'
+* @see \App\Http\Controllers\Api\MidtransWebhookController::__invoke
+* @see app/Http/Controllers/Api/MidtransWebhookController.php:21
+* @route '/api/webhooks/midtrans'
 */
-pakasir.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
-    url: pakasir.url(options),
+midtrans.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
+    url: midtrans.url(options),
     method: 'post',
 })
 
 /**
-* @see \App\Http\Controllers\Api\PakasirWebhookController::__invoke
-* @see app/Http/Controllers/Api/PakasirWebhookController.php:23
-* @route '/api/webhooks/pakasir'
+* @see \App\Http\Controllers\Api\MidtransWebhookController::__invoke
+* @see app/Http/Controllers/Api/MidtransWebhookController.php:21
+* @route '/api/webhooks/midtrans'
 */
-const pakasirForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
-    action: pakasir.url(options),
+const midtransForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+    action: midtrans.url(options),
     method: 'post',
 })
 
 /**
-* @see \App\Http\Controllers\Api\PakasirWebhookController::__invoke
-* @see app/Http/Controllers/Api/PakasirWebhookController.php:23
-* @route '/api/webhooks/pakasir'
+* @see \App\Http\Controllers\Api\MidtransWebhookController::__invoke
+* @see app/Http/Controllers/Api/MidtransWebhookController.php:21
+* @route '/api/webhooks/midtrans'
 */
-pakasirForm.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
-    action: pakasir.url(options),
+midtransForm.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+    action: midtrans.url(options),
     method: 'post',
 })
 
-pakasir.form = pakasirForm
+midtrans.form = midtransForm
 
 /**
 * @see \App\Http\Controllers\Api\SumopodWebhookController::__invoke
@@ -168,7 +168,7 @@ telegramForm.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> =
 telegram.form = telegramForm
 
 const webhooks = {
-    pakasir: Object.assign(pakasir, pakasir),
+    midtrans: Object.assign(midtrans, midtrans),
     sumopod: Object.assign(sumopod, sumopod),
     telegram: Object.assign(telegram, telegram),
 }

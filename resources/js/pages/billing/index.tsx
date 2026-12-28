@@ -100,29 +100,11 @@ const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Billing & Langganan', href: '/billing' },
 ];
 
-type PaymentMethod =
-    | 'cimb_niaga_va'
-    | 'bni_va'
-    | 'qris'
-    | 'sampoerna_va'
-    | 'bnc_va'
-    | 'maybank_va'
-    | 'permata_va'
-    | 'atm_bersama_va'
-    | 'artha_graha_va'
-    | 'bri_va';
+type PaymentMethod = 'qris' | 'midtrans_snap';
 
 const paymentMethods: Array<{ value: PaymentMethod; label: string }> = [
-    { value: 'qris', label: 'QRIS' },
-    { value: 'bni_va', label: 'BNI Virtual Account' },
-    { value: 'bri_va', label: 'BRI Virtual Account' },
-    { value: 'permata_va', label: 'Permata Virtual Account' },
-    { value: 'cimb_niaga_va', label: 'CIMB Niaga Virtual Account' },
-    { value: 'maybank_va', label: 'Maybank Virtual Account' },
-    { value: 'atm_bersama_va', label: 'ATM Bersama Virtual Account' },
-    { value: 'sampoerna_va', label: 'Sampoerna Virtual Account' },
-    { value: 'bnc_va', label: 'BNC Virtual Account' },
-    { value: 'artha_graha_va', label: 'Artha Graha Virtual Account' },
+    { value: 'midtrans_snap', label: 'Midtrans (QRIS / VA / E-Wallet)' },
+    { value: 'qris', label: 'QRIS (Sumopod)' },
 ];
 
 const planLabels: Record<string, string> = {
@@ -288,7 +270,7 @@ function UpgradeDialog({
     const { data, errors } = useForm({
         plan_slug: planSlug,
         employee_count: defaultEmployees,
-        payment_method: 'qris' as PaymentMethod,
+        payment_method: 'midtrans_snap' as PaymentMethod,
     });
 
     return (

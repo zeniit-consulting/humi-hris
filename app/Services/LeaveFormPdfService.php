@@ -91,6 +91,7 @@ class LeaveFormPdfService
 
         $data = [
             'leave' => $leave,
+            'requestNumber' => $leave->request_number ?: $leave->id,
             'employee' => $employee,
             'companyName' => $companyName,
             'companyAddress' => $companyAddress,
@@ -125,8 +126,9 @@ class LeaveFormPdfService
         $code = $leave->employee?->employee_code ?: 'karyawan';
         $date = $leave->start_date ? Carbon::parse($leave->start_date)->format('Ymd') : now()->format('Ymd');
         $safeCode = preg_replace('/[^A-Za-z0-9_-]/', '_', (string) $code) ?: 'karyawan';
+        $number = $leave->request_number ?: $leave->id;
 
-        return "formulir-cuti-{$safeCode}-{$date}-{$leave->id}.pdf";
+        return "formulir-cuti-{$safeCode}-{$date}-{$number}.pdf";
     }
 
     private function resolveReturnDate(?Carbon $endDate): ?Carbon

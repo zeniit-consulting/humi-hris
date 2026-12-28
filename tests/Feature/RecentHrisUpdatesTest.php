@@ -328,4 +328,45 @@ class RecentHrisUpdatesTest extends TestCase
         $missing = $item->calculation_basis['pph21_calculation']['missing_periods'] ?? [];
         $this->assertSame(['2026-06', '2026-07', '2026-08', '2026-09', '2026-10', '2026-11'], $missing);
     }
+
+    public function test_leave_request_number_increments_per_company_user_id(): void
+    {
+        $companyA = User::factory()->create(['role' => 'admin', 'email_verified_at' => now()]);
+        $companyB = User::factory()->create(['role' => 'admin', 'email_verified_at' => now()]);
+
+        $empA = Employee::factory()->create(['user_id' => $companyA->id]);
+        $empB = Employee::factory()->create(['user_id' => $companyB->id]);
+
+        $leaveA1 = LeaveRequest::query()->create([
+            'user_id' => $companyA->id,
+            'employee_id' => $empA->id,
+            'leave_type' => 'annual',
+            'start_date' => '2026-12-01',
+            'end_date' => '2026-12-01',
+            'total_days' => 1,
+            'status' => 'pending',
+        ]);
+        $leaveA2 = LeaveRequest::query()->create([
+            'user_id' => $companyA->id,
+            'employee_id' => $empA->id,
+            'leave_type' => 'annual',
+            'start_date' => '2026-12-02',
+            'end_date' => '2026-12-02',
+            'total_days' => 1,
+            'status' => 'pending',
+        ]);
+        $leaveB1 = LeaveRequest::query()->create([
+            'user_id' => $companyB->id,
+            'employee_id' => $empB->id,
+            'leave_type' => 'annual',
+            'start_date' => '2026-12-01',
+            'end_date' => '2026-12-01',
+            'total_days' => 1,
+            'status' => 'pending',
+        ]);
+
+        $this->assertSame(1, $leaveA1->request_number);
+        $this->assertSame(2, $leaveA2->request_number);
+        $this->assertSame(1, $leaveB1->request_number);
+    }
 }

@@ -61,7 +61,7 @@
         ['name' => 'BPJS Karyawan', 'amount' => $slip->bpjs_total_employee],
         ['name' => (float) $slip->pph21_deduction < 0 ? 'Pengembalian PPh 21' : 'PPh 21', 'amount' => in_array($slip->pph21_method, ['gross_up', 'ter_bulanan_gross_up'], true) ? min(0, (float) $slip->pph21_deduction) : $slip->pph21_deduction],
         ['name' => 'Denda Kehadiran', 'amount' => $slip->denda_deduction],
-        ['name' => 'Potongan Unpaid Leave', 'amount' => $slip->unpaid_leave_deduction],
+        ['name' => 'Unpaid Leave', 'amount' => $slip->unpaid_leave_deduction],
         ['name' => $companySavingLabel ?? 'Tabungan Perusahaan', 'amount' => $slip->company_saving_deduction],
     ])->concat($kasbonRows ?? [['name' => 'Kasbon', 'amount' => $slip->kasbon_deduction]])
         ->concat($normalizeRows($slip->manual_deduction_breakdown));
@@ -223,7 +223,7 @@
     @foreach($deductionRows as $row)
         @if((float) ($row['amount'] ?? 0) != 0)
             <tr>
-                <td style="width: 24%;">{{ $row['name'] ?? $row['description'] ?? 'Potongan' }}</td>
+                <td style="width: 24%;">{{ \App\Support\PayrollLabel::shortDeductionLabel((string) ($row['name'] ?? $row['description'] ?? 'Potongan')) }}</td>
                 <td class="currency" style="width: 4%;">: Rp</td><td class="num" style="width: 22%;">{{ $fmt($row['amount']) }}</td><td style="width: 50%;"></td>
             </tr>
         @endif

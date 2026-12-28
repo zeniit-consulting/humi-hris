@@ -207,7 +207,7 @@
 
     <div class="doc-title">FORMULIR PERMOHONAN CUTI KARYAWAN</div>
     <div class="doc-subtitle">
-        No. Pengajuan: #{{ $leave->id }} &nbsp;|&nbsp; Tanggal Pengajuan: {{ $requestDateLabel }} &nbsp;|&nbsp; Status: {{ $statusLabel }}
+        No. Pengajuan: #{{ $requestNumber }} &nbsp;|&nbsp; Tanggal Pengajuan: {{ $requestDateLabel }} &nbsp;|&nbsp; Status: {{ $statusLabel }}
     </div>
 
     <div class="section-heading">Data Karyawan</div>

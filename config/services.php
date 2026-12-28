@@ -51,11 +51,12 @@ return [
         'subscription_renewal_group_chat_id' => env('WAHA_SUBSCRIPTION_RENEWAL_GROUP_CHAT_ID', env('WAHA_REGISTRATION_GROUP_CHAT_ID', '120363407707938809@g.us')),
     ],
 
-    'pakasir' => [
-        'base_url' => env('PAKASIR_BASE_URL', 'https://app.pakasir.com'),
-        'project' => env('PAKASIR_PROJECT'),
-        'api_key' => env('PAKASIR_API_KEY'),
-        'timeout' => (int) env('PAKASIR_TIMEOUT', 15),
+    'midtrans' => [
+        'server_key' => env('MIDTRANS_SERVER_KEY'),
+        'client_key' => env('VITE_MIDTRANS_CLIENT_KEY', env('MIDTRANS_CLIENT_KEY')),
+        'signature_secret_key' => env('MIDTRANS_SIGNATURE_SECRET_KEY'),
+        'is_production' => (bool) env('MIDTRANS_IS_PRODUCTION', false),
+        'timeout' => (int) env('MIDTRANS_TIMEOUT', 15),
     ],
 
     'sumopod' => [

@@ -23,8 +23,8 @@ use App\Http\Controllers\Api\PortalClientVisitController;
 use App\Http\Controllers\Api\PortalPerformanceController;
 use App\Http\Controllers\Api\PortalPushDeviceController;
 use App\Http\Controllers\Api\PortalReimbursementController;
+use App\Http\Controllers\Api\MidtransWebhookController;
 use App\Http\Controllers\Api\PortalResourceController;
-use App\Http\Controllers\Api\PakasirWebhookController;
 use App\Http\Controllers\Api\PublicCareerController;
 use App\Http\Controllers\Api\SumopodWebhookController;
 use App\Http\Controllers\Api\ThirdParty\V1\AttendanceController as ThirdPartyAttendanceController;
@@ -38,7 +38,7 @@ use App\Http\Controllers\Api\ThirdParty\V1\RecruitmentController as ThirdPartyRe
 use Illuminate\Support\Facades\Route;
 use Laravel\Sanctum\Http\Middleware\CheckAbilities;
 
-Route::post('webhooks/pakasir', PakasirWebhookController::class)->name('webhooks.pakasir');
+Route::post('webhooks/midtrans', MidtransWebhookController::class)->name('webhooks.midtrans');
 Route::post('webhooks/sumopod', SumopodWebhookController::class)->name('webhooks.sumopod');
 Route::post('webhooks/telegram', [\App\Http\Controllers\Api\TelegramWebhookController::class, 'handle'])->name('webhooks.telegram');
 

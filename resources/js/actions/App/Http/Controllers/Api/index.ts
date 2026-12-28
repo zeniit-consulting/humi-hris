@@ -1,4 +1,4 @@
-import PakasirWebhookController from './PakasirWebhookController'
+import MidtransWebhookController from './MidtransWebhookController'
 import SumopodWebhookController from './SumopodWebhookController'
 import TelegramWebhookController from './TelegramWebhookController'
 import PublicCareerController from './PublicCareerController'
@@ -15,7 +15,7 @@ import PortalExitChecklistController from './PortalExitChecklistController'
 import PushSubscriptionController from './PushSubscriptionController'
 
 const Api = {
-    PakasirWebhookController: Object.assign(PakasirWebhookController, PakasirWebhookController),
+    MidtransWebhookController: Object.assign(MidtransWebhookController, MidtransWebhookController),
     SumopodWebhookController: Object.assign(SumopodWebhookController, SumopodWebhookController),
     TelegramWebhookController: Object.assign(TelegramWebhookController, TelegramWebhookController),
     PublicCareerController: Object.assign(PublicCareerController, PublicCareerController),

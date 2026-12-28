@@ -5,7 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\SubscriptionInvoice;
 use App\Models\SubscriptionPlan;
 use App\Models\User;
-use App\Services\PakasirPaymentGateway;
+use App\Services\MidtransPaymentGateway;
 use App\Services\SubscriptionInvoicePdfService;
 use App\Services\SubscriptionService;
 use App\Services\SumopodPaymentGateway;
@@ -24,8 +24,8 @@ class BillingController extends Controller
 {
     public function __construct(
         protected SubscriptionService $subscriptionService,
-        protected PakasirPaymentGateway $pakasir,
         protected SumopodPaymentGateway $sumopod,
+        protected MidtransPaymentGateway $midtrans,
         protected SubscriptionInvoicePdfService $invoicePdfService,
     ) {}
 
@@ -93,9 +93,9 @@ class BillingController extends Controller
         $validated = $request->validate([
             'plan_slug' => ['required', 'string', 'in:core,plus,corporate'],
             'employee_count' => ['nullable', 'integer', 'min:0'],
-            'payment_method' => ['nullable', 'string', 'in:'.implode(',', PakasirPaymentGateway::METHODS)],
+            'payment_method' => ['nullable', 'string', 'in:qris,midtrans_snap'],
         ]);
-        $paymentMethod = $validated['payment_method'] ?? 'qris';
+        $paymentMethod = $validated['payment_method'] ?? ($this->midtrans->isConfigured() ? 'midtrans_snap' : 'qris');
 
         /** @var User $user */
         $user = $request->user();
@@ -134,18 +134,9 @@ class BillingController extends Controller
                 ->with('success', 'Paket berhasil diturunkan. Fitur di luar paket baru otomatis dikunci.');
         }
 
-        $isQris = $paymentMethod === 'qris';
-        $gateway = ($isQris && $this->sumopod->isConfigured()) ? 'sumopod' : 'pakasir';
-
-        if ($gateway === 'pakasir' && ! $this->pakasir->isConfigured()) {
-            Log::warning('billing.invoice.create.pakasir_not_configured', [
-                'user_id' => $user->id,
-                'owner_id' => $ownerId,
-            ]);
-
-            return redirect()->away($this->routePath('billing.index'))
-                ->with('error', 'Konfigurasi Pakasir belum lengkap. Isi PAKASIR_PROJECT dan PAKASIR_API_KEY.');
-        }
+        $gateway = ($paymentMethod === 'midtrans_snap' && $this->midtrans->isConfigured())
+            ? 'midtrans'
+            : 'sumopod';
 
         if ($gateway === 'sumopod' && ! $this->sumopod->isConfigured()) {
             Log::warning('billing.invoice.create.sumopod_not_configured', [
@@ -154,7 +145,7 @@ class BillingController extends Controller
             ]);
 
             return redirect()->away($this->routePath('billing.index'))
-                ->with('error', 'Konfigurasi Sumopod belum lengkap. Isi SUMOPOD_API_KEY.');
+                ->with('error', 'Konfigurasi payment gateway belum lengkap.');
         }
 
         if ($activeEmployeeCount < 1) {
@@ -220,12 +211,12 @@ class BillingController extends Controller
                 ->with('error', 'Invoice belum dapat dibuat. Pastikan paket langganan sudah tersedia dan coba lagi.');
         }
 
-        if ($gateway === 'sumopod') {
+        if ($gateway === 'midtrans') {
             try {
-                $response = $this->sumopod->createPayment($invoice);
-                $this->sumopod->applyPaymentResponse($invoice, $response);
+                $response = $this->midtrans->createSnapTransaction($invoice, $user);
+                $this->midtrans->applySnapResponse($invoice, $response);
             } catch (\Throwable $exception) {
-                Log::warning('billing.invoice.create.sumopod_failed', [
+                Log::warning('billing.invoice.create.midtrans_failed', [
                     'user_id' => $user->id,
                     'owner_id' => $ownerId,
                     'invoice_id' => $invoice->id,
@@ -238,7 +229,7 @@ class BillingController extends Controller
                 $invoice->delete();
 
                 return redirect()->away($this->routePath('billing.index'))
-                    ->with('error', $exception->getMessage() ?: 'Transaksi Sumopod gagal dibuat. Silakan coba lagi atau hubungi admin.');
+                    ->with('error', $exception->getMessage() ?: 'Transaksi Midtrans gagal dibuat. Silakan coba lagi.');
             }
 
             Log::info('billing.invoice.create.completed', [
@@ -246,19 +237,19 @@ class BillingController extends Controller
                 'owner_id' => $ownerId,
                 'invoice_id' => $invoice->id,
                 'invoice_number' => $invoice->invoice_number,
-                'payment_method' => $paymentMethod,
-                'gateway' => 'sumopod',
+                'payment_method' => 'midtrans_snap',
+                'gateway' => 'midtrans',
             ]);
 
             return redirect()->away($this->routePath('billing.invoices.payment', ['invoice' => $invoice->id]))
-                ->with('success', 'Invoice Sumopod berhasil dibuat. Silakan selesaikan pembayaran QRIS.');
+                ->with('success', 'Invoice berhasil dibuat. Klik Bayar Sekarang untuk membuka popup Midtrans.');
         }
 
         try {
-            $response = $this->pakasir->createTransaction($invoice, $paymentMethod);
-            $this->pakasir->applyTransactionResponse($invoice, $response);
+            $response = $this->sumopod->createPayment($invoice);
+            $this->sumopod->applyPaymentResponse($invoice, $response);
         } catch (\Throwable $exception) {
-            Log::warning('billing.invoice.create.failed', [
+            Log::warning('billing.invoice.create.sumopod_failed', [
                 'user_id' => $user->id,
                 'owner_id' => $ownerId,
                 'invoice_id' => $invoice->id,
@@ -271,7 +262,7 @@ class BillingController extends Controller
             $invoice->delete();
 
             return redirect()->away($this->routePath('billing.index'))
-                ->with('error', $exception->getMessage() ?: 'Transaksi Pakasir gagal dibuat. Silakan coba lagi atau hubungi admin.');
+                ->with('error', $exception->getMessage() ?: 'Transaksi Sumopod gagal dibuat. Silakan coba lagi atau hubungi admin.');
         }
 
         Log::info('billing.invoice.create.completed', [
@@ -280,11 +271,11 @@ class BillingController extends Controller
             'invoice_id' => $invoice->id,
             'invoice_number' => $invoice->invoice_number,
             'payment_method' => $paymentMethod,
-            'gateway' => 'pakasir',
+            'gateway' => 'sumopod',
         ]);
 
         return redirect()->away($this->routePath('billing.invoices.payment', ['invoice' => $invoice->id]))
-            ->with('success', 'Invoice Pakasir berhasil dibuat. Silakan selesaikan pembayaran QRIS.');
+            ->with('success', 'Invoice Sumopod berhasil dibuat. Silakan selesaikan pembayaran QRIS.');
     }
 
     public function invoiceFallback(Request $request): RedirectResponse
@@ -344,13 +335,18 @@ class BillingController extends Controller
                 ->with('error', 'Invoice pembayaran tidak ditemukan. Silakan buat invoice baru.');
         }
 
-        $paymentUrl = $invoice->payment_gateway === 'sumopod'
-            ? $this->sumopod->paymentUrl($invoice)
-            : $this->pakasir->paymentUrl($invoice);
+        $paymentUrl = match ($invoice->payment_gateway) {
+            'midtrans' => $this->midtrans->paymentUrl($invoice),
+            'sumopod' => $this->sumopod->paymentUrl($invoice),
+            default => null,
+        };
 
         return Inertia::render('billing/payment', [
             'invoice' => $this->serializeInvoice($invoice),
             'payment_url' => $paymentUrl,
+            'snap_token' => $invoice->payment_gateway === 'midtrans' ? $this->midtrans->snapToken($invoice) : null,
+            'midtrans_client_key' => $invoice->payment_gateway === 'midtrans' ? $this->midtrans->clientKey() : null,
+            'midtrans_snap_js_url' => $invoice->payment_gateway === 'midtrans' ? $this->midtrans->snapJsUrl() : null,
             'billing_url' => $this->routePath('billing.index'),
             'payment_check_url' => $this->routePath('billing.invoices.payment.check', ['invoice' => $invoice->id]),
             'download_url' => $this->routePath('billing.invoices.download', ['invoice' => $invoice->id]),
@@ -374,13 +370,57 @@ class BillingController extends Controller
                 ->with('error', 'Invoice tidak lagi dalam status menunggu pembayaran.');
         }
 
-        if ($invoice->payment_gateway === 'sumopod') {
-            return $this->checkSumopodPayment($request, $invoice);
+        if ($invoice->payment_gateway === 'midtrans') {
+            return $this->checkMidtransPayment($request, $invoice);
         }
 
-        abort_if($invoice->payment_gateway !== 'pakasir', 422, 'Invoice ini bukan transaksi Pakasir.');
+        abort_if($invoice->payment_gateway !== 'sumopod', 422, 'Invoice ini bukan transaksi Sumopod atau Midtrans.');
 
-        return $this->checkPakasirPayment($request, $invoice);
+        return $this->checkSumopodPayment($request, $invoice);
+    }
+
+    private function checkMidtransPayment(Request $request, SubscriptionInvoice $invoice): RedirectResponse
+    {
+        try {
+            $payload = $this->midtrans->checkStatus($invoice);
+        } catch (\Throwable $exception) {
+            report($exception);
+
+            return redirect()->away($this->routePath('billing.invoices.payment', ['invoice' => $invoice->id]))
+                ->with('error', $exception->getMessage() ?: 'Status pembayaran Midtrans belum dapat dicek.');
+        }
+
+        $invoice->update([
+            'payment_payload' => array_merge($invoice->payment_payload ?? [], [
+                'status_check' => $payload,
+                'transaction_status' => $payload['transaction_status'] ?? null,
+                'payment_type' => $payload['payment_type'] ?? null,
+            ]),
+        ]);
+
+        if (! $this->midtrans->isPaidStatus($payload)) {
+            $status = strtolower((string) ($payload['transaction_status'] ?? ''));
+            if ($status === 'expire') {
+                $invoice->update(['status' => 'expired']);
+            } elseif (in_array($status, ['cancel', 'deny'], true)) {
+                $invoice->update(['status' => 'cancelled']);
+            }
+
+            $redirect = redirect()->away($this->routePath('billing.invoices.payment', ['invoice' => $invoice->id]));
+            if (! $request->boolean('quiet') && ! $request->hasHeader('X-Auto-Poll')) {
+                $redirect->with('error', 'Pembayaran belum terdeteksi selesai. Silakan tunggu beberapa saat lalu cek lagi.');
+            }
+
+            return $redirect;
+        }
+
+        $paidAtRaw = Arr::get($payload, 'settlement_time') ?? Arr::get($payload, 'transaction_time');
+        $paidAt = filled($paidAtRaw) ? Carbon::parse((string) $paidAtRaw) : now();
+
+        $this->subscriptionService->activateSubscription($invoice->refresh(), $paidAt);
+
+        return redirect()->away($this->routePath('dashboard'))
+            ->with('success', 'Pembayaran berhasil diverifikasi. Akses sistem sudah aktif.');
     }
 
     private function checkSumopodPayment(Request $request, SubscriptionInvoice $invoice): RedirectResponse
@@ -445,50 +485,6 @@ class BillingController extends Controller
             ->with('success', 'Pembayaran berhasil diverifikasi. Akses sistem sudah aktif.');
     }
 
-    private function checkPakasirPayment(Request $request, SubscriptionInvoice $invoice): RedirectResponse
-    {
-        try {
-            $payload = $this->pakasir->transactionDetail($invoice);
-        } catch (\Throwable $exception) {
-            report($exception);
-
-            return redirect()->away($this->routePath('billing.invoices.payment', ['invoice' => $invoice->id]))
-                ->with('error', $exception->getMessage() ?: 'Status pembayaran belum dapat dicek.');
-        }
-
-        $transaction = Arr::get($payload, 'transaction', []);
-        $invoice->update([
-            'payment_payload' => array_merge($invoice->payment_payload ?? [], [
-                'transaction_detail' => $transaction,
-            ]),
-        ]);
-
-        if (Arr::get($transaction, 'status') !== 'completed') {
-            $redirect = redirect()->away($this->routePath('billing.invoices.payment', ['invoice' => $invoice->id]));
-
-            if (! $request->boolean('quiet') && ! $request->hasHeader('X-Auto-Poll')) {
-                $redirect->with('error', 'Pembayaran belum terdeteksi selesai. Silakan tunggu beberapa saat lalu cek lagi.');
-            }
-
-            return $redirect;
-        }
-
-        if ((int) Arr::get($transaction, 'amount') !== $invoice->amount
-            || (string) Arr::get($transaction, 'order_id') !== $invoice->invoice_number) {
-            return redirect()->away($this->routePath('billing.invoices.payment', ['invoice' => $invoice->id]))
-                ->with('error', 'Data pembayaran dari Pakasir tidak sesuai dengan invoice.');
-        }
-
-        $completedAt = filled(Arr::get($transaction, 'completed_at'))
-            ? Carbon::parse((string) Arr::get($transaction, 'completed_at'))
-            : now();
-
-        $this->subscriptionService->activateSubscription($invoice->refresh(), $completedAt);
-
-        return redirect()->away($this->routePath('dashboard'))
-            ->with('success', 'Pembayaran berhasil diverifikasi. Akses sistem sudah aktif.');
-    }
-
     public function cancelInvoice(Request $request, SubscriptionInvoice $invoice): RedirectResponse
     {
         /** @var User $user */
@@ -523,9 +519,11 @@ class BillingController extends Controller
 
     private function serializeInvoice(SubscriptionInvoice $invoice): array
     {
-        $paymentUrl = $invoice->payment_gateway === 'sumopod'
-            ? $this->sumopod->paymentUrl($invoice)
-            : $this->pakasir->paymentUrl($invoice);
+        $paymentUrl = match ($invoice->payment_gateway) {
+            'midtrans' => $this->midtrans->paymentUrl($invoice),
+            'sumopod' => $this->sumopod->paymentUrl($invoice),
+            default => null,
+        };
 
         return [
             'id' => $invoice->id,
@@ -544,9 +542,11 @@ class BillingController extends Controller
             'paid_at' => $invoice->paid_at?->toIso8601String(),
             'payment_proof' => R2Storage::url($invoice->payment_proof),
             'payment_url' => $paymentUrl,
-            'is_sandbox' => $invoice->payment_gateway === 'sumopod'
-                ? (Arr::get($invoice->payment_payload ?? [], '_environment') === 'sandbox' || Str::contains((string) ($invoice->payment_payload['payment_link_url'] ?? ''), 'sandbox') || $this->sumopod->isSandbox())
-                : false,
+            'is_sandbox' => match ($invoice->payment_gateway) {
+                'midtrans' => Arr::get($invoice->payment_payload ?? [], '_environment') === 'sandbox' || $this->midtrans->isSandbox(),
+                'sumopod' => Arr::get($invoice->payment_payload ?? [], '_environment') === 'sandbox' || Str::contains((string) ($invoice->payment_payload['payment_link_url'] ?? ''), 'sandbox') || $this->sumopod->isSandbox(),
+                default => false,
+            },
             'notes' => $invoice->notes,
             'created_at' => $invoice->created_at?->toIso8601String(),
         ];

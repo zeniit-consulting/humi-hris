@@ -3,13 +3,14 @@ import {
     ArrowLeft,
     CheckCircle2,
     Copy,
+    CreditCard,
     Download,
     ExternalLink,
     QrCode,
     RefreshCw,
 } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -22,13 +23,30 @@ import {
 import AppLayout from '@/layouts/app-layout';
 import type { BreadcrumbItem } from '@/types';
 
+declare global {
+    interface Window {
+        snap?: {
+            pay: (
+                token: string,
+                callbacks?: {
+                    onSuccess?: (result: unknown) => void;
+                    onPending?: (result: unknown) => void;
+                    onError?: (result: unknown) => void;
+                    onClose?: () => void;
+                },
+            ) => void;
+        };
+    }
+}
+
 type Invoice = {
     id: number;
     invoice_number: string;
-    plan_slug: 'free' | 'core' | 'plus';
+    plan_slug: 'free' | 'core' | 'plus' | 'corporate';
     employee_count: number;
     amount: number;
     status: 'pending' | 'paid' | 'expired' | 'cancelled';
+    payment_gateway?: string | null;
     payment_method: string | null;
     payment_number: string | null;
     payment_fee: number;
@@ -41,6 +59,9 @@ type Invoice = {
 type PageProps = {
     invoice: Invoice;
     payment_url: string | null;
+    snap_token?: string | null;
+    midtrans_client_key?: string | null;
+    midtrans_snap_js_url?: string | null;
     billing_url: string;
     payment_check_url: string;
     download_url?: string;
@@ -84,9 +105,81 @@ function formatDateTime(value: string | null | undefined) {
 }
 
 export default function BillingPaymentPage() {
-    const { invoice, payment_url, billing_url, payment_check_url, download_url } =
-        usePage<PageProps>().props;
+    const {
+        invoice,
+        payment_url,
+        snap_token,
+        midtrans_client_key,
+        midtrans_snap_js_url,
+        billing_url,
+        payment_check_url,
+        download_url,
+    } = usePage<PageProps>().props;
     const { post, processing } = useForm({});
+    const [snapReady, setSnapReady] = useState(false);
+    const [snapError, setSnapError] = useState<string | null>(null);
+    const isMidtrans = invoice?.payment_gateway === 'midtrans';
+
+    useEffect(() => {
+        if (
+            !isMidtrans ||
+            !snap_token ||
+            !midtrans_client_key ||
+            !midtrans_snap_js_url ||
+            invoice?.status === 'paid'
+        ) {
+            return;
+        }
+
+        if (window.snap?.pay) {
+            setSnapReady(true);
+            return;
+        }
+
+        const existing = document.querySelector<HTMLScriptElement>(
+            `script[src="${midtrans_snap_js_url}"]`,
+        );
+        if (existing) {
+            existing.addEventListener('load', () => setSnapReady(true));
+            return;
+        }
+
+        const script = document.createElement('script');
+        script.src = midtrans_snap_js_url;
+        script.setAttribute('data-client-key', midtrans_client_key);
+        script.async = true;
+        script.onload = () => {
+            setSnapReady(true);
+            setSnapError(null);
+        };
+        script.onerror = () => {
+            setSnapError('Gagal memuat Midtrans Snap. Periksa koneksi atau Client Key.');
+        };
+        document.body.appendChild(script);
+    }, [isMidtrans, snap_token, midtrans_client_key, midtrans_snap_js_url, invoice?.status]);
+
+    const handleOpenSnap = () => {
+        if (!snap_token || !window.snap?.pay) {
+            setSnapError('Popup pembayaran Midtrans belum siap. Silakan tunggu sebentar atau muat ulang halaman.');
+            return;
+        }
+
+        setSnapError(null);
+        window.snap.pay(snap_token, {
+            onSuccess: () => {
+                post(payment_check_url, { preserveScroll: true });
+            },
+            onPending: () => {
+                post(`${payment_check_url}?quiet=1`, { preserveScroll: true });
+            },
+            onError: () => {
+                setSnapError('Pembayaran gagal diproses. Silakan coba lagi.');
+            },
+            onClose: () => {
+                post(`${payment_check_url}?quiet=1`, { preserveScroll: true });
+            },
+        });
+    };
 
     if (!invoice) {
         return (
@@ -199,10 +292,52 @@ export default function BillingPaymentPage() {
                 <div className="grid gap-6 lg:grid-cols-[1fr_0.85fr]">
                     <Card>
                         <CardHeader>
-                            <CardTitle>Bayar via QRIS</CardTitle>
+                            <CardTitle>
+                                {isMidtrans ? 'Bayar via Midtrans' : 'Bayar via QRIS'}
+                            </CardTitle>
                         </CardHeader>
                         <CardContent className="space-y-4">
-                            {qrisValue ? (
+                            {isMidtrans ? (
+                                <>
+                                    <div className="space-y-3 rounded-lg border bg-muted/30 p-5 text-center">
+                                        <CreditCard className="mx-auto size-10 text-primary" />
+                                        <p className="text-sm text-muted-foreground">
+                                            Pilih metode pembayaran (QRIS, Virtual Account, GoPay, ShopeePay, Kartu Kredit) langsung di popup Midtrans tanpa meninggalkan halaman ini.
+                                        </p>
+                                        {snapError && (
+                                            <div className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive">
+                                                {snapError}
+                                            </div>
+                                        )}
+                                        <div className="flex flex-col gap-2 sm:flex-row sm:justify-center">
+                                            <Button
+                                                type="button"
+                                                disabled={!snap_token || !snapReady || isPaid || processing}
+                                                onClick={handleOpenSnap}
+                                            >
+                                                <CreditCard className="mr-2 size-4" />
+                                                {isPaid
+                                                    ? 'Sudah Lunas'
+                                                    : !snapReady
+                                                      ? 'Memuat Midtrans...'
+                                                      : 'Bayar Sekarang'}
+                                            </Button>
+                                            {payment_url && (
+                                                <Button variant="outline" asChild>
+                                                    <a
+                                                        href={payment_url}
+                                                        target="_blank"
+                                                        rel="noopener noreferrer"
+                                                    >
+                                                        <ExternalLink className="mr-2 size-4" />
+                                                        Buka Halaman Midtrans
+                                                    </a>
+                                                </Button>
+                                            )}
+                                        </div>
+                                    </div>
+                                </>
+                            ) : qrisValue ? (
                                 <>
                                     <div className="flex justify-center rounded-lg border bg-white p-5">
                                         <QRCodeSVG

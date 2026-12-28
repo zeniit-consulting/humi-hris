@@ -347,7 +347,7 @@ function buildNavGroups(
 }
 
 export function AppSidebar() {
-    const { isCurrentUrl } = useCurrentUrl();
+    const { isCurrentUrl, currentUrl } = useCurrentUrl();
     const { subscription, permissions, companyFeatures } = usePage().props as {
         auth?: { user?: { role?: string } | null };
         subscription?: { locked_features?: string[] };
@@ -361,50 +361,60 @@ export function AppSidebar() {
     const { auth } = usePage().props as {
         auth?: { user?: { role?: string } | null };
     };
-    const mainNavGroups =
-        auth?.user?.role === 'client_supervisor'
-            ? [
-                  {
-                      title: 'Klien',
-                      items: [
-                          {
-                              title: 'Approval',
-                              href: '/client/approvals',
-                              icon: ShieldCheck,
-                          },
-                      ],
-                  },
-              ]
-            : buildNavGroups(
-                  subscription?.locked_features ?? [],
-                  companyFeatures,
-                  permissions?.allowed_modules,
-              );
+    const isSuperAdminPage =
+        Boolean(permissions?.can_manage_subscribers) &&
+        currentUrl.startsWith('/admin');
 
-    if (permissions?.can_manage_subscribers) {
-        const platformItems: NavItem[] = [
-            {
-                title: 'Subscriber',
-                href: '/admin/subscribers',
-                icon: ShieldCheck,
-            },
-            {
-                title: 'Invoice',
-                href: '/admin/invoices',
-                icon: FileText,
-            },
-            {
-                title: 'Audit Log',
-                href: '/admin/audit-logs',
-                icon: ScrollText,
-            },
-            {
-                title: 'Log Audit',
-                href: '/admin/log-audit',
-                icon: AlertTriangle,
-            },
-        ];
+    const platformItems: NavItem[] = [
+        {
+            title: 'Subscriber',
+            href: '/admin/subscribers',
+            icon: ShieldCheck,
+        },
+        {
+            title: 'Invoice',
+            href: '/admin/invoices',
+            icon: FileText,
+        },
+        {
+            title: 'Audit Log',
+            href: '/admin/audit-logs',
+            icon: ScrollText,
+        },
+        {
+            title: 'Log Audit',
+            href: '/admin/log-audit',
+            icon: AlertTriangle,
+        },
+    ];
 
+    const mainNavGroups: NavGroup[] = isSuperAdminPage
+        ? [
+              {
+                  title: 'Platform',
+                  items: platformItems,
+              },
+          ]
+        : auth?.user?.role === 'client_supervisor'
+          ? [
+                {
+                    title: 'Klien',
+                    items: [
+                        {
+                            title: 'Approval',
+                            href: '/client/approvals',
+                            icon: ShieldCheck,
+                        },
+                    ],
+                },
+            ]
+          : buildNavGroups(
+                subscription?.locked_features ?? [],
+                companyFeatures,
+                permissions?.allowed_modules,
+            );
+
+    if (permissions?.can_manage_subscribers && !isSuperAdminPage) {
         if (mainNavGroups.length >= 5) {
             mainNavGroups[mainNavGroups.length - 1].items.push(
                 ...platformItems,
