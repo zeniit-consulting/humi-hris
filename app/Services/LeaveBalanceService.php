@@ -169,11 +169,12 @@ class LeaveBalanceService
     public function getOrCreateBalance(Employee $employee, string $leaveType, int $year, ?CarbonInterface $asOf = null): EmployeeLeaveBalance
     {
         $owner = User::findOrFail($employee->user_id);
-        $policy = $this->getPolicy($owner, $leaveType) ?? new LeavePolicy([
+        $basePolicy = $this->getPolicy($owner, $leaveType) ?? new LeavePolicy([
             'policy_type' => 'annual',
             'yearly_days' => 12,
             'waiting_period_months' => 0,
         ]);
+        $policy = $basePolicy->effectivePolicyFor($employee);
         $referenceDate = $asOf ?? ($year === (int) now()->year
             ? now()
             : Carbon::create($year, 12, 31));
@@ -249,9 +250,10 @@ class LeaveBalanceService
 
         $count = 0;
         foreach ($employees as $employee) {
-            $calculation = $this->calculateEntitlement($employee, $policy, $referenceDate);
-            if ($policy->policy_type === 'monthly_accrual' && $year === (int) now()->year) {
-                $accrualCalc = $this->calculateEntitlement($employee, $policy, $asOfForAccrual);
+            $effectivePolicy = $policy->effectivePolicyFor($employee);
+            $calculation = $this->calculateEntitlement($employee, $effectivePolicy, $referenceDate);
+            if ($effectivePolicy->policy_type === 'monthly_accrual' && $year === (int) now()->year) {
+                $accrualCalc = $this->calculateEntitlement($employee, $effectivePolicy, $asOfForAccrual);
                 $calculation['accrued_days'] = $accrualCalc['accrued_days'];
             }
 
@@ -267,7 +269,7 @@ class LeaveBalanceService
                 ->first();
 
             if (! $existing) {
-                DB::transaction(function () use ($employee, $leaveType, $policy, $calculation, $targetYear) {
+                DB::transaction(function () use ($employee, $leaveType, $effectivePolicy, $calculation, $targetYear) {
                     $balance = EmployeeLeaveBalance::forAccount((int) $employee->user_id)->create([
                         'user_id' => $employee->user_id,
                         'employee_id' => $employee->id,
@@ -275,7 +277,7 @@ class LeaveBalanceService
                         'year' => $targetYear,
                         'period_start' => $calculation['period_start'],
                         'period_end' => $calculation['period_end'],
-                        'policy_type' => $policy->policy_type,
+                        'policy_type' => $effectivePolicy->policy_type,
                         'total_quota' => $calculation['total_quota'],
                         'accrued_days' => $calculation['accrued_days'],
                         'used_days' => 0,
@@ -289,7 +291,7 @@ class LeaveBalanceService
                             'leave_type' => $leaveType,
                             'year' => $targetYear,
                             'amount' => $calculation['accrued_days'],
-                            'type' => $policy->isAccrual() ? 'accrual' : 'grant',
+                            'type' => $effectivePolicy->isAccrual() ? 'accrual' : 'grant',
                             'description' => 'Jatah awal cuti periode '.$calculation['period_start'].' s/d '.$calculation['period_end'],
                             'leave_request_id' => null,
                             'balance_after' => $calculation['accrued_days'],
@@ -299,14 +301,14 @@ class LeaveBalanceService
                 });
                 $count++;
             } elseif ($forceAll) {
-                DB::transaction(function () use ($existing, $policy, $calculation, $targetYear) {
+                DB::transaction(function () use ($existing, $effectivePolicy, $calculation, $targetYear) {
                     $oldAccrued = (float) $existing->accrued_days;
                     $newAccrued = (float) $calculation['accrued_days'];
                     $diff = round($newAccrued - $oldAccrued, 2);
 
                     $existing->update([
                         'year' => $targetYear,
-                        'policy_type' => $policy->policy_type,
+                        'policy_type' => $effectivePolicy->policy_type,
                         'total_quota' => $calculation['total_quota'],
                         'accrued_days' => $newAccrued,
                         'period_start' => $calculation['period_start'],
@@ -322,7 +324,7 @@ class LeaveBalanceService
                             'year' => $targetYear,
                             'amount' => $diff,
                             'type' => 'adjustment',
-                            'description' => "Penyesuaian kebijakan cuti ({$policy->policy_type}): kuota {$calculation['total_quota']} hari",
+                            'description' => "Penyesuaian kebijakan cuti ({$effectivePolicy->policy_type}): kuota {$calculation['total_quota']} hari",
                             'leave_request_id' => null,
                             'balance_after' => $existing->remainingBalance(),
                             'effective_date' => now()->toDateString(),
@@ -357,7 +359,7 @@ class LeaveBalanceService
     {
         $policy = $this->getPolicy($owner, $leaveType);
 
-        if (! $policy || ! $policy->isAccrual()) {
+        if (! $policy || ! $policy->hasAccrualMethod()) {
             return 0;
         }
 
@@ -371,7 +373,12 @@ class LeaveBalanceService
 
         DB::transaction(function () use ($employees, $policy, $leaveType, &$count) {
             foreach ($employees as $employee) {
-                $calculation = $this->calculateEntitlement($employee, $policy, now());
+                $effectivePolicy = $policy->effectivePolicyFor($employee);
+                if (! $effectivePolicy->isAccrual()) {
+                    continue;
+                }
+
+                $calculation = $this->calculateEntitlement($employee, $effectivePolicy, now());
                 $balance = EmployeeLeaveBalance::forAccount((int) $employee->user_id)
                     ->where('employee_id', $employee->id)
                     ->where('leave_type', $leaveType)
@@ -396,7 +403,7 @@ class LeaveBalanceService
                     'total_quota' => $calculation['total_quota'],
                     'period_start' => $calculation['period_start'],
                     'period_end' => $calculation['period_end'],
-                    'policy_type' => $policy->policy_type,
+                    'policy_type' => $effectivePolicy->policy_type,
                 ]);
                 $balance->refresh();
 
@@ -546,6 +553,114 @@ class LeaveBalanceService
                 'balance_after' => $balance->remainingBalance(),
                 'effective_date' => now()->toDateString(),
             ]);
+        });
+    }
+
+    /**
+     * Grant additional leave balance days when an employee transitions from PKWT to PKWTT.
+     */
+    public function grantPkwttConversionBonus(
+        Employee $employee,
+        float $days,
+        string $leaveType = 'annual',
+        ?int $year = null,
+        ?string $notes = null,
+    ): void {
+        if ($days <= 0) {
+            return;
+        }
+
+        $targetYear = $year ?? (int) now()->year;
+        $description = 'Tambahan saldo cuti perubahan status PKWT ke PKWTT';
+        if ($notes !== null && trim($notes) !== '') {
+            $description .= ' - '.trim($notes);
+        }
+
+        $this->adjustBalance($employee, $leaveType, $targetYear, round($days, 2), $description);
+    }
+
+    /**
+     * Encash unused leave balance days into cash (optionally adding a one-off allowance to payroll).
+     *
+     * @return array{days: float, amount: float, remaining_after: float}
+     */
+    public function encashBalance(
+        Employee $employee,
+        string $leaveType,
+        int $year,
+        float $days,
+        ?float $manualAmount = null,
+        bool $addToPayroll = true,
+        ?string $notes = null,
+    ): array {
+        $days = round($days, 2);
+        if ($days <= 0) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'days' => 'Jumlah hari yang dicairkan harus lebih dari 0.',
+            ]);
+        }
+
+        $balance = $this->getOrCreateBalance($employee, $leaveType, $year);
+        $remaining = (float) $balance->remainingBalance();
+        if ($days > $remaining) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'days' => "Jumlah hari yang dicairkan ({$days}) melebihi sisa cuti tersedia ({$remaining} hari).",
+            ]);
+        }
+
+        $ownerId = (int) $employee->user_id;
+        $setting = \App\Models\CompanySetting::withoutGlobalScopes()
+            ->where('user_id', $ownerId)
+            ->first();
+        $activeDays = max(1, (int) ($setting?->active_working_days ?? 22));
+        $dailyRate = ((float) ($employee->base_salary ?? 0)) / $activeDays;
+        $amount = $manualAmount !== null
+            ? round(max(0.0, $manualAmount), 2)
+            : round($dailyRate * $days, 2);
+
+        $description = "Pencairan saldo cuti ({$days} hari = Rp ".number_format($amount, 0, ',', '.').')';
+        if ($notes !== null && trim($notes) !== '') {
+            $description .= ' - '.trim($notes);
+        }
+
+        return DB::transaction(function () use ($balance, $employee, $ownerId, $leaveType, $year, $days, $amount, $addToPayroll, $description): array {
+            $balance->increment('used_days', $days);
+            $balance->refresh();
+            $remainingAfter = (float) $balance->remainingBalance();
+
+            EmployeeLeaveBalanceTransaction::forAccount($ownerId)->create([
+                'user_id' => $ownerId,
+                'employee_id' => $employee->id,
+                'leave_type' => $leaveType,
+                'year' => $year,
+                'amount' => -$days,
+                'type' => 'encashment',
+                'description' => $description,
+                'leave_request_id' => null,
+                'balance_after' => $remainingAfter,
+                'effective_date' => now()->toDateString(),
+            ]);
+
+            if ($addToPayroll && $amount > 0) {
+                $today = now();
+                \App\Models\EmployeeAllowance::forAccount($ownerId)->create([
+                    'user_id' => $ownerId,
+                    'employee_id' => $employee->id,
+                    'name' => 'Pencairan Cuti ('.rtrim(rtrim(number_format($days, 2, '.', ''), '0'), '.').' hari)',
+                    'amount' => $amount,
+                    'calculation_type' => 'monthly',
+                    'is_active' => true,
+                    'is_prorated' => false,
+                    'effective_start_date' => $today->copy()->startOfMonth()->toDateString(),
+                    'effective_end_date' => $today->copy()->endOfMonth()->toDateString(),
+                ]);
+            }
+
+            return [
+                'days' => $days,
+                'amount' => $amount,
+                'remaining_after' => $remainingAfter,
+            ];
         });
     }
 

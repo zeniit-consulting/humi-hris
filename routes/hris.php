@@ -330,6 +330,7 @@ Route::middleware(['auth', 'account.activated', 'account.not_suspended', 'admin.
         Route::post('leaves/balances/initialize', [LeaveBalanceController::class, 'initialize'])->name('leaves.balances.initialize');
         Route::post('leaves/balances/accrue', [LeaveBalanceController::class, 'accrue'])->name('leaves.balances.accrue');
         Route::put('leaves/balances/{employee}/adjust', [LeaveBalanceController::class, 'adjust'])->name('leaves.balances.adjust');
+        Route::post('leaves/balances/{employee}/encash', [LeaveBalanceController::class, 'encash'])->name('leaves.balances.encash');
         Route::get('leaves/balances/{employee}/ledger', [LeaveBalanceController::class, 'ledger'])->name('leaves.balances.ledger');
 
         Route::post('leaves', [LeaveController::class, 'store'])->name('leaves.store');

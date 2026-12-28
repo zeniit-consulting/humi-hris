@@ -66,13 +66,16 @@ class LeaveBalanceController extends Controller
             ->map(function (Employee $employee) use ($balancesByEmployeeId, $policy) {
                 /** @var EmployeeLeaveBalance|null $balance */
                 $balance = $balancesByEmployeeId->get($employee->id);
-                $policyType = $balance?->policy_type ?? $policy?->policy_type ?? 'annual';
+                $effectivePolicyType = $policy ? $policy->effectivePolicyFor($employee)->policy_type : 'annual';
+                $policyType = $balance?->policy_type ?? $effectivePolicyType;
                 $totalQuota = $balance?->total_quota ?? (float) ($policy?->yearly_days ?? 12);
 
                 return [
                     'id' => $balance?->id,
                     'employee_id' => $employee->id,
                     'employee_label' => $employee->employee_code.' - '.$employee->full_name,
+                    'employment_type' => $employee->employment_type,
+                    'base_salary' => (float) ($employee->base_salary ?? 0),
                     'policy_type' => $policyType,
                     'period_start' => $balance?->period_start?->format('Y-m-d'),
                     'period_end' => $balance?->period_end?->format('Y-m-d'),
@@ -99,7 +102,9 @@ class LeaveBalanceController extends Controller
                 'id' => $policy->id,
                 'leave_type' => $policy->leave_type,
                 'policy_type' => $policy->policy_type,
+                'policy_type_by_employment_type' => $policy->policy_type_by_employment_type ?? [],
                 'yearly_days' => $policy->yearly_days,
+                'pkwtt_conversion_bonus_days' => (float) ($policy->pkwtt_conversion_bonus_days ?? 0),
                 'waiting_period_months' => $policy->waiting_period_months,
                 'max_days_per_request' => $policy->max_days_per_request,
                 'min_notice_days' => $policy->min_notice_days,
@@ -184,6 +189,43 @@ class LeaveBalanceController extends Controller
         );
 
         return back()->with('success', 'Penyesuaian saldo cuti berhasil disimpan.');
+    }
+
+    /**
+     * Encash employee leave balance days into cash (optionally adding a payroll allowance).
+     */
+    public function encash(Request $request, Employee $employee): RedirectResponse
+    {
+        abort_if($employee->user_id !== $request->user()->accountOwnerId(), 404);
+
+        $validated = $request->validate([
+            'leave_type' => ['required', 'string', 'max:30'],
+            'year' => ['required', 'integer', 'min:2000', 'max:2100'],
+            'days' => ['required', 'numeric', 'gt:0', 'max:365'],
+            'amount' => ['nullable', 'numeric', 'min:0'],
+            'add_to_payroll' => ['nullable', 'boolean'],
+            'notes' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $result = $this->balanceService->encashBalance(
+            employee: $employee,
+            leaveType: $validated['leave_type'],
+            year: (int) $validated['year'],
+            days: (float) $validated['days'],
+            manualAmount: isset($validated['amount']) ? (float) $validated['amount'] : null,
+            addToPayroll: $request->boolean('add_to_payroll', true),
+            notes: $validated['notes'] ?? null,
+        );
+
+        return back()->with(
+            'success',
+            sprintf(
+                'Pencairan %s hari cuti (Rp %s) berhasil dicatat. Sisa cuti: %s hari.',
+                rtrim(rtrim(number_format($result['days'], 2, '.', ''), '0'), '.'),
+                number_format($result['amount'], 0, ',', '.'),
+                rtrim(rtrim(number_format($result['remaining_after'], 2, '.', ''), '0'), '.'),
+            ),
+        );
     }
 
     /**

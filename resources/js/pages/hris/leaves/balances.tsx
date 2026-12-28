@@ -2,6 +2,7 @@ import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import {
     AlertTriangle,
     ArrowLeft,
+    Banknote,
     BookOpen,
     CheckCircle,
     History,
@@ -49,6 +50,8 @@ import type { BreadcrumbItem } from '@/types';
 type BalanceRow = {
     employee_id: number;
     employee_label: string;
+    employment_type?: string | null;
+    base_salary?: number;
     total_quota: number;
     accrued_days: number;
     used_days: number;
@@ -64,7 +67,9 @@ type Policy = {
     id: number;
     leave_type: string;
     policy_type: PolicyMethod;
+    policy_type_by_employment_type?: Record<string, PolicyMethod>;
     yearly_days: number;
+    pkwtt_conversion_bonus_days?: number;
     waiting_period_months: number;
     max_days_per_request: number | null;
     min_notice_days: number;
@@ -98,7 +103,12 @@ const yearOptions = [
 type PolicyFormData = {
     leave_type: string;
     policy_type: PolicyMethod;
+    policy_type_by_employment_type: {
+        PKWTT: string;
+        PKWT: string;
+    };
     yearly_days: string;
+    pkwtt_conversion_bonus_days: string;
     waiting_period_months: string;
     min_notice_days: string;
     max_days_per_request: string;
@@ -144,11 +154,20 @@ export default function BalancesPage() {
     const [accrueDialogOpen, setAccrueDialogOpen] = useState(false);
     const [adjustDialogOpen, setAdjustDialogOpen] = useState(false);
     const [adjustTarget, setAdjustTarget] = useState<BalanceRow | null>(null);
+    const [encashDialogOpen, setEncashDialogOpen] = useState(false);
+    const [encashTarget, setEncashTarget] = useState<BalanceRow | null>(null);
 
     const policyForm = useForm<PolicyFormData>({
         leave_type,
         policy_type: policy?.policy_type ?? 'annual',
+        policy_type_by_employment_type: {
+            PKWTT: policy?.policy_type_by_employment_type?.PKWTT ?? '',
+            PKWT: policy?.policy_type_by_employment_type?.PKWT ?? '',
+        },
         yearly_days: String(policy?.yearly_days ?? 12),
+        pkwtt_conversion_bonus_days: String(
+            policy?.pkwtt_conversion_bonus_days ?? 0,
+        ),
         waiting_period_months: String(policy?.waiting_period_months ?? 0),
         min_notice_days: String(policy?.min_notice_days ?? 0),
         approval_levels: String(policy?.approval_levels ?? 1) as '1' | '2',
@@ -164,6 +183,54 @@ export default function BalancesPage() {
         amount: '',
         description: '',
     });
+
+    const encashForm = useForm({
+        days: '',
+        amount: '',
+        add_to_payroll: true,
+        notes: '',
+    });
+
+    const openEncash = (row: BalanceRow) => {
+        setEncashTarget(row);
+        encashForm.reset();
+        encashForm.clearErrors();
+        encashForm.setData({
+            days: '1',
+            amount: '',
+            add_to_payroll: true,
+            notes: '',
+        });
+        setEncashDialogOpen(true);
+    };
+
+    const submitEncash = (event: FormEvent<HTMLFormElement>) => {
+        event.preventDefault();
+        if (!encashTarget) return;
+
+        encashForm.transform((data) => ({
+            leave_type,
+            year: Number(filterYear),
+            days: Number(data.days),
+            amount: data.amount.trim() !== '' ? Number(data.amount) : null,
+            add_to_payroll: data.add_to_payroll,
+            notes: data.notes,
+        }));
+
+        encashForm.post(`/hris/leaves/balances/${encashTarget.employee_id}/encash`, {
+            preserveScroll: true,
+            onSuccess: () => {
+                setEncashDialogOpen(false);
+                setEncashTarget(null);
+            },
+        });
+    };
+
+    const hasAccrualMethod =
+        policy?.policy_type === 'monthly_accrual' ||
+        Object.values(policy?.policy_type_by_employment_type ?? {}).includes(
+            'monthly_accrual',
+        );
 
     const submitPolicy = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
@@ -406,6 +473,112 @@ export default function BalancesPage() {
                             </div>
 
                             <div className="grid content-start gap-2 md:col-span-1 xl:col-span-4">
+                                <Label htmlFor="policy_pkwtt">
+                                    Override Metode PKWTT (Opsional)
+                                </Label>
+                                <select
+                                    id="policy_pkwtt"
+                                    className="border-input bg-background flex h-9 w-full rounded-md border px-3 py-1 text-sm shadow-xs"
+                                    value={
+                                        policyForm.data
+                                            .policy_type_by_employment_type
+                                            .PKWTT
+                                    }
+                                    onChange={(e) =>
+                                        policyForm.setData(
+                                            'policy_type_by_employment_type',
+                                            {
+                                                ...policyForm.data
+                                                    .policy_type_by_employment_type,
+                                                PKWTT: e.target.value,
+                                            },
+                                        )
+                                    }
+                                >
+                                    <option value="">Ikuti metode default</option>
+                                    <option value="annual">Annual basis</option>
+                                    <option value="prorated">Prorata tanggal masuk</option>
+                                    <option value="monthly_accrual">Akumulasi bulanan</option>
+                                    <option value="anniversary">Anniversary basis</option>
+                                </select>
+                                <p className="text-xs text-muted-foreground">
+                                    Contoh: PKWTT menggunakan Annual basis.
+                                </p>
+                            </div>
+
+                            <div className="grid content-start gap-2 md:col-span-1 xl:col-span-4">
+                                <Label htmlFor="policy_pkwt">
+                                    Override Metode PKWT (Opsional)
+                                </Label>
+                                <select
+                                    id="policy_pkwt"
+                                    className="border-input bg-background flex h-9 w-full rounded-md border px-3 py-1 text-sm shadow-xs"
+                                    value={
+                                        policyForm.data
+                                            .policy_type_by_employment_type
+                                            .PKWT
+                                    }
+                                    onChange={(e) =>
+                                        policyForm.setData(
+                                            'policy_type_by_employment_type',
+                                            {
+                                                ...policyForm.data
+                                                    .policy_type_by_employment_type,
+                                                PKWT: e.target.value,
+                                            },
+                                        )
+                                    }
+                                >
+                                    <option value="">Ikuti metode default</option>
+                                    <option value="annual">Annual basis</option>
+                                    <option value="prorated">Prorata tanggal masuk</option>
+                                    <option value="monthly_accrual">Akumulasi bulanan</option>
+                                    <option value="anniversary">Anniversary basis</option>
+                                </select>
+                                <p className="text-xs text-muted-foreground">
+                                    Contoh: PKWT menggunakan Akumulasi bulanan.
+                                </p>
+                            </div>
+
+                            <div className="grid content-start gap-2 md:col-span-1 xl:col-span-4">
+                                <Label htmlFor="pkwtt_conversion_bonus_days">
+                                    Bonus Cuti PKWT → PKWTT
+                                </Label>
+                                <div className="relative">
+                                    <Input
+                                        id="pkwtt_conversion_bonus_days"
+                                        type="number"
+                                        min={0}
+                                        max={365}
+                                        step="0.5"
+                                        className="pr-16"
+                                        value={
+                                            policyForm.data
+                                                .pkwtt_conversion_bonus_days
+                                        }
+                                        onChange={(e) =>
+                                            policyForm.setData(
+                                                'pkwtt_conversion_bonus_days',
+                                                e.target.value,
+                                            )
+                                        }
+                                    />
+                                    <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-xs text-muted-foreground">
+                                        hari
+                                    </span>
+                                </div>
+                                <p className="text-xs text-muted-foreground">
+                                    Tambahan saldo cuti otomatis saat karyawan berubah status dari PKWT ke PKWTT.
+                                </p>
+                                <InputError
+                                    message={
+                                        policyForm.errors
+                                            .pkwtt_conversion_bonus_days
+                                    }
+                                />
+                            </div>
+
+                            <div className="grid content-start gap-2 md:col-span-1 xl:col-span-4">
                                 <Label htmlFor="min_notice_days">
                                     Batas Pengajuan Cuti
                                 </Label>
@@ -609,7 +782,7 @@ export default function BalancesPage() {
                                     Inisialisasi Jatah
                                 </Button>
 
-                                {policy?.policy_type === 'monthly_accrual' && (
+                                {hasAccrualMethod && (
                                     <Button
                                         variant="outline"
                                         onClick={() =>
@@ -768,6 +941,19 @@ export default function BalancesPage() {
                                                         <SlidersHorizontal className="size-3.5" />
                                                         Sesuaikan
                                                     </Button>
+                                                    {row.remaining_balance >
+                                                        0 && (
+                                                        <Button
+                                                            size="sm"
+                                                            variant="outline"
+                                                            onClick={() =>
+                                                                openEncash(row)
+                                                            }
+                                                        >
+                                                            <Banknote className="size-3.5" />
+                                                            Cairkan
+                                                        </Button>
+                                                    )}
                                                     <Button
                                                         asChild
                                                         size="sm"
@@ -979,6 +1165,108 @@ export default function BalancesPage() {
                                 disabled={adjustForm.processing}
                             >
                                 Simpan
+                            </Button>
+                        </DialogFooter>
+                    </form>
+                </DialogContent>
+            </Dialog>
+
+            {/* Encash Leave Balance Dialog */}
+            <Dialog
+                open={encashDialogOpen}
+                onOpenChange={setEncashDialogOpen}
+            >
+                <DialogContent className="sm:max-w-md">
+                    <DialogHeader>
+                        <DialogTitle>Cairkan Saldo Cuti ke Uang</DialogTitle>
+                        <DialogDescription>
+                            {encashTarget?.employee_label} — Sisa tersedia:{' '}
+                            <strong>
+                                {encashTarget?.remaining_balance ?? 0} hari
+                            </strong>
+                        </DialogDescription>
+                    </DialogHeader>
+                    <form onSubmit={submitEncash} className="space-y-4">
+                        <div className="grid gap-2">
+                            <Label htmlFor="encash_days">
+                                Jumlah Hari Dicairkan
+                            </Label>
+                            <Input
+                                id="encash_days"
+                                type="number"
+                                step="0.5"
+                                min="0.5"
+                                max={encashTarget?.remaining_balance ?? 365}
+                                value={encashForm.data.days}
+                                onChange={(e) =>
+                                    encashForm.setData('days', e.target.value)
+                                }
+                            />
+                            <InputError message={encashForm.errors.days} />
+                        </div>
+                        <div className="grid gap-2">
+                            <Label htmlFor="encash_amount">
+                                Nominal Uang (Rp, opsional)
+                            </Label>
+                            <Input
+                                id="encash_amount"
+                                type="number"
+                                min="0"
+                                placeholder="Kosongkan untuk hitung otomatis dari gaji pokok"
+                                value={encashForm.data.amount}
+                                onChange={(e) =>
+                                    encashForm.setData('amount', e.target.value)
+                                }
+                            />
+                            <p className="text-xs text-muted-foreground">
+                                Jika dikosongkan, dihitung otomatis dari (gaji
+                                pokok ÷ hari kerja aktif) × hari dicairkan.
+                            </p>
+                            <InputError message={encashForm.errors.amount} />
+                        </div>
+                        <label className="flex cursor-pointer items-center gap-2 text-xs">
+                            <input
+                                type="checkbox"
+                                checked={encashForm.data.add_to_payroll}
+                                onChange={(e) =>
+                                    encashForm.setData(
+                                        'add_to_payroll',
+                                        e.target.checked,
+                                    )
+                                }
+                            />
+                            <span>
+                                Masukkan otomatis sebagai tunjangan payroll
+                                bulan ini
+                            </span>
+                        </label>
+                        <div className="grid gap-2">
+                            <Label htmlFor="encash_notes">
+                                Catatan (opsional)
+                            </Label>
+                            <Input
+                                id="encash_notes"
+                                placeholder="Alasan pencairan cuti..."
+                                value={encashForm.data.notes}
+                                onChange={(e) =>
+                                    encashForm.setData('notes', e.target.value)
+                                }
+                            />
+                            <InputError message={encashForm.errors.notes} />
+                        </div>
+                        <DialogFooter>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                onClick={() => setEncashDialogOpen(false)}
+                            >
+                                Batal
+                            </Button>
+                            <Button
+                                type="submit"
+                                disabled={encashForm.processing}
+                            >
+                                Proses Pencairan
                             </Button>
                         </DialogFooter>
                     </form>

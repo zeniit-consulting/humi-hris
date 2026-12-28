@@ -369,4 +369,67 @@ class RecentHrisUpdatesTest extends TestCase
         $this->assertSame(2, $leaveA2->request_number);
         $this->assertSame(1, $leaveB1->request_number);
     }
+
+    public function test_dual_leave_policy_pkwtt_bonus_and_encashment(): void
+    {
+        $owner = User::factory()->create(['role' => 'admin', 'email_verified_at' => now()]);
+        CompanySetting::query()->create([
+            'user_id' => $owner->id,
+            'name' => 'PT Dual Policy',
+            'active_working_days' => 20,
+        ]);
+
+        \App\Models\LeavePolicy::query()->create([
+            'user_id' => $owner->id,
+            'leave_type' => 'annual',
+            'policy_type' => 'annual',
+            'policy_type_by_employment_type' => [
+                'PKWTT' => 'annual',
+                'PKWT' => 'monthly_accrual',
+            ],
+            'yearly_days' => 12,
+            'pkwtt_conversion_bonus_days' => 3,
+            'waiting_period_months' => 0,
+            'approval_levels' => 1,
+            'is_active' => true,
+        ]);
+
+        $pkwtt = Employee::factory()->create([
+            'user_id' => $owner->id,
+            'employment_type' => 'PKWTT',
+            'employment_status' => 'active',
+            'is_active' => true,
+            'hire_date' => '2025-01-01',
+            'base_salary' => 4_000_000,
+        ]);
+        $pkwt = Employee::factory()->create([
+            'user_id' => $owner->id,
+            'employment_type' => 'PKWT',
+            'employment_status' => 'active',
+            'is_active' => true,
+            'hire_date' => '2026-01-01',
+            'base_salary' => 4_000_000,
+        ]);
+
+        $service = app(\App\Services\LeaveBalanceService::class);
+        $count = $service->initializeBalancesForAll($owner, 'annual', 2026);
+        $this->assertSame(2, $count);
+
+        $pkwttBalance = EmployeeLeaveBalance::query()->where('employee_id', $pkwtt->id)->firstOrFail();
+        $pkwtBalance = EmployeeLeaveBalance::query()->where('employee_id', $pkwt->id)->firstOrFail();
+
+        $this->assertSame('annual', $pkwttBalance->policy_type);
+        $this->assertSame('monthly_accrual', $pkwtBalance->policy_type);
+
+        // Grant PKWT -> PKWTT conversion bonus
+        $service->grantPkwttConversionBonus($pkwt, 3, 'annual', 2026, 'Pengangkatan tetap');
+        $this->assertSame(3.0, (float) $pkwtBalance->refresh()->adjusted_days);
+
+        // Encash 2 days of PKWTT balance (4_000_000 / 20 * 2 = 400_000)
+        $result = $service->encashBalance($pkwtt, 'annual', 2026, 2, null, true, 'Pencairan akhir tahun');
+        $this->assertSame(2.0, $result['days']);
+        $this->assertSame(400_000.0, $result['amount']);
+        $this->assertSame(2.0, (float) $pkwttBalance->refresh()->used_days);
+        $this->assertSame(1, \App\Models\EmployeeAllowance::query()->where('employee_id', $pkwtt->id)->count());
+    }
 }

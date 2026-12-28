@@ -1831,6 +1831,7 @@ class EmployeeController extends Controller
                 'before_or_equal:today',
                 'after_or_equal:'.$employee->hire_date?->format('Y-m-d'),
             ],
+            'add_leave_days' => ['nullable', 'numeric', 'min:0', 'max:365'],
             'notes' => ['nullable', 'string', 'max:1000'],
         ]);
 
@@ -1848,6 +1849,23 @@ class EmployeeController extends Controller
                 $validated['notes'] ?? null,
                 $request->user(),
             );
+
+            $bonusDays = array_key_exists('add_leave_days', $validated) && $validated['add_leave_days'] !== null
+                ? (float) $validated['add_leave_days']
+                : (float) (\App\Models\LeavePolicy::withoutGlobalScopes()
+                    ->where('user_id', $employee->user_id)
+                    ->where('leave_type', 'annual')
+                    ->value('pkwtt_conversion_bonus_days') ?? 0);
+
+            if ($bonusDays > 0) {
+                app(\App\Services\LeaveBalanceService::class)->grantPkwttConversionBonus(
+                    employee: $employee->fresh(),
+                    days: $bonusDays,
+                    leaveType: 'annual',
+                    year: (int) Carbon::parse($validated['effective_date'])->year,
+                    notes: $validated['notes'] ?? null,
+                );
+            }
         });
 
         return back()->with('success', 'Kontrak PKWTT berhasil diaktivasi.');
