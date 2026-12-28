@@ -7,9 +7,10 @@ use App\Http\Controllers\Api\Mobile\V1\Concerns\InteractsWithSelfService;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Hris\StorePayrollKasbonRequest;
 use App\Http\Requests\Hris\UpdatePayrollKasbonRequest;
+use App\Models\CompanySetting;
 use App\Models\Employee;
 use App\Models\EmployeeDeduction;
-use App\Models\CompanySetting;
+use App\Models\PayrollItem;
 use App\Models\User;
 use App\Services\KasbonService;
 use Illuminate\Http\JsonResponse;
@@ -46,8 +47,53 @@ class KasbonController extends Controller
             ->orderByDesc('deduction_date')
             ->orderByDesc('id');
 
-        $totalAmount = (clone $query)->sum('amount');
+        $totalAmount = (clone $query)
+            ->where(fn ($q) => $q->whereNull('status')->orWhere('status', '!=', 'rejected'))
+            ->sum('amount');
         $limit = $employee ? $this->kasbonLimitPayload($employee, (float) $totalAmount) : null;
+
+        $balance = null;
+        $payrollHistory = [];
+        if ($employee) {
+            $totalApproved = (float) EmployeeDeduction::query()
+                ->where('employee_id', $employee->id)
+                ->where('type', 'kasbon')
+                ->where(fn ($q) => $q->whereNull('status')->orWhere('status', 'approved'))
+                ->sum('amount');
+
+            $totalPending = (float) EmployeeDeduction::query()
+                ->where('employee_id', $employee->id)
+                ->where('type', 'kasbon')
+                ->where('status', 'pending')
+                ->sum('amount');
+
+            $deductedItems = PayrollItem::query()
+                ->with('payrollRun:id,period,code,status,is_saved')
+                ->where('employee_id', $employee->id)
+                ->where('kasbon_deduction', '>', 0)
+                ->whereHas('payrollRun', fn ($q) => $q->released())
+                ->orderByDesc('id')
+                ->get(['id', 'payroll_run_id', 'kasbon_deduction']);
+
+            $totalDeducted = (float) $deductedItems->sum('kasbon_deduction');
+
+            $balance = [
+                'total_approved' => round($totalApproved, 2),
+                'total_pending' => round($totalPending, 2),
+                'total_deducted' => round($totalDeducted, 2),
+                'remaining_balance' => round(max(0.0, $totalApproved - $totalDeducted), 2),
+            ];
+
+            $payrollHistory = $deductedItems
+                ->map(fn (PayrollItem $item): array => [
+                    'id' => $item->id,
+                    'period' => (string) ($item->payrollRun?->period ?? '-'),
+                    'code' => (string) ($item->payrollRun?->code ?? '-'),
+                    'amount' => round((float) $item->kasbon_deduction, 2),
+                ])
+                ->values()
+                ->all();
+        }
 
         $paginator = $query
             ->paginate((int) ($validated['per_page'] ?? 20))
@@ -59,6 +105,8 @@ class KasbonController extends Controller
                 'total_entries' => $paginator->total(),
                 'total_amount' => (float) $totalAmount,
             ],
+            'balance' => $balance,
+            'payroll_history' => $payrollHistory,
             'limit' => $limit,
             'items' => collect($paginator->items())->map(fn (EmployeeDeduction $deduction) => $this->payload($deduction))->values(),
             'pagination' => [

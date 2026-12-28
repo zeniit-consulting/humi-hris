@@ -114,7 +114,7 @@ export default function PortalCompanySavingsPage({
                     </section>
                 ) : (
                     <>
-                        <section className="rounded-[var(--portal-radius-surface)] bg-[var(--portal-color-accent-strong)] p-5 text-[var(--portal-color-accent-ink)] shadow-[var(--portal-shadow-material)]">
+                        <section className="rounded-[var(--portal-radius-surface)] bg-[#0f6e6e] p-5 text-[var(--portal-color-accent-ink)] shadow-[var(--portal-shadow-material)]">
                             <div className="flex items-start justify-between gap-3">
                                 <div>
                                     <p className="text-xs font-medium text-[var(--portal-color-accent-soft)]">

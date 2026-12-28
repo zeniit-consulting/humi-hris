@@ -1,4 +1,4 @@
-import { HandCoins, LoaderCircle, Plus, X } from 'lucide-react';
+import { ArrowDownLeft, HandCoins, Info, LoaderCircle, Plus, Wallet, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
 import {
@@ -28,18 +28,36 @@ type KasbonPayload = {
         total_entries: number;
         total_amount: number;
     };
+    balance?: {
+        total_approved: number;
+        total_pending: number;
+        total_deducted: number;
+        remaining_balance: number;
+    } | null;
+    payroll_history?: Array<{
+        id: number;
+        period: string;
+        code: string;
+        amount: number;
+    }>;
     limit: {
         max_amount: number;
         used_amount: number;
         available_amount: number;
         max_salary_percentage?: number;
         max_installments?: number;
+        limit_source?: string;
     } | null;
     items: Array<{
         id: number;
         amount: string | number;
+        status?: 'pending' | 'approved' | 'rejected';
+        rejection_reason?: string | null;
         deduction_date: string | null;
         notes: string | null;
+        installment_number?: number;
+        installment_count?: number;
+        total_amount?: number;
     }>;
 };
 
@@ -153,9 +171,9 @@ export default function PortalKasbonsPage({ pageTitle }: Props) {
     return (
         <PortalShell
             title={pageTitle}
-            eyebrow="Kasbon"
-            description="Ajukan kasbon pribadi dan cek limit periode berjalan."
+            eyebrow="Aktivitas"
             active="home"
+            homeStyle
             links={
                 portal?.links ?? {
                     attendance: '/portal/attendance',
@@ -169,114 +187,245 @@ export default function PortalKasbonsPage({ pageTitle }: Props) {
                 <button
                     type="button"
                     onClick={() => setIsSheetOpen(true)}
-                    className="portal-primary-bg inline-flex size-10 items-center justify-center rounded-full"
-                    aria-label="Request kasbon"
+                    className="inline-flex size-10 items-center justify-center rounded-full bg-white/15 text-[var(--portal-color-accent-ink)]"
+                    aria-label="Ajukan kasbon"
                 >
                     <Plus className="size-4" />
                 </button>
             }
         >
-            <section className="rounded-[16px] border border-slate-200 bg-white px-5 py-5">
-                <div className="flex items-center justify-between gap-4">
-                    <div className="min-w-0">
-                        <p className="text-xs tracking-[0.22em] text-slate-500 uppercase">
-                            Limit maksimum
-                        </p>
-                        <h2 className="mt-2 text-3xl font-black tracking-[-0.05em] text-slate-950">
-                            {formatCurrency(kasbon?.limit?.max_amount ?? 0)}
+            <div className="space-y-4">
+                <section className="rounded-[var(--portal-radius-surface)] bg-[var(--portal-color-accent-strong)] p-5 text-[var(--portal-color-accent-ink)] shadow-[var(--portal-shadow-material)]">
+                    <div className="flex items-start justify-between gap-3">
+                        <div>
+                            <p className="text-xs font-medium text-[var(--portal-color-accent-soft)]">
+                                Sisa Kasbon Belum Terpotong
+                            </p>
+                            <p className="portal-display mt-1 text-2xl font-bold tracking-tight">
+                                {formatCurrency(
+                                    kasbon?.balance?.remaining_balance ?? 0,
+                                )}
+                            </p>
+                        </div>
+                        <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl bg-white/15">
+                            <Wallet className="size-5" aria-hidden="true" />
+                        </span>
+                    </div>
+
+                    <div className="mt-4 grid grid-cols-2 gap-2.5 border-t border-white/15 pt-3.5 text-xs">
+                        <div>
+                            <p className="text-[var(--portal-color-accent-soft)]">
+                                Total Disetujui
+                            </p>
+                            <p className="mt-0.5 font-semibold">
+                                {formatCurrency(
+                                    kasbon?.balance?.total_approved ?? 0,
+                                )}
+                            </p>
+                        </div>
+                        <div>
+                            <p className="text-[var(--portal-color-accent-soft)]">
+                                Sudah Dipotong Gaji
+                            </p>
+                            <p className="mt-0.5 font-semibold">
+                                {formatCurrency(
+                                    kasbon?.balance?.total_deducted ?? 0,
+                                )}
+                            </p>
+                        </div>
+                        <div>
+                            <p className="text-[var(--portal-color-accent-soft)]">
+                                Menunggu Approval
+                            </p>
+                            <p className="mt-0.5 font-semibold">
+                                {formatCurrency(
+                                    kasbon?.balance?.total_pending ?? 0,
+                                )}
+                            </p>
+                        </div>
+                        <div>
+                            <p className="text-[var(--portal-color-accent-soft)]">
+                                Sisa Limit Bulan Ini
+                            </p>
+                            <p className="mt-0.5 font-semibold">
+                                {formatCurrency(
+                                    kasbon?.limit?.available_amount ?? 0,
+                                )}
+                            </p>
+                        </div>
+                    </div>
+
+                    <button
+                        type="button"
+                        onClick={() => setIsSheetOpen(true)}
+                        className="mt-4 inline-flex h-11 w-full items-center justify-center gap-2 rounded-[var(--portal-radius-control)] bg-white text-sm font-bold text-[var(--portal-color-accent-strong)]"
+                    >
+                        <Plus className="size-4" />
+                        Ajukan Kasbon
+                    </button>
+                </section>
+
+                <section className="portal-workflow-surface rounded-[var(--portal-radius-surface)] border p-4">
+                    <div className="flex items-center gap-2">
+                        <Info
+                            className="size-4 text-[var(--portal-color-muted)]"
+                            aria-hidden="true"
+                        />
+                        <h2 className="portal-display text-sm font-bold text-[var(--portal-color-ink)]">
+                            Ketentuan Limit ({kasbon?.period ?? period})
                         </h2>
                     </div>
-                    <span className="portal-primary-soft inline-flex size-12 shrink-0 items-center justify-center rounded-xl">
-                        <HandCoins className="portal-primary-text size-6" />
-                    </span>
-                </div>
-
-                <div className="mt-5 rounded-[12px] bg-slate-50 px-4 py-4">
-                    <div className="flex items-center justify-between gap-3 text-sm">
-                        <span className="font-semibold text-slate-600">
-                            Terpakai
-                        </span>
-                        <span className="font-bold text-slate-950">
-                            {formatCurrency(kasbon?.limit?.used_amount ?? 0)}
-                        </span>
-                    </div>
+                    <dl className="mt-3 space-y-2 text-xs">
+                        <div className="flex items-center justify-between gap-3">
+                            <dt className="text-[var(--portal-color-muted)]">
+                                Limit maksimum
+                            </dt>
+                            <dd className="font-semibold text-[var(--portal-color-ink)]">
+                                {formatCurrency(
+                                    kasbon?.limit?.max_amount ?? 0,
+                                )}
+                            </dd>
+                        </div>
+                        <div className="flex items-center justify-between gap-3">
+                            <dt className="text-[var(--portal-color-muted)]">
+                                Terpakai periode ini
+                            </dt>
+                            <dd className="font-semibold text-[var(--portal-color-ink)]">
+                                {formatCurrency(
+                                    kasbon?.limit?.used_amount ?? 0,
+                                )}
+                            </dd>
+                        </div>
+                        <div className="flex items-center justify-between gap-3">
+                            <dt className="text-[var(--portal-color-muted)]">
+                                Maksimal cicilan
+                            </dt>
+                            <dd className="font-semibold text-[var(--portal-color-ink)]">
+                                {maxInstallments}x bayar
+                            </dd>
+                        </div>
+                    </dl>
                     <div className="mt-3 h-2 overflow-hidden rounded-full bg-slate-200">
                         <div
-                            className="portal-primary-bg h-full rounded-full"
+                            className="h-full rounded-full bg-[var(--portal-color-accent-strong)]"
                             style={{ width: `${usagePercent}%` }}
                         />
                     </div>
-                    <div className="mt-3 flex items-center justify-between gap-3 text-sm">
-                        <span className="font-semibold text-slate-600">
-                            Sisa limit
-                        </span>
-                        <span className="font-bold text-slate-950">
-                            {formatCurrency(
-                                kasbon?.limit?.available_amount ?? 0,
-                            )}
-                        </span>
-                    </div>
-                </div>
+                </section>
 
-                <button
-                    type="button"
-                    onClick={() => setIsSheetOpen(true)}
-                    className="portal-primary-bg mt-5 inline-flex h-12 w-full items-center justify-center gap-2 rounded-[11px] text-sm font-bold"
-                >
-                    <Plus className="size-4" />
-                    Request kasbon
-                </button>
-            </section>
-
-            <section className="mt-5 rounded-[16px] border border-slate-200 bg-white px-5 py-5">
-                <div className="flex items-center justify-between gap-3">
-                    <div>
-                        <p className="text-xs tracking-[0.22em] text-slate-500 uppercase">
-                            Periode {kasbon?.period ?? period}
-                        </p>
-                        <h2 className="mt-2 text-xl font-black tracking-[-0.04em] text-slate-950">
-                            Riwayat kasbon
+                {(kasbon?.payroll_history?.length ?? 0) > 0 && (
+                    <section className="portal-workflow-surface rounded-[var(--portal-radius-surface)] border p-4">
+                        <h2 className="portal-display text-sm font-bold text-[var(--portal-color-ink)]">
+                            Riwayat Potongan Payroll
                         </h2>
-                    </div>
-                    <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-700">
-                        {kasbon?.summary.total_entries ?? 0} request
-                    </span>
-                </div>
-
-                <div className="mt-5 space-y-3">
-                    {kasbon?.items.length ? (
-                        kasbon.items.map((item) => (
-                            <article
-                                key={item.id}
-                                className="rounded-[12px] border border-slate-200 bg-white px-4 py-4"
-                            >
-                                <div className="flex items-start justify-between gap-3">
-                                    <div className="min-w-0">
-                                        <p className="text-sm font-bold text-slate-950">
-                                            {formatCurrency(item.amount)}
-                                        </p>
-                                        <p className="mt-1 text-xs text-slate-500">
-                                            {formatDate(item.deduction_date)}
-                                        </p>
+                        <div className="mt-3 divide-y divide-[var(--portal-color-rule)]">
+                            {kasbon?.payroll_history?.map((row) => (
+                                <div
+                                    key={row.id}
+                                    className="flex items-center justify-between gap-3 py-2.5 text-xs"
+                                >
+                                    <div className="flex min-w-0 items-center gap-2.5">
+                                        <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700">
+                                            <ArrowDownLeft
+                                                className="size-4"
+                                                aria-hidden="true"
+                                            />
+                                        </span>
+                                        <div className="min-w-0">
+                                            <p className="truncate font-semibold text-[var(--portal-color-ink)]">
+                                                Payroll {row.period}
+                                            </p>
+                                            <p className="truncate text-[11px] text-[var(--portal-color-muted)]">
+                                                {row.code}
+                                            </p>
+                                        </div>
                                     </div>
-                                    <span className="portal-primary-soft shrink-0 rounded-full px-3 py-1 text-[11px] font-bold uppercase">
-                                        diajukan
+                                    <span className="shrink-0 font-bold text-emerald-700">
+                                        {formatCurrency(row.amount)}
                                     </span>
                                 </div>
-                                {item.notes ? (
-                                    <p className="mt-3 text-sm leading-5 text-slate-600">
-                                        {item.notes}
-                                    </p>
-                                ) : null}
-                            </article>
-                        ))
-                    ) : (
-                        <div className="rounded-[12px] bg-slate-50 px-4 py-5 text-sm text-slate-500">
-                            Belum ada request kasbon di periode ini.
+                            ))}
                         </div>
-                    )}
-                </div>
-            </section>
+                    </section>
+                )}
+
+                <section className="portal-workflow-surface rounded-[var(--portal-radius-surface)] border p-4">
+                    <div className="flex items-center justify-between gap-3">
+                        <div className="flex items-center gap-2">
+                            <HandCoins
+                                className="size-4 text-[var(--portal-color-muted)]"
+                                aria-hidden="true"
+                            />
+                            <h2 className="portal-display text-sm font-bold text-[var(--portal-color-ink)]">
+                                Riwayat Pengajuan ({kasbon?.period ?? period})
+                            </h2>
+                        </div>
+                        <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-bold text-slate-700">
+                            {kasbon?.summary.total_entries ?? 0} data
+                        </span>
+                    </div>
+
+                    <div className="mt-3 space-y-2.5">
+                        {kasbon?.items.length ? (
+                            kasbon.items.map((item) => {
+                                const status = item.status ?? 'approved';
+                                const badgeClass =
+                                    status === 'pending'
+                                        ? 'bg-amber-100 text-amber-800'
+                                        : status === 'rejected'
+                                          ? 'bg-rose-100 text-rose-700'
+                                          : 'bg-emerald-100 text-emerald-800';
+                                const badgeLabel =
+                                    status === 'pending'
+                                        ? 'Menunggu'
+                                        : status === 'rejected'
+                                          ? 'Ditolak'
+                                          : 'Disetujui';
+
+                                return (
+                                    <article
+                                        key={item.id}
+                                        className="rounded-[var(--portal-radius-control)] border border-[var(--portal-color-rule)] bg-white px-3.5 py-3"
+                                    >
+                                        <div className="flex items-start justify-between gap-3">
+                                            <div className="min-w-0">
+                                                <p className="text-sm font-bold text-[var(--portal-color-ink)]">
+                                                    {formatCurrency(item.amount)}
+                                                </p>
+                                                <p className="mt-0.5 text-[11px] text-[var(--portal-color-muted)]">
+                                                    {formatDate(item.deduction_date)}
+                                                    {(item.installment_count ?? 1) > 1
+                                                        ? ` • Cicilan ${item.installment_number}/${item.installment_count}`
+                                                        : ''}
+                                                </p>
+                                            </div>
+                                            <span
+                                                className={`shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${badgeClass}`}
+                                            >
+                                                {badgeLabel}
+                                            </span>
+                                        </div>
+                                        {item.notes ? (
+                                            <p className="mt-2 text-xs leading-relaxed text-[var(--portal-color-muted)]">
+                                                {item.notes}
+                                            </p>
+                                        ) : null}
+                                        {item.rejection_reason ? (
+                                            <p className="mt-1.5 text-[11px] font-medium text-rose-700">
+                                                Alasan ditolak: {item.rejection_reason}
+                                            </p>
+                                        ) : null}
+                                    </article>
+                                );
+                            })
+                        ) : (
+                            <div className="rounded-[var(--portal-radius-control)] bg-slate-50 px-4 py-5 text-center text-xs text-[var(--portal-color-muted)]">
+                                Belum ada pengajuan kasbon di periode ini.
+                            </div>
+                        )}
+                    </div>
+                </section>
+            </div>
 
             {isSheetOpen ? (
                 <div className="fixed inset-0 z-[1000] flex items-end justify-center bg-slate-950/45 px-4 pb-4 backdrop-blur-sm">

@@ -494,4 +494,74 @@ class RecentHrisUpdatesTest extends TestCase
         $this->assertSame('Melebihi kuota bulan ini', $rejected->rejection_reason);
         $this->assertSame(500_000.0, app(KasbonService::class)->usedAmountForPeriod($owner->id, $employee->id, '2026-12'));
     }
+
+    public function test_portal_kasbon_api_returns_balance_summary_and_payroll_history(): void
+    {
+        $owner = User::factory()->create(['role' => 'admin', 'email_verified_at' => now()]);
+        CompanySetting::query()->create([
+            'user_id' => $owner->id,
+            'name' => 'PT Portal Kasbon',
+            'kasbon_max_salary_percentage' => 100,
+            'kasbon_max_installments' => 12,
+        ]);
+
+        $employee = Employee::factory()->create([
+            'user_id' => $owner->id,
+            'base_salary' => 5_000_000,
+            'hire_date' => '2026-01-01',
+            'employment_status' => 'active',
+            'is_active' => true,
+        ]);
+
+        $employeeUser = User::factory()->create([
+            'role' => 'user',
+            'parent_user_id' => $owner->id,
+            'employee_id' => $employee->id,
+            'email_verified_at' => now(),
+        ]);
+
+        \App\Models\EmployeeDeduction::query()->create([
+            'user_id' => $owner->id,
+            'employee_id' => $employee->id,
+            'type' => 'kasbon',
+            'status' => 'approved',
+            'amount' => 1_000_000,
+            'deduction_date' => '2026-12-10',
+            'notes' => 'Kasbon disetujui',
+        ]);
+
+        \App\Models\EmployeeDeduction::query()->create([
+            'user_id' => $owner->id,
+            'employee_id' => $employee->id,
+            'type' => 'kasbon',
+            'status' => 'pending',
+            'amount' => 250_000,
+            'deduction_date' => '2026-12-15',
+            'notes' => 'Kasbon menunggu',
+        ]);
+
+        \App\Models\EmployeeDeduction::query()->create([
+            'user_id' => $owner->id,
+            'employee_id' => $employee->id,
+            'type' => 'kasbon',
+            'status' => 'rejected',
+            'amount' => 400_000,
+            'deduction_date' => '2026-12-18',
+            'notes' => 'Kasbon ditolak',
+            'rejection_reason' => 'Di luar kebijakan',
+        ]);
+
+        $run = app(\App\Services\PayrollGenerationService::class)->generateForPeriod($owner->id, '2026-12', $owner->id);
+        $run->items()->where('employee_id', $employee->id)->update(['kasbon_deduction' => 400_000]);
+        $run->update(['status' => 'released', 'is_saved' => true]);
+
+        $response = $this->actingAs($employeeUser)->getJson('/portal/api/kasbons?period=2026-12');
+        $response->assertOk()
+            ->assertJsonPath('data.balance.total_approved', 1000000)
+            ->assertJsonPath('data.balance.total_pending', 250000)
+            ->assertJsonPath('data.balance.total_deducted', 400000)
+            ->assertJsonPath('data.balance.remaining_balance', 600000)
+            ->assertJsonPath('data.payroll_history.0.period', '2026-12')
+            ->assertJsonPath('data.payroll_history.0.amount', 400000);
+    }
 }
