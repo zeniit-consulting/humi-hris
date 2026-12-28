@@ -1,6 +1,7 @@
 import { ArrowDownLeft, HandCoins, Info, LoaderCircle, Plus, Wallet, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
+import { createPortal } from 'react-dom';
 import {
     formatCurrency,
     formatDate,
@@ -168,6 +169,26 @@ export default function PortalKasbonsPage({ pageTitle }: Props) {
         }
     };
 
+    useEffect(() => {
+        if (!isSheetOpen) {
+            return;
+        }
+        const previousOverflow = document.body.style.overflow;
+        document.body.style.overflow = 'hidden';
+
+        const handleKeyDown = (event: KeyboardEvent) => {
+            if (event.key === 'Escape') {
+                setIsSheetOpen(false);
+            }
+        };
+        window.addEventListener('keydown', handleKeyDown);
+
+        return () => {
+            document.body.style.overflow = previousOverflow;
+            window.removeEventListener('keydown', handleKeyDown);
+        };
+    }, [isSheetOpen]);
+
     return (
         <PortalShell
             title={pageTitle}
@@ -195,7 +216,7 @@ export default function PortalKasbonsPage({ pageTitle }: Props) {
             }
         >
             <div className="space-y-4">
-                <section className="rounded-[var(--portal-radius-surface)] bg-[var(--portal-color-accent-strong)] p-5 text-[var(--portal-color-accent-ink)] shadow-[var(--portal-shadow-material)]">
+                <section className="rounded-[var(--portal-radius-surface)] bg-[#0f6e6e] p-5 text-[var(--portal-color-accent-ink)] shadow-[var(--portal-shadow-material)]">
                     <div className="flex items-start justify-between gap-3">
                         <div>
                             <p className="text-xs font-medium text-[var(--portal-color-accent-soft)]">
@@ -427,132 +448,151 @@ export default function PortalKasbonsPage({ pageTitle }: Props) {
                 </section>
             </div>
 
-            {isSheetOpen ? (
-                <div className="fixed inset-0 z-[1000] flex items-end justify-center bg-slate-950/45 px-4 pb-4 backdrop-blur-sm">
-                    <div className="w-full max-w-md rounded-t-[24px] bg-white px-5 pt-4 pb-5 text-slate-950 shadow-[0_-24px_70px_rgba(15,23,42,0.28)]">
-                        <div className="mx-auto h-1.5 w-12 rounded-full bg-slate-200" />
-                        <div className="mt-5 flex items-start justify-between gap-3">
-                            <div>
-                                <p className="text-xs tracking-[0.22em] text-slate-500 uppercase">
-                                    Request kasbon
-                                </p>
-                                <h2 className="mt-1 text-xl font-black tracking-[-0.04em]">
-                                    Pengajuan baru
-                                </h2>
-                            </div>
-                            <button
-                                type="button"
-                                onClick={() => setIsSheetOpen(false)}
-                                className="inline-flex size-10 items-center justify-center rounded-full border border-slate-200 bg-white"
-                                aria-label="Tutup"
-                            >
-                                <X className="size-4" />
-                            </button>
-                        </div>
+            {isSheetOpen && typeof document !== 'undefined'
+                ? createPortal(
+                      <div
+                          className="portal-sheet-backdrop fixed inset-0 z-[1000] flex items-end justify-center bg-slate-950/45 p-0 backdrop-blur-sm sm:items-center sm:p-4"
+                          onClick={(event) => {
+                              if (event.target === event.currentTarget) {
+                                  setIsSheetOpen(false);
+                              }
+                          }}
+                      >
+                          <div
+                              role="dialog"
+                              aria-modal="true"
+                              aria-labelledby="kasbon-sheet-title"
+                              className="portal-sheet-panel max-h-[90dvh] w-full max-w-md overflow-y-auto overscroll-contain rounded-t-[24px] bg-white px-5 pt-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-slate-950 shadow-[0_-24px_70px_rgba(15,23,42,0.28)] sm:rounded-[24px]"
+                          >
+                              <div className="mx-auto h-1.5 w-12 rounded-full bg-slate-200 sm:hidden" />
+                              <div className="mt-4 flex items-start justify-between gap-3 sm:mt-1">
+                                  <div>
+                                      <p className="text-xs tracking-[0.22em] text-slate-500 uppercase">
+                                          Request kasbon
+                                      </p>
+                                      <h2
+                                          id="kasbon-sheet-title"
+                                          className="mt-1 text-xl font-black tracking-[-0.04em]"
+                                      >
+                                          Pengajuan baru
+                                      </h2>
+                                  </div>
+                                  <button
+                                      type="button"
+                                      onClick={() => setIsSheetOpen(false)}
+                                      className="inline-flex size-10 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-white"
+                                      aria-label="Tutup"
+                                  >
+                                      <X className="size-4" />
+                                  </button>
+                              </div>
 
-                        <form
-                            onSubmit={handleSubmit}
-                            className="mt-5 space-y-4"
-                        >
-                            <div>
-                                <label
-                                    htmlFor="kasbon_amount"
-                                    className="text-sm font-bold text-slate-700"
-                                >
-                                    Nominal kasbon
-                                </label>
-                                <input
-                                    id="kasbon_amount"
-                                    type="number"
-                                    min="1"
-                                    max={availableAmount || undefined}
-                                    inputMode="numeric"
-                                    value={form.amount}
-                                    onChange={(event) =>
-                                        setForm((current) => ({
-                                            ...current,
-                                            amount: event.target.value,
-                                        }))
-                                    }
-                                    className="mt-2 h-12 w-full rounded-[11px] border border-slate-200 bg-slate-50 px-4 text-sm font-semibold outline-none focus:border-[#006069] focus:bg-white"
-                                    placeholder="Contoh: 500000"
-                                    required
-                                />
-                                <p
-                                    className={`mt-2 text-xs ${
-                                        isAmountOverLimit
-                                            ? 'text-red-600'
-                                            : 'text-slate-500'
-                                    }`}
-                                >
-                                    Sisa limit {formatCurrency(availableAmount)}
-                                    .
-                                </p>
-                            </div>
+                              <form
+                                  onSubmit={handleSubmit}
+                                  className="mt-5 space-y-4"
+                              >
+                                  <div>
+                                      <label
+                                          htmlFor="kasbon_amount"
+                                          className="text-sm font-bold text-slate-700"
+                                      >
+                                          Nominal kasbon
+                                      </label>
+                                      <input
+                                          id="kasbon_amount"
+                                          type="number"
+                                          min="1"
+                                          max={availableAmount || undefined}
+                                          inputMode="numeric"
+                                          value={form.amount}
+                                          onChange={(event) =>
+                                              setForm((current) => ({
+                                                  ...current,
+                                                  amount: event.target.value,
+                                              }))
+                                          }
+                                          className="mt-2 h-12 w-full rounded-[11px] border border-slate-200 bg-slate-50 px-4 text-sm font-semibold outline-none focus:border-[#006069] focus:bg-white"
+                                          placeholder="Contoh: 500000"
+                                          required
+                                      />
+                                      <p
+                                          className={`mt-2 text-xs ${
+                                              isAmountOverLimit
+                                                  ? 'text-red-600'
+                                                  : 'text-slate-500'
+                                          }`}
+                                      >
+                                          Sisa limit{' '}
+                                          {formatCurrency(availableAmount)}.
+                                      </p>
+                                  </div>
 
-                            <div>
-                                <label
-                                    htmlFor="kasbon_installments"
-                                    className="text-sm font-bold text-slate-700"
-                                >
-                                    Berapa kali bayar (cicilan)
-                                </label>
-                                <input
-                                    id="kasbon_installments"
-                                    type="number"
-                                    min="1"
-                                    max={maxInstallments}
-                                    value={form.installments}
-                                    onChange={(event) =>
-                                        setForm((current) => ({
-                                            ...current,
-                                            installments: event.target.value,
-                                        }))
-                                    }
-                                    className="mt-2 h-12 w-full rounded-[11px] border border-slate-200 bg-slate-50 px-4 text-sm font-semibold outline-none focus:border-[#006069] focus:bg-white"
-                                    required
-                                />
-                                <p className="mt-2 text-xs text-slate-500">
-                                    Maksimal {maxInstallments} kali bayar.
-                                </p>
-                            </div>
+                                  <div>
+                                      <label
+                                          htmlFor="kasbon_installments"
+                                          className="text-sm font-bold text-slate-700"
+                                      >
+                                          Berapa kali bayar (cicilan)
+                                      </label>
+                                      <input
+                                          id="kasbon_installments"
+                                          type="number"
+                                          min="1"
+                                          max={maxInstallments}
+                                          value={form.installments}
+                                          onChange={(event) =>
+                                              setForm((current) => ({
+                                                  ...current,
+                                                  installments:
+                                                      event.target.value,
+                                              }))
+                                          }
+                                          className="mt-2 h-12 w-full rounded-[11px] border border-slate-200 bg-slate-50 px-4 text-sm font-semibold outline-none focus:border-[#006069] focus:bg-white"
+                                          required
+                                      />
+                                      <p className="mt-2 text-xs text-slate-500">
+                                          Maksimal {maxInstallments} kali bayar.
+                                      </p>
+                                  </div>
 
-                            <div>
-                                <label
-                                    htmlFor="kasbon_notes"
-                                    className="text-sm font-bold text-slate-700"
-                                >
-                                    Keterangan
-                                </label>
-                                <textarea
-                                    id="kasbon_notes"
-                                    value={form.notes}
-                                    onChange={(event) =>
-                                        setForm((current) => ({
-                                            ...current,
-                                            notes: event.target.value,
-                                        }))
-                                    }
-                                    className="mt-2 min-h-28 w-full rounded-[11px] border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none focus:border-[#006069] focus:bg-white"
-                                    placeholder="Keperluan kasbon"
-                                    required
-                                />
-                            </div>
+                                  <div>
+                                      <label
+                                          htmlFor="kasbon_notes"
+                                          className="text-sm font-bold text-slate-700"
+                                      >
+                                          Keterangan
+                                      </label>
+                                      <textarea
+                                          id="kasbon_notes"
+                                          value={form.notes}
+                                          onChange={(event) =>
+                                              setForm((current) => ({
+                                                  ...current,
+                                                  notes: event.target.value,
+                                              }))
+                                          }
+                                          className="mt-2 min-h-24 w-full rounded-[11px] border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none focus:border-[#006069] focus:bg-white"
+                                          placeholder="Keperluan kasbon"
+                                          required
+                                      />
+                                  </div>
 
-                            <button
-                                type="submit"
-                                disabled={!canSubmit}
-                                className="portal-primary-bg inline-flex h-12 w-full items-center justify-center gap-2 rounded-[11px] text-sm font-bold disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500"
-                            >
-                                {isSubmitting ? (
-                                    <LoaderCircle className="size-4 animate-spin" />
-                                ) : null}
-                                Kirim request
-                            </button>
-                        </form>
-                    </div>
-                </div>
-            ) : null}
+                                  <button
+                                      type="submit"
+                                      disabled={!canSubmit}
+                                      className="portal-primary-bg inline-flex h-12 w-full items-center justify-center gap-2 rounded-[11px] text-sm font-bold disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500"
+                                  >
+                                      {isSubmitting ? (
+                                          <LoaderCircle className="size-4 animate-spin" />
+                                      ) : null}
+                                      Kirim request
+                                  </button>
+                              </form>
+                          </div>
+                      </div>,
+                      document.body,
+                  )
+                : null}
         </PortalShell>
     );
 }

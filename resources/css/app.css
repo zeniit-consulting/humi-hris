@@ -464,7 +464,7 @@
 @keyframes portal-sheet-rise-in {
     from {
         opacity: 0;
-        transform: translateY(18px);
+        transform: translateY(100%);
     }
 
     to {
