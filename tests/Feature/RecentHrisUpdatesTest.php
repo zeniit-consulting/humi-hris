@@ -528,6 +528,20 @@ class RecentHrisUpdatesTest extends TestCase
             'amount' => 1_000_000,
             'deduction_date' => '2026-12-10',
             'notes' => 'Kasbon disetujui',
+            'installment_number' => 1,
+            'installment_count' => 2,
+        ]);
+
+        \App\Models\EmployeeDeduction::query()->create([
+            'user_id' => $owner->id,
+            'employee_id' => $employee->id,
+            'type' => 'kasbon',
+            'status' => 'approved',
+            'amount' => 500_000,
+            'deduction_date' => '2027-01-10',
+            'notes' => 'Cicilan bulan depan',
+            'installment_number' => 2,
+            'installment_count' => 2,
         ]);
 
         \App\Models\EmployeeDeduction::query()->create([
@@ -557,11 +571,17 @@ class RecentHrisUpdatesTest extends TestCase
 
         $response = $this->actingAs($employeeUser)->getJson('/portal/api/kasbons?period=2026-12');
         $response->assertOk()
-            ->assertJsonPath('data.balance.total_approved', 1000000)
+            ->assertJsonPath('data.balance.total_approved', 1500000)
             ->assertJsonPath('data.balance.total_pending', 250000)
             ->assertJsonPath('data.balance.total_deducted', 400000)
-            ->assertJsonPath('data.balance.remaining_balance', 600000)
+            ->assertJsonPath('data.balance.remaining_balance', 1100000)
             ->assertJsonPath('data.payroll_history.0.period', '2026-12')
             ->assertJsonPath('data.payroll_history.0.amount', 400000);
+
+        $items = collect($response->json('data.items'))->keyBy('notes');
+        $this->assertSame('paid', $items->get('Kasbon disetujui')['payment_status']);
+        $this->assertSame('unpaid', $items->get('Cicilan bulan depan')['payment_status']);
+        $this->assertNull($items->get('Kasbon menunggu')['payment_status']);
+        $this->assertNull($items->get('Kasbon ditolak')['payment_status']);
     }
 }

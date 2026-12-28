@@ -173,11 +173,14 @@ class PayrollAdjustmentService
                 $item->$field = $this->breakdown($input[$key] ?? []);
             }
         }
-        // Generated attendance deductions are merged once, even when the editor submits all rows.
+        // Generated attendance deductions are merged automatically unless explicitly edited/removed in manual_deductions.
         if (array_key_exists('daily_allowance_deductions', $basis)) {
+            $hasExplicitManualDeductions = array_key_exists('manual_deductions', $input);
             $deductions = $item->manual_deduction_breakdown ?? [];
-            foreach (array_keys($basis['daily_allowance_deductions']) as $label) {
-                unset($deductions[$label]);
+            if (! $hasExplicitManualDeductions) {
+                foreach (array_keys($basis['daily_allowance_deductions']) as $label) {
+                    unset($deductions[$label]);
+                }
             }
             foreach (($basis['daily_allowance_details'] ?? []) as $name => $detail) {
                 $amount = (float) ($detail['half_pay_deduction'] ?? 0);
@@ -185,7 +188,15 @@ class PayrollAdjustmentService
                     continue;
                 }
                 $label = 'Potongan 50% '.$name.' (terlambat/pulang awal)';
-                $deductions[$label] = min($amount, max(0, (float) ($item->allowance_breakdown[$name] ?? 0)));
+                $allowanceCap = max(0, (float) ($item->allowance_breakdown[$name] ?? 0));
+                if ($hasExplicitManualDeductions) {
+                    if (! array_key_exists($label, $deductions)) {
+                        continue;
+                    }
+                    $deductions[$label] = min((float) $deductions[$label], $allowanceCap);
+                } else {
+                    $deductions[$label] = min($amount, $allowanceCap);
+                }
             }
             $item->manual_deduction_breakdown = $deductions;
         }

@@ -39,21 +39,36 @@ class KasbonController extends Controller
             ? $this->resolveRequiredSelfServiceEmployee($user)
             : null;
 
-        $query = EmployeeDeduction::query()
-            ->with('employee:id,employee_code,first_name,last_name')
+        $periodQuery = EmployeeDeduction::query()
             ->where('type', 'kasbon')
             ->whereBetween('deduction_date', [$start->toDateString(), $end->toDateString()])
-            ->when($employee, fn ($builder) => $builder->where('employee_id', $employee->id))
-            ->orderByDesc('deduction_date')
-            ->orderByDesc('id');
+            ->when($employee, fn ($builder) => $builder->where('employee_id', $employee->id));
 
-        $totalAmount = (clone $query)
+        $totalAmount = (clone $periodQuery)
             ->where(fn ($q) => $q->whereNull('status')->orWhere('status', '!=', 'rejected'))
             ->sum('amount');
         $limit = $employee ? $this->kasbonLimitPayload($employee, (float) $totalAmount) : null;
 
+        $query = EmployeeDeduction::query()
+            ->with('employee:id,employee_code,first_name,last_name')
+            ->where('type', 'kasbon')
+            ->when($employee, fn ($builder) => $builder->where('employee_id', $employee->id))
+            ->when(
+                $employee,
+                fn ($builder) => $builder->where(function ($q) use ($start, $end): void {
+                    $q->whereBetween('deduction_date', [$start->toDateString(), $end->toDateString()])
+                        ->orWhereNull('status')
+                        ->orWhere('status', 'approved')
+                        ->orWhere('installment_count', '>', 1);
+                }),
+                fn ($builder) => $builder->whereBetween('deduction_date', [$start->toDateString(), $end->toDateString()]),
+            )
+            ->orderByDesc('deduction_date')
+            ->orderByDesc('id');
+
         $balance = null;
         $payrollHistory = [];
+        $paidPeriodsByEmployee = [];
         if ($employee) {
             $totalApproved = (float) EmployeeDeduction::query()
                 ->where('employee_id', $employee->id)
@@ -74,6 +89,13 @@ class KasbonController extends Controller
                 ->whereHas('payrollRun', fn ($q) => $q->released())
                 ->orderByDesc('id')
                 ->get(['id', 'payroll_run_id', 'kasbon_deduction']);
+
+            foreach ($deductedItems as $deductedItem) {
+                $itemPeriod = (string) ($deductedItem->payrollRun?->period ?? '');
+                if ($itemPeriod !== '') {
+                    $paidPeriodsByEmployee[$employee->id][$itemPeriod] = true;
+                }
+            }
 
             $totalDeducted = (float) $deductedItems->sum('kasbon_deduction');
 
@@ -99,6 +121,24 @@ class KasbonController extends Controller
             ->paginate((int) ($validated['per_page'] ?? 20))
             ->withQueryString();
 
+        $pageItems = collect($paginator->items());
+        if (! $employee && $pageItems->isNotEmpty()) {
+            $employeeIds = $pageItems->pluck('employee_id')->unique()->values()->all();
+            $releasedItems = PayrollItem::query()
+                ->with('payrollRun:id,period,status,is_saved')
+                ->whereIn('employee_id', $employeeIds)
+                ->where('kasbon_deduction', '>', 0)
+                ->whereHas('payrollRun', fn ($q) => $q->released())
+                ->get(['id', 'employee_id', 'payroll_run_id', 'kasbon_deduction']);
+
+            foreach ($releasedItems as $releasedItem) {
+                $itemPeriod = (string) ($releasedItem->payrollRun?->period ?? '');
+                if ($itemPeriod !== '') {
+                    $paidPeriodsByEmployee[$releasedItem->employee_id][$itemPeriod] = true;
+                }
+            }
+        }
+
         return $this->success([
             'period' => $period,
             'summary' => [
@@ -108,7 +148,7 @@ class KasbonController extends Controller
             'balance' => $balance,
             'payroll_history' => $payrollHistory,
             'limit' => $limit,
-            'items' => collect($paginator->items())->map(fn (EmployeeDeduction $deduction) => $this->payload($deduction))->values(),
+            'items' => $pageItems->map(fn (EmployeeDeduction $deduction) => $this->payload($deduction, $paidPeriodsByEmployee))->values(),
             'pagination' => [
                 'current_page' => $paginator->currentPage(),
                 'last_page' => $paginator->lastPage(),
@@ -206,10 +246,20 @@ class KasbonController extends Controller
     }
 
     /**
+     * @param  array<int, array<string, bool>>  $paidPeriodsByEmployee
      * @return array<string, mixed>
      */
-    private function payload(EmployeeDeduction $deduction): array
+    private function payload(EmployeeDeduction $deduction, array $paidPeriodsByEmployee = []): array
     {
+        $status = $deduction->status ?? 'approved';
+        $deductionPeriod = $deduction->deduction_date?->format('Y-m');
+        $paymentStatus = null;
+        if ($status === 'approved') {
+            $paymentStatus = ($deductionPeriod && ! empty($paidPeriodsByEmployee[$deduction->employee_id][$deductionPeriod]))
+                ? 'paid'
+                : 'unpaid';
+        }
+
         return [
             'id' => $deduction->id,
             'employee_id' => $deduction->employee_id,
@@ -217,7 +267,8 @@ class KasbonController extends Controller
                 ? $deduction->employee->employee_code.' - '.$deduction->employee->full_name
                 : '-',
             'type' => $deduction->type,
-            'status' => $deduction->status ?? 'approved',
+            'status' => $status,
+            'payment_status' => $paymentStatus,
             'rejection_reason' => $deduction->rejection_reason,
             'approved_at' => $deduction->approved_at?->toIso8601String(),
             'amount' => $deduction->amount,

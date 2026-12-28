@@ -53,6 +53,7 @@ type KasbonPayload = {
         id: number;
         amount: string | number;
         status?: 'pending' | 'approved' | 'rejected';
+        payment_status?: 'paid' | 'unpaid' | null;
         rejection_reason?: string | null;
         deduction_date: string | null;
         notes: string | null;
@@ -378,7 +379,7 @@ export default function PortalKasbonsPage({ pageTitle }: Props) {
                                 aria-hidden="true"
                             />
                             <h2 className="portal-display text-sm font-bold text-[var(--portal-color-ink)]">
-                                Riwayat Pengajuan ({kasbon?.period ?? period})
+                                Riwayat Kasbon &amp; Cicilan
                             </h2>
                         </div>
                         <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-bold text-slate-700">
@@ -390,18 +391,26 @@ export default function PortalKasbonsPage({ pageTitle }: Props) {
                         {kasbon?.items.length ? (
                             kasbon.items.map((item) => {
                                 const status = item.status ?? 'approved';
+                                const paymentStatus = item.payment_status ?? null;
+                                const isPaid =
+                                    status === 'approved' &&
+                                    paymentStatus === 'paid';
                                 const badgeClass =
                                     status === 'pending'
                                         ? 'bg-amber-100 text-amber-800'
                                         : status === 'rejected'
                                           ? 'bg-rose-100 text-rose-700'
-                                          : 'bg-emerald-100 text-emerald-800';
+                                          : isPaid
+                                            ? 'bg-emerald-100 text-emerald-800'
+                                            : 'bg-sky-100 text-sky-800';
                                 const badgeLabel =
                                     status === 'pending'
                                         ? 'Menunggu'
                                         : status === 'rejected'
                                           ? 'Ditolak'
-                                          : 'Disetujui';
+                                          : isPaid
+                                            ? 'Terbayar'
+                                            : 'Unpaid';
 
                                 return (
                                     <article

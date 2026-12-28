@@ -122,4 +122,53 @@ class DailyAllowanceHalfPayTest extends TestCase
         $result = $method->invoke(app(PayrollGenerationService::class), $employee, Carbon::parse('2026-12-01'), Carbon::parse('2026-12-31'), 1, $setting, $dates);
         $this->assertEquals(80000, $result['breakdown']['Tunjangan Makan']);
     }
+
+    public function test_renaming_or_deleting_half_pay_deduction_in_editor_does_not_readd_system_label(): void
+    {
+        $owner = User::factory()->create();
+        CompanySetting::query()->create([
+            'user_id' => $owner->id, 'working_days_type' => '5_days', 'active_working_days' => 22,
+            'daily_allowance_half_pay_enabled' => true, 'daily_allowance_late_hours' => 2, 'daily_allowance_early_hours' => 2,
+        ]);
+        $employee = Employee::factory()->create([
+            'user_id' => $owner->id, 'hire_date' => '2025-01-01', 'pph21_method' => 'none',
+            'employment_type' => 'PKWTT', 'employment_status' => 'active', 'is_active' => true,
+        ]);
+        EmployeeAllowance::query()->create([
+            'user_id' => $owner->id, 'employee_id' => $employee->id,
+            'name' => 'Tunjangan Makan', 'calculation_type' => 'daily', 'amount' => 25000, 'is_active' => true,
+        ]);
+        $attendance = EmployeeAttendance::query()->create([
+            'user_id' => $owner->id, 'employee_id' => $employee->id, 'attendance_date' => '2026-03-02',
+            'status' => 'present', 'check_in_at' => '2026-03-02 11:00:00', 'check_out_at' => '2026-03-02 17:00:00',
+        ]);
+        $attendance->updateQuietly(['late_minutes' => 121]);
+
+        $run = app(PayrollGenerationService::class)->generateForPeriod($owner->id, '2026-03', selectedEmployeeIds: [$employee->id]);
+        $item = $run->items()->sole();
+        $systemLabel = 'Potongan 50% Tunjangan Makan (terlambat/pulang awal)';
+        $renamedLabel = 'Potongan 50% Tunjangan Makan (Kerja setengah hari)';
+        $this->assertArrayHasKey($systemLabel, $item->manual_deduction_breakdown);
+
+        $adjustments = app(\App\Services\PayrollAdjustmentService::class);
+
+        // 1. Rename label -> system label must NOT be re-added
+        $adjustments->update($item, [
+            'manual_deductions' => [
+                ['name' => $renamedLabel, 'amount' => 12500],
+            ],
+        ]);
+        $item->refresh();
+        $this->assertArrayNotHasKey($systemLabel, $item->manual_deduction_breakdown);
+        $this->assertEquals(12500, $item->manual_deduction_breakdown[$renamedLabel]);
+        $this->assertEquals(12500, $item->manual_deduction_total);
+
+        // 2. Delete row completely -> must stay deleted after save
+        $adjustments->update($item, [
+            'manual_deductions' => [],
+        ]);
+        $item->refresh();
+        $this->assertSame([], $item->manual_deduction_breakdown);
+        $this->assertEquals(0, $item->manual_deduction_total);
+    }
 }
