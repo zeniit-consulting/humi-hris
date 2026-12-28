@@ -110,6 +110,7 @@ class KasbonController extends Controller
         $firstDeduction = DB::transaction(function () use ($rows): EmployeeDeduction {
             $created = null;
             foreach ($rows as $row) {
+                $row['status'] = 'pending';
                 $record = EmployeeDeduction::query()->create($row);
                 $created ??= $record;
             }
@@ -119,7 +120,7 @@ class KasbonController extends Controller
 
         $firstDeduction->load('employee:id,employee_code,first_name,last_name');
 
-        return $this->success($this->payload($firstDeduction), 'Kasbon berhasil ditambahkan.', 201);
+        return $this->success($this->payload($firstDeduction), 'Pengajuan kasbon berhasil dikirim dan menunggu persetujuan admin.', 201);
     }
 
     public function update(UpdatePayrollKasbonRequest $request, EmployeeDeduction $employeeDeduction): JsonResponse
@@ -168,6 +169,9 @@ class KasbonController extends Controller
                 ? $deduction->employee->employee_code.' - '.$deduction->employee->full_name
                 : '-',
             'type' => $deduction->type,
+            'status' => $deduction->status ?? 'approved',
+            'rejection_reason' => $deduction->rejection_reason,
+            'approved_at' => $deduction->approved_at?->toIso8601String(),
             'amount' => $deduction->amount,
             'deduction_date' => $deduction->deduction_date?->format('Y-m-d'),
             'notes' => $deduction->notes,

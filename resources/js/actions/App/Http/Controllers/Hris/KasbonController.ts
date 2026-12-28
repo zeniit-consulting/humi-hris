@@ -82,7 +82,7 @@ index.form = indexForm
 
 /**
 * @see \App\Http\Controllers\Hris\KasbonController::updateSettings
-* @see app/Http/Controllers/Hris/KasbonController.php:219
+* @see app/Http/Controllers/Hris/KasbonController.php:231
 * @route '/hris/kasbons/settings'
 */
 export const updateSettings = (options?: RouteQueryOptions): RouteDefinition<'patch'> => ({
@@ -97,7 +97,7 @@ updateSettings.definition = {
 
 /**
 * @see \App\Http\Controllers\Hris\KasbonController::updateSettings
-* @see app/Http/Controllers/Hris/KasbonController.php:219
+* @see app/Http/Controllers/Hris/KasbonController.php:231
 * @route '/hris/kasbons/settings'
 */
 updateSettings.url = (options?: RouteQueryOptions) => {
@@ -106,7 +106,7 @@ updateSettings.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\Hris\KasbonController::updateSettings
-* @see app/Http/Controllers/Hris/KasbonController.php:219
+* @see app/Http/Controllers/Hris/KasbonController.php:231
 * @route '/hris/kasbons/settings'
 */
 updateSettings.patch = (options?: RouteQueryOptions): RouteDefinition<'patch'> => ({
@@ -116,7 +116,7 @@ updateSettings.patch = (options?: RouteQueryOptions): RouteDefinition<'patch'> =
 
 /**
 * @see \App\Http\Controllers\Hris\KasbonController::updateSettings
-* @see app/Http/Controllers/Hris/KasbonController.php:219
+* @see app/Http/Controllers/Hris/KasbonController.php:231
 * @route '/hris/kasbons/settings'
 */
 const updateSettingsForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -131,7 +131,7 @@ const updateSettingsForm = (options?: RouteQueryOptions): RouteFormDefinition<'p
 
 /**
 * @see \App\Http\Controllers\Hris\KasbonController::updateSettings
-* @see app/Http/Controllers/Hris/KasbonController.php:219
+* @see app/Http/Controllers/Hris/KasbonController.php:231
 * @route '/hris/kasbons/settings'
 */
 updateSettingsForm.patch = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -148,7 +148,7 @@ updateSettings.form = updateSettingsForm
 
 /**
 * @see \App\Http\Controllers\Hris\KasbonController::store
-* @see app/Http/Controllers/Hris/KasbonController.php:100
+* @see app/Http/Controllers/Hris/KasbonController.php:109
 * @route '/hris/kasbons'
 */
 export const store = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -163,7 +163,7 @@ store.definition = {
 
 /**
 * @see \App\Http\Controllers\Hris\KasbonController::store
-* @see app/Http/Controllers/Hris/KasbonController.php:100
+* @see app/Http/Controllers/Hris/KasbonController.php:109
 * @route '/hris/kasbons'
 */
 store.url = (options?: RouteQueryOptions) => {
@@ -172,7 +172,7 @@ store.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\Hris\KasbonController::store
-* @see app/Http/Controllers/Hris/KasbonController.php:100
+* @see app/Http/Controllers/Hris/KasbonController.php:109
 * @route '/hris/kasbons'
 */
 store.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -182,7 +182,7 @@ store.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
 
 /**
 * @see \App\Http\Controllers\Hris\KasbonController::store
-* @see app/Http/Controllers/Hris/KasbonController.php:100
+* @see app/Http/Controllers/Hris/KasbonController.php:109
 * @route '/hris/kasbons'
 */
 const storeForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -192,7 +192,7 @@ const storeForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => 
 
 /**
 * @see \App\Http\Controllers\Hris\KasbonController::store
-* @see app/Http/Controllers/Hris/KasbonController.php:100
+* @see app/Http/Controllers/Hris/KasbonController.php:109
 * @route '/hris/kasbons'
 */
 storeForm.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -203,8 +203,168 @@ storeForm.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => (
 store.form = storeForm
 
 /**
+* @see \App\Http\Controllers\Hris\KasbonController::approve
+* @see app/Http/Controllers/Hris/KasbonController.php:265
+* @route '/hris/kasbons/{employeeDeduction}/approve'
+*/
+export const approve = (args: { employeeDeduction: number | { id: number } } | [employeeDeduction: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
+    url: approve.url(args, options),
+    method: 'post',
+})
+
+approve.definition = {
+    methods: ["post"],
+    url: '/hris/kasbons/{employeeDeduction}/approve',
+} satisfies RouteDefinition<["post"]>
+
+/**
+* @see \App\Http\Controllers\Hris\KasbonController::approve
+* @see app/Http/Controllers/Hris/KasbonController.php:265
+* @route '/hris/kasbons/{employeeDeduction}/approve'
+*/
+approve.url = (args: { employeeDeduction: number | { id: number } } | [employeeDeduction: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
+    if (typeof args === 'string' || typeof args === 'number') {
+        args = { employeeDeduction: args }
+    }
+
+    if (typeof args === 'object' && !Array.isArray(args) && 'id' in args) {
+        args = { employeeDeduction: args.id }
+    }
+
+    if (Array.isArray(args)) {
+        args = {
+            employeeDeduction: args[0],
+        }
+    }
+
+    args = applyUrlDefaults(args)
+
+    const parsedArgs = {
+        employeeDeduction: typeof args.employeeDeduction === 'object'
+        ? args.employeeDeduction.id
+        : args.employeeDeduction,
+    }
+
+    return approve.definition.url
+            .replace('{employeeDeduction}', parsedArgs.employeeDeduction.toString())
+            .replace(/\/+$/, '') + queryParams(options)
+}
+
+/**
+* @see \App\Http\Controllers\Hris\KasbonController::approve
+* @see app/Http/Controllers/Hris/KasbonController.php:265
+* @route '/hris/kasbons/{employeeDeduction}/approve'
+*/
+approve.post = (args: { employeeDeduction: number | { id: number } } | [employeeDeduction: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
+    url: approve.url(args, options),
+    method: 'post',
+})
+
+/**
+* @see \App\Http\Controllers\Hris\KasbonController::approve
+* @see app/Http/Controllers/Hris/KasbonController.php:265
+* @route '/hris/kasbons/{employeeDeduction}/approve'
+*/
+const approveForm = (args: { employeeDeduction: number | { id: number } } | [employeeDeduction: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+    action: approve.url(args, options),
+    method: 'post',
+})
+
+/**
+* @see \App\Http\Controllers\Hris\KasbonController::approve
+* @see app/Http/Controllers/Hris/KasbonController.php:265
+* @route '/hris/kasbons/{employeeDeduction}/approve'
+*/
+approveForm.post = (args: { employeeDeduction: number | { id: number } } | [employeeDeduction: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+    action: approve.url(args, options),
+    method: 'post',
+})
+
+approve.form = approveForm
+
+/**
+* @see \App\Http\Controllers\Hris\KasbonController::reject
+* @see app/Http/Controllers/Hris/KasbonController.php:293
+* @route '/hris/kasbons/{employeeDeduction}/reject'
+*/
+export const reject = (args: { employeeDeduction: number | { id: number } } | [employeeDeduction: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
+    url: reject.url(args, options),
+    method: 'post',
+})
+
+reject.definition = {
+    methods: ["post"],
+    url: '/hris/kasbons/{employeeDeduction}/reject',
+} satisfies RouteDefinition<["post"]>
+
+/**
+* @see \App\Http\Controllers\Hris\KasbonController::reject
+* @see app/Http/Controllers/Hris/KasbonController.php:293
+* @route '/hris/kasbons/{employeeDeduction}/reject'
+*/
+reject.url = (args: { employeeDeduction: number | { id: number } } | [employeeDeduction: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
+    if (typeof args === 'string' || typeof args === 'number') {
+        args = { employeeDeduction: args }
+    }
+
+    if (typeof args === 'object' && !Array.isArray(args) && 'id' in args) {
+        args = { employeeDeduction: args.id }
+    }
+
+    if (Array.isArray(args)) {
+        args = {
+            employeeDeduction: args[0],
+        }
+    }
+
+    args = applyUrlDefaults(args)
+
+    const parsedArgs = {
+        employeeDeduction: typeof args.employeeDeduction === 'object'
+        ? args.employeeDeduction.id
+        : args.employeeDeduction,
+    }
+
+    return reject.definition.url
+            .replace('{employeeDeduction}', parsedArgs.employeeDeduction.toString())
+            .replace(/\/+$/, '') + queryParams(options)
+}
+
+/**
+* @see \App\Http\Controllers\Hris\KasbonController::reject
+* @see app/Http/Controllers/Hris/KasbonController.php:293
+* @route '/hris/kasbons/{employeeDeduction}/reject'
+*/
+reject.post = (args: { employeeDeduction: number | { id: number } } | [employeeDeduction: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
+    url: reject.url(args, options),
+    method: 'post',
+})
+
+/**
+* @see \App\Http\Controllers\Hris\KasbonController::reject
+* @see app/Http/Controllers/Hris/KasbonController.php:293
+* @route '/hris/kasbons/{employeeDeduction}/reject'
+*/
+const rejectForm = (args: { employeeDeduction: number | { id: number } } | [employeeDeduction: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+    action: reject.url(args, options),
+    method: 'post',
+})
+
+/**
+* @see \App\Http\Controllers\Hris\KasbonController::reject
+* @see app/Http/Controllers/Hris/KasbonController.php:293
+* @route '/hris/kasbons/{employeeDeduction}/reject'
+*/
+rejectForm.post = (args: { employeeDeduction: number | { id: number } } | [employeeDeduction: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+    action: reject.url(args, options),
+    method: 'post',
+})
+
+reject.form = rejectForm
+
+/**
 * @see \App\Http\Controllers\Hris\KasbonController::update
-* @see app/Http/Controllers/Hris/KasbonController.php:159
+* @see app/Http/Controllers/Hris/KasbonController.php:171
 * @route '/hris/kasbons/{employeeDeduction}'
 */
 export const update = (args: { employeeDeduction: number | { id: number } } | [employeeDeduction: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'put'> => ({
@@ -219,7 +379,7 @@ update.definition = {
 
 /**
 * @see \App\Http\Controllers\Hris\KasbonController::update
-* @see app/Http/Controllers/Hris/KasbonController.php:159
+* @see app/Http/Controllers/Hris/KasbonController.php:171
 * @route '/hris/kasbons/{employeeDeduction}'
 */
 update.url = (args: { employeeDeduction: number | { id: number } } | [employeeDeduction: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -252,7 +412,7 @@ update.url = (args: { employeeDeduction: number | { id: number } } | [employeeDe
 
 /**
 * @see \App\Http\Controllers\Hris\KasbonController::update
-* @see app/Http/Controllers/Hris/KasbonController.php:159
+* @see app/Http/Controllers/Hris/KasbonController.php:171
 * @route '/hris/kasbons/{employeeDeduction}'
 */
 update.put = (args: { employeeDeduction: number | { id: number } } | [employeeDeduction: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'put'> => ({
@@ -262,7 +422,7 @@ update.put = (args: { employeeDeduction: number | { id: number } } | [employeeDe
 
 /**
 * @see \App\Http\Controllers\Hris\KasbonController::update
-* @see app/Http/Controllers/Hris/KasbonController.php:159
+* @see app/Http/Controllers/Hris/KasbonController.php:171
 * @route '/hris/kasbons/{employeeDeduction}'
 */
 const updateForm = (args: { employeeDeduction: number | { id: number } } | [employeeDeduction: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -277,7 +437,7 @@ const updateForm = (args: { employeeDeduction: number | { id: number } } | [empl
 
 /**
 * @see \App\Http\Controllers\Hris\KasbonController::update
-* @see app/Http/Controllers/Hris/KasbonController.php:159
+* @see app/Http/Controllers/Hris/KasbonController.php:171
 * @route '/hris/kasbons/{employeeDeduction}'
 */
 updateForm.put = (args: { employeeDeduction: number | { id: number } } | [employeeDeduction: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -294,7 +454,7 @@ update.form = updateForm
 
 /**
 * @see \App\Http\Controllers\Hris\KasbonController::destroy
-* @see app/Http/Controllers/Hris/KasbonController.php:253
+* @see app/Http/Controllers/Hris/KasbonController.php:325
 * @route '/hris/kasbons/{employeeDeduction}'
 */
 export const destroy = (args: { employeeDeduction: number | { id: number } } | [employeeDeduction: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
@@ -309,7 +469,7 @@ destroy.definition = {
 
 /**
 * @see \App\Http\Controllers\Hris\KasbonController::destroy
-* @see app/Http/Controllers/Hris/KasbonController.php:253
+* @see app/Http/Controllers/Hris/KasbonController.php:325
 * @route '/hris/kasbons/{employeeDeduction}'
 */
 destroy.url = (args: { employeeDeduction: number | { id: number } } | [employeeDeduction: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -342,7 +502,7 @@ destroy.url = (args: { employeeDeduction: number | { id: number } } | [employeeD
 
 /**
 * @see \App\Http\Controllers\Hris\KasbonController::destroy
-* @see app/Http/Controllers/Hris/KasbonController.php:253
+* @see app/Http/Controllers/Hris/KasbonController.php:325
 * @route '/hris/kasbons/{employeeDeduction}'
 */
 destroy.delete = (args: { employeeDeduction: number | { id: number } } | [employeeDeduction: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
@@ -352,7 +512,7 @@ destroy.delete = (args: { employeeDeduction: number | { id: number } } | [employ
 
 /**
 * @see \App\Http\Controllers\Hris\KasbonController::destroy
-* @see app/Http/Controllers/Hris/KasbonController.php:253
+* @see app/Http/Controllers/Hris/KasbonController.php:325
 * @route '/hris/kasbons/{employeeDeduction}'
 */
 const destroyForm = (args: { employeeDeduction: number | { id: number } } | [employeeDeduction: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -367,7 +527,7 @@ const destroyForm = (args: { employeeDeduction: number | { id: number } } | [emp
 
 /**
 * @see \App\Http\Controllers\Hris\KasbonController::destroy
-* @see app/Http/Controllers/Hris/KasbonController.php:253
+* @see app/Http/Controllers/Hris/KasbonController.php:325
 * @route '/hris/kasbons/{employeeDeduction}'
 */
 destroyForm.delete = (args: { employeeDeduction: number | { id: number } } | [employeeDeduction: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -382,6 +542,6 @@ destroyForm.delete = (args: { employeeDeduction: number | { id: number } } | [em
 
 destroy.form = destroyForm
 
-const KasbonController = { index, updateSettings, store, update, destroy }
+const KasbonController = { index, updateSettings, store, approve, reject, update, destroy }
 
 export default KasbonController

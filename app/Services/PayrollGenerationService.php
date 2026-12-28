@@ -739,7 +739,10 @@ class PayrollGenerationService
             ->orderBy('id')
             ->get();
 
-        $kasbonInstallments = $deductionPool->where('type', 'kasbon')->values();
+        $kasbonInstallments = $deductionPool
+            ->where('type', 'kasbon')
+            ->filter(fn ($row): bool => ($row->status ?? 'approved') === 'approved')
+            ->values();
         $kasbonDeduction = round((float) $kasbonInstallments->sum('amount'), 2);
 
         if ($isWhitelisted) {

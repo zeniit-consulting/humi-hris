@@ -36,14 +36,19 @@ class KasbonController extends Controller
         $end = $start->copy()->endOfMonth();
 
         $kasbons = EmployeeDeduction::query()
-            ->with('employee:id,employee_code,first_name,last_name')
+            ->with([
+                'employee:id,employee_code,first_name,last_name',
+                'approver:id,name',
+            ])
             ->where('type', 'kasbon')
             ->whereBetween('deduction_date', [$start->toDateString(), $end->toDateString()])
+            ->orderByRaw("CASE WHEN status = 'pending' THEN 0 ELSE 1 END")
             ->orderByDesc('deduction_date')
             ->orderByDesc('id')
             ->get();
 
         $usedByEmployee = $kasbons
+            ->filter(fn (EmployeeDeduction $row): bool => ($row->status ?? 'approved') !== 'rejected')
             ->groupBy('employee_id')
             ->map(fn ($rows) => round((float) $rows->sum('amount'), 2));
 
@@ -83,6 +88,10 @@ class KasbonController extends Controller
                         ? $deduction->employee->employee_code.' - '.$deduction->employee->full_name
                         : '-',
                     'amount' => $deduction->amount,
+                    'status' => $deduction->status ?? 'approved',
+                    'approved_at' => $deduction->approved_at?->format('Y-m-d H:i'),
+                    'approver_name' => $deduction->approver?->name,
+                    'rejection_reason' => $deduction->rejection_reason,
                     'deduction_date' => $deduction->deduction_date?->format('Y-m-d'),
                     'notes' => $deduction->notes,
                     'installment_number' => (int) ($deduction->installment_number ?? 1),
@@ -142,8 +151,11 @@ class KasbonController extends Controller
             notes: $validated['notes'] ?? null,
         );
 
-        DB::transaction(function () use ($rows): void {
+        DB::transaction(function () use ($rows, $request): void {
             foreach ($rows as $row) {
+                $row['status'] = 'approved';
+                $row['approved_by'] = $request->user()?->id;
+                $row['approved_at'] = now();
                 EmployeeDeduction::query()->create($row);
             }
         });
@@ -245,6 +257,66 @@ class KasbonController extends Controller
         return to_route('hris.kasbons.index', [
             'period' => $validated['period'] ?? now()->format('Y-m'),
         ])->with('success', 'Pengaturan batas & cicilan kasbon berhasil diperbarui.');
+    }
+
+    /**
+     * Approve a pending kasbon request (including all installments in the same group).
+     */
+    public function approve(Request $request, EmployeeDeduction $employeeDeduction): RedirectResponse
+    {
+        abort_if($employeeDeduction->type !== 'kasbon', 404);
+        abort_unless((int) $employeeDeduction->user_id === $request->user()->accountOwnerId(), 403);
+
+        $query = EmployeeDeduction::query()
+            ->where('user_id', $employeeDeduction->user_id)
+            ->where('type', 'kasbon');
+
+        if ($employeeDeduction->installment_group_id) {
+            $query->where('installment_group_id', $employeeDeduction->installment_group_id);
+        } else {
+            $query->whereKey($employeeDeduction->id);
+        }
+
+        $query->update([
+            'status' => 'approved',
+            'approved_by' => $request->user()?->id,
+            'approved_at' => now(),
+            'rejection_reason' => null,
+        ]);
+
+        return back()->with('success', 'Pengajuan kasbon berhasil disetujui dan akan dipotong pada payroll.');
+    }
+
+    /**
+     * Reject a pending kasbon request (including all installments in the same group).
+     */
+    public function reject(Request $request, EmployeeDeduction $employeeDeduction): RedirectResponse
+    {
+        abort_if($employeeDeduction->type !== 'kasbon', 404);
+        abort_unless((int) $employeeDeduction->user_id === $request->user()->accountOwnerId(), 403);
+
+        $validated = $request->validate([
+            'rejection_reason' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        $query = EmployeeDeduction::query()
+            ->where('user_id', $employeeDeduction->user_id)
+            ->where('type', 'kasbon');
+
+        if ($employeeDeduction->installment_group_id) {
+            $query->where('installment_group_id', $employeeDeduction->installment_group_id);
+        } else {
+            $query->whereKey($employeeDeduction->id);
+        }
+
+        $query->update([
+            'status' => 'rejected',
+            'approved_by' => $request->user()?->id,
+            'approved_at' => now(),
+            'rejection_reason' => $validated['rejection_reason'] ?? null,
+        ]);
+
+        return back()->with('success', 'Pengajuan kasbon ditolak.');
     }
 
     /**

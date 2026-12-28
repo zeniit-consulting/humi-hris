@@ -24,6 +24,7 @@ class KasbonService
             ->where('user_id', $ownerId)
             ->where('employee_id', $employeeId)
             ->where('type', 'kasbon')
+            ->where(fn ($q) => $q->whereNull('status')->orWhere('status', '!=', 'rejected'))
             ->whereBetween('deduction_date', [$start->toDateString(), $end->toDateString()])
             ->when($excludeDeductionId !== null, fn ($q) => $q->where('id', '!=', $excludeDeductionId))
             ->sum('amount'), 2);

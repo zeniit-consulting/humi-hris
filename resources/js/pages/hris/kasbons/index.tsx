@@ -1,12 +1,14 @@
 import { Head, router, useForm, usePage } from '@inertiajs/react';
 import {
     CalendarDays,
+    Check,
     ChevronRight,
     HandCoins,
     Pencil,
     Plus,
     Settings2,
     Trash2,
+    X,
 } from 'lucide-react';
 import type { FormEvent } from 'react';
 import { useMemo, useState } from 'react';
@@ -50,6 +52,10 @@ type KasbonItem = {
     employee_id: number;
     employee_label: string;
     amount: string;
+    status?: 'pending' | 'approved' | 'rejected';
+    approved_at?: string | null;
+    approver_name?: string | null;
+    rejection_reason?: string | null;
     deduction_date: string;
     notes: string | null;
     installment_number?: number;
@@ -137,6 +143,32 @@ export default function KasbonPage() {
     const [kasbonDialogOpen, setKasbonDialogOpen] = useState(false);
     const [settingsDialogOpen, setSettingsDialogOpen] = useState(false);
     const [editingKasbon, setEditingKasbon] = useState<KasbonItem | null>(null);
+    const [rejectingKasbon, setRejectingKasbon] = useState<KasbonItem | null>(null);
+    const rejectForm = useForm({ rejection_reason: '' });
+
+    const handleApproveKasbon = (kasbon: KasbonItem) => {
+        router.post(
+            `/hris/kasbons/${kasbon.id}/approve`,
+            {},
+            { preserveScroll: true },
+        );
+    };
+
+    const openRejectKasbon = (kasbon: KasbonItem) => {
+        setRejectingKasbon(kasbon);
+        rejectForm.setData({ rejection_reason: '' });
+        rejectForm.clearErrors();
+    };
+
+    const submitRejectKasbon = (event: FormEvent<HTMLFormElement>) => {
+        event.preventDefault();
+        if (!rejectingKasbon) return;
+
+        rejectForm.post(`/hris/kasbons/${rejectingKasbon.id}/reject`, {
+            preserveScroll: true,
+            onSuccess: () => setRejectingKasbon(null),
+        });
+    };
 
     const kasbonForm = useForm<KasbonFormData>({
         employee_id: '',
@@ -391,6 +423,9 @@ export default function KasbonPage() {
                                             <th className="px-3 py-2">
                                                 Nominal
                                             </th>
+                                            <th className="px-3 py-2">
+                                                Status
+                                            </th>
                                             <th className="px-3 py-2 text-right">
                                                 Aksi
                                             </th>
@@ -400,7 +435,7 @@ export default function KasbonPage() {
                                         {kasbons.length === 0 && (
                                             <tr>
                                                 <td
-                                                    colSpan={5}
+                                                    colSpan={6}
                                                     className="px-3 py-6 text-center text-muted-foreground"
                                                 >
                                                     Belum ada kasbon di periode
@@ -465,7 +500,61 @@ export default function KasbonPage() {
                                                     )}
                                                 </td>
                                                 <td className="px-3 py-3">
-                                                    <div className="flex justify-end gap-1">
+                                                    {kasbon.status === 'pending' ? (
+                                                        <Badge className="bg-amber-100 text-amber-800 hover:bg-amber-100">
+                                                            Menunggu
+                                                        </Badge>
+                                                    ) : kasbon.status === 'rejected' ? (
+                                                        <div className="space-y-1">
+                                                            <Badge variant="destructive">
+                                                                Ditolak
+                                                            </Badge>
+                                                            {kasbon.rejection_reason && (
+                                                                <p className="text-[11px] text-muted-foreground">
+                                                                    {kasbon.rejection_reason}
+                                                                </p>
+                                                            )}
+                                                        </div>
+                                                    ) : (
+                                                        <Badge className="bg-green-100 text-green-800 hover:bg-green-100">
+                                                            Disetujui
+                                                        </Badge>
+                                                    )}
+                                                </td>
+                                                <td className="px-3 py-3">
+                                                    <div className="flex flex-wrap justify-end gap-1">
+                                                        {kasbon.status === 'pending' && (
+                                                            <>
+                                                                <Button
+                                                                    type="button"
+                                                                    variant="outline"
+                                                                    size="sm"
+                                                                    className="border-emerald-200 text-emerald-700 hover:bg-emerald-50 hover:text-emerald-800"
+                                                                    onClick={() =>
+                                                                        handleApproveKasbon(
+                                                                            kasbon,
+                                                                        )
+                                                                    }
+                                                                >
+                                                                    <Check className="size-3.5" />
+                                                                    Setujui
+                                                                </Button>
+                                                                <Button
+                                                                    type="button"
+                                                                    variant="outline"
+                                                                    size="sm"
+                                                                    className="border-rose-200 text-rose-700 hover:bg-rose-50 hover:text-rose-800"
+                                                                    onClick={() =>
+                                                                        openRejectKasbon(
+                                                                            kasbon,
+                                                                        )
+                                                                    }
+                                                                >
+                                                                    <X className="size-3.5" />
+                                                                    Tolak
+                                                                </Button>
+                                                            </>
+                                                        )}
                                                         <Button
                                                             type="button"
                                                             variant="ghost"
@@ -883,6 +972,64 @@ export default function KasbonPage() {
                                 {settingsForm.processing
                                     ? 'Menyimpan...'
                                     : 'Simpan Pengaturan'}
+                            </Button>
+                        </DialogFooter>
+                    </form>
+                </DialogContent>
+            </Dialog>
+
+            <Dialog
+                open={rejectingKasbon !== null}
+                onOpenChange={(open) => {
+                    if (!open) {
+                        setRejectingKasbon(null);
+                    }
+                }}
+            >
+                <DialogContent className="sm:max-w-md">
+                    <DialogHeader>
+                        <DialogTitle>Tolak Pengajuan Kasbon</DialogTitle>
+                        <DialogDescription>
+                            {rejectingKasbon?.employee_label} —{' '}
+                            {rejectingKasbon
+                                ? formatCurrency(rejectingKasbon.amount)
+                                : ''}
+                        </DialogDescription>
+                    </DialogHeader>
+                    <form onSubmit={submitRejectKasbon} className="space-y-4">
+                        <div className="grid gap-2">
+                            <Label htmlFor="kasbon_rejection_reason">
+                                Alasan Penolakan (opsional)
+                            </Label>
+                            <Input
+                                id="kasbon_rejection_reason"
+                                placeholder="Tuliskan alasan penolakan..."
+                                value={rejectForm.data.rejection_reason}
+                                onChange={(e) =>
+                                    rejectForm.setData(
+                                        'rejection_reason',
+                                        e.target.value,
+                                    )
+                                }
+                            />
+                            <InputError
+                                message={rejectForm.errors.rejection_reason}
+                            />
+                        </div>
+                        <DialogFooter>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                onClick={() => setRejectingKasbon(null)}
+                            >
+                                Batal
+                            </Button>
+                            <Button
+                                type="submit"
+                                variant="destructive"
+                                disabled={rejectForm.processing}
+                            >
+                                Tolak Kasbon
                             </Button>
                         </DialogFooter>
                     </form>

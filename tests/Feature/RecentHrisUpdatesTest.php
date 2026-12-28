@@ -432,4 +432,66 @@ class RecentHrisUpdatesTest extends TestCase
         $this->assertSame(2.0, (float) $pkwttBalance->refresh()->used_days);
         $this->assertSame(1, \App\Models\EmployeeAllowance::query()->where('employee_id', $pkwtt->id)->count());
     }
+
+    public function test_kasbon_pending_approval_workflow_and_payroll_deduction(): void
+    {
+        $owner = User::factory()->create(['role' => 'admin', 'email_verified_at' => now()]);
+        CompanySetting::query()->create([
+            'user_id' => $owner->id,
+            'name' => 'PT Kasbon Workflow',
+            'kasbon_max_salary_percentage' => 100,
+            'kasbon_max_installments' => 12,
+        ]);
+
+        $employee = Employee::factory()->create([
+            'user_id' => $owner->id,
+            'base_salary' => 5_000_000,
+            'hire_date' => '2026-01-01',
+            'employment_status' => 'active',
+            'is_active' => true,
+        ]);
+
+        $kasbon = \App\Models\EmployeeDeduction::query()->create([
+            'user_id' => $owner->id,
+            'employee_id' => $employee->id,
+            'type' => 'kasbon',
+            'status' => 'pending',
+            'amount' => 500_000,
+            'deduction_date' => '2026-12-15',
+            'notes' => 'Pengajuan karyawan',
+        ]);
+
+        // Pending kasbon is NOT deducted in payroll
+        $runPending = app(\App\Services\PayrollGenerationService::class)->generateForPeriod($owner->id, '2026-12', $owner->id);
+        $this->assertSame(0.0, (float) $runPending->items()->first()->kasbon_deduction);
+
+        // Admin approves kasbon
+        $this->actingAs($owner)
+            ->post("/hris/kasbons/{$kasbon->id}/approve")
+            ->assertRedirect();
+        $this->assertSame('approved', $kasbon->refresh()->status);
+
+        // Approved kasbon IS deducted in payroll
+        $runApproved = app(\App\Services\PayrollGenerationService::class)->generateForPeriod($owner->id, '2026-12', $owner->id);
+        $this->assertSame(500_000.0, (float) $runApproved->items()->first()->kasbon_deduction);
+
+        // Admin rejects another pending kasbon -> excluded from usedAmountForPeriod
+        $rejected = \App\Models\EmployeeDeduction::query()->create([
+            'user_id' => $owner->id,
+            'employee_id' => $employee->id,
+            'type' => 'kasbon',
+            'status' => 'pending',
+            'amount' => 300_000,
+            'deduction_date' => '2026-12-20',
+            'notes' => 'Ditolak admin',
+        ]);
+
+        $this->actingAs($owner)
+            ->post("/hris/kasbons/{$rejected->id}/reject", ['rejection_reason' => 'Melebihi kuota bulan ini'])
+            ->assertRedirect();
+
+        $this->assertSame('rejected', $rejected->refresh()->status);
+        $this->assertSame('Melebihi kuota bulan ini', $rejected->rejection_reason);
+        $this->assertSame(500_000.0, app(KasbonService::class)->usedAmountForPeriod($owner->id, $employee->id, '2026-12'));
+    }
 }

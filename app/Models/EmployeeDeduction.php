@@ -21,9 +21,13 @@ class EmployeeDeduction extends Model
         'user_id',
         'employee_id',
         'type',
+        'status',
         'amount',
         'deduction_date',
         'notes',
+        'approved_by',
+        'approved_at',
+        'rejection_reason',
         'installment_group_id',
         'installment_number',
         'installment_count',
@@ -40,6 +44,7 @@ class EmployeeDeduction extends Model
         return [
             'amount' => 'decimal:2',
             'deduction_date' => 'date',
+            'approved_at' => 'datetime',
             'installment_number' => 'integer',
             'installment_count' => 'integer',
             'total_amount' => 'decimal:2',
@@ -52,5 +57,10 @@ class EmployeeDeduction extends Model
     public function employee(): BelongsTo
     {
         return $this->belongsTo(Employee::class);
+    }
+
+    public function approver(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'approved_by');
     }
 }

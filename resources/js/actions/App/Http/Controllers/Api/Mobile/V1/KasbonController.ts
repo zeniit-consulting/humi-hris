@@ -283,7 +283,7 @@ export const store = {
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\KasbonController::update
-* @see app/Http/Controllers/Api/Mobile/V1/KasbonController.php:125
+* @see app/Http/Controllers/Api/Mobile/V1/KasbonController.php:126
 * @route '/api/mobile/v1/kasbons/{employeeDeduction}'
 */
 export const update = (args: { employeeDeduction: number | { id: number } } | [employeeDeduction: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'put'> => ({
@@ -298,7 +298,7 @@ update.definition = {
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\KasbonController::update
-* @see app/Http/Controllers/Api/Mobile/V1/KasbonController.php:125
+* @see app/Http/Controllers/Api/Mobile/V1/KasbonController.php:126
 * @route '/api/mobile/v1/kasbons/{employeeDeduction}'
 */
 update.url = (args: { employeeDeduction: number | { id: number } } | [employeeDeduction: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -331,7 +331,7 @@ update.url = (args: { employeeDeduction: number | { id: number } } | [employeeDe
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\KasbonController::update
-* @see app/Http/Controllers/Api/Mobile/V1/KasbonController.php:125
+* @see app/Http/Controllers/Api/Mobile/V1/KasbonController.php:126
 * @route '/api/mobile/v1/kasbons/{employeeDeduction}'
 */
 update.put = (args: { employeeDeduction: number | { id: number } } | [employeeDeduction: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'put'> => ({
@@ -341,7 +341,7 @@ update.put = (args: { employeeDeduction: number | { id: number } } | [employeeDe
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\KasbonController::update
-* @see app/Http/Controllers/Api/Mobile/V1/KasbonController.php:125
+* @see app/Http/Controllers/Api/Mobile/V1/KasbonController.php:126
 * @route '/api/mobile/v1/kasbons/{employeeDeduction}'
 */
 const updateForm = (args: { employeeDeduction: number | { id: number } } | [employeeDeduction: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -356,7 +356,7 @@ const updateForm = (args: { employeeDeduction: number | { id: number } } | [empl
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\KasbonController::update
-* @see app/Http/Controllers/Api/Mobile/V1/KasbonController.php:125
+* @see app/Http/Controllers/Api/Mobile/V1/KasbonController.php:126
 * @route '/api/mobile/v1/kasbons/{employeeDeduction}'
 */
 updateForm.put = (args: { employeeDeduction: number | { id: number } } | [employeeDeduction: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -373,7 +373,7 @@ update.form = updateForm
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\KasbonController::destroy
-* @see app/Http/Controllers/Api/Mobile/V1/KasbonController.php:147
+* @see app/Http/Controllers/Api/Mobile/V1/KasbonController.php:148
 * @route '/api/mobile/v1/kasbons/{employeeDeduction}'
 */
 export const destroy = (args: { employeeDeduction: number | { id: number } } | [employeeDeduction: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
@@ -388,7 +388,7 @@ destroy.definition = {
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\KasbonController::destroy
-* @see app/Http/Controllers/Api/Mobile/V1/KasbonController.php:147
+* @see app/Http/Controllers/Api/Mobile/V1/KasbonController.php:148
 * @route '/api/mobile/v1/kasbons/{employeeDeduction}'
 */
 destroy.url = (args: { employeeDeduction: number | { id: number } } | [employeeDeduction: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -421,7 +421,7 @@ destroy.url = (args: { employeeDeduction: number | { id: number } } | [employeeD
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\KasbonController::destroy
-* @see app/Http/Controllers/Api/Mobile/V1/KasbonController.php:147
+* @see app/Http/Controllers/Api/Mobile/V1/KasbonController.php:148
 * @route '/api/mobile/v1/kasbons/{employeeDeduction}'
 */
 destroy.delete = (args: { employeeDeduction: number | { id: number } } | [employeeDeduction: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
@@ -431,7 +431,7 @@ destroy.delete = (args: { employeeDeduction: number | { id: number } } | [employ
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\KasbonController::destroy
-* @see app/Http/Controllers/Api/Mobile/V1/KasbonController.php:147
+* @see app/Http/Controllers/Api/Mobile/V1/KasbonController.php:148
 * @route '/api/mobile/v1/kasbons/{employeeDeduction}'
 */
 const destroyForm = (args: { employeeDeduction: number | { id: number } } | [employeeDeduction: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -446,7 +446,7 @@ const destroyForm = (args: { employeeDeduction: number | { id: number } } | [emp
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\KasbonController::destroy
-* @see app/Http/Controllers/Api/Mobile/V1/KasbonController.php:147
+* @see app/Http/Controllers/Api/Mobile/V1/KasbonController.php:148
 * @route '/api/mobile/v1/kasbons/{employeeDeduction}'
 */
 destroyForm.delete = (args: { employeeDeduction: number | { id: number } } | [employeeDeduction: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({

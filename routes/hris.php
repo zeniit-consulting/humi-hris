@@ -282,6 +282,8 @@ Route::middleware(['auth', 'account.activated', 'account.not_suspended', 'admin.
             Route::get('kasbons', [KasbonController::class, 'index'])->name('kasbons.index');
             Route::patch('kasbons/settings', [KasbonController::class, 'updateSettings'])->name('kasbons.settings.update');
             Route::post('kasbons', [KasbonController::class, 'store'])->name('kasbons.store');
+            Route::post('kasbons/{employeeDeduction}/approve', [KasbonController::class, 'approve'])->name('kasbons.approve');
+            Route::post('kasbons/{employeeDeduction}/reject', [KasbonController::class, 'reject'])->name('kasbons.reject');
             Route::put('kasbons/{employeeDeduction}', [KasbonController::class, 'update'])->name('kasbons.update');
             Route::delete('kasbons/{employeeDeduction}', [KasbonController::class, 'destroy'])->name('kasbons.destroy');
         });
