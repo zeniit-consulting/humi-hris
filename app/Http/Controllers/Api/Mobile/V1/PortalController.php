@@ -576,31 +576,7 @@ class PortalController extends Controller
 
     private function isCurrentOpenAttendance(EmployeeAttendance $attendance, Carbon $referenceTime, string $timezone): bool
     {
-        $attendanceDate = $attendance->attendance_date?->copy()->setTimezone($timezone)->toDateString();
-        $referenceDate = $referenceTime->copy()->setTimezone($timezone)->toDateString();
-
-        if ($attendanceDate === null) {
-            return false;
-        }
-
-        if ($attendanceDate === $referenceDate) {
-            return true;
-        }
-
-        $shift = $attendance->shift;
-
-        if (! $shift || $shift->is_day_off || $shift->start_time === null || $shift->end_time === null) {
-            return false;
-        }
-
-        $start = Carbon::parse($attendanceDate.' '.$shift->start_time, $timezone);
-        $end = Carbon::parse($attendanceDate.' '.$shift->end_time, $timezone);
-
-        if ($end->greaterThan($start)) {
-            return false;
-        }
-
-        return $referenceTime->copy()->setTimezone($timezone)->lte($end->addDay());
+        return app(\App\Services\AttendanceStatusService::class)->isOpenAttendanceActive($attendance, $referenceTime, $timezone);
     }
 
     private function localTimestamp(mixed $value, string $timezone): ?string

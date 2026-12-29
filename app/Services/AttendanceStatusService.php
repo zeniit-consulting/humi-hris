@@ -17,6 +17,68 @@ class AttendanceStatusService
     }
 
     /**
+     * Determine whether an open attendance (without check_out_at) should remain active.
+     * Anchored on check_in_at with a 24-hour window, unless the next scheduled shift in the database has already started.
+     */
+    public function isOpenAttendanceActive(EmployeeAttendance $attendance, Carbon $referenceTime, string $timezone): bool
+    {
+        $attendanceDate = $attendance->attendance_date?->toDateString();
+        $referenceLocal = $referenceTime->copy()->setTimezone($timezone);
+        $referenceDate = $referenceLocal->toDateString();
+
+        if ($attendanceDate === null) {
+            return false;
+        }
+
+        if ($attendanceDate === $referenceDate) {
+            return true;
+        }
+
+        $anchorTime = $attendance->check_in_at
+            ? Carbon::parse($attendance->check_in_at, config('app.timezone'))->setTimezone($timezone)
+            : ($attendance->shift?->start_time
+                ? Carbon::parse($attendanceDate.' '.$attendance->shift->start_time, $timezone)
+                : Carbon::parse($attendanceDate.' 00:00:00', $timezone));
+
+        if ($referenceLocal->gt($anchorTime->copy()->addHours(24))) {
+            return false;
+        }
+
+        // If the next scheduled non-day-off shift in the database has already started, switch to that shift.
+        $nextSchedule = EmployeeSchedule::query()
+            ->where('employee_id', $attendance->employee_id)
+            ->where('is_day_off', false)
+            ->whereDate('work_date', '>', $attendanceDate)
+            ->whereDate('work_date', '<=', $referenceDate)
+            ->orderBy('work_date')
+            ->first(['work_date', 'shift_code', 'start_time']);
+
+        if ($nextSchedule) {
+            $nextStartTime = $nextSchedule->start_time;
+            if (! $nextStartTime && $nextSchedule->shift_code) {
+                $nextStartTime = WorkShift::query()
+                    ->where('user_id', $attendance->user_id)
+                    ->where('is_day_off', false)
+                    ->where(function ($query) use ($nextSchedule): void {
+                        $query->where('code', $nextSchedule->shift_code)
+                            ->orWhere('name', $nextSchedule->shift_code);
+                    })
+                    ->value('start_time');
+            }
+
+            if ($nextStartTime) {
+                $nextWorkDate = Carbon::parse($nextSchedule->work_date)->toDateString();
+                $nextShiftStart = Carbon::parse($nextWorkDate.' '.$nextStartTime, $timezone);
+                if ($referenceLocal->greaterThanOrEqualTo($nextShiftStart)) {
+                    return false;
+                }
+            }
+        }
+
+        return true;
+    }
+
+    /**
      * @return array{
      *     status: string,
      *     late_minutes: int|null,

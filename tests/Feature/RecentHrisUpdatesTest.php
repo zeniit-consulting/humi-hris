@@ -584,4 +584,51 @@ class RecentHrisUpdatesTest extends TestCase
         $this->assertNull($items->get('Kasbon menunggu')['payment_status']);
         $this->assertNull($items->get('Kasbon ditolak')['payment_status']);
     }
+
+    public function test_open_attendance_stays_active_24h_unless_next_scheduled_shift_started(): void
+    {
+        $owner = User::factory()->create();
+        $employee = Employee::factory()->create(['user_id' => $owner->id]);
+        $shift1 = \App\Models\WorkShift::query()->create([
+            'user_id' => $owner->id,
+            'code' => 'SH1',
+            'name' => 'Shift 1 Security',
+            'start_time' => '18:00:00',
+            'end_time' => '01:00:00',
+            'is_day_off' => false,
+        ]);
+
+        $attendance = \App\Models\EmployeeAttendance::query()->create([
+            'user_id' => $owner->id,
+            'employee_id' => $employee->id,
+            'shift_id' => $shift1->id,
+            'attendance_date' => '2026-12-28',
+            'timezone' => 'Asia/Jakarta',
+            'status' => 'present',
+            'check_in_at' => \Illuminate\Support\Carbon::parse('2026-12-28 18:00:00', 'Asia/Jakarta')->utc(),
+            'check_out_at' => null,
+        ]);
+
+        $service = app(\App\Services\AttendanceStatusService::class);
+
+        // No next shift: stays open after midnight and past 01:00 within 24h
+        $this->assertTrue($service->isOpenAttendanceActive($attendance, \Illuminate\Support\Carbon::parse('2026-12-29 01:05:00', 'Asia/Jakarta'), 'Asia/Jakarta'));
+        $this->assertTrue($service->isOpenAttendanceActive($attendance, \Illuminate\Support\Carbon::parse('2026-12-29 10:00:00', 'Asia/Jakarta'), 'Asia/Jakarta'));
+        // Past 24h from check_in_at -> closed
+        $this->assertFalse($service->isOpenAttendanceActive($attendance, \Illuminate\Support\Carbon::parse('2026-12-29 18:01:00', 'Asia/Jakarta'), 'Asia/Jakarta'));
+
+        // Next shift exists in DB starting 2026-12-29 15:00 (< 24h from check_in_at)
+        \App\Models\EmployeeSchedule::query()->create([
+            'user_id' => $owner->id,
+            'employee_id' => $employee->id,
+            'work_date' => '2026-12-29',
+            'shift_code' => 'SH_NEXT',
+            'start_time' => '15:00:00',
+            'end_time' => '22:00:00',
+            'is_day_off' => false,
+        ]);
+
+        $this->assertTrue($service->isOpenAttendanceActive($attendance, \Illuminate\Support\Carbon::parse('2026-12-29 14:59:00', 'Asia/Jakarta'), 'Asia/Jakarta'));
+        $this->assertFalse($service->isOpenAttendanceActive($attendance, \Illuminate\Support\Carbon::parse('2026-12-29 15:00:00', 'Asia/Jakarta'), 'Asia/Jakarta'));
+    }
 }
