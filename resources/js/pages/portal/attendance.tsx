@@ -10,6 +10,7 @@ import {
 import { useCallback, useEffect, useState } from 'react';
 import {
     chips,
+    formatCurrency,
     formatDate,
     formatTime,
     localMonthString,
@@ -47,6 +48,9 @@ type AttendanceItem = {
     check_out_at: string | null;
     notes: string | null;
     late_minutes?: number | null;
+    late_penalty?: number | null;
+    early_leave_minutes?: number | null;
+    early_leave_penalty?: number | null;
     is_half_day?: boolean;
     shift?: ShiftPayload | null;
 };
@@ -495,6 +499,12 @@ export default function PortalAttendancePage({ pageTitle }: Props) {
                             const lateText = formatLateMinutes(
                                 item.late_minutes,
                             );
+                            const latePenalty = Number(item.late_penalty ?? 0);
+                            const earlyLeavePenalty = Number(
+                                item.early_leave_penalty ?? 0,
+                            );
+                            const hasPenalty =
+                                latePenalty > 0 || earlyLeavePenalty > 0;
 
                             return (
                                 <article
@@ -546,12 +556,29 @@ export default function PortalAttendancePage({ pageTitle }: Props) {
                                             </div>
 
                                             {lateText ||
+                                            hasPenalty ||
                                             item.is_half_day ||
                                             item.notes ? (
                                                 <div className="mt-2 flex flex-wrap items-center gap-1.5">
                                                     {lateText ? (
                                                         <span className="inline-flex items-center rounded-md border border-amber-200/60 bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-800">
                                                             Terlambat {lateText}
+                                                        </span>
+                                                    ) : null}
+                                                    {latePenalty > 0 ? (
+                                                        <span className="inline-flex items-center rounded-md border border-rose-200/70 bg-rose-50 px-2 py-0.5 text-[11px] font-semibold text-rose-700">
+                                                            Denda telat{' '}
+                                                            {formatCurrency(
+                                                                latePenalty,
+                                                            )}
+                                                        </span>
+                                                    ) : null}
+                                                    {earlyLeavePenalty > 0 ? (
+                                                        <span className="inline-flex items-center rounded-md border border-rose-200/70 bg-rose-50 px-2 py-0.5 text-[11px] font-semibold text-rose-700">
+                                                            Denda pulang awal{' '}
+                                                            {formatCurrency(
+                                                                earlyLeavePenalty,
+                                                            )}
                                                         </span>
                                                     ) : null}
                                                     {item.is_half_day ? (
