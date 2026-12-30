@@ -64,16 +64,52 @@ class UserPortalSectionController extends Controller
         $monthStart = \Carbon\Carbon::createFromFormat('Y-m', $month)->startOfMonth();
         $monthEnd = $monthStart->copy()->endOfMonth();
 
-        $shiftsByCode = \App\Models\WorkShift::query()
+        $allShifts = \App\Models\WorkShift::query()
             ->where('user_id', $employee->user_id)
-            ->get(['id', 'code', 'name', 'start_time', 'end_time'])
-            ->keyBy('code');
+            ->get(['id', 'code', 'name', 'start_time', 'end_time']);
+        $shiftsById = $allShifts->keyBy('id');
+        $shiftsByCode = $allShifts->keyBy(fn ($s) => mb_strtolower(trim((string) $s->code)));
+        $shiftsByName = $allShifts->keyBy(fn ($s) => mb_strtolower(trim((string) $s->name)));
+
+        $resolveShiftInfo = function ($sched, $att = null) use ($shiftsById, $shiftsByCode, $shiftsByName): array {
+            if ($sched?->is_day_off) {
+                return [
+                    'is_off' => true,
+                    'shift_name' => 'Libur',
+                    'shift_time' => null,
+                ];
+            }
+
+            $rawCode = trim((string) ($sched?->shift_code ?? ''));
+            $normCode = mb_strtolower($rawCode);
+            $shift = $normCode !== ''
+                ? ($shiftsByCode->get($normCode) ?? $shiftsByName->get($normCode))
+                : null;
+
+            if (! $shift && $att?->shift_id) {
+                $shift = $shiftsById->get($att->shift_id);
+            }
+
+            $startTime = $shift?->start_time ?? $sched?->start_time ?? null;
+            $endTime = $shift?->end_time ?? $sched?->end_time ?? null;
+            $shiftTime = ($startTime && $endTime)
+                ? substr((string) $startTime, 0, 5).' - '.substr((string) $endTime, 0, 5)
+                : null;
+
+            $shiftName = $shift?->name ?: ($rawCode !== '' ? $rawCode : 'Belum ada jadwal');
+
+            return [
+                'is_off' => false,
+                'shift_name' => $shiftName,
+                'shift_time' => $shiftTime,
+            ];
+        };
 
         $empSchedules = \App\Models\EmployeeSchedule::query()
             ->where('user_id', $employee->user_id)
             ->where('employee_id', $employee->id)
             ->whereBetween('work_date', [$monthStart->toDateString(), $monthEnd->toDateString()])
-            ->get(['work_date', 'shift_code', 'is_day_off'])
+            ->get(['work_date', 'shift_code', 'start_time', 'end_time', 'is_day_off'])
             ->keyBy(fn ($s) => $s->work_date?->toDateString() ?? '');
 
         $empAttendances = \App\Models\EmployeeAttendance::query()
@@ -81,7 +117,7 @@ class UserPortalSectionController extends Controller
             ->where('employee_id', $employee->id)
             ->where('is_backup', false)
             ->whereBetween('attendance_date', [$monthStart->toDateString(), $monthEnd->toDateString()])
-            ->get(['attendance_date', 'status', 'is_half_day', 'late_minutes', 'late_penalty', 'early_leave_minutes', 'early_leave_penalty'])
+            ->get(['attendance_date', 'shift_id', 'status', 'is_half_day', 'late_minutes', 'late_penalty', 'early_leave_minutes', 'early_leave_penalty'])
             ->keyBy(fn ($a) => $a->attendance_date?->toDateString() ?? '');
 
         $companySetting = \App\Models\CompanySetting::query()
@@ -91,18 +127,19 @@ class UserPortalSectionController extends Controller
             && ! (bool) ($employee->is_whitelisted ?? false);
         $halfPayLateMinutes = (float) ($companySetting?->daily_allowance_late_hours ?? 2) * 60;
         $halfPayEarlyMinutes = (float) ($companySetting?->daily_allowance_early_hours ?? 2) * 60;
+        $normalizeAllowanceName = fn (string $name): string => (string) preg_replace('/^(tunjangan|uang)\s+/iu', '', mb_strtolower(trim($name)));
         $halfPayNames = array_map(
-            fn ($name) => mb_strtolower(trim((string) $name)),
+            fn ($name) => $normalizeAllowanceName((string) $name),
             $companySetting?->daily_allowance_half_pay_names ?? ['Tunjangan Makan', 'Tunjangan Transport'],
         );
         $dailyHalfPayAllowances = $halfPayEnabled
             ? $employee->allowances()
                 ->where('is_active', true)
                 ->get(['name', 'calculation_type', 'amount', 'effective_start_date', 'effective_end_date'])
-                ->filter(function ($allowance) use ($halfPayNames): bool {
+                ->filter(function ($allowance) use ($halfPayNames, $normalizeAllowanceName): bool {
                     return \App\Models\EmployeeAllowance::normalizeCalculationType($allowance->calculation_type) === 'daily'
                         && (float) $allowance->amount > 0
-                        && in_array(mb_strtolower(trim((string) $allowance->name)), $halfPayNames, true);
+                        && in_array($normalizeAllowanceName((string) $allowance->name), $halfPayNames, true);
                 })
                 ->values()
             : collect();
@@ -113,9 +150,7 @@ class UserPortalSectionController extends Controller
             $d = $cursor->toDateString();
             $sched = $empSchedules->get($d);
             $att = $empAttendances->get($d);
-            $shift = $sched && ! $sched->is_day_off && $sched->shift_code
-                ? $shiftsByCode->get($sched->shift_code)
-                : null;
+            $shiftInfo = $resolveShiftInfo($sched, $att);
 
             $attendanceNote = null;
             if ($att) {
@@ -177,9 +212,9 @@ class UserPortalSectionController extends Controller
             $monthlySchedules[] = [
                 'date' => $d,
                 'day_label' => $cursor->locale('id')->translatedFormat('D, d M Y'),
-                'is_off' => (bool) ($sched?->is_day_off ?? false),
-                'shift_name' => $sched?->is_day_off ? 'Libur' : ($shift?->name ?? 'Belum ada jadwal'),
-                'shift_time' => $shift ? substr((string) $shift->start_time, 0, 5).' - '.substr((string) $shift->end_time, 0, 5) : null,
+                'is_off' => $shiftInfo['is_off'],
+                'shift_name' => $shiftInfo['shift_name'],
+                'shift_time' => $shiftInfo['shift_time'],
                 'attendance' => $attendanceNote,
             ];
             $cursor->addDay();
@@ -210,23 +245,21 @@ class UserPortalSectionController extends Controller
                 ->where('user_id', $employee->user_id)
                 ->whereIn('employee_id', $teamMembers->pluck('id'))
                 ->whereDate('work_date', $date)
-                ->get(['employee_id', 'shift_code', 'is_day_off'])
+                ->get(['employee_id', 'shift_code', 'start_time', 'end_time', 'is_day_off'])
                 ->keyBy('employee_id');
 
-            $dailyTeamSchedules = $teamMembers->map(function (Employee $member) use ($teamScheds, $shiftsByCode): array {
+            $dailyTeamSchedules = $teamMembers->map(function (Employee $member) use ($teamScheds, $resolveShiftInfo): array {
                 $sched = $teamScheds->get($member->id);
-                $shift = $sched && ! $sched->is_day_off && $sched->shift_code
-                    ? $shiftsByCode->get($sched->shift_code)
-                    : null;
+                $shiftInfo = $resolveShiftInfo($sched);
 
                 return [
                     'id' => $member->id,
                     'full_name' => $member->full_name,
                     'employee_code' => $member->employee_code,
                     'position' => $member->position?->name ?? '-',
-                    'is_off' => (bool) ($sched?->is_day_off ?? false),
-                    'shift_name' => $sched?->is_day_off ? 'Libur' : ($shift?->name ?? 'Belum ada jadwal'),
-                    'shift_time' => $shift ? substr((string) $shift->start_time, 0, 5).' - '.substr((string) $shift->end_time, 0, 5) : null,
+                    'is_off' => $shiftInfo['is_off'],
+                    'shift_name' => $shiftInfo['shift_name'],
+                    'shift_time' => $shiftInfo['shift_time'],
                 ];
             })->values()->all();
         }

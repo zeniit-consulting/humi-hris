@@ -117,8 +117,8 @@ export default function PortalSchedulesPage({
     return (
         <PortalShell
             title={pageTitle || 'Jadwal'}
-            eyebrow="Aktivitas"
-            active="activity"
+            eyebrow="Jadwal"
+            active="attendance"
             homeStyle
             links={defaultLinks}
         >

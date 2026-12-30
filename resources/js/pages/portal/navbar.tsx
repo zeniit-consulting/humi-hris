@@ -40,7 +40,7 @@ const getNavItemHref = (key: string, links: PortalLinkMap): string => {
         case 'profile':
             return '/portal/profile';
         case 'attendance':
-            return links.attendance ?? '#';
+            return '/portal/schedules';
         case 'activity':
             return links.activity ?? '/portal/activity';
         case 'payroll':

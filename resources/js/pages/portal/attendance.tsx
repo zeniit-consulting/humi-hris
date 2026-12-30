@@ -1,6 +1,8 @@
 import {
+    AlertCircle,
     CalendarClock,
     CalendarDays,
+    Check,
     ChevronRight,
     Clock3,
     Coffee,
@@ -51,6 +53,8 @@ type AttendanceItem = {
     late_penalty?: number | null;
     early_leave_minutes?: number | null;
     early_leave_penalty?: number | null;
+    total_penalty?: number | null;
+    penalty_breakdown?: Array<{ label: string; amount: number }>;
     is_half_day?: boolean;
     shift?: ShiftPayload | null;
 };
@@ -135,6 +139,31 @@ const formatLateMinutes = (minutes: number | null | undefined): string => {
     }
 
     return `${remaining} menit`;
+};
+
+const formatFullDate = (value: string | null | undefined): string => {
+    if (!value) {
+        return '-';
+    }
+    const parsed = new Date(`${value}T00:00:00`);
+    if (Number.isNaN(parsed.getTime())) {
+        return formatDate(value);
+    }
+    return new Intl.DateTimeFormat('id-ID', {
+        day: '2-digit',
+        month: 'long',
+        year: 'numeric',
+    }).format(parsed);
+};
+
+const formatClock = (value: string | null | undefined): string => {
+    if (!value) {
+        return '--:--';
+    }
+    const formatted = formatTime(value);
+    return formatted && formatted !== '-'
+        ? formatted.replace(/\./g, ':').replace(/\s*(WIB|WITA|WIT)$/i, '')
+        : '--:--';
 };
 
 export default function PortalAttendancePage({ pageTitle }: Props) {
@@ -499,12 +528,53 @@ export default function PortalAttendancePage({ pageTitle }: Props) {
                             const lateText = formatLateMinutes(
                                 item.late_minutes,
                             );
-                            const latePenalty = Number(item.late_penalty ?? 0);
-                            const earlyLeavePenalty = Number(
-                                item.early_leave_penalty ?? 0,
+                            const earlyText = formatLateMinutes(
+                                item.early_leave_minutes,
                             );
-                            const hasPenalty =
-                                latePenalty > 0 || earlyLeavePenalty > 0;
+                            const totalPenalty = Number(
+                                item.total_penalty ??
+                                    Number(item.late_penalty ?? 0) +
+                                        Number(item.early_leave_penalty ?? 0),
+                            );
+                            const breakdown = item.penalty_breakdown ?? [];
+                            const hasPenalty = totalPenalty > 0;
+                            const hasIssue =
+                                hasPenalty ||
+                                Boolean(lateText) ||
+                                Boolean(earlyText) ||
+                                item.status === 'late';
+                            const shiftCode =
+                                item.shift?.code || item.shift?.name || '-';
+                            const clockSegments: Array<{
+                                label: string;
+                                value: string;
+                                colorClass: string;
+                            }> = [
+                                {
+                                    label: 'check-in',
+                                    value: formatClock(item.check_in_at),
+                                    colorClass: 'text-emerald-600 font-semibold',
+                                },
+                            ];
+                            if (item.break_start_at || item.break_end_at) {
+                                clockSegments.push(
+                                    {
+                                        label: 'mulai break',
+                                        value: formatClock(item.break_start_at),
+                                        colorClass: 'text-amber-600 font-semibold',
+                                    },
+                                    {
+                                        label: 'selesai break',
+                                        value: formatClock(item.break_end_at),
+                                        colorClass: 'text-amber-600 font-semibold',
+                                    },
+                                );
+                            }
+                            clockSegments.push({
+                                label: 'check-out',
+                                value: formatClock(item.check_out_at),
+                                colorClass: 'text-rose-600 font-semibold',
+                            });
 
                             return (
                                 <article
@@ -513,94 +583,141 @@ export default function PortalAttendancePage({ pageTitle }: Props) {
                                 >
                                     <div className="flex items-start justify-between gap-3">
                                         <div className="min-w-0 flex-1">
-                                            <p className="text-sm font-semibold">
-                                                {formatDate(
+                                            {/* Row 1: DD MMMM YYYY */}
+                                            <p className="text-sm font-semibold text-[var(--portal-color-ink)]">
+                                                {formatFullDate(
                                                     item.attendance_date,
                                                 )}
                                             </p>
-                                            <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--portal-color-muted)]">
-                                                {item.shift ? (
-                                                    <span className="font-medium text-[var(--portal-color-ink-soft)]">
-                                                        {item.shift.name}
-                                                    </span>
-                                                ) : null}
-                                                <span>
-                                                    Masuk{' '}
-                                                    {formatTime(
-                                                        item.check_in_at,
-                                                    )}{' '}
-                                                    · Keluar{' '}
-                                                    {formatTime(
-                                                        item.check_out_at,
-                                                    )}
-                                                </span>
-                                                {item.break_start_at && (
-                                                    <span>
-                                                        · Istirahat{' '}
-                                                        {formatTime(
-                                                            item.break_start_at,
-                                                        )}{' '}
-                                                        –{' '}
-                                                        {formatTime(
-                                                            item.break_end_at ??
-                                                                null,
-                                                        )}
-                                                        {item.break_duration_minutes !==
-                                                            null &&
-                                                        item.break_duration_minutes !==
-                                                            undefined
-                                                            ? ` (${item.break_duration_minutes} mnt)`
-                                                            : ''}
-                                                    </span>
-                                                )}
-                                            </div>
 
+                                            {/* Row 2: Kode Shift - In / Break Start / Break End / Out */}
+                                            <p className="mt-1 flex flex-wrap items-center gap-x-1 gap-y-0.5 text-xs tabular-nums">
+                                                <span className="font-bold text-blue-600">
+                                                    {shiftCode}
+                                                </span>
+                                                <span className="text-[var(--portal-color-muted)]">
+                                                    -
+                                                </span>
+                                                {clockSegments.map(
+                                                    (seg, idx) => (
+                                                        <span
+                                                            key={`${seg.label}-${idx}`}
+                                                            className="inline-flex items-center gap-1"
+                                                        >
+                                                            {idx > 0 ? (
+                                                                <span className="text-[var(--portal-color-muted)]">
+                                                                    /
+                                                                </span>
+                                                            ) : null}
+                                                            <span
+                                                                className={
+                                                                    seg.colorClass
+                                                                }
+                                                            >
+                                                                {seg.value}
+                                                            </span>
+                                                        </span>
+                                                    ),
+                                                )}
+                                            </p>
+
+                                            {/* Row 3: Keterangan denda / keterlambatan jika ada */}
                                             {lateText ||
+                                            earlyText ||
                                             hasPenalty ||
                                             item.is_half_day ||
                                             item.notes ? (
-                                                <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                                                    {lateText ? (
-                                                        <span className="inline-flex items-center rounded-md border border-amber-200/60 bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-800">
-                                                            Terlambat {lateText}
-                                                        </span>
-                                                    ) : null}
-                                                    {latePenalty > 0 ? (
-                                                        <span className="inline-flex items-center rounded-md border border-rose-200/70 bg-rose-50 px-2 py-0.5 text-[11px] font-semibold text-rose-700">
-                                                            Denda telat{' '}
-                                                            {formatCurrency(
-                                                                latePenalty,
-                                                            )}
-                                                        </span>
-                                                    ) : null}
-                                                    {earlyLeavePenalty > 0 ? (
-                                                        <span className="inline-flex items-center rounded-md border border-rose-200/70 bg-rose-50 px-2 py-0.5 text-[11px] font-semibold text-rose-700">
-                                                            Denda pulang awal{' '}
-                                                            {formatCurrency(
-                                                                earlyLeavePenalty,
-                                                            )}
-                                                        </span>
-                                                    ) : null}
-                                                    {item.is_half_day ? (
-                                                        <span className="inline-flex items-center rounded-md border border-blue-200/60 bg-blue-50 px-2 py-0.5 text-[11px] font-medium text-blue-800">
-                                                            Setengah Hari
-                                                        </span>
+                                                <div className="mt-2 space-y-1.5">
+                                                    <div className="flex flex-wrap items-center gap-1.5">
+                                                        {lateText ? (
+                                                            <span className="inline-flex items-center rounded-md border border-amber-200/60 bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-800">
+                                                                Terlambat{' '}
+                                                                {lateText}
+                                                            </span>
+                                                        ) : null}
+                                                        {earlyText ? (
+                                                            <span className="inline-flex items-center rounded-md border border-rose-200/60 bg-rose-50 px-2 py-0.5 text-[11px] font-medium text-rose-800">
+                                                                Pulang Awal{' '}
+                                                                {earlyText}
+                                                            </span>
+                                                        ) : null}
+                                                        {item.is_half_day ? (
+                                                            <span className="inline-flex items-center rounded-md border border-blue-200/60 bg-blue-50 px-2 py-0.5 text-[11px] font-medium text-blue-800">
+                                                                Setengah Hari
+                                                            </span>
+                                                        ) : null}
+                                                    </div>
+                                                    {hasPenalty ? (
+                                                        <div className="rounded-md border border-rose-200/70 bg-rose-50/70 px-2.5 py-1.5 text-[11px]">
+                                                            <p className="font-bold text-rose-700">
+                                                                Denda{' '}
+                                                                {formatCurrency(
+                                                                    totalPenalty,
+                                                                )}
+                                                            </p>
+                                                            {breakdown.length >
+                                                            0 ? (
+                                                                <ul className="mt-1 space-y-0.5 text-[10px] text-slate-600">
+                                                                    {breakdown.map(
+                                                                        (
+                                                                            detail,
+                                                                            idx,
+                                                                        ) => (
+                                                                            <li
+                                                                                key={`${detail.label}-${idx}`}
+                                                                                className="flex items-center justify-between gap-2"
+                                                                            >
+                                                                                <span>
+                                                                                    •{' '}
+                                                                                    {
+                                                                                        detail.label
+                                                                                    }
+                                                                                </span>
+                                                                                <span className="font-semibold text-slate-800">
+                                                                                    {formatCurrency(
+                                                                                        detail.amount,
+                                                                                    )}
+                                                                                </span>
+                                                                            </li>
+                                                                        ),
+                                                                    )}
+                                                                </ul>
+                                                            ) : null}
+                                                        </div>
                                                     ) : null}
                                                     {item.notes ? (
-                                                        <span className="line-clamp-1 text-xs text-[var(--portal-color-muted)] italic">
+                                                        <p className="line-clamp-1 text-xs text-[var(--portal-color-muted)] italic">
                                                             "{item.notes}"
-                                                        </span>
+                                                        </p>
                                                     ) : null}
                                                 </div>
                                             ) : null}
                                         </div>
 
-                                        <span
-                                            className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold ${chips[item.status] ?? 'bg-stone-200 text-stone-800'}`}
-                                        >
-                                            {statusLabels[item.status] ??
-                                                item.status}
-                                        </span>
+                                        {hasIssue ? (
+                                            <span
+                                                title="Ada keterlambatan atau denda"
+                                                aria-label="Ada keterlambatan atau denda"
+                                                className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-rose-100 text-rose-700"
+                                            >
+                                                <AlertCircle className="size-4" />
+                                            </span>
+                                        ) : item.status === 'present' ? (
+                                            <span
+                                                title="Hadir"
+                                                aria-label="Hadir"
+                                                className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-emerald-700"
+                                            >
+                                                <Check className="size-4" />
+                                            </span>
+                                        ) : (
+                                            <span
+                                                className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold ${chips[item.status] ?? 'bg-stone-200 text-stone-800'}`}
+                                            >
+                                                {statusLabels[item.status] ??
+                                                    item.status}
+                                            </span>
+                                        )}
                                     </div>
                                 </article>
                             );
