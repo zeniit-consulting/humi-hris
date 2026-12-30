@@ -76,20 +76,50 @@ class UserPortalSectionController extends Controller
             ->get(['work_date', 'shift_code', 'is_day_off'])
             ->keyBy(fn ($s) => $s->work_date?->toDateString() ?? '');
 
+        $empAttendances = \App\Models\EmployeeAttendance::query()
+            ->where('user_id', $employee->user_id)
+            ->where('employee_id', $employee->id)
+            ->where('is_backup', false)
+            ->whereBetween('attendance_date', [$monthStart->toDateString(), $monthEnd->toDateString()])
+            ->get(['attendance_date', 'status', 'is_half_day', 'late_minutes', 'late_penalty', 'early_leave_minutes', 'early_leave_penalty'])
+            ->keyBy(fn ($a) => $a->attendance_date?->toDateString() ?? '');
+
         $monthlySchedules = [];
         $cursor = $monthStart->copy();
         while ($cursor->lte($monthEnd)) {
             $d = $cursor->toDateString();
             $sched = $empSchedules->get($d);
+            $att = $empAttendances->get($d);
             $shift = $sched && ! $sched->is_day_off && $sched->shift_code
                 ? $shiftsByCode->get($sched->shift_code)
                 : null;
+
+            $attendanceNote = null;
+            if ($att) {
+                $isHalfDay = (bool) ($att->is_half_day ?? false);
+                $lateMinutes = (int) ($att->late_minutes ?? 0);
+                $latePenalty = round((float) ($att->late_penalty ?? 0), 2);
+                $earlyMinutes = (int) ($att->early_leave_minutes ?? 0);
+                $earlyPenalty = round((float) ($att->early_leave_penalty ?? 0), 2);
+
+                if ($isHalfDay || $lateMinutes > 0 || $latePenalty > 0 || $earlyMinutes > 0 || $earlyPenalty > 0) {
+                    $attendanceNote = [
+                        'is_half_day' => $isHalfDay,
+                        'late_minutes' => $lateMinutes,
+                        'late_penalty' => $latePenalty,
+                        'early_leave_minutes' => $earlyMinutes,
+                        'early_leave_penalty' => $earlyPenalty,
+                    ];
+                }
+            }
+
             $monthlySchedules[] = [
                 'date' => $d,
                 'day_label' => $cursor->locale('id')->translatedFormat('D, d M Y'),
                 'is_off' => (bool) ($sched?->is_day_off ?? false),
                 'shift_name' => $sched?->is_day_off ? 'Libur' : ($shift?->name ?? 'Belum ada jadwal'),
                 'shift_time' => $shift ? substr((string) $shift->start_time, 0, 5).' - '.substr((string) $shift->end_time, 0, 5) : null,
+                'attendance' => $attendanceNote,
             ];
             $cursor->addDay();
         }

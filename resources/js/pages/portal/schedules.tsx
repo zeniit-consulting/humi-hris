@@ -3,13 +3,40 @@ import { CalendarDays, Clock3, Users } from 'lucide-react';
 import { useState } from 'react';
 import { PortalShell } from './shell';
 
+type ScheduleAttendanceNote = {
+    is_half_day: boolean;
+    late_minutes: number;
+    late_penalty: number;
+    early_leave_minutes: number;
+    early_leave_penalty: number;
+};
+
 type MonthlyScheduleItem = {
     date: string;
     day_label: string;
     is_off: boolean;
     shift_name: string;
     shift_time: string | null;
+    attendance?: ScheduleAttendanceNote | null;
 };
+
+const formatHoursMinutes = (minutes: number): string => {
+    const safe = Math.max(0, Math.round(minutes));
+    const hours = Math.floor(safe / 60);
+    const mins = safe % 60;
+    if (hours > 0 && mins > 0) {
+        return `${hours} jam ${mins} menit`;
+    }
+    if (hours > 0) {
+        return `${hours} jam`;
+    }
+    return `${mins} menit`;
+};
+
+const formatNominal = (amount: number): string =>
+    new Intl.NumberFormat('id-ID', {
+        maximumFractionDigits: 0,
+    }).format(Number.isFinite(amount) ? amount : 0);
 
 type DailyTeamScheduleItem = {
     id: number;
@@ -117,35 +144,92 @@ export default function PortalSchedulesPage({
                         </div>
 
                         <div className="mt-3 divide-y divide-[var(--portal-color-rule)]">
-                            {monthlySchedules.map((item) => (
-                                <div
-                                    key={item.date}
-                                    className="flex items-center justify-between gap-3 py-2.5 text-sm"
-                                >
-                                    <span className="text-xs font-medium text-[var(--portal-color-muted)]">
-                                        {item.day_label}
-                                    </span>
-                                    <div className="text-right">
-                                        <span
-                                            className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-                                                item.is_off
-                                                    ? 'bg-stone-100 text-stone-600'
-                                                    : item.shift_time
-                                                      ? 'bg-emerald-50 text-emerald-700'
-                                                      : 'bg-amber-50 text-amber-700'
-                                            }`}
-                                        >
-                                            {item.shift_name}
-                                        </span>
-                                        {item.shift_time && (
-                                            <p className="mt-0.5 flex items-center justify-end gap-1 text-[11px] text-[var(--portal-color-muted)]">
-                                                <Clock3 className="size-3" />
-                                                {item.shift_time}
-                                            </p>
+                            {monthlySchedules.map((item) => {
+                                const att = item.attendance;
+                                return (
+                                    <div
+                                        key={item.date}
+                                        className="py-2.5 text-sm"
+                                    >
+                                        <div className="flex items-center justify-between gap-3">
+                                            <span className="text-xs font-medium text-[var(--portal-color-muted)]">
+                                                {item.day_label}
+                                            </span>
+                                            <div className="text-right">
+                                                <span
+                                                    className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                                                        item.is_off
+                                                            ? 'bg-stone-100 text-stone-600'
+                                                            : item.shift_time
+                                                              ? 'bg-emerald-50 text-emerald-700'
+                                                              : 'bg-amber-50 text-amber-700'
+                                                    }`}
+                                                >
+                                                    {item.shift_name}
+                                                </span>
+                                                {item.shift_time && (
+                                                    <p className="mt-0.5 flex items-center justify-end gap-1 text-[11px] text-[var(--portal-color-muted)]">
+                                                        <Clock3 className="size-3" />
+                                                        {item.shift_time}
+                                                    </p>
+                                                )}
+                                            </div>
+                                        </div>
+                                        {att && (
+                                            <div className="mt-1.5 space-y-1 text-[11px]">
+                                                {att.is_half_day && (
+                                                    <span className="inline-flex items-center rounded-md border border-blue-200/70 bg-blue-50 px-2 py-0.5 font-semibold text-blue-800">
+                                                        Kerja 1/2 Hari
+                                                    </span>
+                                                )}
+                                                {(att.late_minutes > 0 ||
+                                                    att.late_penalty > 0) && (
+                                                    <div className="rounded-md border border-amber-200/70 bg-amber-50 px-2.5 py-1 text-amber-900">
+                                                        <p className="font-semibold">
+                                                            Terlambat Datang
+                                                            {att.late_minutes >
+                                                            0
+                                                                ? ` ${formatHoursMinutes(att.late_minutes)}`
+                                                                : ''}
+                                                        </p>
+                                                        {att.late_penalty >
+                                                            0 && (
+                                                            <p className="font-medium text-rose-700">
+                                                                Denda{' '}
+                                                                {formatNominal(
+                                                                    att.late_penalty,
+                                                                )}
+                                                            </p>
+                                                        )}
+                                                    </div>
+                                                )}
+                                                {(att.early_leave_minutes > 0 ||
+                                                    att.early_leave_penalty >
+                                                        0) && (
+                                                    <div className="rounded-md border border-rose-200/70 bg-rose-50 px-2.5 py-1 text-rose-900">
+                                                        <p className="font-semibold">
+                                                            Pulang Awal
+                                                            {att.early_leave_minutes >
+                                                            0
+                                                                ? ` ${formatHoursMinutes(att.early_leave_minutes)}`
+                                                                : ''}
+                                                        </p>
+                                                        {att.early_leave_penalty >
+                                                            0 && (
+                                                            <p className="font-medium text-rose-700">
+                                                                Denda{' '}
+                                                                {formatNominal(
+                                                                    att.early_leave_penalty,
+                                                                )}
+                                                            </p>
+                                                        )}
+                                                    </div>
+                                                )}
+                                            </div>
                                         )}
                                     </div>
-                                </div>
-                            ))}
+                                );
+                            })}
                         </div>
                     </section>
                 ) : (
