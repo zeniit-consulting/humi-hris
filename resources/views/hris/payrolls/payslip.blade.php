@@ -379,10 +379,28 @@
                                         <td>(Rp {{ number_format((float) $slip->unpaid_leave_deduction, 0, ',', '.') }})</td>
                                     </tr>
                                 @endif
-                                @foreach (($slip->manual_deduction_breakdown ?? []) as $name => $amount)
+                                @php
+                                    $sortedManualDeductions = collect($slip->manual_deduction_breakdown ?? [])
+                                        ->map(fn ($amount, $name) => [
+                                            'label' => \App\Support\PayrollLabel::shortDeductionLabel((string) $name),
+                                            'amount' => (float) $amount,
+                                        ])
+                                        ->sortBy(function (array $row): array {
+                                            $lower = mb_strtolower($row['label']);
+                                            $priority = match (true) {
+                                                str_contains($lower, 'uang makan') => 1,
+                                                str_contains($lower, 'uang transport') => 2,
+                                                default => 3,
+                                            };
+
+                                            return [$priority, $lower];
+                                        })
+                                        ->values();
+                                @endphp
+                                @foreach ($sortedManualDeductions as $manualRow)
                                     <tr>
-                                        <td>{{ \App\Support\PayrollLabel::shortDeductionLabel((string) $name) }}</td>
-                                        <td>(Rp {{ number_format((float) $amount, 0, ',', '.') }})</td>
+                                        <td>{{ $manualRow['label'] }}</td>
+                                        <td>(Rp {{ number_format($manualRow['amount'], 0, ',', '.') }})</td>
                                     </tr>
                                 @endforeach
                             </tbody>

@@ -57,14 +57,27 @@
         $slip->calculation_basis['effective_daily_allowance_details'] ?? [],
     );
     $allowanceFmt = fn ($value) => number_format((float) $value, 0, ',', '.');
+    $sortedManualDeductionRows = $normalizeRows($slip->manual_deduction_breakdown)
+        ->sortBy(function (array $row): array {
+            $label = \App\Support\PayrollLabel::shortDeductionLabel((string) ($row['name'] ?? $row['description'] ?? ''));
+            $lower = mb_strtolower($label);
+            $priority = match (true) {
+                str_contains($lower, 'uang makan') => 1,
+                str_contains($lower, 'uang transport') => 2,
+                default => 3,
+            };
+
+            return [$priority, $lower];
+        })
+        ->values();
     $deductionRows = collect([
         ['name' => 'BPJS Karyawan', 'amount' => $slip->bpjs_total_employee],
         ['name' => (float) $slip->pph21_deduction < 0 ? 'Pengembalian PPh 21' : 'PPh 21', 'amount' => in_array($slip->pph21_method, ['gross_up', 'ter_bulanan_gross_up'], true) ? min(0, (float) $slip->pph21_deduction) : $slip->pph21_deduction],
-        ['name' => 'Denda Kehadiran', 'amount' => $slip->denda_deduction],
-        ['name' => 'Unpaid Leave', 'amount' => $slip->unpaid_leave_deduction],
         ['name' => $companySavingLabel ?? 'Tabungan Perusahaan', 'amount' => $slip->company_saving_deduction],
-    ])->concat($kasbonRows ?? [['name' => 'Kasbon', 'amount' => $slip->kasbon_deduction]])
-        ->concat($normalizeRows($slip->manual_deduction_breakdown));
+        ['name' => 'Denda Kehadiran', 'amount' => $slip->denda_deduction],
+    ])->concat($sortedManualDeductionRows)
+        ->push(['name' => 'Unpaid Leave', 'amount' => $slip->unpaid_leave_deduction])
+        ->concat($kasbonRows ?? [['name' => 'Kasbon', 'amount' => $slip->kasbon_deduction]]);
     $benefitRows = collect([
         ($companySavingLabel ?? 'Tabungan Perusahaan') => $slip->company_saving_benefit,
         'Pajak Penghasilan' => (float) $slip->pph21_allowance + (float) $slip->pph21_company_borne,
