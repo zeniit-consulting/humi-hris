@@ -507,6 +507,9 @@ class EmployeeController extends Controller
             'positions' => $positions,
             'divisionOptions' => $divisionOptions,
             'subCompanyOptions' => $subCompanyOptions,
+            'parentCompanyName' => trim((string) ($companySetting?->name ?? ''))
+                ?: trim((string) ($request->user()->company_name ?? ''))
+                ?: null,
             'positionOptions' => $positionOptions,
             'managerOptions' => $managerOptions,
             'attendanceLocationOptions' => collect($attendanceLocations)

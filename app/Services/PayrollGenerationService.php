@@ -931,7 +931,7 @@ class PayrollGenerationService
         $dailyAllowanceDeductions = [];
         foreach ($allowanceResult['daily_details'] as $name => $detail) {
             if ((float) ($detail['half_pay_deduction'] ?? 0) > 0) {
-                $label = 'Potongan 50% '.$name.' (terlambat/pulang awal)';
+                $label = \App\Support\PayrollLabel::halfPayDeduction($name);
                 $dailyAllowanceDeductions[$label] = (float) $detail['half_pay_deduction'];
                 $manualDeductionBreakdown[$label] = (float) ($manualDeductionBreakdown[$label] ?? 0) + $dailyAllowanceDeductions[$label];
             }

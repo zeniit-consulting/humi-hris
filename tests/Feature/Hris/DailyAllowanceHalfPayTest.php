@@ -79,7 +79,7 @@ class DailyAllowanceHalfPayTest extends TestCase
         $attendance->updateQuietly(['late_minutes' => 121]);
         $run = app(PayrollGenerationService::class)->generateForPeriod($owner->id, '2026-03', selectedEmployeeIds: [$employee->id]);
         $item = $run->items()->sole();
-        $label = 'Potongan 50% Tunjangan Makan (terlambat/pulang awal)';
+        $label = 'Pot. 50% Uang Makan (Kerja Setengah Hari)';
         $this->assertEquals(20000, $item->allowance_breakdown['Tunjangan Makan']);
         $this->assertEquals(10000, $item->manual_deduction_breakdown[$label]);
         $adjustments = app(\App\Services\PayrollAdjustmentService::class);
@@ -146,8 +146,8 @@ class DailyAllowanceHalfPayTest extends TestCase
 
         $run = app(PayrollGenerationService::class)->generateForPeriod($owner->id, '2026-03', selectedEmployeeIds: [$employee->id]);
         $item = $run->items()->sole();
-        $systemLabel = 'Potongan 50% Tunjangan Makan (terlambat/pulang awal)';
-        $renamedLabel = 'Potongan 50% Tunjangan Makan (Kerja setengah hari)';
+        $systemLabel = 'Pot. 50% Uang Makan (Kerja Setengah Hari)';
+        $renamedLabel = 'Pot. 50% Uang Makan (Custom Admin)';
         $this->assertArrayHasKey($systemLabel, $item->manual_deduction_breakdown);
 
         $adjustments = app(\App\Services\PayrollAdjustmentService::class);

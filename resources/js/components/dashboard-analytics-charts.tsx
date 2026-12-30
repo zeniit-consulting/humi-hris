@@ -1199,6 +1199,7 @@ export function ReimburseRateCard({
         rawMaxCategoryAmount,
         topY,
         baselineY,
+        10_000_000,
     );
 
     const slotWidth = (width - padLeft - padRight) / Math.max(totalPoints, 1);

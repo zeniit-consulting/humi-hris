@@ -187,7 +187,7 @@ class PayrollAdjustmentService
                 if ($amount <= 0) {
                     continue;
                 }
-                $label = 'Potongan 50% '.$name.' (terlambat/pulang awal)';
+                $label = \App\Support\PayrollLabel::halfPayDeduction($name);
                 $allowanceCap = max(0, (float) ($item->allowance_breakdown[$name] ?? 0));
                 if ($hasExplicitManualDeductions) {
                     if (! array_key_exists($label, $deductions)) {

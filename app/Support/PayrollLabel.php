@@ -29,4 +29,15 @@ class PayrollLabel
 
         return $clean;
     }
+
+    /**
+     * Format the automatic 50% daily allowance deduction label for half-day attendance.
+     */
+    public static function halfPayDeduction(string $allowanceName): string
+    {
+        $clean = trim($allowanceName);
+        $shortName = (string) preg_replace('/^Tunjangan\s+/i', 'Uang ', $clean);
+
+        return 'Pot. 50% '.$shortName.' (Kerja Setengah Hari)';
+    }
 }

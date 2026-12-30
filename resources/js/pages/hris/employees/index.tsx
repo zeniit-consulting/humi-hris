@@ -535,6 +535,7 @@ type PageProps = {
     positions: Paginator<Position>;
     divisionOptions: DivisionOption[];
     subCompanyOptions: SubCompanyOption[];
+    parentCompanyName?: string | null;
     positionOptions: PositionOption[];
     managerOptions: ManagerOption[];
     attendanceLocationOptions: Array<{
@@ -1216,6 +1217,7 @@ export default function EmployeesIndex() {
         divisions,
         divisionOptions,
         subCompanyOptions,
+        parentCompanyName,
         positionOptions,
         managerOptions,
         attendanceLocationOptions,
@@ -3031,6 +3033,17 @@ export default function EmployeesIndex() {
                                                                 </p>
                                                                 <p className="text-[11px] text-muted-foreground">
                                                                     Sub Company
+                                                                </p>
+                                                            </div>
+                                                        ) : parentCompanyName ? (
+                                                            <div>
+                                                                <p className="max-w-[140px] truncate">
+                                                                    {
+                                                                        parentCompanyName
+                                                                    }
+                                                                </p>
+                                                                <p className="text-[11px] text-muted-foreground">
+                                                                    Perusahaan Induk
                                                                 </p>
                                                             </div>
                                                         ) : (
