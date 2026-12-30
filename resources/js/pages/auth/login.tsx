@@ -1,4 +1,5 @@
 import { Form, Head } from '@inertiajs/react';
+import { useEffect } from 'react';
 import InputError from '@/components/input-error';
 import TextLink from '@/components/text-link';
 import { Button } from '@/components/ui/button';
@@ -22,6 +23,23 @@ export default function Login({
     canResetPassword,
     canRegister,
 }: Props) {
+    useEffect(() => {
+        if (typeof window === 'undefined') {
+            return;
+        }
+        const params = new URLSearchParams(window.location.search);
+        if (params.get('desktop') === '1') {
+            return;
+        }
+        const isMobile =
+            /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(
+                navigator.userAgent,
+            );
+        if (isMobile) {
+            window.location.replace('/portal/login');
+        }
+    }, []);
+
     return (
         <AuthLayout
             title="Masuk ke akun Anda"

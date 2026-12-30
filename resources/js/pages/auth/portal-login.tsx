@@ -310,16 +310,6 @@ export default function PortalLogin() {
                         </form>
 
                         <div className="portal-auth__actions-meta">
-                            <p className="portal-auth__admin-link">
-                                <span>Admin atau HR?</span>
-                                <Link
-                                    href={login().url}
-                                    className="portal-focus-ring"
-                                >
-                                    Login Admin
-                                </Link>
-                            </p>
-
                             {installPrompt ? (
                                 <button
                                     type="button"

@@ -1,6 +1,7 @@
 import { router } from '@inertiajs/react';
-import { CalendarDays, Clock3, Users } from 'lucide-react';
-import { useState } from 'react';
+import { CalendarDays, ChevronRight, Clock3, Users, X } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { PortalShell } from './shell';
 
 type PenaltyBreakdownItem = {
@@ -81,6 +82,21 @@ export default function PortalSchedulesPage({
     dailyTeamSchedules,
 }: Props) {
     const [viewMode, setViewMode] = useState<'monthly' | 'daily'>('monthly');
+    const [selectedSchedule, setSelectedSchedule] =
+        useState<MonthlyScheduleItem | null>(null);
+
+    useEffect(() => {
+        if (!selectedSchedule) {
+            return;
+        }
+        const handleKeyDown = (event: KeyboardEvent) => {
+            if (event.key === 'Escape') {
+                setSelectedSchedule(null);
+            }
+        };
+        window.addEventListener('keydown', handleKeyDown);
+        return () => window.removeEventListener('keydown', handleKeyDown);
+    }, [selectedSchedule]);
 
     const handleMonthChange = (nextMonth: string) => {
         router.get(
@@ -152,16 +168,35 @@ export default function PortalSchedulesPage({
 
                         <div className="mt-3 divide-y divide-[var(--portal-color-rule)]">
                             {monthlySchedules.map((item) => {
-                                const att = item.attendance;
+                                const hasIssue = Boolean(item.attendance);
                                 return (
-                                    <div
+                                    <button
                                         key={item.date}
-                                        className="py-2.5 text-sm"
+                                        type="button"
+                                        disabled={!hasIssue}
+                                        onClick={() => {
+                                            if (hasIssue) {
+                                                setSelectedSchedule(item);
+                                            }
+                                        }}
+                                        className={`flex w-full items-center justify-between gap-3 py-2.5 text-left text-sm transition-colors ${
+                                            hasIssue
+                                                ? 'cursor-pointer rounded-md px-1 -mx-1 hover:bg-rose-50/60 active:bg-rose-50'
+                                                : 'cursor-default'
+                                        }`}
                                     >
-                                        <div className="flex items-center justify-between gap-3">
-                                            <span className="text-xs font-medium text-[var(--portal-color-muted)]">
+                                        <span className="flex min-w-0 items-center gap-2 text-xs font-medium text-[var(--portal-color-muted)]">
+                                            {hasIssue && (
+                                                <span
+                                                    className="size-2 shrink-0 rounded-full bg-rose-500"
+                                                    aria-label="Ada catatan keterlambatan atau denda"
+                                                />
+                                            )}
+                                            <span className="truncate">
                                                 {item.day_label}
                                             </span>
+                                        </span>
+                                        <div className="flex shrink-0 items-center gap-1.5">
                                             <div className="text-right">
                                                 <span
                                                     className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold ${
@@ -181,78 +216,11 @@ export default function PortalSchedulesPage({
                                                     </p>
                                                 )}
                                             </div>
+                                            {hasIssue && (
+                                                <ChevronRight className="size-4 text-rose-400" />
+                                            )}
                                         </div>
-                                        {att && (
-                                            <div className="mt-1.5 space-y-1.5 rounded-md border border-rose-200/70 bg-rose-50/70 px-2.5 py-2 text-[11px] text-slate-800">
-                                                <div className="flex flex-wrap items-center gap-1.5">
-                                                    {att.late_minutes > 0 && (
-                                                        <span className="font-semibold text-amber-900">
-                                                            Terlambat{' '}
-                                                            {formatHoursMinutes(
-                                                                att.late_minutes,
-                                                            )}
-                                                        </span>
-                                                    )}
-                                                    {att.early_leave_minutes >
-                                                        0 && (
-                                                        <span className="font-semibold text-rose-900">
-                                                            Pulang Awal{' '}
-                                                            {formatHoursMinutes(
-                                                                att.early_leave_minutes,
-                                                            )}
-                                                        </span>
-                                                    )}
-                                                    {att.is_half_day && (
-                                                        <span className="inline-flex items-center rounded border border-blue-200/70 bg-blue-50 px-1.5 py-0.5 text-[10px] font-semibold text-blue-800">
-                                                            Setengah Hari
-                                                        </span>
-                                                    )}
-                                                </div>
-                                                {(att.total_penalty ?? 0) >
-                                                    0 && (
-                                                    <div>
-                                                        <p className="font-bold text-rose-700">
-                                                            Denda{' '}
-                                                            {formatNominal(
-                                                                att.total_penalty ??
-                                                                    0,
-                                                            )}
-                                                        </p>
-                                                        {att.penalty_breakdown &&
-                                                            att
-                                                                .penalty_breakdown
-                                                                .length > 0 && (
-                                                                <ul className="mt-1 space-y-0.5 text-[10px] text-slate-600">
-                                                                    {att.penalty_breakdown.map(
-                                                                        (
-                                                                            detail,
-                                                                            idx,
-                                                                        ) => (
-                                                                            <li
-                                                                                key={`${detail.label}-${idx}`}
-                                                                                className="flex items-center justify-between gap-2"
-                                                                            >
-                                                                                <span>
-                                                                                    •{' '}
-                                                                                    {
-                                                                                        detail.label
-                                                                                    }
-                                                                                </span>
-                                                                                <span className="font-medium text-slate-800">
-                                                                                    {formatNominal(
-                                                                                        detail.amount,
-                                                                                    )}
-                                                                                </span>
-                                                                            </li>
-                                                                        ),
-                                                                    )}
-                                                                </ul>
-                                                            )}
-                                                    </div>
-                                                )}
-                                            </div>
-                                        )}
-                                    </div>
+                                    </button>
                                 );
                             })}
                         </div>
@@ -346,6 +314,142 @@ export default function PortalSchedulesPage({
                     </section>
                 )}
             </div>
+
+            {selectedSchedule &&
+            selectedSchedule.attendance &&
+            typeof document !== 'undefined'
+                ? createPortal(
+                      <div
+                          className="portal-sheet-backdrop fixed inset-0 z-[1000] flex items-center justify-center bg-slate-950/45 p-4 backdrop-blur-sm"
+                          onClick={(event) => {
+                              if (event.target === event.currentTarget) {
+                                  setSelectedSchedule(null);
+                              }
+                          }}
+                      >
+                          <div
+                              role="dialog"
+                              aria-modal="true"
+                              aria-labelledby="schedule-detail-title"
+                              className="w-full max-w-sm rounded-2xl bg-white p-5 text-slate-900 shadow-2xl"
+                          >
+                              <div className="flex items-start justify-between gap-3">
+                                  <div>
+                                      <p className="text-[11px] font-semibold tracking-wider text-rose-600 uppercase">
+                                          Detail Absensi
+                                      </p>
+                                      <h3
+                                          id="schedule-detail-title"
+                                          className="mt-0.5 text-base font-bold text-slate-900"
+                                      >
+                                          {selectedSchedule.day_label}
+                                      </h3>
+                                      <p className="mt-0.5 text-xs text-slate-500">
+                                          {selectedSchedule.shift_name}
+                                          {selectedSchedule.shift_time
+                                              ? ` (${selectedSchedule.shift_time})`
+                                              : ''}
+                                      </p>
+                                  </div>
+                                  <button
+                                      type="button"
+                                      onClick={() => setSelectedSchedule(null)}
+                                      className="inline-flex size-8 shrink-0 items-center justify-center rounded-full border border-slate-200 text-slate-600 hover:bg-slate-50"
+                                      aria-label="Tutup"
+                                  >
+                                      <X className="size-4" />
+                                  </button>
+                              </div>
+
+                              <div className="mt-4 space-y-2.5 text-xs">
+                                  <div className="flex flex-wrap items-center gap-1.5">
+                                      {selectedSchedule.attendance
+                                          .late_minutes > 0 && (
+                                          <span className="inline-flex items-center rounded-md border border-amber-200 bg-amber-50 px-2 py-1 font-semibold text-amber-900">
+                                              Terlambat{' '}
+                                              {formatHoursMinutes(
+                                                  selectedSchedule.attendance
+                                                      .late_minutes,
+                                              )}
+                                          </span>
+                                      )}
+                                      {selectedSchedule.attendance
+                                          .early_leave_minutes > 0 && (
+                                          <span className="inline-flex items-center rounded-md border border-rose-200 bg-rose-50 px-2 py-1 font-semibold text-rose-900">
+                                              Pulang Awal{' '}
+                                              {formatHoursMinutes(
+                                                  selectedSchedule.attendance
+                                                      .early_leave_minutes,
+                                              )}
+                                          </span>
+                                      )}
+                                      {selectedSchedule.attendance
+                                          .is_half_day && (
+                                          <span className="inline-flex items-center rounded-md border border-blue-200 bg-blue-50 px-2 py-1 font-semibold text-blue-800">
+                                              Setengah Hari
+                                          </span>
+                                      )}
+                                  </div>
+
+                                  {(selectedSchedule.attendance.total_penalty ??
+                                      0) > 0 && (
+                                      <div className="rounded-xl border border-rose-200 bg-rose-50/70 p-3">
+                                          <div className="flex items-center justify-between gap-2 text-sm font-bold text-rose-700">
+                                              <span>Total Denda</span>
+                                              <span>
+                                                  Rp{' '}
+                                                  {formatNominal(
+                                                      selectedSchedule
+                                                          .attendance
+                                                          .total_penalty ?? 0,
+                                                  )}
+                                              </span>
+                                          </div>
+                                          {selectedSchedule.attendance
+                                              .penalty_breakdown &&
+                                              selectedSchedule.attendance
+                                                  .penalty_breakdown.length >
+                                                  0 && (
+                                                  <ul className="mt-2 space-y-1.5 border-t border-rose-200/70 pt-2 text-xs text-slate-700">
+                                                      {selectedSchedule.attendance.penalty_breakdown.map(
+                                                          (detail, idx) => (
+                                                              <li
+                                                                  key={`${detail.label}-${idx}`}
+                                                                  className="flex items-center justify-between gap-2"
+                                                              >
+                                                                  <span>
+                                                                      •{' '}
+                                                                      {
+                                                                          detail.label
+                                                                      }
+                                                                  </span>
+                                                                  <span className="font-semibold text-slate-900">
+                                                                      Rp{' '}
+                                                                      {formatNominal(
+                                                                          detail.amount,
+                                                                      )}
+                                                                  </span>
+                                                              </li>
+                                                          ),
+                                                      )}
+                                                  </ul>
+                                              )}
+                                      </div>
+                                  )}
+                              </div>
+
+                              <button
+                                  type="button"
+                                  onClick={() => setSelectedSchedule(null)}
+                                  className="portal-primary-bg mt-4 inline-flex h-10 w-full items-center justify-center rounded-xl text-xs font-bold text-white"
+                              >
+                                  Tutup
+                              </button>
+                          </div>
+                      </div>,
+                      document.body,
+                  )
+                : null}
         </PortalShell>
     );
 }
