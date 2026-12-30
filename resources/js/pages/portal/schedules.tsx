@@ -3,12 +3,19 @@ import { CalendarDays, Clock3, Users } from 'lucide-react';
 import { useState } from 'react';
 import { PortalShell } from './shell';
 
+type PenaltyBreakdownItem = {
+    label: string;
+    amount: number;
+};
+
 type ScheduleAttendanceNote = {
     is_half_day: boolean;
     late_minutes: number;
     late_penalty: number;
     early_leave_minutes: number;
     early_leave_penalty: number;
+    total_penalty?: number;
+    penalty_breakdown?: PenaltyBreakdownItem[];
 };
 
 type MonthlyScheduleItem = {
@@ -176,53 +183,71 @@ export default function PortalSchedulesPage({
                                             </div>
                                         </div>
                                         {att && (
-                                            <div className="mt-1.5 space-y-1 text-[11px]">
-                                                {att.is_half_day && (
-                                                    <span className="inline-flex items-center rounded-md border border-blue-200/70 bg-blue-50 px-2 py-0.5 font-semibold text-blue-800">
-                                                        Kerja 1/2 Hari
-                                                    </span>
-                                                )}
-                                                {(att.late_minutes > 0 ||
-                                                    att.late_penalty > 0) && (
-                                                    <div className="rounded-md border border-amber-200/70 bg-amber-50 px-2.5 py-1 text-amber-900">
-                                                        <p className="font-semibold">
-                                                            Terlambat Datang
-                                                            {att.late_minutes >
-                                                            0
-                                                                ? ` ${formatHoursMinutes(att.late_minutes)}`
-                                                                : ''}
+                                            <div className="mt-1.5 space-y-1.5 rounded-md border border-rose-200/70 bg-rose-50/70 px-2.5 py-2 text-[11px] text-slate-800">
+                                                <div className="flex flex-wrap items-center gap-1.5">
+                                                    {att.late_minutes > 0 && (
+                                                        <span className="font-semibold text-amber-900">
+                                                            Terlambat{' '}
+                                                            {formatHoursMinutes(
+                                                                att.late_minutes,
+                                                            )}
+                                                        </span>
+                                                    )}
+                                                    {att.early_leave_minutes >
+                                                        0 && (
+                                                        <span className="font-semibold text-rose-900">
+                                                            Pulang Awal{' '}
+                                                            {formatHoursMinutes(
+                                                                att.early_leave_minutes,
+                                                            )}
+                                                        </span>
+                                                    )}
+                                                    {att.is_half_day && (
+                                                        <span className="inline-flex items-center rounded border border-blue-200/70 bg-blue-50 px-1.5 py-0.5 text-[10px] font-semibold text-blue-800">
+                                                            Setengah Hari
+                                                        </span>
+                                                    )}
+                                                </div>
+                                                {(att.total_penalty ?? 0) >
+                                                    0 && (
+                                                    <div>
+                                                        <p className="font-bold text-rose-700">
+                                                            Denda{' '}
+                                                            {formatNominal(
+                                                                att.total_penalty ??
+                                                                    0,
+                                                            )}
                                                         </p>
-                                                        {att.late_penalty >
-                                                            0 && (
-                                                            <p className="font-medium text-rose-700">
-                                                                Denda{' '}
-                                                                {formatNominal(
-                                                                    att.late_penalty,
-                                                                )}
-                                                            </p>
-                                                        )}
-                                                    </div>
-                                                )}
-                                                {(att.early_leave_minutes > 0 ||
-                                                    att.early_leave_penalty >
-                                                        0) && (
-                                                    <div className="rounded-md border border-rose-200/70 bg-rose-50 px-2.5 py-1 text-rose-900">
-                                                        <p className="font-semibold">
-                                                            Pulang Awal
-                                                            {att.early_leave_minutes >
-                                                            0
-                                                                ? ` ${formatHoursMinutes(att.early_leave_minutes)}`
-                                                                : ''}
-                                                        </p>
-                                                        {att.early_leave_penalty >
-                                                            0 && (
-                                                            <p className="font-medium text-rose-700">
-                                                                Denda{' '}
-                                                                {formatNominal(
-                                                                    att.early_leave_penalty,
-                                                                )}
-                                                            </p>
-                                                        )}
+                                                        {att.penalty_breakdown &&
+                                                            att
+                                                                .penalty_breakdown
+                                                                .length > 0 && (
+                                                                <ul className="mt-1 space-y-0.5 text-[10px] text-slate-600">
+                                                                    {att.penalty_breakdown.map(
+                                                                        (
+                                                                            detail,
+                                                                            idx,
+                                                                        ) => (
+                                                                            <li
+                                                                                key={`${detail.label}-${idx}`}
+                                                                                className="flex items-center justify-between gap-2"
+                                                                            >
+                                                                                <span>
+                                                                                    •{' '}
+                                                                                    {
+                                                                                        detail.label
+                                                                                    }
+                                                                                </span>
+                                                                                <span className="font-medium text-slate-800">
+                                                                                    {formatNominal(
+                                                                                        detail.amount,
+                                                                                    )}
+                                                                                </span>
+                                                                            </li>
+                                                                        ),
+                                                                    )}
+                                                                </ul>
+                                                            )}
                                                     </div>
                                                 )}
                                             </div>

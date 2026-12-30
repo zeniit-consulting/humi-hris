@@ -84,6 +84,29 @@ class UserPortalSectionController extends Controller
             ->get(['attendance_date', 'status', 'is_half_day', 'late_minutes', 'late_penalty', 'early_leave_minutes', 'early_leave_penalty'])
             ->keyBy(fn ($a) => $a->attendance_date?->toDateString() ?? '');
 
+        $companySetting = \App\Models\CompanySetting::query()
+            ->where('user_id', $employee->user_id)
+            ->first();
+        $halfPayEnabled = (bool) ($companySetting?->daily_allowance_half_pay_enabled ?? false)
+            && ! (bool) ($employee->is_whitelisted ?? false);
+        $halfPayLateMinutes = (float) ($companySetting?->daily_allowance_late_hours ?? 2) * 60;
+        $halfPayEarlyMinutes = (float) ($companySetting?->daily_allowance_early_hours ?? 2) * 60;
+        $halfPayNames = array_map(
+            fn ($name) => mb_strtolower(trim((string) $name)),
+            $companySetting?->daily_allowance_half_pay_names ?? ['Tunjangan Makan', 'Tunjangan Transport'],
+        );
+        $dailyHalfPayAllowances = $halfPayEnabled
+            ? $employee->allowances()
+                ->where('is_active', true)
+                ->get(['name', 'calculation_type', 'amount', 'effective_start_date', 'effective_end_date'])
+                ->filter(function ($allowance) use ($halfPayNames): bool {
+                    return \App\Models\EmployeeAllowance::normalizeCalculationType($allowance->calculation_type) === 'daily'
+                        && (float) $allowance->amount > 0
+                        && in_array(mb_strtolower(trim((string) $allowance->name)), $halfPayNames, true);
+                })
+                ->values()
+            : collect();
+
         $monthlySchedules = [];
         $cursor = $monthStart->copy();
         while ($cursor->lte($monthEnd)) {
@@ -102,13 +125,51 @@ class UserPortalSectionController extends Controller
                 $earlyMinutes = (int) ($att->early_leave_minutes ?? 0);
                 $earlyPenalty = round((float) ($att->early_leave_penalty ?? 0), 2);
 
-                if ($isHalfDay || $lateMinutes > 0 || $latePenalty > 0 || $earlyMinutes > 0 || $earlyPenalty > 0) {
+                $penaltyBreakdown = [];
+                if ($latePenalty > 0) {
+                    $penaltyBreakdown[] = [
+                        'label' => $isHalfDay ? '1/2 hari dari gapok' : 'Denda terlambat datang',
+                        'amount' => $latePenalty,
+                    ];
+                }
+                if ($earlyPenalty > 0) {
+                    $penaltyBreakdown[] = [
+                        'label' => 'Denda pulang awal',
+                        'amount' => $earlyPenalty,
+                    ];
+                }
+
+                $triggersHalfPayAllowance = $halfPayEnabled
+                    && ($lateMinutes > $halfPayLateMinutes || $earlyMinutes > $halfPayEarlyMinutes);
+                if ($triggersHalfPayAllowance && $dailyHalfPayAllowances->isNotEmpty()) {
+                    foreach ($dailyHalfPayAllowances as $allowance) {
+                        $effStart = $allowance->effective_start_date?->toDateString();
+                        $effEnd = $allowance->effective_end_date?->toDateString();
+                        if (($effStart && $d < $effStart) || ($effEnd && $d > $effEnd)) {
+                            continue;
+                        }
+                        $shortName = (string) preg_replace('/^Tunjangan\s+/iu', 'Uang ', trim((string) $allowance->name));
+                        $halfAmount = round((float) $allowance->amount * 0.5, 2);
+                        if ($halfAmount > 0) {
+                            $penaltyBreakdown[] = [
+                                'label' => 'Pot. 50% '.$shortName,
+                                'amount' => $halfAmount,
+                            ];
+                        }
+                    }
+                }
+
+                $totalPenalty = round(collect($penaltyBreakdown)->sum('amount'), 2);
+
+                if ($isHalfDay || $lateMinutes > 0 || $earlyMinutes > 0 || $totalPenalty > 0) {
                     $attendanceNote = [
                         'is_half_day' => $isHalfDay,
                         'late_minutes' => $lateMinutes,
                         'late_penalty' => $latePenalty,
                         'early_leave_minutes' => $earlyMinutes,
                         'early_leave_penalty' => $earlyPenalty,
+                        'total_penalty' => $totalPenalty,
+                        'penalty_breakdown' => $penaltyBreakdown,
                     ];
                 }
             }
