@@ -5,6 +5,7 @@ import {
     LoaderCircle,
     LocateFixed,
     MapPin,
+    Pencil,
     Plus,
     Search,
     Trash2,
@@ -16,6 +17,7 @@ import ProfileController from '@/actions/App/Http/Controllers/Settings/ProfileCo
 import DeleteUser from '@/components/delete-user';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
+import { LocationNameSearch } from '@/components/location-name-search';
 import { MapboxLocationMap } from '@/components/mapbox-location-map';
 import { Button } from '@/components/ui/button';
 import {
@@ -207,6 +209,121 @@ export default function Profile({
             : [],
     );
     const [mapPickerIndex, setMapPickerIndex] = useState<number | null>(null);
+    const [locationDialogOpen, setLocationDialogOpen] = useState(false);
+    const [editingLocationIndex, setEditingLocationIndex] = useState<number | null>(null);
+    const [locationDraft, setLocationDraft] = useState<{
+        id?: string;
+        name: string;
+        address: string;
+        latitude: string;
+        longitude: string;
+        radius_meters: string;
+    }>({
+        name: '',
+        address: '',
+        latitude: '',
+        longitude: '',
+        radius_meters: String(company.attendance_radius_meters ?? 100),
+    });
+    const [locationDraftError, setLocationDraftError] = useState<string | null>(null);
+    const [isLocatingDraft, setIsLocatingDraft] = useState(false);
+
+    const openAddLocationDialog = () => {
+        setEditingLocationIndex(null);
+        setLocationDraft({
+            name: '',
+            address: '',
+            latitude: '',
+            longitude: '',
+            radius_meters: String(company.attendance_radius_meters ?? 100),
+        });
+        setLocationDraftError(null);
+        setLocationDialogOpen(true);
+    };
+
+    const openEditLocationDialog = (index: number) => {
+        const loc = attendanceLocations[index];
+        if (!loc) return;
+        setEditingLocationIndex(index);
+        setLocationDraft({
+            id: loc.id,
+            name: loc.name ?? '',
+            address: loc.address ?? '',
+            latitude: String(loc.latitude ?? ''),
+            longitude: String(loc.longitude ?? ''),
+            radius_meters: String(loc.radius_meters ?? 100),
+        });
+        setLocationDraftError(null);
+        setLocationDialogOpen(true);
+    };
+
+    const handleLocateDraft = () => {
+        if (!navigator.geolocation) {
+            setLocationDraftError('Geolocation tidak didukung pada browser ini.');
+            return;
+        }
+        setIsLocatingDraft(true);
+        setLocationDraftError(null);
+        navigator.geolocation.getCurrentPosition(
+            (position) => {
+                setIsLocatingDraft(false);
+                setLocationDraft((prev) => ({
+                    ...prev,
+                    latitude: position.coords.latitude.toFixed(7),
+                    longitude: position.coords.longitude.toFixed(7),
+                }));
+            },
+            (error) => {
+                setIsLocatingDraft(false);
+                let message = 'Gagal mendeteksi lokasi perangkat.';
+                if (error.code === error.PERMISSION_DENIED) {
+                    message = 'Izin akses lokasi ditolak oleh browser.';
+                } else if (error.code === error.POSITION_UNAVAILABLE) {
+                    message = 'Informasi lokasi tidak tersedia pada perangkat.';
+                } else if (error.code === error.TIMEOUT) {
+                    message = 'Waktu permintaan lokasi habis (timeout).';
+                }
+                setLocationDraftError(message);
+            },
+            { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 },
+        );
+    };
+
+    const handleSaveLocationDraft = () => {
+        const trimmedName = locationDraft.name.trim();
+        const lat = parseCoordinate(locationDraft.latitude);
+        const lng = parseCoordinate(locationDraft.longitude);
+        const radius = Math.max(10, Number(locationDraft.radius_meters || 100));
+
+        if (!trimmedName) {
+            setLocationDraftError('Nama lokasi wajib diisi.');
+            return;
+        }
+        if (lat === null || lng === null) {
+            setLocationDraftError('Titik koordinat pada peta wajib dipilih.');
+            return;
+        }
+
+        const nextItem = {
+            ...(locationDraft.id ? { id: locationDraft.id } : {}),
+            name: trimmedName,
+            address: locationDraft.address.trim(),
+            latitude: lat,
+            longitude: lng,
+            radius_meters: Number.isFinite(radius) ? radius : 100,
+        };
+
+        setAttendanceLocations((current) => {
+            if (editingLocationIndex !== null && current[editingLocationIndex]) {
+                return current.map((item, idx) =>
+                    idx === editingLocationIndex ? nextItem : item,
+                );
+            }
+            return [...current, nextItem];
+        });
+        setLocationDialogOpen(false);
+        setLocationDraftError(null);
+    };
     const avatarPreviewRef = useRef<string | null>(null);
     const uploadedPreviewRef = useRef<string | null>(null);
     const reverseGeocodeRequestRef = useRef(0);
@@ -1253,7 +1370,7 @@ export default function Profile({
                                 </div>
 
                                 <div className="rounded-lg border p-4">
-                                    <div className="mb-4 flex items-center justify-between gap-3">
+                                    <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
                                         <div>
                                             <p className="text-sm font-medium text-slate-900">
                                                 Multi-location attendance
@@ -1268,45 +1385,128 @@ export default function Profile({
                                             type="button"
                                             variant="outline"
                                             size="sm"
-                                            onClick={() =>
-                                                setAttendanceLocations(
-                                                    (current) => [
-                                                        ...current,
-                                                        {
-                                                            name: '',
-                                                            address: '',
-                                                            latitude: '',
-                                                            longitude: '',
-                                                            radius_meters:
-                                                                company.attendance_radius_meters ??
-                                                                100,
-                                                        },
-                                                    ],
-                                                )
-                                            }
+                                            onClick={openAddLocationDialog}
                                         >
                                             <Plus className="size-4" />
                                             Tambah Lokasi
                                         </Button>
                                     </div>
 
-                                    <div className="space-y-4">
-                                        {attendanceLocations.map(
-                                            (location, index) => (
-                                                <div
-                                                    key={`attendance-location-${index}`}
-                                                    className="rounded-md border bg-slate-50/60 p-4"
-                                                >
-                                                    <div className="mb-3 flex items-center justify-between gap-3">
-                                                        <p className="text-sm font-medium text-slate-800">
-                                                            Lokasi #{index + 1}
-                                                        </p>
-                                                        {attendanceLocations.length >
-                                                        1 ? (
+                                    {attendanceLocations.map(
+                                        (location, index) => (
+                                            <div
+                                                key={`attendance-location-hidden-${index}`}
+                                                className="hidden"
+                                            >
+                                                {location.id ? (
+                                                    <input
+                                                        type="hidden"
+                                                        name={`attendance_locations[${index}][id]`}
+                                                        value={location.id}
+                                                    />
+                                                ) : null}
+                                                <input
+                                                    type="hidden"
+                                                    name={`attendance_locations[${index}][name]`}
+                                                    value={location.name ?? ''}
+                                                />
+                                                <input
+                                                    type="hidden"
+                                                    name={`attendance_locations[${index}][radius_meters]`}
+                                                    value={String(
+                                                        location.radius_meters ??
+                                                            100,
+                                                    )}
+                                                />
+                                                <input
+                                                    type="hidden"
+                                                    name={`attendance_locations[${index}][address]`}
+                                                    value={
+                                                        location.address ?? ''
+                                                    }
+                                                />
+                                                <input
+                                                    type="hidden"
+                                                    name={`attendance_locations[${index}][latitude]`}
+                                                    value={String(
+                                                        location.latitude ?? '',
+                                                    )}
+                                                />
+                                                <input
+                                                    type="hidden"
+                                                    name={`attendance_locations[${index}][longitude]`}
+                                                    value={String(
+                                                        location.longitude ??
+                                                            '',
+                                                    )}
+                                                />
+                                            </div>
+                                        ),
+                                    )}
+
+                                    {attendanceLocations.length === 0 ? (
+                                        <div className="flex flex-col items-center justify-center rounded-md border border-dashed bg-slate-50/50 px-4 py-8 text-center">
+                                            <MapPin className="size-6 text-slate-400" />
+                                            <p className="mt-2 text-sm font-medium text-slate-700">
+                                                Belum ada lokasi tambahan
+                                            </p>
+                                            <p className="mt-1 text-xs text-slate-500">
+                                                Klik &ldquo;Tambah Lokasi&rdquo;
+                                                untuk menambahkan cabang atau
+                                                titik absensi baru.
+                                            </p>
+                                        </div>
+                                    ) : (
+                                        <div className="grid gap-3 sm:grid-cols-2">
+                                            {attendanceLocations.map(
+                                                (location, index) => (
+                                                    <div
+                                                        key={`attendance-location-card-${index}`}
+                                                        className="flex flex-col justify-between gap-3 rounded-lg border bg-slate-50/60 p-4"
+                                                    >
+                                                        <div className="space-y-1.5">
+                                                            <div className="flex items-start justify-between gap-2">
+                                                                <p className="truncate text-sm font-semibold text-slate-900">
+                                                                    {location.name ||
+                                                                        `Lokasi #${index + 1}`}
+                                                                </p>
+                                                                <span className="inline-flex shrink-0 items-center rounded-full border bg-white px-2 py-0.5 text-[11px] font-medium text-slate-700">
+                                                                    {location.radius_meters ||
+                                                                        100}{' '}
+                                                                    m
+                                                                </span>
+                                                            </div>
+                                                            <p className="line-clamp-2 text-xs text-slate-600">
+                                                                {location.address ||
+                                                                    'Alamat belum diisi'}
+                                                            </p>
+                                                            <p className="font-mono text-[11px] text-slate-500">
+                                                                {location.latitude &&
+                                                                location.longitude
+                                                                    ? `${location.latitude}, ${location.longitude}`
+                                                                    : 'Koordinat belum dipilih'}
+                                                            </p>
+                                                        </div>
+                                                        <div className="flex items-center justify-end gap-1.5 border-t pt-2.5">
+                                                            <Button
+                                                                type="button"
+                                                                variant="outline"
+                                                                size="sm"
+                                                                className="h-8 gap-1.5 text-xs"
+                                                                onClick={() =>
+                                                                    openEditLocationDialog(
+                                                                        index,
+                                                                    )
+                                                                }
+                                                            >
+                                                                <Pencil className="size-3.5" />
+                                                                Edit
+                                                            </Button>
                                                             <Button
                                                                 type="button"
                                                                 variant="ghost"
                                                                 size="sm"
+                                                                className="h-8 gap-1.5 text-xs text-rose-600 hover:bg-rose-50 hover:text-rose-700"
                                                                 onClick={() =>
                                                                     setAttendanceLocations(
                                                                         (
@@ -1323,255 +1523,261 @@ export default function Profile({
                                                                     )
                                                                 }
                                                             >
-                                                                <Trash2 className="size-4" />
+                                                                <Trash2 className="size-3.5" />
                                                                 Hapus
                                                             </Button>
-                                                        ) : null}
-                                                    </div>
-
-                                                    <div className="grid gap-4 md:grid-cols-2">
-                                                        {location.id ? (
-                                                            <input
-                                                                type="hidden"
-                                                                name={`attendance_locations[${index}][id]`}
-                                                                value={
-                                                                    location.id
-                                                                }
-                                                            />
-                                                        ) : null}
-                                                        <div className="grid gap-2">
-                                                            <Label>
-                                                                Nama lokasi
-                                                            </Label>
-                                                            <Input
-                                                                name={`attendance_locations[${index}][name]`}
-                                                                value={
-                                                                    location.name
-                                                                }
-                                                                onChange={(
-                                                                    event,
-                                                                ) =>
-                                                                    setAttendanceLocations(
-                                                                        (
-                                                                            current,
-                                                                        ) =>
-                                                                            current.map(
-                                                                                (
-                                                                                    item,
-                                                                                    currentIndex,
-                                                                                ) =>
-                                                                                    currentIndex ===
-                                                                                    index
-                                                                                        ? {
-                                                                                              ...item,
-                                                                                              name: event
-                                                                                                  .target
-                                                                                                  .value,
-                                                                                          }
-                                                                                        : item,
-                                                                            ),
-                                                                    )
-                                                                }
-                                                                placeholder="Cabang Jakarta"
-                                                            />
-                                                            <InputError
-                                                                className="mt-2"
-                                                                message={
-                                                                    errors[
-                                                                        `attendance_locations.${index}.name` as never
-                                                                    ]
-                                                                }
-                                                            />
-                                                        </div>
-
-                                                        <div className="grid gap-2">
-                                                            <Label>
-                                                                Radius meter
-                                                            </Label>
-                                                            <Input
-                                                                name={`attendance_locations[${index}][radius_meters]`}
-                                                                type="number"
-                                                                min="10"
-                                                                value={String(
-                                                                    location.radius_meters,
-                                                                )}
-                                                                onChange={(
-                                                                    event,
-                                                                ) =>
-                                                                    setAttendanceLocations(
-                                                                        (
-                                                                            current,
-                                                                        ) =>
-                                                                            current.map(
-                                                                                (
-                                                                                    item,
-                                                                                    currentIndex,
-                                                                                ) =>
-                                                                                    currentIndex ===
-                                                                                    index
-                                                                                        ? {
-                                                                                              ...item,
-                                                                                              radius_meters:
-                                                                                                  Number(
-                                                                                                      event
-                                                                                                          .target
-                                                                                                          .value ||
-                                                                                                          0,
-                                                                                                  ),
-                                                                                          }
-                                                                                        : item,
-                                                                            ),
-                                                                    )
-                                                                }
-                                                                placeholder="100"
-                                                            />
-                                                            <InputError
-                                                                className="mt-2"
-                                                                message={
-                                                                    errors[
-                                                                        `attendance_locations.${index}.radius_meters` as never
-                                                                    ]
-                                                                }
-                                                            />
-                                                        </div>
-
-                                                        <div className="grid gap-2 md:col-span-2">
-                                                            <Label>
-                                                                Alamat
-                                                            </Label>
-                                                            <textarea
-                                                                className="min-h-20 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
-                                                                name={`attendance_locations[${index}][address]`}
-                                                                value={
-                                                                    location.address ??
-                                                                    ''
-                                                                }
-                                                                onChange={(
-                                                                    event,
-                                                                ) =>
-                                                                    setAttendanceLocations(
-                                                                        (
-                                                                            current,
-                                                                        ) =>
-                                                                            current.map(
-                                                                                (
-                                                                                    item,
-                                                                                    currentIndex,
-                                                                                ) =>
-                                                                                    currentIndex ===
-                                                                                    index
-                                                                                        ? {
-                                                                                              ...item,
-                                                                                              address:
-                                                                                                  event
-                                                                                                      .target
-                                                                                                      .value,
-                                                                                          }
-                                                                                        : item,
-                                                                            ),
-                                                                    )
-                                                                }
-                                                                placeholder="Alamat lokasi attendance"
-                                                            />
-                                                            <InputError
-                                                                className="mt-2"
-                                                                message={
-                                                                    errors[
-                                                                        `attendance_locations.${index}.address` as never
-                                                                    ]
-                                                                }
-                                                            />
-                                                        </div>
-
-                                                        <div className="grid gap-3 md:col-span-2">
-                                                            <input
-                                                                type="hidden"
-                                                                name={`attendance_locations[${index}][latitude]`}
-                                                                value={String(
-                                                                    location.latitude ??
-                                                                        '',
-                                                                )}
-                                                            />
-                                                            <input
-                                                                type="hidden"
-                                                                name={`attendance_locations[${index}][longitude]`}
-                                                                value={String(
-                                                                    location.longitude ??
-                                                                        '',
-                                                                )}
-                                                            />
-                                                            <div>
-                                                                <Label>
-                                                                    Pilih titik
-                                                                    lokasi di
-                                                                    map
-                                                                </Label>
-                                                                <p className="mt-1 text-xs text-slate-500">
-                                                                    Buka peta
-                                                                    untuk
-                                                                    memilih
-                                                                    titik dan
-                                                                    mengisi
-                                                                    koordinat
-                                                                    otomatis.
-                                                                </p>
-                                                            </div>
-                                                            <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border bg-white p-3">
-                                                                <div className="grid gap-3 text-sm sm:grid-cols-2 sm:gap-6">
-                                                                    <div>
-                                                                        <p className="text-xs font-medium tracking-wide text-slate-500 uppercase">
-                                                                            Latitude
-                                                                        </p>
-                                                                        <p className="mt-1 font-mono text-slate-900">
-                                                                            {location.latitude ||
-                                                                                'Belum dipilih'}
-                                                                        </p>
-                                                                    </div>
-                                                                    <div>
-                                                                        <p className="text-xs font-medium tracking-wide text-slate-500 uppercase">
-                                                                            Longitude
-                                                                        </p>
-                                                                        <p className="mt-1 font-mono text-slate-900">
-                                                                            {location.longitude ||
-                                                                                'Belum dipilih'}
-                                                                        </p>
-                                                                    </div>
-                                                                </div>
-                                                                <Button
-                                                                    type="button"
-                                                                    variant="outline"
-                                                                    size="sm"
-                                                                    onClick={() =>
-                                                                        setMapPickerIndex(
-                                                                            index,
-                                                                        )
-                                                                    }
-                                                                >
-                                                                    <MapPin className="size-4" />
-                                                                    Pilih di Map
-                                                                </Button>
-                                                            </div>
-                                                            <InputError
-                                                                message={
-                                                                    errors[
-                                                                        `attendance_locations.${index}.latitude` as never
-                                                                    ]
-                                                                }
-                                                            />
-                                                            <InputError
-                                                                message={
-                                                                    errors[
-                                                                        `attendance_locations.${index}.longitude` as never
-                                                                    ]
-                                                                }
-                                                            />
                                                         </div>
                                                     </div>
-                                                </div>
-                                            ),
-                                        )}
-                                    </div>
+                                                ),
+                                            )}
+                                        </div>
+                                    )}
                                 </div>
+
+                                <Dialog
+                                    open={locationDialogOpen}
+                                    onOpenChange={setLocationDialogOpen}
+                                >
+                                    <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto">
+                                        <DialogHeader>
+                                            <DialogTitle>
+                                                {editingLocationIndex !== null
+                                                    ? 'Edit Lokasi Absensi'
+                                                    : 'Tambah Lokasi Absensi'}
+                                            </DialogTitle>
+                                            <DialogDescription>
+                                                Cari nama tempat/gedung, gunakan
+                                                lokasi saat ini, atau klik
+                                                langsung pada peta. Perubahan
+                                                disimpan setelah klik
+                                                &ldquo;Simpan Lokasi&rdquo; lalu
+                                                simpan pengaturan perusahaan.
+                                            </DialogDescription>
+                                        </DialogHeader>
+                                        <div className="space-y-4">
+                                            <div className="grid gap-4 sm:grid-cols-2">
+                                                <div className="grid gap-2">
+                                                    <Label htmlFor="draft-location-name">
+                                                        Nama lokasi{' '}
+                                                        <span className="text-rose-500">
+                                                            *
+                                                        </span>
+                                                    </Label>
+                                                    <Input
+                                                        id="draft-location-name"
+                                                        value={
+                                                            locationDraft.name
+                                                        }
+                                                        onChange={(event) => {
+                                                            setLocationDraftError(
+                                                                null,
+                                                            );
+                                                            setLocationDraft(
+                                                                (prev) => ({
+                                                                    ...prev,
+                                                                    name: event
+                                                                        .target
+                                                                        .value,
+                                                                }),
+                                                            );
+                                                        }}
+                                                        placeholder="Cabang Jakarta"
+                                                    />
+                                                </div>
+                                                <div className="grid gap-2">
+                                                    <Label htmlFor="draft-location-radius">
+                                                        Radius (meter)
+                                                    </Label>
+                                                    <Input
+                                                        id="draft-location-radius"
+                                                        type="number"
+                                                        min="10"
+                                                        value={
+                                                            locationDraft.radius_meters
+                                                        }
+                                                        onChange={(event) =>
+                                                            setLocationDraft(
+                                                                (prev) => ({
+                                                                    ...prev,
+                                                                    radius_meters:
+                                                                        event
+                                                                            .target
+                                                                            .value,
+                                                                }),
+                                                            )
+                                                        }
+                                                        placeholder="100"
+                                                    />
+                                                </div>
+                                                <div className="grid gap-2 sm:col-span-2">
+                                                    <Label htmlFor="draft-location-address">
+                                                        Alamat
+                                                    </Label>
+                                                    <textarea
+                                                        id="draft-location-address"
+                                                        className="min-h-16 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                                                        value={
+                                                            locationDraft.address
+                                                        }
+                                                        onChange={(event) =>
+                                                            setLocationDraft(
+                                                                (prev) => ({
+                                                                    ...prev,
+                                                                    address:
+                                                                        event
+                                                                            .target
+                                                                            .value,
+                                                                }),
+                                                            )
+                                                        }
+                                                        placeholder="Alamat lokasi absensi"
+                                                    />
+                                                </div>
+                                            </div>
+
+                                            <div className="space-y-2">
+                                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                                    <Label htmlFor="draft-location-search">
+                                                        Cari Nama Tempat /
+                                                        Gedung / Kantor
+                                                    </Label>
+                                                    <Button
+                                                        type="button"
+                                                        variant="outline"
+                                                        size="sm"
+                                                        onClick={
+                                                            handleLocateDraft
+                                                        }
+                                                        disabled={
+                                                            isLocatingDraft
+                                                        }
+                                                        className="h-8 gap-1.5 text-xs"
+                                                    >
+                                                        {isLocatingDraft ? (
+                                                            <LoaderCircle className="size-3.5 animate-spin" />
+                                                        ) : (
+                                                            <LocateFixed className="size-3.5" />
+                                                        )}
+                                                        {isLocatingDraft
+                                                            ? 'Mencari...'
+                                                            : 'Lokasi Saya'}
+                                                    </Button>
+                                                </div>
+                                                <LocationNameSearch
+                                                    id="draft-location-search"
+                                                    onSelect={(result) => {
+                                                        setLocationDraftError(
+                                                            null,
+                                                        );
+                                                        setLocationDraft(
+                                                            (prev) => ({
+                                                                ...prev,
+                                                                latitude:
+                                                                    result.latitude.toFixed(
+                                                                        7,
+                                                                    ),
+                                                                longitude:
+                                                                    result.longitude.toFixed(
+                                                                        7,
+                                                                    ),
+                                                                name: prev.name.trim()
+                                                                    ? prev.name
+                                                                    : result.placeName ||
+                                                                      '',
+                                                                address:
+                                                                    prev.address.trim()
+                                                                        ? prev.address
+                                                                        : result.displayName ||
+                                                                          '',
+                                                            }),
+                                                        );
+                                                    }}
+                                                />
+                                            </div>
+
+                                            <div className="overflow-hidden rounded-lg border">
+                                                <LocationMapPicker
+                                                    latitude={
+                                                        locationDraft.latitude
+                                                    }
+                                                    longitude={
+                                                        locationDraft.longitude
+                                                    }
+                                                    radiusMeters={
+                                                        Number(
+                                                            locationDraft.radius_meters,
+                                                        ) || 100
+                                                    }
+                                                    locationName={
+                                                        locationDraft.name ||
+                                                        'Lokasi Absensi'
+                                                    }
+                                                    onSelect={(
+                                                        latitude,
+                                                        longitude,
+                                                    ) => {
+                                                        setLocationDraftError(
+                                                            null,
+                                                        );
+                                                        setLocationDraft(
+                                                            (prev) => ({
+                                                                ...prev,
+                                                                latitude:
+                                                                    latitude.toFixed(
+                                                                        7,
+                                                                    ),
+                                                                longitude:
+                                                                    longitude.toFixed(
+                                                                        7,
+                                                                    ),
+                                                            }),
+                                                        );
+                                                    }}
+                                                />
+                                            </div>
+
+                                            <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border bg-slate-50 px-3 py-2 text-xs">
+                                                <span className="text-slate-600">
+                                                    Koordinat:
+                                                </span>
+                                                <span className="font-mono text-slate-900">
+                                                    {locationDraft.latitude &&
+                                                    locationDraft.longitude
+                                                        ? `${locationDraft.latitude}, ${locationDraft.longitude}`
+                                                        : 'Belum dipilih'}
+                                                </span>
+                                            </div>
+
+                                            {locationDraftError ? (
+                                                <p className="text-xs font-medium text-rose-600">
+                                                    {locationDraftError}
+                                                </p>
+                                            ) : null}
+
+                                            <div className="flex items-center justify-end gap-2 pt-1">
+                                                <Button
+                                                    type="button"
+                                                    variant="outline"
+                                                    onClick={() =>
+                                                        setLocationDialogOpen(
+                                                            false,
+                                                        )
+                                                    }
+                                                >
+                                                    Batal
+                                                </Button>
+                                                <Button
+                                                    type="button"
+                                                    onClick={
+                                                        handleSaveLocationDraft
+                                                    }
+                                                >
+                                                    Simpan Lokasi
+                                                </Button>
+                                            </div>
+                                        </div>
+                                    </DialogContent>
+                                </Dialog>
 
                                 <Dialog
                                     open={mapPickerIndex !== null}

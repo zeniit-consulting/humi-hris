@@ -13,6 +13,7 @@ import {
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ComponentProps, FormEvent } from 'react';
 import InputError from '@/components/input-error';
+import { LocationNameSearch } from '@/components/location-name-search';
 import { MapboxLocationMap } from '@/components/mapbox-location-map';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -1195,6 +1196,37 @@ export default function SubCompaniesIndex() {
                                     {geocodeMessage.text}
                                 </p>
                             ) : null}
+
+                            <div className="space-y-1.5">
+                                <Label
+                                    htmlFor="subcompany-location-search"
+                                    className="text-xs font-medium text-muted-foreground"
+                                >
+                                    Cari Nama Tempat / Gedung / Kantor
+                                </Label>
+                                <LocationNameSearch
+                                    id="subcompany-location-search"
+                                    onSelect={(result) => {
+                                        const lat = result.latitude.toFixed(7);
+                                        const lng = result.longitude.toFixed(7);
+                                        locationForm.setData((prev) => ({
+                                            ...prev,
+                                            latitude: lat,
+                                            longitude: lng,
+                                            name: prev.name.trim()
+                                                ? prev.name
+                                                : result.placeName || '',
+                                            address: prev.address.trim()
+                                                ? prev.address
+                                                : result.displayName || '',
+                                        }));
+                                        setGeocodeMessage({
+                                            type: 'success',
+                                            text: `Titik dipilih: ${result.placeName || result.displayName || `${lat}, ${lng}`}`,
+                                        });
+                                    }}
+                                />
+                            </div>
 
                             <div className="overflow-hidden rounded-lg border bg-muted/20">
                                 <MapboxLocationMap
