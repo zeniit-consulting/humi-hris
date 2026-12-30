@@ -19,6 +19,17 @@ class PayrollLabel
             return 'Unpaid Leave';
         }
 
+        // Preserve full "Pot. 50% Uang ... (Kerja Setengah Hari)" labels on payslips
+        if (preg_match('/^(?:Pot\.|Potongan)\s+50%\s+(.+?)\s*\(([^)]+)\)\s*$/iu', $clean, $matches) === 1) {
+            $item = trim($matches[1]);
+            $reason = trim($matches[2]);
+            if (strcasecmp($reason, 'Kerja Setengah Hari') === 0) {
+                $shortItem = (string) preg_replace('/^Tunjangan\s+/iu', 'Uang ', $item);
+
+                return 'Pot. 50% '.$shortItem.' (Kerja Setengah Hari)';
+            }
+        }
+
         // Use the text inside parentheses if present (e.g. "(terlambat/pulang awal)")
         if (preg_match('/\(([^)]+)\)/u', $clean, $matches) === 1) {
             $inside = trim($matches[1]);
