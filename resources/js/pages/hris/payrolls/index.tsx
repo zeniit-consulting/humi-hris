@@ -58,6 +58,7 @@ import {
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
+import { MonthYearPicker } from '@/components/ui/month-year-picker';
 import { Label } from '@/components/ui/label';
 import {
     Select,
@@ -4317,46 +4318,36 @@ export default function PayrollPage() {
                         <div className="grid items-start gap-4 sm:grid-cols-2">
                             <div className="grid gap-2">
                                 <Label htmlFor="period">Periode</Label>
-                                <div className="relative">
-                                    <CalendarDays className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-                                    <Input
-                                        id="period"
-                                        type="month"
-                                        value={periodState}
-                                        onChange={(event) => {
-                                            const nextPeriod =
-                                                event.target.value;
-                                            const nextRange =
-                                                getPeriodDateRange(
-                                                    nextPeriod,
-                                                    payrollSettings?.payroll_cutoff_day,
-                                                    payrollSettings?.payroll_period_start_day,
-                                                    workingDaysCutoffOptions,
-                                                );
-                                            const nextIds =
-                                                selectablePayrollEmployeeIds(
-                                                    filterPayrollEmployees(
-                                                        employeeOptions,
-                                                        employeeFilters,
-                                                    ),
-                                                    generateForm.data
-                                                        .batch_purpose,
-                                                    nextPeriod === period,
-                                                );
-                                            setPeriodState(nextPeriod);
-                                            generateForm.setData((prev) => ({
-                                                ...prev,
-                                                period: nextPeriod,
-                                                period_start:
-                                                    nextRange?.start ?? '',
-                                                period_end:
-                                                    nextRange?.end ?? '',
-                                                selected_employee_ids: nextIds,
-                                            }));
-                                        }}
-                                        className="pl-9"
-                                    />
-                                </div>
+                                <MonthYearPicker
+                                    id="period"
+                                    value={periodState}
+                                    onChange={(nextPeriod) => {
+                                        const nextRange = getPeriodDateRange(
+                                            nextPeriod,
+                                            payrollSettings?.payroll_cutoff_day,
+                                            payrollSettings?.payroll_period_start_day,
+                                            workingDaysCutoffOptions,
+                                        );
+                                        const nextIds =
+                                            selectablePayrollEmployeeIds(
+                                                filterPayrollEmployees(
+                                                    employeeOptions,
+                                                    employeeFilters,
+                                                ),
+                                                generateForm.data.batch_purpose,
+                                                nextPeriod === period,
+                                            );
+                                        setPeriodState(nextPeriod);
+                                        generateForm.setData((prev) => ({
+                                            ...prev,
+                                            period: nextPeriod,
+                                            period_start:
+                                                nextRange?.start ?? '',
+                                            period_end: nextRange?.end ?? '',
+                                            selected_employee_ids: nextIds,
+                                        }));
+                                    }}
+                                />
                                 {(() => {
                                     const defaultRange = getPeriodDateRange(
                                         periodState,
@@ -5252,14 +5243,13 @@ export default function PayrollPage() {
                                 >
                                     Cek atau Buka Periode Tertentu
                                 </Label>
-                                <Input
+                                <MonthYearPicker
                                     id="search-period-input"
-                                    type="month"
                                     value={searchPeriodInput}
-                                    onChange={(e) =>
-                                        setSearchPeriodInput(e.target.value)
+                                    onChange={(nextPeriod) =>
+                                        setSearchPeriodInput(nextPeriod)
                                     }
-                                    className="h-9 bg-background"
+                                    align="start"
                                 />
                             </div>
                             <Button

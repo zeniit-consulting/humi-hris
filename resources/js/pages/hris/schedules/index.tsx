@@ -37,7 +37,13 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
+import { MonthYearPicker } from '@/components/ui/month-year-picker';
 import { Label } from '@/components/ui/label';
 import SearchableSelect from '@/components/ui/searchable-select';
 import {
@@ -198,6 +204,21 @@ const breadcrumbs: BreadcrumbItem[] = [
         title: 'Jadwal Kerja',
         href: schedulesIndex(),
     },
+];
+
+const MONTH_OPTIONS: Array<{ value: string; label: string; short: string }> = [
+    { value: '01', label: 'Januari', short: 'Jan' },
+    { value: '02', label: 'Februari', short: 'Feb' },
+    { value: '03', label: 'Maret', short: 'Mar' },
+    { value: '04', label: 'April', short: 'Apr' },
+    { value: '05', label: 'Mei', short: 'Mei' },
+    { value: '06', label: 'Juni', short: 'Jun' },
+    { value: '07', label: 'Juli', short: 'Jul' },
+    { value: '08', label: 'Agustus', short: 'Agu' },
+    { value: '09', label: 'September', short: 'Sep' },
+    { value: '10', label: 'Oktober', short: 'Okt' },
+    { value: '11', label: 'November', short: 'Nov' },
+    { value: '12', label: 'Desember', short: 'Des' },
 ];
 
 const RELIGION_OPTIONS = [
@@ -1064,22 +1085,18 @@ export default function SchedulePage() {
                             </CardDescription>
                         </div>
                         <div className="flex flex-wrap items-center justify-end gap-2">
-                            <div className="relative w-36 sm:w-40">
-                                <CalendarDays className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
-                                <Input
-                                    id="filter_month"
-                                    type="month"
-                                    aria-label="Bulan"
-                                    value={filterState.month}
-                                    onChange={(event) =>
-                                        setFilterState((prev) => ({
-                                            ...prev,
-                                            month: event.target.value,
-                                        }))
-                                    }
-                                    className="h-9 pl-8 text-xs sm:text-sm"
-                                />
-                            </div>
+                            <MonthYearPicker
+                                id="filter_month"
+                                value={filterState.month}
+                                onChange={(nextMonth) =>
+                                    setFilterState((prev) => ({
+                                        ...prev,
+                                        month: nextMonth,
+                                    }))
+                                }
+                                align="end"
+                                className="w-auto min-w-[156px]"
+                            />
                             <div className="w-48 sm:w-56">
                                 <SearchableSelect
                                     id="filter_employee"
