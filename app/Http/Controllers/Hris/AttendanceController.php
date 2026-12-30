@@ -128,9 +128,73 @@ class AttendanceController extends Controller
                 ->get()
                 ->groupBy(fn (EmployeeSchedule $s) => $s->employee_id.'_'.$s->work_date->toDateString());
 
-        $attendances = $attendancesPaginator->through(function (EmployeeAttendance $attendance) use ($shiftByEmployee, $quotaByAttendanceId, $shiftLookup) {
+        $halfPayEnabled = (bool) ($companySetting?->daily_allowance_half_pay_enabled ?? false);
+        $halfPayLateMinutes = (float) ($companySetting?->daily_allowance_late_hours ?? 2) * 60;
+        $halfPayEarlyMinutes = (float) ($companySetting?->daily_allowance_early_hours ?? 2) * 60;
+        $halfPayNames = array_map(
+            fn ($name) => mb_strtolower(trim((string) $name)),
+            $companySetting?->daily_allowance_half_pay_names ?? ['Tunjangan Makan', 'Tunjangan Transport'],
+        );
+        $halfPayAllowancesByEmployee = ($halfPayEnabled && $employeeIds->isNotEmpty())
+            ? \App\Models\EmployeeAllowance::query()
+                ->where('user_id', $ownerId)
+                ->whereIn('employee_id', $employeeIds)
+                ->where('is_active', true)
+                ->get(['employee_id', 'name', 'calculation_type', 'amount', 'effective_start_date', 'effective_end_date'])
+                ->filter(fn ($allowance) => \App\Models\EmployeeAllowance::normalizeCalculationType($allowance->calculation_type) === 'daily'
+                    && (float) $allowance->amount > 0
+                    && in_array(mb_strtolower(trim((string) $allowance->name)), $halfPayNames, true))
+                ->groupBy('employee_id')
+            : collect();
+
+        $attendances = $attendancesPaginator->through(function (EmployeeAttendance $attendance) use (
+            $shiftByEmployee,
+            $quotaByAttendanceId,
+            $shiftLookup,
+            $halfPayEnabled,
+            $halfPayLateMinutes,
+            $halfPayEarlyMinutes,
+            $halfPayAllowancesByEmployee,
+        ) {
             $dateStr = $attendance->attendance_date?->format('Y-m-d') ?? '';
             $shiftSchedule = $shiftByEmployee->get($attendance->employee_id.'_'.$dateStr)?->first();
+            $lateMinutes = (int) ($attendance->late_minutes ?? 0);
+            $latePenalty = round((float) ($attendance->late_penalty ?? 0), 2);
+            $earlyMinutes = (int) ($attendance->early_leave_minutes ?? 0);
+            $earlyPenalty = round((float) ($attendance->early_leave_penalty ?? 0), 2);
+            $isHalfDay = (bool) ($attendance->is_half_day ?? false);
+
+            $penaltyBreakdown = [];
+            if ($latePenalty > 0) {
+                $penaltyBreakdown[] = [
+                    'label' => $isHalfDay ? '1/2 hari dari gapok' : 'Denda keterlambatan',
+                    'amount' => $latePenalty,
+                ];
+            }
+            if ($earlyPenalty > 0) {
+                $penaltyBreakdown[] = [
+                    'label' => 'Denda pulang awal',
+                    'amount' => $earlyPenalty,
+                ];
+            }
+            if ($halfPayEnabled && ! (bool) ($attendance->is_backup ?? false) && ($lateMinutes > $halfPayLateMinutes || $earlyMinutes > $halfPayEarlyMinutes)) {
+                foreach ($halfPayAllowancesByEmployee->get($attendance->employee_id, collect()) as $allowance) {
+                    $effStart = $allowance->effective_start_date?->toDateString();
+                    $effEnd = $allowance->effective_end_date?->toDateString();
+                    if (($effStart && $dateStr < $effStart) || ($effEnd && $dateStr > $effEnd)) {
+                        continue;
+                    }
+                    $shortName = (string) preg_replace('/^Tunjangan\s+/iu', 'Uang ', trim((string) $allowance->name));
+                    $halfAmount = round((float) $allowance->amount * 0.5, 2);
+                    if ($halfAmount > 0) {
+                        $penaltyBreakdown[] = [
+                            'label' => 'Pot. 50% '.$shortName,
+                            'amount' => $halfAmount,
+                        ];
+                    }
+                }
+            }
+            $totalPenalty = round(collect($penaltyBreakdown)->sum('amount'), 2);
 
             return [
                 'id' => $attendance->id,
@@ -156,11 +220,13 @@ class AttendanceController extends Controller
                 'late_minutes' => $attendance->late_minutes,
                 'late_duration_label' => $this->formatLateDuration($attendance->late_minutes),
                 'late_level' => $attendance->late_level,
-                'late_penalty' => (float) ($attendance->late_penalty ?? 0),
+                'late_penalty' => $latePenalty,
                 'early_leave_minutes' => $attendance->early_leave_minutes,
                 'early_leave_duration_label' => $this->formatLateDuration($attendance->early_leave_minutes),
-                'early_leave_penalty' => (float) ($attendance->early_leave_penalty ?? 0),
-                'is_half_day' => (bool) ($attendance->is_half_day ?? false),
+                'early_leave_penalty' => $earlyPenalty,
+                'total_penalty' => $totalPenalty,
+                'penalty_breakdown' => $penaltyBreakdown,
+                'is_half_day' => $isHalfDay,
                 'check_in_at' => $attendance->check_in_at?->toIso8601String(),
                 'check_in_latitude' => $attendance->check_in_latitude !== null ? (float) $attendance->check_in_latitude : null,
                 'check_in_longitude' => $attendance->check_in_longitude !== null ? (float) $attendance->check_in_longitude : null,

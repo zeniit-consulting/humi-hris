@@ -130,6 +130,8 @@ type AttendanceRecord = {
     early_leave_minutes?: number | null;
     early_leave_duration_label?: string;
     early_leave_penalty?: number;
+    total_penalty?: number;
+    penalty_breakdown?: Array<{ label: string; amount: number }>;
     is_half_day?: boolean;
     check_in_at: string | null;
     check_in_latitude?: number | null;
@@ -1004,9 +1006,9 @@ export default function AttendancePage() {
                                                                 ? ` - ${formatLateDuration(row.late_minutes)}`
                                                                 : ''}
                                                         </span>
-                                                        {row.late_penalty && row.late_penalty > 0 ? (
+                                                        {(row.total_penalty ?? row.late_penalty ?? 0) > 0 ? (
                                                             <span className="text-[11px] font-medium text-destructive/90">
-                                                                Denda: Rp {row.late_penalty.toLocaleString('id-ID')}
+                                                                Denda: Rp {(row.total_penalty ?? row.late_penalty ?? 0).toLocaleString('id-ID')}
                                                             </span>
                                                         ) : null}
                                                         {row.is_half_day ? (
@@ -1326,6 +1328,32 @@ export default function AttendancePage() {
                                     : `Mengikuti perangkat admin (${timezoneLabel(null)})`}
                             </p>
                             <p>Catatan: {detailRecord.notes ?? '-'}</p>
+
+                            {(detailRecord.total_penalty ?? detailRecord.late_penalty ?? 0) > 0 && (
+                                <div className="mt-1 space-y-1.5 rounded-lg border border-rose-200/80 bg-rose-50/70 p-3 text-xs text-slate-800 dark:border-rose-900/50 dark:bg-rose-950/30 dark:text-slate-100">
+                                    <div className="flex items-center justify-between gap-2 font-semibold text-rose-700 dark:text-rose-300">
+                                        <span>Total Denda / Potongan</span>
+                                        <span>
+                                            Rp {(detailRecord.total_penalty ?? detailRecord.late_penalty ?? 0).toLocaleString('id-ID')}
+                                        </span>
+                                    </div>
+                                    {detailRecord.penalty_breakdown && detailRecord.penalty_breakdown.length > 0 && (
+                                        <ul className="space-y-1 border-t border-rose-200/60 pt-1.5 text-[11px] dark:border-rose-900/40">
+                                            {detailRecord.penalty_breakdown.map((item, idx) => (
+                                                <li
+                                                    key={`${item.label}-${idx}`}
+                                                    className="flex items-center justify-between gap-2"
+                                                >
+                                                    <span className="text-muted-foreground">• {item.label}</span>
+                                                    <span className="font-medium">
+                                                        Rp {Number(item.amount).toLocaleString('id-ID')}
+                                                    </span>
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    )}
+                                </div>
+                            )}
 
                             {workHourQuotaEnabled && detailRecord.work_hour_quota && (
                                 <div className="mt-1 space-y-1.5 rounded-lg border bg-muted/30 p-3 text-xs">
