@@ -93,8 +93,10 @@ class PayrollPph21Service
                 $difference = round($plain['tax_amount'] - $previousTax, 2);
             }
             $result['allowance'] = $method === 'ter_bulanan_gross_up' ? max(0, $difference) : 0.0;
-            $result['deduction'] = $method === 'ter_bulanan_net' ? min(0, $difference) : $difference;
+            // For Gross-Up and Net, do not auto-refund overwithholding into employee THP.
+            $result['deduction'] = $subsidized ? ($method === 'ter_bulanan_net' ? 0.0 : max(0, $difference)) : $difference;
             $result['company_borne'] = $method === 'ter_bulanan_net' ? max(0, $difference) : 0.0;
+            $result['overpayment'] = $subsidized && $difference < 0 ? abs($difference) : 0.0;
             $result['tax_amount'] = $difference;
             $result['previous_tax'] = $previousTax;
             $mode = 'monthly_ter';
@@ -104,6 +106,13 @@ class PayrollPph21Service
         }
         $item->pph21_rate = $result['tax_rate_percent'];
         $basis = $item->calculation_basis ?? [];
+        $overpayment = round((float) ($result['overpayment'] ?? 0), 2);
+        if ($overpayment > 0) {
+            $basis['tax_overpayment'] = $overpayment;
+            $basis['tax_overpayment_method'] = $method;
+        } else {
+            unset($basis['tax_overpayment'], $basis['tax_overpayment_method']);
+        }
         $basis['pph21_calculation'] = $result + ['mode' => $mode, 'ptkp_category' => $ptkp, 'missing_periods' => $missingPeriods,
             'regulation' => 'PP 58/2023; PMK 168/2023; PMK 66/2023'];
         $item->calculation_basis = $basis;

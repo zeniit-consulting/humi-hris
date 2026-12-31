@@ -212,6 +212,8 @@ type PayrollItem = {
         alpha_dates?: string[];
         has_alpha?: boolean;
         leave_days?: number;
+        tax_overpayment?: number;
+        tax_overpayment_method?: string;
         monthly: boolean;
     };
     valid_attendance_days?: number | null;
@@ -669,6 +671,8 @@ export default function PayrollPage() {
     const [unlockPin, setUnlockPin] = useState('');
     const [isLockSubmitting, setIsLockSubmitting] = useState(false);
     const [releaseDialogOpen, setReleaseDialogOpen] = useState(false);
+    const [taxOverpaymentDialogOpen, setTaxOverpaymentDialogOpen] =
+        useState(false);
     const [releaseTaxConfirmed, setReleaseTaxConfirmed] = useState(false);
     const [releaseError, setReleaseError] = useState('');
     const [isReleaseSubmitting, setIsReleaseSubmitting] = useState(false);
@@ -2482,6 +2486,59 @@ export default function PayrollPage() {
                                 </div>
                             </div>
                         )}
+                        {(() => {
+                            const overpaymentItems = items.filter(
+                                (item) =>
+                                    Number(
+                                        item.calculation_basis
+                                            ?.tax_overpayment ?? 0,
+                                    ) > 0,
+                            );
+                            if (overpaymentItems.length === 0) return null;
+                            const totalOverpayment = overpaymentItems.reduce(
+                                (sum, item) =>
+                                    sum +
+                                    Number(
+                                        item.calculation_basis
+                                            ?.tax_overpayment ?? 0,
+                                    ),
+                                0,
+                            );
+                            return (
+                                <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-sky-200 bg-sky-50 px-3 py-2.5 text-xs text-sky-900 dark:border-sky-900/60 dark:bg-sky-950/40 dark:text-sky-100">
+                                    <div className="flex items-start gap-2">
+                                        <Info className="mt-0.5 size-4 shrink-0 text-sky-600 dark:text-sky-400" />
+                                        <div>
+                                            <p className="font-semibold">
+                                                Terdapat kelebihan bayar PPh 21
+                                                (Gross-Up / Net) pada{' '}
+                                                {overpaymentItems.length}{' '}
+                                                karyawan sejumlah Rp{' '}
+                                                {totalOverpayment.toLocaleString(
+                                                    'id-ID',
+                                                )}
+                                            </p>
+                                            <p className="text-[11px] text-sky-800/90 dark:text-sky-200/80">
+                                                Tidak dicairkan otomatis ke gaji
+                                                karyawan karena pajak ditanggung
+                                                perusahaan.
+                                            </p>
+                                        </div>
+                                    </div>
+                                    <Button
+                                        type="button"
+                                        size="sm"
+                                        variant="outline"
+                                        className="h-7 border-sky-300 bg-white text-xs text-sky-900 hover:bg-sky-100 dark:border-sky-800 dark:bg-sky-950 dark:text-sky-100"
+                                        onClick={() =>
+                                            setTaxOverpaymentDialogOpen(true)
+                                        }
+                                    >
+                                        Lihat Detail
+                                    </Button>
+                                </div>
+                            );
+                        })()}
                         <div className="overflow-x-auto">
                             {type === 'thr' ? (
                                 <table className="w-full min-w-[1100px] text-sm">
@@ -6123,6 +6180,44 @@ export default function PayrollPage() {
                             </p>
                         </div>
 
+                        {(() => {
+                            const overpaymentItems = items.filter(
+                                (item) =>
+                                    Number(
+                                        item.calculation_basis
+                                            ?.tax_overpayment ?? 0,
+                                    ) > 0,
+                            );
+                            if (overpaymentItems.length === 0) return null;
+                            const totalOverpayment = overpaymentItems.reduce(
+                                (sum, item) =>
+                                    sum +
+                                    Number(
+                                        item.calculation_basis
+                                            ?.tax_overpayment ?? 0,
+                                    ),
+                                0,
+                            );
+                            return (
+                                <div className="rounded-lg border border-sky-200 bg-sky-50 p-3 text-xs text-sky-900 dark:border-sky-900/60 dark:bg-sky-950/40 dark:text-sky-100">
+                                    <p className="mb-1 font-semibold">
+                                        Kelebihan Bayar PPh 21 (Gross-Up / Net):
+                                        Rp{' '}
+                                        {totalOverpayment.toLocaleString(
+                                            'id-ID',
+                                        )}
+                                    </p>
+                                    <p>
+                                        Terdapat {overpaymentItems.length}{' '}
+                                        karyawan dengan kelebihan bayar pajak
+                                        yang <strong>tidak dicairkan</strong>{' '}
+                                        otomatis ke gaji. Catat sebagai
+                                        kompensasi SPT Masa PPh 21 berikutnya.
+                                    </p>
+                                </div>
+                            );
+                        })()}
+
                         <label className="flex cursor-pointer items-start gap-3 rounded-md border p-3 text-xs">
                             <Checkbox
                                 checked={releaseTaxConfirmed}
@@ -6972,6 +7067,75 @@ export default function PayrollPage() {
                             </Button>
                         </div>
                     </form>
+                </DialogContent>
+            </Dialog>
+            <Dialog
+                open={taxOverpaymentDialogOpen}
+                onOpenChange={setTaxOverpaymentDialogOpen}
+            >
+                <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-lg">
+                    <DialogHeader>
+                        <DialogTitle>
+                            Kelebihan Bayar PPh 21 (Gross-Up / Net)
+                        </DialogTitle>
+                        <DialogDescription>
+                            Nominal kelebihan bayar pajak di bawah ini{' '}
+                            <strong>tidak dicairkan otomatis</strong> ke gaji
+                            karyawan karena PPh 21 ditanggung perusahaan. Sesuai
+                            PMK 168/2023, kelebihan bayar ini dapat
+                            dikompensasikan perusahaan ke SPT Masa PPh 21
+                            berikutnya.
+                        </DialogDescription>
+                    </DialogHeader>
+                    <div className="divide-y rounded-lg border text-sm">
+                        {items
+                            .filter(
+                                (item) =>
+                                    Number(
+                                        item.calculation_basis
+                                            ?.tax_overpayment ?? 0,
+                                    ) > 0,
+                            )
+                            .map((item) => {
+                                const methodLabel =
+                                    item.calculation_basis
+                                        ?.tax_overpayment_method ===
+                                        'ter_bulanan_net' ||
+                                    item.pph21_method === 'ter_bulanan_net'
+                                        ? 'Net'
+                                        : 'Gross-Up';
+                                return (
+                                    <div
+                                        key={`overpay-${item.id}`}
+                                        className="flex items-center justify-between gap-3 px-3 py-2.5"
+                                    >
+                                        <div className="min-w-0">
+                                            <p className="truncate font-medium">
+                                                {item.employee_label}
+                                            </p>
+                                            <p className="text-xs text-muted-foreground">
+                                                Metode: {methodLabel}
+                                            </p>
+                                        </div>
+                                        <span className="shrink-0 font-semibold text-sky-700 dark:text-sky-300">
+                                            Rp{' '}
+                                            {Number(
+                                                item.calculation_basis
+                                                    ?.tax_overpayment ?? 0,
+                                            ).toLocaleString('id-ID')}
+                                        </span>
+                                    </div>
+                                );
+                            })}
+                    </div>
+                    <div className="flex justify-end">
+                        <Button
+                            type="button"
+                            onClick={() => setTaxOverpaymentDialogOpen(false)}
+                        >
+                            Tutup
+                        </Button>
+                    </div>
                 </DialogContent>
             </Dialog>
             <Dialog open={bulkCompOpen} onOpenChange={setBulkCompOpen}>

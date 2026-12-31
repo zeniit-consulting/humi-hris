@@ -631,4 +631,32 @@ class RecentHrisUpdatesTest extends TestCase
         $this->assertTrue($service->isOpenAttendanceActive($attendance, \Illuminate\Support\Carbon::parse('2026-12-29 14:59:00', 'Asia/Jakarta'), 'Asia/Jakarta'));
         $this->assertFalse($service->isOpenAttendanceActive($attendance, \Illuminate\Support\Carbon::parse('2026-12-29 15:00:00', 'Asia/Jakarta'), 'Asia/Jakarta'));
     }
+
+    public function test_thr_generation_clamps_negative_months_of_service_for_future_hire_date(): void
+    {
+        $owner = User::factory()->create();
+        CompanySetting::query()->create(['user_id' => $owner->id, 'name' => 'PT THR']);
+        $futureEmployee = Employee::factory()->create([
+            'user_id' => $owner->id,
+            'hire_date' => '2027-02-01',
+            'base_salary' => 6_000_000,
+            'employment_status' => 'active',
+            'is_active' => true,
+        ]);
+        $seniorEmployee = Employee::factory()->create([
+            'user_id' => $owner->id,
+            'hire_date' => '2025-01-01',
+            'base_salary' => 6_000_000,
+            'employment_status' => 'active',
+            'is_active' => true,
+        ]);
+
+        $run = app(\App\Services\PayrollGenerationService::class)->generateThr($owner->id, '2026-12', '2026-12-31', $owner->id);
+        $items = $run->items()->get()->keyBy('employee_id');
+
+        $this->assertSame(0, (int) $items[$futureEmployee->id]->thr_months_of_service);
+        $this->assertSame(0.0, (float) $items[$futureEmployee->id]->thr_amount);
+        $this->assertSame(12, (int) $items[$seniorEmployee->id]->thr_months_of_service);
+        $this->assertSame(6_000_000.0, (float) $items[$seniorEmployee->id]->thr_amount);
+    }
 }

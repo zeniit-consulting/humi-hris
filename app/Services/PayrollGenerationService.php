@@ -1570,10 +1570,12 @@ class PayrollGenerationService
         return $employees->map(function (Employee $employee) use ($ownerId, $run, $ref, $companySetting): array {
             $baseSalary = (float) ($employee->base_salary ?? 0);
             $hireDate = Carbon::parse($employee->hire_date);
-            $monthsOfService = (int) $hireDate->diffInMonths($ref);
+            $monthsOfService = $hireDate->greaterThan($ref)
+                ? 0
+                : max(0, (int) floor($hireDate->diffInMonths($ref)));
             $thrAmount = $monthsOfService >= 12
                 ? $baseSalary
-                : round(($monthsOfService / 12) * $baseSalary, 2);
+                : ($monthsOfService <= 0 ? 0.0 : round(($monthsOfService / 12) * $baseSalary, 2));
 
             return [
                 'user_id' => $ownerId,

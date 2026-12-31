@@ -241,13 +241,16 @@ class Pph21TerCalculatorService
         }
         $netMethod = $method === 'ter_bulanan_net';
         $grossUp = $method === 'ter_bulanan_gross_up';
+        $overpayment = $subsidized && $difference < 0 ? abs($difference) : 0.0;
 
         return $result + [
             'employment_months' => $months, 'pension_contributions' => $pensionContributions,
             'previous_tax' => $previousTax, 'tax_amount' => $difference, 'tax_rate_percent' => 0.0,
             'allowance' => $grossUp ? max(0, $difference) : 0.0,
-            'deduction' => $netMethod ? min(0, $difference) : $difference,
+            // For Gross-Up and Net, overwithholding belongs to the company (not auto-refunded into employee THP).
+            'deduction' => $subsidized ? ($netMethod ? 0.0 : max(0, $difference)) : $difference,
             'company_borne' => $netMethod ? max(0, $difference) : 0.0,
+            'overpayment' => $overpayment,
         ];
     }
 

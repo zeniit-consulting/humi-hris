@@ -76,6 +76,7 @@ class UserPortalSectionController extends Controller
                 return [
                     'is_off' => true,
                     'shift_name' => 'Libur',
+                    'shift_code' => 'OFF',
                     'shift_time' => null,
                 ];
             }
@@ -97,10 +98,14 @@ class UserPortalSectionController extends Controller
                 : null;
 
             $shiftName = $shift?->name ?: ($rawCode !== '' ? $rawCode : 'Belum ada jadwal');
+            $shiftCode = $sched?->is_day_off
+                ? 'OFF'
+                : ($shift?->code ?: ($rawCode !== '' ? $rawCode : null));
 
             return [
                 'is_off' => false,
                 'shift_name' => $shiftName,
+                'shift_code' => $shiftCode,
                 'shift_time' => $shiftTime,
             ];
         };
@@ -214,6 +219,7 @@ class UserPortalSectionController extends Controller
                 'day_label' => $cursor->locale('id')->translatedFormat('D, d M Y'),
                 'is_off' => $shiftInfo['is_off'],
                 'shift_name' => $shiftInfo['shift_name'],
+                'shift_code' => $shiftInfo['shift_code'],
                 'shift_time' => $shiftInfo['shift_time'],
                 'attendance' => $attendanceNote,
             ];

@@ -147,6 +147,30 @@ class Pph21ReconciliationTest extends TestCase
         $this->assertEquals(10350000, $item->net_salary);
     }
 
+    public function test_gross_up_and_net_overpayment_is_not_auto_refunded_to_employee_thp(): void
+    {
+        foreach (['ter_bulanan_gross_up', 'ter_bulanan_net'] as $method) {
+            $employee = $this->employee(['pph21_method' => $method, 'offboarded_at' => '2026-06-30']);
+            for ($month = 1; $month <= 5; $month++) {
+                $this->item($employee, sprintf('2026-%02d', $month), [
+                    'pph21_allowance' => $method === 'ter_bulanan_gross_up' ? 200000 : 0,
+                    'pph21_deduction' => $method === 'ter_bulanan_gross_up' ? 200000 : 0,
+                    'pph21_company_borne' => $method === 'ter_bulanan_net' ? 200000 : 0,
+                ], true);
+            }
+            $item = $this->item($employee, '2026-06');
+            $service = app(PayrollAdjustmentService::class);
+            $service->calculateTax($item);
+            $service->itemTotals($item);
+
+            $this->assertEquals(0, $item->pph21_allowance, $method);
+            $this->assertEquals(0, $item->pph21_deduction, $method);
+            $this->assertEquals(0, $item->pph21_company_borne, $method);
+            $this->assertEquals(10000000, $item->net_salary, $method);
+            $this->assertGreaterThan(0, $item->calculation_basis['tax_overpayment'] ?? 0, $method);
+        }
+    }
+
     public function test_refund_can_be_saved_through_payroll_edit_without_losing_its_sign(): void
     {
         $employee = $this->employee();
