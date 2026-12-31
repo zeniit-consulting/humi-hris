@@ -1,7 +1,7 @@
 import { queryParams, type RouteQueryOptions, type RouteDefinition, type RouteFormDefinition } from './../../../../../../../wayfinder'
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\ProfileController::show
-* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:24
+* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:26
 * @route '/api/mobile/v1/profile'
 */
 const showe24a9090cf1b3a6ad58f290f9fc46d9b = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -16,7 +16,7 @@ showe24a9090cf1b3a6ad58f290f9fc46d9b.definition = {
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\ProfileController::show
-* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:24
+* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:26
 * @route '/api/mobile/v1/profile'
 */
 showe24a9090cf1b3a6ad58f290f9fc46d9b.url = (options?: RouteQueryOptions) => {
@@ -25,7 +25,7 @@ showe24a9090cf1b3a6ad58f290f9fc46d9b.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\ProfileController::show
-* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:24
+* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:26
 * @route '/api/mobile/v1/profile'
 */
 showe24a9090cf1b3a6ad58f290f9fc46d9b.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -35,7 +35,7 @@ showe24a9090cf1b3a6ad58f290f9fc46d9b.get = (options?: RouteQueryOptions): RouteD
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\ProfileController::show
-* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:24
+* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:26
 * @route '/api/mobile/v1/profile'
 */
 showe24a9090cf1b3a6ad58f290f9fc46d9b.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -45,7 +45,7 @@ showe24a9090cf1b3a6ad58f290f9fc46d9b.head = (options?: RouteQueryOptions): Route
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\ProfileController::show
-* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:24
+* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:26
 * @route '/api/mobile/v1/profile'
 */
 const showe24a9090cf1b3a6ad58f290f9fc46d9bForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -55,7 +55,7 @@ const showe24a9090cf1b3a6ad58f290f9fc46d9bForm = (options?: RouteQueryOptions): 
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\ProfileController::show
-* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:24
+* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:26
 * @route '/api/mobile/v1/profile'
 */
 showe24a9090cf1b3a6ad58f290f9fc46d9bForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -65,7 +65,7 @@ showe24a9090cf1b3a6ad58f290f9fc46d9bForm.get = (options?: RouteQueryOptions): Ro
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\ProfileController::show
-* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:24
+* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:26
 * @route '/api/mobile/v1/profile'
 */
 showe24a9090cf1b3a6ad58f290f9fc46d9bForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -81,7 +81,7 @@ showe24a9090cf1b3a6ad58f290f9fc46d9bForm.head = (options?: RouteQueryOptions): R
 showe24a9090cf1b3a6ad58f290f9fc46d9b.form = showe24a9090cf1b3a6ad58f290f9fc46d9bForm
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\ProfileController::show
-* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:24
+* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:26
 * @route '/portal/api/profile'
 */
 const showf4c1cc18896d027630f70f450a028c3a = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -96,7 +96,7 @@ showf4c1cc18896d027630f70f450a028c3a.definition = {
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\ProfileController::show
-* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:24
+* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:26
 * @route '/portal/api/profile'
 */
 showf4c1cc18896d027630f70f450a028c3a.url = (options?: RouteQueryOptions) => {
@@ -105,7 +105,7 @@ showf4c1cc18896d027630f70f450a028c3a.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\ProfileController::show
-* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:24
+* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:26
 * @route '/portal/api/profile'
 */
 showf4c1cc18896d027630f70f450a028c3a.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -115,7 +115,7 @@ showf4c1cc18896d027630f70f450a028c3a.get = (options?: RouteQueryOptions): RouteD
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\ProfileController::show
-* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:24
+* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:26
 * @route '/portal/api/profile'
 */
 showf4c1cc18896d027630f70f450a028c3a.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -125,7 +125,7 @@ showf4c1cc18896d027630f70f450a028c3a.head = (options?: RouteQueryOptions): Route
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\ProfileController::show
-* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:24
+* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:26
 * @route '/portal/api/profile'
 */
 const showf4c1cc18896d027630f70f450a028c3aForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -135,7 +135,7 @@ const showf4c1cc18896d027630f70f450a028c3aForm = (options?: RouteQueryOptions): 
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\ProfileController::show
-* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:24
+* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:26
 * @route '/portal/api/profile'
 */
 showf4c1cc18896d027630f70f450a028c3aForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -145,7 +145,7 @@ showf4c1cc18896d027630f70f450a028c3aForm.get = (options?: RouteQueryOptions): Ro
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\ProfileController::show
-* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:24
+* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:26
 * @route '/portal/api/profile'
 */
 showf4c1cc18896d027630f70f450a028c3aForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -167,7 +167,7 @@ export const show = {
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\ProfileController::updateProfile
-* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:90
+* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:92
 * @route '/api/mobile/v1/profile'
 */
 const updateProfilee24a9090cf1b3a6ad58f290f9fc46d9b = (options?: RouteQueryOptions): RouteDefinition<'put'> => ({
@@ -182,7 +182,7 @@ updateProfilee24a9090cf1b3a6ad58f290f9fc46d9b.definition = {
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\ProfileController::updateProfile
-* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:90
+* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:92
 * @route '/api/mobile/v1/profile'
 */
 updateProfilee24a9090cf1b3a6ad58f290f9fc46d9b.url = (options?: RouteQueryOptions) => {
@@ -191,7 +191,7 @@ updateProfilee24a9090cf1b3a6ad58f290f9fc46d9b.url = (options?: RouteQueryOptions
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\ProfileController::updateProfile
-* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:90
+* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:92
 * @route '/api/mobile/v1/profile'
 */
 updateProfilee24a9090cf1b3a6ad58f290f9fc46d9b.put = (options?: RouteQueryOptions): RouteDefinition<'put'> => ({
@@ -201,7 +201,7 @@ updateProfilee24a9090cf1b3a6ad58f290f9fc46d9b.put = (options?: RouteQueryOptions
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\ProfileController::updateProfile
-* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:90
+* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:92
 * @route '/api/mobile/v1/profile'
 */
 const updateProfilee24a9090cf1b3a6ad58f290f9fc46d9bForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -216,7 +216,7 @@ const updateProfilee24a9090cf1b3a6ad58f290f9fc46d9bForm = (options?: RouteQueryO
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\ProfileController::updateProfile
-* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:90
+* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:92
 * @route '/api/mobile/v1/profile'
 */
 updateProfilee24a9090cf1b3a6ad58f290f9fc46d9bForm.put = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -232,7 +232,7 @@ updateProfilee24a9090cf1b3a6ad58f290f9fc46d9bForm.put = (options?: RouteQueryOpt
 updateProfilee24a9090cf1b3a6ad58f290f9fc46d9b.form = updateProfilee24a9090cf1b3a6ad58f290f9fc46d9bForm
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\ProfileController::updateProfile
-* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:90
+* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:92
 * @route '/portal/api/profile'
 */
 const updateProfilef4c1cc18896d027630f70f450a028c3a = (options?: RouteQueryOptions): RouteDefinition<'put'> => ({
@@ -247,7 +247,7 @@ updateProfilef4c1cc18896d027630f70f450a028c3a.definition = {
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\ProfileController::updateProfile
-* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:90
+* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:92
 * @route '/portal/api/profile'
 */
 updateProfilef4c1cc18896d027630f70f450a028c3a.url = (options?: RouteQueryOptions) => {
@@ -256,7 +256,7 @@ updateProfilef4c1cc18896d027630f70f450a028c3a.url = (options?: RouteQueryOptions
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\ProfileController::updateProfile
-* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:90
+* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:92
 * @route '/portal/api/profile'
 */
 updateProfilef4c1cc18896d027630f70f450a028c3a.put = (options?: RouteQueryOptions): RouteDefinition<'put'> => ({
@@ -266,7 +266,7 @@ updateProfilef4c1cc18896d027630f70f450a028c3a.put = (options?: RouteQueryOptions
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\ProfileController::updateProfile
-* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:90
+* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:92
 * @route '/portal/api/profile'
 */
 const updateProfilef4c1cc18896d027630f70f450a028c3aForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -281,7 +281,7 @@ const updateProfilef4c1cc18896d027630f70f450a028c3aForm = (options?: RouteQueryO
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\ProfileController::updateProfile
-* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:90
+* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:92
 * @route '/portal/api/profile'
 */
 updateProfilef4c1cc18896d027630f70f450a028c3aForm.put = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -303,7 +303,7 @@ export const updateProfile = {
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\ProfileController::updateBankAccount
-* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:157
+* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:159
 * @route '/api/mobile/v1/profile/bank-account'
 */
 const updateBankAccount271f2a0fe48648485a2b2691b19bf566 = (options?: RouteQueryOptions): RouteDefinition<'put'> => ({
@@ -318,7 +318,7 @@ updateBankAccount271f2a0fe48648485a2b2691b19bf566.definition = {
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\ProfileController::updateBankAccount
-* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:157
+* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:159
 * @route '/api/mobile/v1/profile/bank-account'
 */
 updateBankAccount271f2a0fe48648485a2b2691b19bf566.url = (options?: RouteQueryOptions) => {
@@ -327,7 +327,7 @@ updateBankAccount271f2a0fe48648485a2b2691b19bf566.url = (options?: RouteQueryOpt
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\ProfileController::updateBankAccount
-* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:157
+* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:159
 * @route '/api/mobile/v1/profile/bank-account'
 */
 updateBankAccount271f2a0fe48648485a2b2691b19bf566.put = (options?: RouteQueryOptions): RouteDefinition<'put'> => ({
@@ -337,7 +337,7 @@ updateBankAccount271f2a0fe48648485a2b2691b19bf566.put = (options?: RouteQueryOpt
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\ProfileController::updateBankAccount
-* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:157
+* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:159
 * @route '/api/mobile/v1/profile/bank-account'
 */
 const updateBankAccount271f2a0fe48648485a2b2691b19bf566Form = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -352,7 +352,7 @@ const updateBankAccount271f2a0fe48648485a2b2691b19bf566Form = (options?: RouteQu
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\ProfileController::updateBankAccount
-* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:157
+* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:159
 * @route '/api/mobile/v1/profile/bank-account'
 */
 updateBankAccount271f2a0fe48648485a2b2691b19bf566Form.put = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -368,7 +368,7 @@ updateBankAccount271f2a0fe48648485a2b2691b19bf566Form.put = (options?: RouteQuer
 updateBankAccount271f2a0fe48648485a2b2691b19bf566.form = updateBankAccount271f2a0fe48648485a2b2691b19bf566Form
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\ProfileController::updateBankAccount
-* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:157
+* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:159
 * @route '/portal/api/profile/bank-account'
 */
 const updateBankAccount1142c48fa0ecdc8753623a9fdc346dc0 = (options?: RouteQueryOptions): RouteDefinition<'put'> => ({
@@ -383,7 +383,7 @@ updateBankAccount1142c48fa0ecdc8753623a9fdc346dc0.definition = {
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\ProfileController::updateBankAccount
-* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:157
+* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:159
 * @route '/portal/api/profile/bank-account'
 */
 updateBankAccount1142c48fa0ecdc8753623a9fdc346dc0.url = (options?: RouteQueryOptions) => {
@@ -392,7 +392,7 @@ updateBankAccount1142c48fa0ecdc8753623a9fdc346dc0.url = (options?: RouteQueryOpt
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\ProfileController::updateBankAccount
-* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:157
+* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:159
 * @route '/portal/api/profile/bank-account'
 */
 updateBankAccount1142c48fa0ecdc8753623a9fdc346dc0.put = (options?: RouteQueryOptions): RouteDefinition<'put'> => ({
@@ -402,7 +402,7 @@ updateBankAccount1142c48fa0ecdc8753623a9fdc346dc0.put = (options?: RouteQueryOpt
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\ProfileController::updateBankAccount
-* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:157
+* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:159
 * @route '/portal/api/profile/bank-account'
 */
 const updateBankAccount1142c48fa0ecdc8753623a9fdc346dc0Form = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -417,7 +417,7 @@ const updateBankAccount1142c48fa0ecdc8753623a9fdc346dc0Form = (options?: RouteQu
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\ProfileController::updateBankAccount
-* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:157
+* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:159
 * @route '/portal/api/profile/bank-account'
 */
 updateBankAccount1142c48fa0ecdc8753623a9fdc346dc0Form.put = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -438,8 +438,144 @@ export const updateBankAccount = {
 }
 
 /**
+* @see \App\Http\Controllers\Api\Mobile\V1\ProfileController::updatePassword
+* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:288
+* @route '/api/mobile/v1/profile/password'
+*/
+const updatePassworddb8394815dcb15ab1f3a1787f515b257 = (options?: RouteQueryOptions): RouteDefinition<'put'> => ({
+    url: updatePassworddb8394815dcb15ab1f3a1787f515b257.url(options),
+    method: 'put',
+})
+
+updatePassworddb8394815dcb15ab1f3a1787f515b257.definition = {
+    methods: ["put"],
+    url: '/api/mobile/v1/profile/password',
+} satisfies RouteDefinition<["put"]>
+
+/**
+* @see \App\Http\Controllers\Api\Mobile\V1\ProfileController::updatePassword
+* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:288
+* @route '/api/mobile/v1/profile/password'
+*/
+updatePassworddb8394815dcb15ab1f3a1787f515b257.url = (options?: RouteQueryOptions) => {
+    return updatePassworddb8394815dcb15ab1f3a1787f515b257.definition.url + queryParams(options)
+}
+
+/**
+* @see \App\Http\Controllers\Api\Mobile\V1\ProfileController::updatePassword
+* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:288
+* @route '/api/mobile/v1/profile/password'
+*/
+updatePassworddb8394815dcb15ab1f3a1787f515b257.put = (options?: RouteQueryOptions): RouteDefinition<'put'> => ({
+    url: updatePassworddb8394815dcb15ab1f3a1787f515b257.url(options),
+    method: 'put',
+})
+
+/**
+* @see \App\Http\Controllers\Api\Mobile\V1\ProfileController::updatePassword
+* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:288
+* @route '/api/mobile/v1/profile/password'
+*/
+const updatePassworddb8394815dcb15ab1f3a1787f515b257Form = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+    action: updatePassworddb8394815dcb15ab1f3a1787f515b257.url({
+        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+            _method: 'PUT',
+            ...(options?.query ?? options?.mergeQuery ?? {}),
+        }
+    }),
+    method: 'post',
+})
+
+/**
+* @see \App\Http\Controllers\Api\Mobile\V1\ProfileController::updatePassword
+* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:288
+* @route '/api/mobile/v1/profile/password'
+*/
+updatePassworddb8394815dcb15ab1f3a1787f515b257Form.put = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+    action: updatePassworddb8394815dcb15ab1f3a1787f515b257.url({
+        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+            _method: 'PUT',
+            ...(options?.query ?? options?.mergeQuery ?? {}),
+        }
+    }),
+    method: 'post',
+})
+
+updatePassworddb8394815dcb15ab1f3a1787f515b257.form = updatePassworddb8394815dcb15ab1f3a1787f515b257Form
+/**
+* @see \App\Http\Controllers\Api\Mobile\V1\ProfileController::updatePassword
+* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:288
+* @route '/portal/api/profile/password'
+*/
+const updatePassword8c7f694621289f5352aade6cd3db943a = (options?: RouteQueryOptions): RouteDefinition<'put'> => ({
+    url: updatePassword8c7f694621289f5352aade6cd3db943a.url(options),
+    method: 'put',
+})
+
+updatePassword8c7f694621289f5352aade6cd3db943a.definition = {
+    methods: ["put"],
+    url: '/portal/api/profile/password',
+} satisfies RouteDefinition<["put"]>
+
+/**
+* @see \App\Http\Controllers\Api\Mobile\V1\ProfileController::updatePassword
+* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:288
+* @route '/portal/api/profile/password'
+*/
+updatePassword8c7f694621289f5352aade6cd3db943a.url = (options?: RouteQueryOptions) => {
+    return updatePassword8c7f694621289f5352aade6cd3db943a.definition.url + queryParams(options)
+}
+
+/**
+* @see \App\Http\Controllers\Api\Mobile\V1\ProfileController::updatePassword
+* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:288
+* @route '/portal/api/profile/password'
+*/
+updatePassword8c7f694621289f5352aade6cd3db943a.put = (options?: RouteQueryOptions): RouteDefinition<'put'> => ({
+    url: updatePassword8c7f694621289f5352aade6cd3db943a.url(options),
+    method: 'put',
+})
+
+/**
+* @see \App\Http\Controllers\Api\Mobile\V1\ProfileController::updatePassword
+* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:288
+* @route '/portal/api/profile/password'
+*/
+const updatePassword8c7f694621289f5352aade6cd3db943aForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+    action: updatePassword8c7f694621289f5352aade6cd3db943a.url({
+        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+            _method: 'PUT',
+            ...(options?.query ?? options?.mergeQuery ?? {}),
+        }
+    }),
+    method: 'post',
+})
+
+/**
+* @see \App\Http\Controllers\Api\Mobile\V1\ProfileController::updatePassword
+* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:288
+* @route '/portal/api/profile/password'
+*/
+updatePassword8c7f694621289f5352aade6cd3db943aForm.put = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+    action: updatePassword8c7f694621289f5352aade6cd3db943a.url({
+        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+            _method: 'PUT',
+            ...(options?.query ?? options?.mergeQuery ?? {}),
+        }
+    }),
+    method: 'post',
+})
+
+updatePassword8c7f694621289f5352aade6cd3db943a.form = updatePassword8c7f694621289f5352aade6cd3db943aForm
+
+export const updatePassword = {
+    '/api/mobile/v1/profile/password': updatePassworddb8394815dcb15ab1f3a1787f515b257,
+    '/portal/api/profile/password': updatePassword8c7f694621289f5352aade6cd3db943a,
+}
+
+/**
 * @see \App\Http\Controllers\Api\Mobile\V1\ProfileController::enrollFace
-* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:195
+* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:197
 * @route '/api/mobile/v1/profile/enroll-face'
 */
 const enrollFacea39a1442a528cb3f1eb643a64eb901f4 = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -454,7 +590,7 @@ enrollFacea39a1442a528cb3f1eb643a64eb901f4.definition = {
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\ProfileController::enrollFace
-* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:195
+* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:197
 * @route '/api/mobile/v1/profile/enroll-face'
 */
 enrollFacea39a1442a528cb3f1eb643a64eb901f4.url = (options?: RouteQueryOptions) => {
@@ -463,7 +599,7 @@ enrollFacea39a1442a528cb3f1eb643a64eb901f4.url = (options?: RouteQueryOptions) =
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\ProfileController::enrollFace
-* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:195
+* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:197
 * @route '/api/mobile/v1/profile/enroll-face'
 */
 enrollFacea39a1442a528cb3f1eb643a64eb901f4.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -473,7 +609,7 @@ enrollFacea39a1442a528cb3f1eb643a64eb901f4.post = (options?: RouteQueryOptions):
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\ProfileController::enrollFace
-* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:195
+* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:197
 * @route '/api/mobile/v1/profile/enroll-face'
 */
 const enrollFacea39a1442a528cb3f1eb643a64eb901f4Form = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -483,7 +619,7 @@ const enrollFacea39a1442a528cb3f1eb643a64eb901f4Form = (options?: RouteQueryOpti
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\ProfileController::enrollFace
-* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:195
+* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:197
 * @route '/api/mobile/v1/profile/enroll-face'
 */
 enrollFacea39a1442a528cb3f1eb643a64eb901f4Form.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -494,7 +630,7 @@ enrollFacea39a1442a528cb3f1eb643a64eb901f4Form.post = (options?: RouteQueryOptio
 enrollFacea39a1442a528cb3f1eb643a64eb901f4.form = enrollFacea39a1442a528cb3f1eb643a64eb901f4Form
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\ProfileController::enrollFace
-* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:195
+* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:197
 * @route '/portal/api/profile/enroll-face'
 */
 const enrollFace35001c96b32b7deaa8a3b07b622dd474 = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -509,7 +645,7 @@ enrollFace35001c96b32b7deaa8a3b07b622dd474.definition = {
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\ProfileController::enrollFace
-* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:195
+* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:197
 * @route '/portal/api/profile/enroll-face'
 */
 enrollFace35001c96b32b7deaa8a3b07b622dd474.url = (options?: RouteQueryOptions) => {
@@ -518,7 +654,7 @@ enrollFace35001c96b32b7deaa8a3b07b622dd474.url = (options?: RouteQueryOptions) =
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\ProfileController::enrollFace
-* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:195
+* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:197
 * @route '/portal/api/profile/enroll-face'
 */
 enrollFace35001c96b32b7deaa8a3b07b622dd474.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -528,7 +664,7 @@ enrollFace35001c96b32b7deaa8a3b07b622dd474.post = (options?: RouteQueryOptions):
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\ProfileController::enrollFace
-* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:195
+* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:197
 * @route '/portal/api/profile/enroll-face'
 */
 const enrollFace35001c96b32b7deaa8a3b07b622dd474Form = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -538,7 +674,7 @@ const enrollFace35001c96b32b7deaa8a3b07b622dd474Form = (options?: RouteQueryOpti
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\ProfileController::enrollFace
-* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:195
+* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:197
 * @route '/portal/api/profile/enroll-face'
 */
 enrollFace35001c96b32b7deaa8a3b07b622dd474Form.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -555,7 +691,7 @@ export const enrollFace = {
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\ProfileController::deleteFace
-* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:248
+* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:250
 * @route '/api/mobile/v1/profile/delete-face'
 */
 const deleteFacebf3360d5bf82863dc42358299c7ccfa7 = (options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
@@ -570,7 +706,7 @@ deleteFacebf3360d5bf82863dc42358299c7ccfa7.definition = {
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\ProfileController::deleteFace
-* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:248
+* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:250
 * @route '/api/mobile/v1/profile/delete-face'
 */
 deleteFacebf3360d5bf82863dc42358299c7ccfa7.url = (options?: RouteQueryOptions) => {
@@ -579,7 +715,7 @@ deleteFacebf3360d5bf82863dc42358299c7ccfa7.url = (options?: RouteQueryOptions) =
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\ProfileController::deleteFace
-* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:248
+* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:250
 * @route '/api/mobile/v1/profile/delete-face'
 */
 deleteFacebf3360d5bf82863dc42358299c7ccfa7.delete = (options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
@@ -589,7 +725,7 @@ deleteFacebf3360d5bf82863dc42358299c7ccfa7.delete = (options?: RouteQueryOptions
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\ProfileController::deleteFace
-* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:248
+* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:250
 * @route '/api/mobile/v1/profile/delete-face'
 */
 deleteFacebf3360d5bf82863dc42358299c7ccfa7.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -599,7 +735,7 @@ deleteFacebf3360d5bf82863dc42358299c7ccfa7.post = (options?: RouteQueryOptions):
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\ProfileController::deleteFace
-* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:248
+* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:250
 * @route '/api/mobile/v1/profile/delete-face'
 */
 const deleteFacebf3360d5bf82863dc42358299c7ccfa7Form = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -614,7 +750,7 @@ const deleteFacebf3360d5bf82863dc42358299c7ccfa7Form = (options?: RouteQueryOpti
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\ProfileController::deleteFace
-* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:248
+* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:250
 * @route '/api/mobile/v1/profile/delete-face'
 */
 deleteFacebf3360d5bf82863dc42358299c7ccfa7Form.delete = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -629,7 +765,7 @@ deleteFacebf3360d5bf82863dc42358299c7ccfa7Form.delete = (options?: RouteQueryOpt
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\ProfileController::deleteFace
-* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:248
+* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:250
 * @route '/api/mobile/v1/profile/delete-face'
 */
 deleteFacebf3360d5bf82863dc42358299c7ccfa7Form.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -640,7 +776,7 @@ deleteFacebf3360d5bf82863dc42358299c7ccfa7Form.post = (options?: RouteQueryOptio
 deleteFacebf3360d5bf82863dc42358299c7ccfa7.form = deleteFacebf3360d5bf82863dc42358299c7ccfa7Form
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\ProfileController::deleteFace
-* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:248
+* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:250
 * @route '/portal/api/profile/delete-face'
 */
 const deleteFaced788aaae6587b5152dbfb05409d0b1fc = (options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
@@ -655,7 +791,7 @@ deleteFaced788aaae6587b5152dbfb05409d0b1fc.definition = {
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\ProfileController::deleteFace
-* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:248
+* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:250
 * @route '/portal/api/profile/delete-face'
 */
 deleteFaced788aaae6587b5152dbfb05409d0b1fc.url = (options?: RouteQueryOptions) => {
@@ -664,7 +800,7 @@ deleteFaced788aaae6587b5152dbfb05409d0b1fc.url = (options?: RouteQueryOptions) =
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\ProfileController::deleteFace
-* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:248
+* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:250
 * @route '/portal/api/profile/delete-face'
 */
 deleteFaced788aaae6587b5152dbfb05409d0b1fc.delete = (options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
@@ -674,7 +810,7 @@ deleteFaced788aaae6587b5152dbfb05409d0b1fc.delete = (options?: RouteQueryOptions
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\ProfileController::deleteFace
-* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:248
+* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:250
 * @route '/portal/api/profile/delete-face'
 */
 deleteFaced788aaae6587b5152dbfb05409d0b1fc.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -684,7 +820,7 @@ deleteFaced788aaae6587b5152dbfb05409d0b1fc.post = (options?: RouteQueryOptions):
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\ProfileController::deleteFace
-* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:248
+* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:250
 * @route '/portal/api/profile/delete-face'
 */
 const deleteFaced788aaae6587b5152dbfb05409d0b1fcForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -699,7 +835,7 @@ const deleteFaced788aaae6587b5152dbfb05409d0b1fcForm = (options?: RouteQueryOpti
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\ProfileController::deleteFace
-* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:248
+* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:250
 * @route '/portal/api/profile/delete-face'
 */
 deleteFaced788aaae6587b5152dbfb05409d0b1fcForm.delete = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -714,7 +850,7 @@ deleteFaced788aaae6587b5152dbfb05409d0b1fcForm.delete = (options?: RouteQueryOpt
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\ProfileController::deleteFace
-* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:248
+* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:250
 * @route '/portal/api/profile/delete-face'
 */
 deleteFaced788aaae6587b5152dbfb05409d0b1fcForm.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -729,6 +865,6 @@ export const deleteFace = {
     '/portal/api/profile/delete-face': deleteFaced788aaae6587b5152dbfb05409d0b1fc,
 }
 
-const ProfileController = { show, updateProfile, updateBankAccount, enrollFace, deleteFace }
+const ProfileController = { show, updateProfile, updateBankAccount, updatePassword, enrollFace, deleteFace }
 
 export default ProfileController

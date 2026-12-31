@@ -447,6 +447,7 @@ Route::middleware(['auth', 'account.activated', 'account.not_suspended'])->group
     Route::get('portal/api/profile', [MobileProfileController::class, 'show'])->name('portal.api.profile.show');
     Route::put('portal/api/profile', [MobileProfileController::class, 'updateProfile'])->name('portal.api.profile.update');
     Route::put('portal/api/profile/bank-account', [MobileProfileController::class, 'updateBankAccount'])->name('portal.api.profile.bank-account.update');
+    Route::put('portal/api/profile/password', [MobileProfileController::class, 'updatePassword'])->name('portal.api.profile.password.update');
     Route::post('portal/api/profile/enroll-face', [MobileProfileController::class, 'enrollFace'])->name('portal.api.profile.enroll-face');
     Route::match(['delete', 'post'], 'portal/api/profile/delete-face', [MobileProfileController::class, 'deleteFace'])->name('portal.api.profile.delete-face');
     Route::get('portal/api/announcements', [PortalResourceController::class, 'announcements'])->name('portal.api.announcements.index');

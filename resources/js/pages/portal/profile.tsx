@@ -4,7 +4,10 @@ import {
     Camera,
     ChevronDown,
     CreditCard,
+    Eye,
+    EyeOff,
     FileBadge,
+    KeyRound,
     Mail,
     Phone,
     Save,
@@ -215,6 +218,62 @@ export default function PortalProfilePage({ pageTitle }: Props) {
     const [isSaving, setIsSaving] = useState(false);
     const [isEnablingPush, setIsEnablingPush] = useState(false);
     const [openSection, setOpenSection] = useState('personal');
+    const [passwordForm, setPasswordForm] = useState({
+        current_password: '',
+        password: '',
+        password_confirmation: '',
+    });
+    const [showPasswords, setShowPasswords] = useState({
+        current: false,
+        next: false,
+        confirm: false,
+    });
+    const [isSavingPassword, setIsSavingPassword] = useState(false);
+
+    const handleUpdatePassword = async (event: FormEvent<HTMLFormElement>) => {
+        event.preventDefault();
+        if (!passwordForm.current_password) {
+            notifyPortal('error', 'Kata sandi saat ini wajib diisi.');
+            return;
+        }
+        if (passwordForm.password.length < 8) {
+            notifyPortal('error', 'Kata sandi baru minimal 8 karakter.');
+            return;
+        }
+        if (passwordForm.password !== passwordForm.password_confirmation) {
+            notifyPortal('error', 'Konfirmasi kata sandi baru tidak cocok.');
+            return;
+        }
+        setIsSavingPassword(true);
+        try {
+            const response = await requestApi(
+                '/portal/api/profile/password',
+                'PUT',
+                passwordForm,
+            );
+            setPasswordForm({
+                current_password: '',
+                password: '',
+                password_confirmation: '',
+            });
+            notifyPortal(
+                'success',
+                response.message || 'Kata sandi berhasil diperbarui.',
+            );
+        } catch (error) {
+            notifyPortal(
+                'error',
+                error instanceof Error
+                    ? translatePortalError(
+                          error.message,
+                          'Gagal memperbarui kata sandi.',
+                      )
+                    : 'Gagal memperbarui kata sandi.',
+            );
+        } finally {
+            setIsSavingPassword(false);
+        }
+    };
 
     const effectiveAvatarUrl =
         profile?.employee?.face_photo_url ||
@@ -1312,6 +1371,180 @@ export default function PortalProfilePage({ pageTitle }: Props) {
                             </div>
                         </div>
                     </div>
+                </ProfileAccordion>
+
+                <ProfileAccordion
+                    section="password"
+                    title="Ubah Kata Sandi"
+                    description="Perbarui kata sandi akun HSS Anda"
+                    icon={KeyRound}
+                    isOpen={openSection === 'password'}
+                    onOpen={setOpenSection}
+                >
+                    <form onSubmit={handleUpdatePassword} className="space-y-3.5">
+                        <div className="space-y-1">
+                            <label
+                                htmlFor="portal_current_password"
+                                className="text-xs font-semibold text-[var(--portal-color-ink-soft)]"
+                            >
+                                Kata sandi saat ini
+                            </label>
+                            <div className="relative">
+                                <input
+                                    id="portal_current_password"
+                                    type={
+                                        showPasswords.current
+                                            ? 'text'
+                                            : 'password'
+                                    }
+                                    autoComplete="current-password"
+                                    value={passwordForm.current_password}
+                                    onChange={(e) =>
+                                        setPasswordForm((prev) => ({
+                                            ...prev,
+                                            current_password: e.target.value,
+                                        }))
+                                    }
+                                    className="portal-input h-11 w-full rounded-[var(--portal-radius-control)] border border-[var(--portal-color-rule-strong)] bg-white pr-10 pl-3 text-sm"
+                                    placeholder="Masukkan kata sandi saat ini"
+                                    required
+                                />
+                                <button
+                                    type="button"
+                                    onClick={() =>
+                                        setShowPasswords((prev) => ({
+                                            ...prev,
+                                            current: !prev.current,
+                                        }))
+                                    }
+                                    aria-label={
+                                        showPasswords.current
+                                            ? 'Sembunyikan kata sandi'
+                                            : 'Lihat kata sandi'
+                                    }
+                                    className="absolute top-1/2 right-2.5 -translate-y-1/2 text-[var(--portal-color-muted)]"
+                                >
+                                    {showPasswords.current ? (
+                                        <EyeOff className="size-4" />
+                                    ) : (
+                                        <Eye className="size-4" />
+                                    )}
+                                </button>
+                            </div>
+                        </div>
+
+                        <div className="space-y-1">
+                            <label
+                                htmlFor="portal_new_password"
+                                className="text-xs font-semibold text-[var(--portal-color-ink-soft)]"
+                            >
+                                Kata sandi baru
+                            </label>
+                            <div className="relative">
+                                <input
+                                    id="portal_new_password"
+                                    type={
+                                        showPasswords.next ? 'text' : 'password'
+                                    }
+                                    autoComplete="new-password"
+                                    value={passwordForm.password}
+                                    onChange={(e) =>
+                                        setPasswordForm((prev) => ({
+                                            ...prev,
+                                            password: e.target.value,
+                                        }))
+                                    }
+                                    className="portal-input h-11 w-full rounded-[var(--portal-radius-control)] border border-[var(--portal-color-rule-strong)] bg-white pr-10 pl-3 text-sm"
+                                    placeholder="Minimal 8 karakter"
+                                    required
+                                />
+                                <button
+                                    type="button"
+                                    onClick={() =>
+                                        setShowPasswords((prev) => ({
+                                            ...prev,
+                                            next: !prev.next,
+                                        }))
+                                    }
+                                    aria-label={
+                                        showPasswords.next
+                                            ? 'Sembunyikan kata sandi baru'
+                                            : 'Lihat kata sandi baru'
+                                    }
+                                    className="absolute top-1/2 right-2.5 -translate-y-1/2 text-[var(--portal-color-muted)]"
+                                >
+                                    {showPasswords.next ? (
+                                        <EyeOff className="size-4" />
+                                    ) : (
+                                        <Eye className="size-4" />
+                                    )}
+                                </button>
+                            </div>
+                        </div>
+
+                        <div className="space-y-1">
+                            <label
+                                htmlFor="portal_password_confirmation"
+                                className="text-xs font-semibold text-[var(--portal-color-ink-soft)]"
+                            >
+                                Konfirmasi kata sandi baru
+                            </label>
+                            <div className="relative">
+                                <input
+                                    id="portal_password_confirmation"
+                                    type={
+                                        showPasswords.confirm
+                                            ? 'text'
+                                            : 'password'
+                                    }
+                                    autoComplete="new-password"
+                                    value={passwordForm.password_confirmation}
+                                    onChange={(e) =>
+                                        setPasswordForm((prev) => ({
+                                            ...prev,
+                                            password_confirmation:
+                                                e.target.value,
+                                        }))
+                                    }
+                                    className="portal-input h-11 w-full rounded-[var(--portal-radius-control)] border border-[var(--portal-color-rule-strong)] bg-white pr-10 pl-3 text-sm"
+                                    placeholder="Ulangi kata sandi baru"
+                                    required
+                                />
+                                <button
+                                    type="button"
+                                    onClick={() =>
+                                        setShowPasswords((prev) => ({
+                                            ...prev,
+                                            confirm: !prev.confirm,
+                                        }))
+                                    }
+                                    aria-label={
+                                        showPasswords.confirm
+                                            ? 'Sembunyikan konfirmasi kata sandi'
+                                            : 'Lihat konfirmasi kata sandi'
+                                    }
+                                    className="absolute top-1/2 right-2.5 -translate-y-1/2 text-[var(--portal-color-muted)]"
+                                >
+                                    {showPasswords.confirm ? (
+                                        <EyeOff className="size-4" />
+                                    ) : (
+                                        <Eye className="size-4" />
+                                    )}
+                                </button>
+                            </div>
+                        </div>
+
+                        <button
+                            type="submit"
+                            disabled={isSavingPassword}
+                            className="portal-primary-bg inline-flex h-11 w-full items-center justify-center gap-2 rounded-[var(--portal-radius-control)] text-xs font-bold text-white disabled:opacity-60"
+                        >
+                            <Save className="size-4" />
+                            {isSavingPassword
+                                ? 'Menyimpan...'
+                                : 'Simpan Kata Sandi'}
+                        </button>
+                    </form>
                 </ProfileAccordion>
             </div>
 

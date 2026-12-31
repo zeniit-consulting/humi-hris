@@ -12,7 +12,9 @@ use App\Models\User;
 use App\Services\EmployeeProfileCompletionService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rules\Password;
 
 class ProfileController extends Controller
 {
@@ -278,5 +280,31 @@ class ProfileController extends Controller
             'face_photo_url' => null,
             'face_enrolled_at' => null,
         ], 'Data pengenalan verifikasi wajah berhasil dihapus.');
+    }
+
+    /**
+     * Perbarui kata sandi akun karyawan secara mandiri dari HSS / aplikasi mobile.
+     */
+    public function updatePassword(Request $request): JsonResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+
+        $validated = $request->validate([
+            'current_password' => ['required', 'current_password'],
+            'password' => ['required', Password::defaults(), 'confirmed'],
+        ], [
+            'current_password.required' => 'Kata sandi saat ini wajib diisi.',
+            'current_password.current_password' => 'Kata sandi saat ini tidak sesuai.',
+            'password.required' => 'Kata sandi baru wajib diisi.',
+            'password.confirmed' => 'Konfirmasi kata sandi baru tidak cocok.',
+            'password.min' => 'Kata sandi baru minimal :min karakter.',
+        ]);
+
+        $user->forceFill([
+            'password' => Hash::make($validated['password']),
+        ])->save();
+
+        return $this->success(null, 'Kata sandi berhasil diperbarui.');
     }
 }

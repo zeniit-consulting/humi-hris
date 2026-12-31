@@ -659,4 +659,33 @@ class RecentHrisUpdatesTest extends TestCase
         $this->assertSame(12, (int) $items[$seniorEmployee->id]->thr_months_of_service);
         $this->assertSame(6_000_000.0, (float) $items[$seniorEmployee->id]->thr_amount);
     }
+
+    public function test_portal_employee_can_update_password_with_current_password_check(): void
+    {
+        $owner = User::factory()->create(['role' => 'admin', 'email_verified_at' => now()]);
+        $employee = Employee::factory()->create(['user_id' => $owner->id]);
+        $employeeUser = User::factory()->create([
+            'role' => 'user',
+            'parent_user_id' => $owner->id,
+            'employee_id' => $employee->id,
+            'password' => \Illuminate\Support\Facades\Hash::make('OldPassword123!'),
+            'email_verified_at' => now(),
+        ]);
+
+        // Wrong current password rejected
+        $this->actingAs($employeeUser)->putJson('/portal/api/profile/password', [
+            'current_password' => 'WrongPass123!',
+            'password' => 'NewPassword123!',
+            'password_confirmation' => 'NewPassword123!',
+        ])->assertUnprocessable()->assertJsonValidationErrors(['current_password']);
+
+        // Correct current password updates hash
+        $this->actingAs($employeeUser)->putJson('/portal/api/profile/password', [
+            'current_password' => 'OldPassword123!',
+            'password' => 'NewPassword123!',
+            'password_confirmation' => 'NewPassword123!',
+        ])->assertOk();
+
+        $this->assertTrue(\Illuminate\Support\Facades\Hash::check('NewPassword123!', $employeeUser->refresh()->password));
+    }
 }

@@ -1,8 +1,9 @@
 import { queryParams, type RouteQueryOptions, type RouteDefinition, type RouteFormDefinition } from './../../../../wayfinder'
 import bankAccount from './bank-account'
+import password from './password'
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\ProfileController::show
-* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:24
+* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:26
 * @route '/api/mobile/v1/profile'
 */
 export const show = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -17,7 +18,7 @@ show.definition = {
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\ProfileController::show
-* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:24
+* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:26
 * @route '/api/mobile/v1/profile'
 */
 show.url = (options?: RouteQueryOptions) => {
@@ -26,7 +27,7 @@ show.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\ProfileController::show
-* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:24
+* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:26
 * @route '/api/mobile/v1/profile'
 */
 show.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -36,7 +37,7 @@ show.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\ProfileController::show
-* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:24
+* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:26
 * @route '/api/mobile/v1/profile'
 */
 show.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -46,7 +47,7 @@ show.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\ProfileController::show
-* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:24
+* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:26
 * @route '/api/mobile/v1/profile'
 */
 const showForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -56,7 +57,7 @@ const showForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\ProfileController::show
-* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:24
+* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:26
 * @route '/api/mobile/v1/profile'
 */
 showForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -66,7 +67,7 @@ showForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\ProfileController::show
-* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:24
+* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:26
 * @route '/api/mobile/v1/profile'
 */
 showForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -83,7 +84,7 @@ show.form = showForm
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\ProfileController::update
-* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:90
+* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:92
 * @route '/api/mobile/v1/profile'
 */
 export const update = (options?: RouteQueryOptions): RouteDefinition<'put'> => ({
@@ -98,7 +99,7 @@ update.definition = {
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\ProfileController::update
-* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:90
+* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:92
 * @route '/api/mobile/v1/profile'
 */
 update.url = (options?: RouteQueryOptions) => {
@@ -107,7 +108,7 @@ update.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\ProfileController::update
-* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:90
+* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:92
 * @route '/api/mobile/v1/profile'
 */
 update.put = (options?: RouteQueryOptions): RouteDefinition<'put'> => ({
@@ -117,7 +118,7 @@ update.put = (options?: RouteQueryOptions): RouteDefinition<'put'> => ({
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\ProfileController::update
-* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:90
+* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:92
 * @route '/api/mobile/v1/profile'
 */
 const updateForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -132,7 +133,7 @@ const updateForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> =>
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\ProfileController::update
-* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:90
+* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:92
 * @route '/api/mobile/v1/profile'
 */
 updateForm.put = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -149,7 +150,7 @@ update.form = updateForm
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\ProfileController::enrollFace
-* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:195
+* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:197
 * @route '/api/mobile/v1/profile/enroll-face'
 */
 export const enrollFace = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -164,7 +165,7 @@ enrollFace.definition = {
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\ProfileController::enrollFace
-* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:195
+* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:197
 * @route '/api/mobile/v1/profile/enroll-face'
 */
 enrollFace.url = (options?: RouteQueryOptions) => {
@@ -173,7 +174,7 @@ enrollFace.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\ProfileController::enrollFace
-* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:195
+* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:197
 * @route '/api/mobile/v1/profile/enroll-face'
 */
 enrollFace.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -183,7 +184,7 @@ enrollFace.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\ProfileController::enrollFace
-* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:195
+* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:197
 * @route '/api/mobile/v1/profile/enroll-face'
 */
 const enrollFaceForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -193,7 +194,7 @@ const enrollFaceForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\ProfileController::enrollFace
-* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:195
+* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:197
 * @route '/api/mobile/v1/profile/enroll-face'
 */
 enrollFaceForm.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -205,7 +206,7 @@ enrollFace.form = enrollFaceForm
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\ProfileController::deleteFace
-* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:248
+* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:250
 * @route '/api/mobile/v1/profile/delete-face'
 */
 export const deleteFace = (options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
@@ -220,7 +221,7 @@ deleteFace.definition = {
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\ProfileController::deleteFace
-* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:248
+* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:250
 * @route '/api/mobile/v1/profile/delete-face'
 */
 deleteFace.url = (options?: RouteQueryOptions) => {
@@ -229,7 +230,7 @@ deleteFace.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\ProfileController::deleteFace
-* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:248
+* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:250
 * @route '/api/mobile/v1/profile/delete-face'
 */
 deleteFace.delete = (options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
@@ -239,7 +240,7 @@ deleteFace.delete = (options?: RouteQueryOptions): RouteDefinition<'delete'> => 
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\ProfileController::deleteFace
-* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:248
+* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:250
 * @route '/api/mobile/v1/profile/delete-face'
 */
 deleteFace.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -249,7 +250,7 @@ deleteFace.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\ProfileController::deleteFace
-* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:248
+* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:250
 * @route '/api/mobile/v1/profile/delete-face'
 */
 const deleteFaceForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -264,7 +265,7 @@ const deleteFaceForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\ProfileController::deleteFace
-* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:248
+* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:250
 * @route '/api/mobile/v1/profile/delete-face'
 */
 deleteFaceForm.delete = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -279,7 +280,7 @@ deleteFaceForm.delete = (options?: RouteQueryOptions): RouteFormDefinition<'post
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\ProfileController::deleteFace
-* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:248
+* @see app/Http/Controllers/Api/Mobile/V1/ProfileController.php:250
 * @route '/api/mobile/v1/profile/delete-face'
 */
 deleteFaceForm.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -293,6 +294,7 @@ const profile = {
     show: Object.assign(show, show),
     update: Object.assign(update, update),
     bankAccount: Object.assign(bankAccount, bankAccount),
+    password: Object.assign(password, password),
     enrollFace: Object.assign(enrollFace, enrollFace),
     deleteFace: Object.assign(deleteFace, deleteFace),
 }
