@@ -17,6 +17,7 @@ export type PortalLinkMap = {
     kasbons?: string;
     payroll: string;
     activity?: string;
+    activity_logs?: string;
     client_visits?: string;
     performance_activity?: string;
     reprimands?: string;

@@ -12,6 +12,7 @@ import PortalApprovalController from './PortalApprovalController'
 import PortalPerformanceController from './PortalPerformanceController'
 import PortalClientVisitController from './PortalClientVisitController'
 import PortalExitChecklistController from './PortalExitChecklistController'
+import PortalActivityLogController from './PortalActivityLogController'
 import PushSubscriptionController from './PushSubscriptionController'
 
 const Api = {
@@ -29,6 +30,7 @@ const Api = {
     PortalPerformanceController: Object.assign(PortalPerformanceController, PortalPerformanceController),
     PortalClientVisitController: Object.assign(PortalClientVisitController, PortalClientVisitController),
     PortalExitChecklistController: Object.assign(PortalExitChecklistController, PortalExitChecklistController),
+    PortalActivityLogController: Object.assign(PortalActivityLogController, PortalActivityLogController),
     PushSubscriptionController: Object.assign(PushSubscriptionController, PushSubscriptionController),
 }
 

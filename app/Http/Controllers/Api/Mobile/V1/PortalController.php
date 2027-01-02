@@ -504,6 +504,7 @@ class PortalController extends Controller
                 'exit_checklist' => '/portal/exit-checklist',
                 'payroll' => route('portal.payroll'),
                 'activity' => route('portal.activity'),
+                'activity_logs' => route('portal.activity.logs'),
                 'client_visits' => route('portal.activity.client-visits'),
                 'performance_activity' => route('portal.activity.performance'),
                 'reprimands' => route('portal.reprimands'),

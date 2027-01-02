@@ -1422,4 +1422,62 @@ class RecentHrisUpdatesTest extends TestCase
                 ->where('attendances.data.0.id', $attOld->id)
                 ->where('attendances.data.1.id', $attNew->id));
     }
+
+    public function test_portal_employee_can_crud_own_daily_activity_logs_with_isolation(): void
+    {
+        $owner = User::factory()->create(['role' => 'admin', 'email_verified_at' => now()]);
+        $empA = Employee::factory()->create(['user_id' => $owner->id, 'is_active' => true, 'employment_status' => 'active']);
+        $empB = Employee::factory()->create(['user_id' => $owner->id, 'is_active' => true, 'employment_status' => 'active']);
+
+        $userA = User::factory()->create(['role' => 'user', 'parent_user_id' => $owner->id, 'employee_id' => $empA->id, 'email_verified_at' => now()]);
+        $userB = User::factory()->create(['role' => 'user', 'parent_user_id' => $owner->id, 'employee_id' => $empB->id, 'email_verified_at' => now()]);
+
+        // Page renders & summary link exists
+        $this->actingAs($userA)->get('/portal/activity/logs')->assertOk();
+        $this->actingAs($userA)->getJson('/portal/api/summary?view=context')
+            ->assertOk()
+            ->assertJsonPath('data.links.activity_logs', route('portal.activity.logs'));
+
+        // Create
+        $createRes = $this->actingAs($userA)->postJson('/portal/api/activity-logs', [
+            'activity_date' => '2027-01-02',
+            'title' => 'Rekap laporan harian',
+            'category' => 'pekerjaan',
+            'start_time' => '09:00',
+            'end_time' => '11:30',
+            'description' => 'Menyelesaikan rekap penjualan harian.',
+        ])->assertCreated()->assertJsonPath('data.title', 'Rekap laporan harian');
+
+        $logId = (int) $createRes->json('data.id');
+
+        // List shows own entry
+        $this->actingAs($userA)->getJson('/portal/api/activity-logs?month=2027-01')
+            ->assertOk()
+            ->assertJsonCount(1, 'data.items');
+
+        // Other employee cannot see, edit, or delete
+        $this->actingAs($userB)->getJson('/portal/api/activity-logs?month=2027-01')
+            ->assertOk()
+            ->assertJsonCount(0, 'data.items');
+        $this->actingAs($userB)->putJson("/portal/api/activity-logs/{$logId}", [
+            'activity_date' => '2027-01-02', 'title' => 'Hack',
+        ])->assertNotFound();
+        $this->actingAs($userB)->deleteJson("/portal/api/activity-logs/{$logId}")
+            ->assertNotFound();
+
+        // Update & delete by owner employee
+        $this->actingAs($userA)->putJson("/portal/api/activity-logs/{$logId}", [
+            'activity_date' => '2027-01-02',
+            'title' => 'Rekap & kirim laporan',
+            'category' => 'rapat',
+            'start_time' => '09:00',
+            'end_time' => '12:00',
+            'description' => 'Sudah dibahas dengan tim.',
+        ])->assertOk()->assertJsonPath('data.title', 'Rekap & kirim laporan');
+
+        $this->actingAs($userA)->deleteJson("/portal/api/activity-logs/{$logId}")
+            ->assertOk();
+
+        $this->assertDatabaseMissing('employee_activity_logs', ['id' => $logId]);
+    }
 }

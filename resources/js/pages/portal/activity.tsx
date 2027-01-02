@@ -37,6 +37,7 @@ const fallbackLinks: PortalLinkMap = {
     overtimes: '/portal/overtimes',
     payroll: '/portal/payroll',
     activity: '/portal/activity',
+    activity_logs: '/portal/activity/logs',
     client_visits: '/portal/activity/client-visits',
     performance_activity: '/portal/activity/performance',
     reprimands: '/portal/reprimands',
@@ -61,9 +62,9 @@ const menuItems: ActivityItem[] = [
     },
     {
         title: 'Catatan Aktivitas',
-        description: 'Ringkasan pekerjaan harian dan log aktivitas portal.',
-        hrefKey: 'performance_activity',
-        fallbackHref: '/portal/activity/performance',
+        description: 'Catat pekerjaan harian saat bekerja.',
+        hrefKey: 'activity_logs',
+        fallbackHref: '/portal/activity/logs',
         icon: ClipboardList,
     },
     {

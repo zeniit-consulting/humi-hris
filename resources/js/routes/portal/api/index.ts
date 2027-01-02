@@ -20,6 +20,7 @@ import reprimands from './reprimands'
 import approvals from './approvals'
 import performances from './performances'
 import clientVisits from './client-visits'
+import activityLogs from './activity-logs'
 import pushSubscriptions from './push-subscriptions'
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\PortalController::summary
@@ -125,6 +126,7 @@ const api = {
     approvals: Object.assign(approvals, approvals),
     performances: Object.assign(performances, performances),
     clientVisits: Object.assign(clientVisits, clientVisits),
+    activityLogs: Object.assign(activityLogs, activityLogs),
     pushSubscriptions: Object.assign(pushSubscriptions, pushSubscriptions),
 }
 
