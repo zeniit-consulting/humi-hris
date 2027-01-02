@@ -344,7 +344,7 @@ class AttendanceController extends Controller
             ->where('user_id', $ownerId)
             ->whereBetween('attendance_date', [$hStartDate->toDateString(), $hEndDate->toDateString()])
             ->when($filters['employee_id'] !== '', fn ($q) => $q->where('employee_id', $filters['employee_id']))
-            ->get(['id', 'employee_id', 'attendance_date', 'status', 'check_in_at', 'check_out_at', 'late_minutes'])
+            ->get(['id', 'employee_id', 'attendance_date', 'status', 'timezone', 'check_in_at', 'check_out_at', 'late_minutes'])
             ->groupBy(fn ($a) => $a->employee_id.'_'.$a->attendance_date->toDateString());
 
         $allSchedules = EmployeeSchedule::query()
@@ -475,8 +475,9 @@ class AttendanceController extends Controller
                             ? $this->resolveShiftName('OFF', $shiftLookup, defaultLabel: 'OFF')
                             : ($sched ? 'Reguler' : '-')));
 
-                $checkInStr = $att?->check_in_at ? Carbon::parse($att->check_in_at)->format('H:i') : null;
-                $checkOutStr = $att?->check_out_at ? Carbon::parse($att->check_out_at)->format('H:i') : null;
+                $rowTz = $this->validTimezone($att?->timezone) ?? $this->validTimezone($emp->timezone) ?? config('app.timezone');
+                $checkInStr = $att?->check_in_at ? Carbon::parse($att->check_in_at, config('app.timezone'))->setTimezone($rowTz)->format('H:i') : null;
+                $checkOutStr = $att?->check_out_at ? Carbon::parse($att->check_out_at, config('app.timezone'))->setTimezone($rowTz)->format('H:i') : null;
 
                 $days[$dateKey] = [
                     'shift_code' => $cellShiftCode,
@@ -817,6 +818,7 @@ class AttendanceController extends Controller
         $ownerId = $request->user()->accountOwnerId();
         $timezone = $this->deviceTimezone($request);
         $this->normalizeAttendanceTimestamps($validated, $timezone);
+        $validated['shift_id'] ??= $statusService->resolveShift($validated, $ownerId, $timezone)?->id;
         $validated = array_merge($validated, $statusService->resolveStatusAttributes($validated, $ownerId, $timezone));
 
         $attendance = EmployeeAttendance::updateOrCreate(
@@ -825,6 +827,7 @@ class AttendanceController extends Controller
                 'attendance_date' => $validated['attendance_date'],
             ],
             [
+                'shift_id' => $validated['shift_id'] ?? null,
                 'status' => $validated['status'],
                 'timezone' => $timezone,
                 'late_minutes' => $validated['late_minutes'] ?? null,

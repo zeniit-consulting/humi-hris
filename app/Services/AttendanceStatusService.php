@@ -56,14 +56,7 @@ class AttendanceStatusService
         if ($nextSchedule) {
             $nextStartTime = $nextSchedule->start_time;
             if (! $nextStartTime && $nextSchedule->shift_code) {
-                $nextStartTime = WorkShift::query()
-                    ->where('user_id', $attendance->user_id)
-                    ->where('is_day_off', false)
-                    ->where(function ($query) use ($nextSchedule): void {
-                        $query->where('code', $nextSchedule->shift_code)
-                            ->orWhere('name', $nextSchedule->shift_code);
-                    })
-                    ->value('start_time');
+                $nextStartTime = $this->findWorkShiftByCode((int) $attendance->user_id, $nextSchedule->shift_code)?->start_time;
             }
 
             if ($nextStartTime) {

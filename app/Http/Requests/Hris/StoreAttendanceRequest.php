@@ -43,17 +43,22 @@ class StoreAttendanceRequest extends FormRequest
             return;
         }
 
-        $openAttendanceExists = \App\Models\EmployeeAttendance::query()
+        $statusService = app(\App\Services\AttendanceStatusService::class);
+        $hasActiveOpenAttendance = \App\Models\EmployeeAttendance::query()
+            ->with('shift:id,code,name,start_time,end_time,is_day_off')
             ->where('employee_id', $employee->id)
             ->whereNull('check_out_at')
             ->whereDate('attendance_date', '>=', $referenceTime->copy()->subDay()->toDateString())
-            ->exists();
+            ->orderByDesc('attendance_date')
+            ->orderByDesc('id')
+            ->get()
+            ->contains(fn (\App\Models\EmployeeAttendance $attendance): bool => $statusService->isOpenAttendanceActive($attendance, $referenceTime, $timezone));
 
-        if ($openAttendanceExists) {
+        if ($hasActiveOpenAttendance) {
             return;
         }
 
-        $upcomingMidnight = app(\App\Services\AttendanceStatusService::class)->resolveUpcomingMidnightShift(
+        $upcomingMidnight = $statusService->resolveUpcomingMidnightShift(
             $employee,
             $referenceTime,
             $user->accountOwnerId(),

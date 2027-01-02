@@ -467,6 +467,7 @@ class AttendanceController extends Controller
             $validated['liveness_duration_ms'],
         );
 
+        $effectiveTimezone = $employeeAttendance->timezone ?: $timezone;
         $statusInput = array_merge([
             'employee_id' => $employeeAttendance->employee_id,
             'shift_id' => $employeeAttendance->shift_id,
@@ -475,8 +476,8 @@ class AttendanceController extends Controller
             'check_in_at' => $employeeAttendance->check_in_at?->toIso8601String(),
             'check_out_at' => $employeeAttendance->check_out_at?->toIso8601String(),
         ], $validated);
-        $validated = array_merge($validated, $statusService->resolveStatusAttributes($statusInput, $user->accountOwnerId(), $timezone));
-        $validated['timezone'] = $employeeAttendance->timezone ?: $timezone;
+        $validated = array_merge($validated, $statusService->resolveStatusAttributes($statusInput, $user->accountOwnerId(), $effectiveTimezone));
+        $validated['timezone'] = $effectiveTimezone;
 
         $effectiveBreakStart = array_key_exists('break_start_at', $validated)
             ? $validated['break_start_at']
@@ -506,14 +507,14 @@ class AttendanceController extends Controller
 
         $employeeAttendance->update($validated);
 
-        app(AutoOvertimeService::class)->syncFromAttendance($employeeAttendance, $user->accountOwnerId(), $timezone);
+        app(AutoOvertimeService::class)->syncFromAttendance($employeeAttendance, $user->accountOwnerId(), $effectiveTimezone);
 
         $employeeAttendance->refresh()->load(['employee:id,employee_code,first_name,last_name', 'shift:id,code,name,start_time,end_time,is_day_off,late_tolerance_minutes']);
 
         return $this->success([
-            ...$this->payload($employeeAttendance, $timezone),
+            ...$this->payload($employeeAttendance, $effectiveTimezone),
             'overtime_detection' => $this->isSelfServiceUser($user)
-                ? app(AutoOvertimeService::class)->detectOvertime($employeeAttendance, $user->accountOwnerId(), $timezone)
+                ? app(AutoOvertimeService::class)->detectOvertime($employeeAttendance, $user->accountOwnerId(), $effectiveTimezone)
                 : null,
         ], 'Absensi berhasil diperbarui.');
     }
