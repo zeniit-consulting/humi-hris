@@ -1,14 +1,19 @@
 import { Head, useForm } from '@inertiajs/react';
 import { CalendarDays } from 'lucide-react';
 import Heading from '@/components/heading';
+import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import AppLayout from '@/layouts/app-layout';
 import SettingsLayout from '@/layouts/settings/layout';
 import type { BreadcrumbItem } from '@/types';
 
 type LeaveSettings = {
     allowed_leave_types: string[];
+    leave_form_signer_name: string;
+    leave_form_signer_position: string;
 };
 
 const breadcrumbs: BreadcrumbItem[] = [
@@ -34,6 +39,9 @@ export default function LeaveSettingsPage({
             'unpaid',
             'other',
         ],
+        leave_form_signer_name: settings.leave_form_signer_name ?? '',
+        leave_form_signer_position:
+            settings.leave_form_signer_position || 'Direktur Utama',
     });
 
     const submit = (e: React.FormEvent) => {
@@ -100,6 +108,59 @@ export default function LeaveSettingsPage({
                                         {form.errors.allowed_leave_types}
                                     </p>
                                 )}
+                            </CardContent>
+                        </Card>
+
+                        <Card>
+                            <CardHeader>
+                                <CardTitle>Penandatangan Default Formulir Cuti</CardTitle>
+                                <CardDescription>
+                                    Mengatur nama dan jabatan default pada kolom tanda tangan kanan (Disetujui Oleh) di dokumen PDF formulir permohonan cuti.
+                                </CardDescription>
+                            </CardHeader>
+                            <CardContent className="space-y-4">
+                                <div className="grid gap-4 sm:grid-cols-2">
+                                    <div className="grid gap-2">
+                                        <Label htmlFor="leave_form_signer_position">
+                                            Jabatan penandatangan default
+                                        </Label>
+                                        <Input
+                                            id="leave_form_signer_position"
+                                            value={form.data.leave_form_signer_position}
+                                            onChange={(e) =>
+                                                form.setData(
+                                                    'leave_form_signer_position',
+                                                    e.target.value,
+                                                )
+                                            }
+                                            maxLength={150}
+                                            placeholder="Direktur Utama"
+                                        />
+                                        <InputError
+                                            message={form.errors.leave_form_signer_position}
+                                        />
+                                    </div>
+                                    <div className="grid gap-2">
+                                        <Label htmlFor="leave_form_signer_name">
+                                            Nama penandatangan default (opsional)
+                                        </Label>
+                                        <Input
+                                            id="leave_form_signer_name"
+                                            value={form.data.leave_form_signer_name}
+                                            onChange={(e) =>
+                                                form.setData(
+                                                    'leave_form_signer_name',
+                                                    e.target.value,
+                                                )
+                                            }
+                                            maxLength={150}
+                                            placeholder="Kosongkan untuk mengikuti nama approver"
+                                        />
+                                        <InputError
+                                            message={form.errors.leave_form_signer_name}
+                                        />
+                                    </div>
+                                </div>
 
                                 <div className="flex items-center gap-3 pt-2">
                                     <Button type="submit" disabled={form.processing}>

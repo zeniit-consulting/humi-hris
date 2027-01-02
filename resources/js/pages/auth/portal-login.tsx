@@ -1,5 +1,5 @@
 import { Head, Link, useForm } from '@inertiajs/react';
-import { AlertCircle, Download, IdCard, Smartphone } from 'lucide-react';
+import { AlertCircle, Download, Eye, EyeOff, IdCard, KeyRound } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import SeoHead from '@/components/seo-head';
@@ -25,10 +25,11 @@ const isPwaStandalone = () =>
 export default function PortalLogin() {
     const form = useForm({
         employee_code: '',
-        phone: '',
+        password: '',
     });
     const employeeCodeRef = useRef<HTMLInputElement>(null);
-    const phoneRef = useRef<HTMLInputElement>(null);
+    const passwordRef = useRef<HTMLInputElement>(null);
+    const [showPassword, setShowPassword] = useState(false);
     const [installPrompt, setInstallPrompt] =
         useState<BeforeInstallPromptEvent | null>(null);
 
@@ -66,10 +67,10 @@ export default function PortalLogin() {
             employeeCodeRef.current?.focus();
             return;
         }
-        if (form.errors.phone) {
-            phoneRef.current?.focus();
+        if (form.errors.password) {
+            passwordRef.current?.focus();
         }
-    }, [form.errors.employee_code, form.errors.phone]);
+    }, [form.errors.employee_code, form.errors.password]);
 
     const handleInstallPwa = async () => {
         if (!installPrompt) {
@@ -108,7 +109,7 @@ export default function PortalLogin() {
             </Head>
             <SeoHead
                 title="HSS (Humi Self-service)"
-                description="Masuk ke HSS (Humi Self-service) menggunakan ID karyawan dan nomor WhatsApp terdaftar."
+                description="Masuk ke HSS (Humi Self-service) menggunakan ID karyawan dan kata sandi Anda."
                 canonicalPath="/portal/login"
                 noIndex
             />
@@ -181,8 +182,8 @@ export default function PortalLogin() {
                         <header className="portal-auth__form-heading">
                             <h1 id="portal-login-title">Masuk HSS</h1>
                             <p>
-                                Masukkan ID karyawan dan nomor WhatsApp yang
-                                terdaftar di perusahaan.
+                                Masukkan ID karyawan dan kata sandi akun Anda
+                                (default: nomor WhatsApp terdaftar).
                             </p>
                         </header>
 
@@ -244,43 +245,68 @@ export default function PortalLogin() {
                             </div>
 
                             <div className="portal-auth__field">
-                                <Label htmlFor="phone">Nomor WhatsApp</Label>
-                                <div className="portal-auth__input-wrap">
-                                    <Smartphone
+                                <Label htmlFor="password">Kata Sandi</Label>
+                                <div className="portal-auth__input-wrap relative">
+                                    <KeyRound
                                         aria-hidden="true"
                                         className="portal-auth__input-icon"
                                     />
                                     <Input
-                                        ref={phoneRef}
-                                        id="phone"
-                                        name="phone"
-                                        type="tel"
-                                        inputMode="tel"
-                                        value={form.data.phone}
+                                        ref={passwordRef}
+                                        id="password"
+                                        name="password"
+                                        type={
+                                            showPassword ? 'text' : 'password'
+                                        }
+                                        value={form.data.password}
                                         onChange={(event) =>
                                             form.setData(
-                                                'phone',
+                                                'password',
                                                 event.target.value,
                                             )
                                         }
-                                        autoComplete="tel"
+                                        autoComplete="current-password"
                                         enterKeyHint="done"
-                                        placeholder="0812 3456 7890"
+                                        placeholder="Masukkan kata sandi"
                                         required
                                         aria-invalid={Boolean(
-                                            form.errors.phone,
+                                            form.errors.password,
                                         )}
                                         aria-describedby={
-                                            form.errors.phone
-                                                ? 'phone_error'
+                                            form.errors.password
+                                                ? 'password_error'
                                                 : undefined
                                         }
-                                        className="portal-auth__input portal-auth__input--icon portal-focus-ring"
+                                        className="portal-auth__input portal-auth__input--icon portal-focus-ring pr-11"
                                     />
+                                    <button
+                                        type="button"
+                                        onClick={() =>
+                                            setShowPassword((prev) => !prev)
+                                        }
+                                        aria-label={
+                                            showPassword
+                                                ? 'Sembunyikan kata sandi'
+                                                : 'Lihat kata sandi'
+                                        }
+                                        className="portal-focus-ring absolute inset-y-0 right-0 flex w-11 items-center justify-center text-muted-foreground hover:text-foreground"
+                                    >
+                                        {showPassword ? (
+                                            <EyeOff
+                                                aria-hidden="true"
+                                                className="size-4"
+                                            />
+                                        ) : (
+                                            <Eye
+                                                aria-hidden="true"
+                                                className="size-4"
+                                            />
+                                        )}
+                                    </button>
                                 </div>
-                                {form.errors.phone ? (
+                                {form.errors.password ? (
                                     <p
-                                        id="phone_error"
+                                        id="password_error"
                                         role="alert"
                                         className="portal-auth__error"
                                     >
@@ -288,7 +314,7 @@ export default function PortalLogin() {
                                             aria-hidden="true"
                                             className="size-4 shrink-0"
                                         />
-                                        <span>{form.errors.phone}</span>
+                                        <span>{form.errors.password}</span>
                                     </p>
                                 ) : null}
                             </div>

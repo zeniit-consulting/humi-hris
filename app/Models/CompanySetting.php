@@ -35,6 +35,7 @@ class CompanySetting extends Model
     protected $fillable = [
         'business_travel_enabled', 'medical_benefits_enabled',
         'document_signer_name', 'document_signer_position', 'document_signature_path', 'document_stamp_path',
+        'leave_form_signer_name', 'leave_form_signer_position',
         'daily_allowance_half_pay_enabled', 'daily_allowance_late_hours', 'daily_allowance_early_hours', 'daily_allowance_half_pay_names',
         'user_id',
         'name',

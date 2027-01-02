@@ -303,6 +303,8 @@ class ProfileController extends Controller
 
         $user->forceFill([
             'password' => Hash::make($validated['password']),
+            'password_changed_at' => now(),
+            'requires_password_change' => false,
         ])->save();
 
         return $this->success(null, 'Kata sandi berhasil diperbarui.');

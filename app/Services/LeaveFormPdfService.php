@@ -3,7 +3,9 @@
 namespace App\Services;
 
 use App\Models\CompanySetting;
+use App\Models\Employee;
 use App\Models\EmployeeLeaveBalance;
+use App\Models\EmployeeSchedule;
 use App\Models\LeaveRequest;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Barryvdh\DomPDF\PDF as DomPdfInstance;
@@ -50,7 +52,7 @@ class LeaveFormPdfService
 
         $startDate = $leave->start_date ? Carbon::parse($leave->start_date) : null;
         $endDate = $leave->end_date ? Carbon::parse($leave->end_date) : null;
-        $returnDate = $this->resolveReturnDate($endDate);
+        $returnDate = $this->resolveReturnDate($endDate, $employee);
 
         $year = $startDate?->year ?? (int) now()->year;
         $leaveBalance = $employee
@@ -81,13 +83,18 @@ class LeaveFormPdfService
         $backupPosition = trim((string) ($options['backup_position'] ?? ''));
         $backupTasks = trim((string) ($options['backup_tasks'] ?? ''));
 
-        $approverName = $leave->approver?->name
-            ?? $leave->firstApprover?->name
-            ?? $companySetting?->document_signer_name
-            ?? '';
-        $approverPosition = $leave->approver
-            ? 'Atasan / HRD'
-            : ($companySetting?->document_signer_position ?? 'Atasan / HRD');
+        $configuredSignerName = trim((string) ($companySetting?->leave_form_signer_name ?? ''));
+        $configuredSignerPosition = trim((string) ($companySetting?->leave_form_signer_position ?? ''));
+
+        $approverName = $configuredSignerName !== ''
+            ? $configuredSignerName
+            : ($leave->approver?->name
+                ?? $leave->firstApprover?->name
+                ?? $companySetting?->document_signer_name
+                ?? '');
+        $approverPosition = $configuredSignerPosition !== ''
+            ? $configuredSignerPosition
+            : 'Direktur Utama';
 
         $data = [
             'leave' => $leave,
@@ -131,13 +138,47 @@ class LeaveFormPdfService
         return "formulir-cuti-{$safeCode}-{$date}-{$number}.pdf";
     }
 
-    private function resolveReturnDate(?Carbon $endDate): ?Carbon
+    public function resolveReturnDate(?Carbon $endDate, ?Employee $employee = null): ?Carbon
     {
         if (! $endDate) {
             return null;
         }
 
-        $returnDate = $endDate->copy()->addDay();
+        $startCheck = $endDate->copy()->addDay()->startOfDay();
+
+        if ($employee !== null) {
+            $maxDate = $startCheck->copy()->addDays(31);
+            $schedules = EmployeeSchedule::withoutGlobalScopes()
+                ->where('employee_id', $employee->id)
+                ->whereDate('work_date', '>=', $startCheck->toDateString())
+                ->whereDate('work_date', '<=', $maxDate->toDateString())
+                ->orderBy('work_date')
+                ->get(['work_date', 'is_day_off']);
+
+            if ($schedules->isNotEmpty()) {
+                $firstWorkSchedule = $schedules->first(
+                    fn (EmployeeSchedule $schedule): bool => ! $schedule->is_day_off && $schedule->work_date !== null,
+                );
+
+                if ($firstWorkSchedule !== null) {
+                    return Carbon::parse($firstWorkSchedule->work_date);
+                }
+
+                $offDates = $schedules
+                    ->filter(fn (EmployeeSchedule $schedule): bool => (bool) $schedule->is_day_off && $schedule->work_date !== null)
+                    ->map(fn (EmployeeSchedule $schedule): string => Carbon::parse($schedule->work_date)->toDateString())
+                    ->all();
+
+                $returnDate = $startCheck->copy();
+                while ($returnDate->isWeekend() || in_array($returnDate->toDateString(), $offDates, true)) {
+                    $returnDate->addDay();
+                }
+
+                return $returnDate;
+            }
+        }
+
+        $returnDate = $startCheck->copy();
         while ($returnDate->isWeekend()) {
             $returnDate->addDay();
         }

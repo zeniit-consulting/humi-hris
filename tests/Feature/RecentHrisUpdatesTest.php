@@ -687,5 +687,149 @@ class RecentHrisUpdatesTest extends TestCase
         ])->assertOk();
 
         $this->assertTrue(\Illuminate\Support\Facades\Hash::check('NewPassword123!', $employeeUser->refresh()->password));
+        $this->assertNotNull($employeeUser->password_changed_at);
+    }
+
+    public function test_portal_login_accepts_general_password_and_rejects_whatsapp_after_password_change(): void
+    {
+        $owner = User::factory()->create(['role' => 'admin', 'email_verified_at' => now()]);
+        $employee = Employee::factory()->create([
+            'user_id' => $owner->id,
+            'employee_code' => 'EMP-PWD-1',
+            'phone' => '081234567890',
+            'is_active' => true,
+            'employment_status' => 'active',
+        ]);
+
+        // Before changing password, WhatsApp number works via password field
+        $this->post(route('portal.login.authenticate'), [
+            'employee_code' => 'EMP-PWD-1',
+            'password' => '081234567890',
+        ])->assertRedirect(route('portal.index'));
+
+        $portalUser = auth()->user();
+        $this->assertNotNull($portalUser);
+
+        // Employee changes password via self-service HSS
+        $this->actingAs($portalUser)->putJson('/portal/api/profile/password', [
+            'current_password' => '6281234567890',
+            'password' => 'RahasiaBaru123!',
+            'password_confirmation' => 'RahasiaBaru123!',
+        ])->assertOk();
+
+        $this->post(route('logout'));
+
+        // Old WA number is rejected after password change
+        $this->from(route('portal.login'))->post(route('portal.login.authenticate'), [
+            'employee_code' => 'EMP-PWD-1',
+            'password' => '081234567890',
+        ])->assertRedirect(route('portal.login'))->assertSessionHasErrors('password');
+        $this->assertGuest();
+
+        // New general password succeeds
+        $this->post(route('portal.login.authenticate'), [
+            'employee_code' => 'EMP-PWD-1',
+            'password' => 'RahasiaBaru123!',
+        ])->assertRedirect(route('portal.index'));
+        $this->assertAuthenticatedAs($portalUser);
+    }
+
+    public function test_leave_form_signer_setting_defaults_to_direktur_utama_and_persists(): void
+    {
+        $owner = User::factory()->create(['role' => 'admin', 'email_verified_at' => now()]);
+        $setting = CompanySetting::query()->create([
+            'user_id' => $owner->id,
+            'name' => 'PT Cuti Test',
+            'allowed_leave_types' => ['annual'],
+        ]);
+
+        // Default rendered in view is Direktur Utama
+        $employee = Employee::factory()->create(['user_id' => $owner->id]);
+        $leave = LeaveRequest::query()->create([
+            'user_id' => $owner->id,
+            'employee_id' => $employee->id,
+            'leave_type' => 'annual',
+            'start_date' => '2026-12-28',
+            'end_date' => '2026-12-29',
+            'total_days' => 2,
+            'status' => 'approved',
+            'approved_by' => $owner->id,
+        ]);
+
+        $pdfService = app(\App\Services\LeaveFormPdfService::class);
+        $this->assertStringContainsString('Direktur Utama', $pdfService->build($leave)->getDomPDF()->output_html() ?: '');
+
+        // Saving via /settings/leave persists signer name & position
+        $this->actingAs($owner)->patch('/settings/leave', [
+            'allowed_leave_types' => ['annual', 'sick'],
+            'leave_form_signer_name' => 'Andi Wijaya',
+            'leave_form_signer_position' => 'Direktur Operasional',
+        ])->assertRedirect();
+
+        $setting->refresh();
+        $this->assertSame('Andi Wijaya', $setting->leave_form_signer_name);
+        $this->assertSame('Direktur Operasional', $setting->leave_form_signer_position);
+
+        // Resetting position blank falls back to Direktur Utama
+        $this->actingAs($owner)->patch('/settings/leave', [
+            'allowed_leave_types' => ['annual'],
+            'leave_form_signer_name' => '',
+            'leave_form_signer_position' => '',
+        ])->assertRedirect();
+
+        $setting->refresh();
+        $this->assertNull($setting->leave_form_signer_name);
+        $this->assertSame('Direktur Utama', $setting->leave_form_signer_position);
+    }
+
+    public function test_leave_form_return_date_checks_employee_schedules_before_weekend_fallback(): void
+    {
+        $owner = User::factory()->create(['role' => 'admin', 'email_verified_at' => now()]);
+        $employee = Employee::factory()->create(['user_id' => $owner->id]);
+        $pdfService = app(\App\Services\LeaveFormPdfService::class);
+
+        // No schedule: Friday 2026-12-25 -> Monday 2026-12-28
+        $endFriday = \Carbon\Carbon::parse('2026-12-25');
+        $this->assertSame('2026-12-28', $pdfService->resolveReturnDate($endFriday, $employee)?->toDateString());
+
+        // Schedule exists on Saturday 2026-12-26 (working day) -> Saturday 2026-12-26
+        \App\Models\EmployeeSchedule::query()->create([
+            'user_id' => $owner->id,
+            'employee_id' => $employee->id,
+            'work_date' => '2026-12-26',
+            'shift_code' => 'SH_SABTU',
+            'start_time' => '08:00:00',
+            'end_time' => '16:00:00',
+            'is_day_off' => false,
+        ]);
+        $this->assertSame('2026-12-26', $pdfService->resolveReturnDate($endFriday, $employee)?->toDateString());
+
+        // Schedule marks weekday off after leave end (Mon 2026-12-28 ends -> Tue 29 off, Wed 30 off, Thu 31 work)
+        \App\Models\EmployeeSchedule::query()->create([
+            'user_id' => $owner->id,
+            'employee_id' => $employee->id,
+            'work_date' => '2026-12-29',
+            'shift_code' => 'OFF',
+            'is_day_off' => true,
+        ]);
+        \App\Models\EmployeeSchedule::query()->create([
+            'user_id' => $owner->id,
+            'employee_id' => $employee->id,
+            'work_date' => '2026-12-30',
+            'shift_code' => 'OFF',
+            'is_day_off' => true,
+        ]);
+        \App\Models\EmployeeSchedule::query()->create([
+            'user_id' => $owner->id,
+            'employee_id' => $employee->id,
+            'work_date' => '2026-12-31',
+            'shift_code' => 'SH_PAGI',
+            'start_time' => '08:00:00',
+            'end_time' => '16:00:00',
+            'is_day_off' => false,
+        ]);
+
+        $endMonday = \Carbon\Carbon::parse('2026-12-28');
+        $this->assertSame('2026-12-31', $pdfService->resolveReturnDate($endMonday, $employee)?->toDateString());
     }
 }
