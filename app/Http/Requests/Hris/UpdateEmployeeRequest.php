@@ -158,9 +158,6 @@ class UpdateEmployeeRequest extends FormRequest
                 'nullable',
                 'email',
                 'max:150',
-                Rule::unique('employees', 'email')
-                    ->where('user_id', $ownerId)
-                    ->ignore($employee->id),
             ],
             'phone' => ['nullable', 'string', 'max:30'],
             'gender' => ['nullable', Rule::in(['male', 'female', 'other'])],

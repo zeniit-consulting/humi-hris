@@ -6,7 +6,6 @@ use App\Concerns\ProfileValidationRules;
 use App\Support\WhatsAppPhone;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
 
 class ProfileUpdateRequest extends FormRequest
 {
@@ -35,7 +34,6 @@ class ProfileUpdateRequest extends FormRequest
                 'string',
                 'min:10',
                 'max:30',
-                Rule::unique('users', 'phone')->ignore($this->user()->id),
                 function (string $attribute, mixed $value, \Closure $fail): void {
                     if (! WhatsAppPhone::isValid((string) $value)) {
                         $fail('Nomor WhatsApp harus menggunakan format seluler Indonesia yang valid.');

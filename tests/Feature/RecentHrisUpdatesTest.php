@@ -1064,5 +1064,90 @@ class RecentHrisUpdatesTest extends TestCase
             ->post("/hris/employees/{$noPhoneEmployee->id}/reset-password")
             ->assertRedirect()
             ->assertSessionHas('error');
+
+        // Existing linked portal user can still be reset even if another user holds the employee's updated email/phone
+        User::factory()->create([
+            'role' => 'admin',
+            'email' => 'taken-email@example.test',
+            'phone' => '6281277778888',
+        ]);
+        $conflictEmployee = Employee::factory()->create([
+            'user_id' => $owner->id,
+            'employee_code' => 'EMP-CONFLICT',
+            'email' => 'taken-email@example.test',
+            'phone' => '081277778888',
+            'is_active' => true,
+            'employment_status' => 'active',
+        ]);
+        $linkedConflictUser = User::factory()->create([
+            'role' => 'user',
+            'parent_user_id' => $owner->id,
+            'employee_id' => $conflictEmployee->id,
+            'email' => 'old-linked@example.test',
+            'phone' => '6281200009999',
+            'password' => \Illuminate\Support\Facades\Hash::make('OldPass123!'),
+            'password_changed_at' => now(),
+        ]);
+
+        $this->actingAs($owner)
+            ->post("/hris/employees/{$conflictEmployee->id}/reset-password")
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $this->assertTrue(\Illuminate\Support\Facades\Hash::check('6281277778888', $linkedConflictUser->refresh()->password));
+    }
+
+    public function test_employees_email_and_users_phone_are_no_longer_unique_while_users_email_stays_unique(): void
+    {
+        $owner = User::factory()->create([
+            'role' => 'admin',
+            'email' => 'owner-unique@example.test',
+            'phone' => '6281211112222',
+            'email_verified_at' => now(),
+        ]);
+
+        // Duplicate users.phone is allowed
+        $secondUser = User::factory()->create([
+            'role' => 'user',
+            'parent_user_id' => $owner->id,
+            'email' => 'second-user@example.test',
+            'phone' => '6281211112222',
+        ]);
+        $this->assertSame('6281211112222', $secondUser->phone);
+
+        $division = \App\Models\Division::factory()->create(['user_id' => $owner->id]);
+        $position = \App\Models\Position::factory()->create(['user_id' => $owner->id, 'division_id' => $division->id]);
+
+        // Duplicate employees.email & phone within the same company is allowed
+        $payload = [
+            'full_name' => 'Karyawan Satu',
+            'employee_code' => 'DUP-001',
+            'email' => 'shared@example.test',
+            'phone' => '081211112222',
+            'division_id' => $division->id,
+            'position_id' => $position->id,
+            'hire_date' => '2026-01-01',
+            'employment_status' => 'active',
+            'employment_type' => 'PKWTT',
+            'base_salary' => 5000000,
+            'pph21_method' => 'ter_bulanan',
+            'pph21_rate' => 0,
+        ];
+        $this->actingAs($owner)->post('/hris/employees', $payload)->assertSessionHasNoErrors();
+
+        $payload['full_name'] = 'Karyawan Dua';
+        $payload['employee_code'] = 'DUP-002';
+        $this->actingAs($owner)->post('/hris/employees', $payload)->assertSessionHasNoErrors();
+
+        $this->assertSame(
+            2,
+            Employee::query()->where('user_id', $owner->id)->where('email', 'shared@example.test')->count(),
+        );
+
+        // Duplicate users.email is still rejected by DB unique constraint
+        $this->expectException(\Illuminate\Database\QueryException::class);
+        User::factory()->create([
+            'email' => 'owner-unique@example.test',
+        ]);
     }
 }

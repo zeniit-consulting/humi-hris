@@ -1378,7 +1378,6 @@ class EmployeeController extends Controller
                         'nullable',
                         'email',
                         'max:150',
-                        Rule::unique('employees', 'email')->where('user_id', $ownerId)->ignore($existingEmployee?->id),
                     ],
                     'phone' => ['nullable', 'string', 'max:30'],
                     'gender' => ['nullable', Rule::in(['male', 'female', 'other'])],
@@ -1946,7 +1945,17 @@ class EmployeeController extends Controller
             return back()->with('error', 'Reset gagal: nomor WhatsApp karyawan belum diisi.');
         }
 
-        $result = $portalAccountService->resetPasswordToDefaultWhatsApp($employee);
+        try {
+            $result = $portalAccountService->resetPasswordToDefaultWhatsApp($employee);
+        } catch (QueryException $exception) {
+            report($exception);
+
+            return back()->with('error', 'Reset gagal: email atau nomor WhatsApp sudah digunakan oleh akun lain.');
+        } catch (Throwable $exception) {
+            report($exception);
+
+            return back()->with('error', 'Reset kata sandi gagal diproses. Silakan cek log error server.');
+        }
 
         if (! $result) {
             return back()->with('error', 'Reset kata sandi gagal. Pastikan data karyawan valid dan aktif.');

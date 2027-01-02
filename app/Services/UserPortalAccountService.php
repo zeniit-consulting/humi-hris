@@ -107,17 +107,24 @@ class UserPortalAccountService
             return null;
         }
 
-        $user = $this->upsertFromEmployee(
-            $employee,
-            resetPasswordToDefault: false,
-            sendCredentialMessage: false,
-        );
-
-        if (! $user) {
+        if (! $employee->is_active || $employee->employment_status === 'resigned' || ($employee->offboarded_at !== null && $employee->offboarded_at->lte(today()))) {
             return null;
         }
 
         $defaultPassword = UserPassword::defaultFromPhone($normalizedPhone);
+        $user = $this->findPortalUserForEmployee($employee);
+
+        if (! $user) {
+            $user = $this->upsertFromEmployee(
+                $employee,
+                resetPasswordToDefault: false,
+                sendCredentialMessage: false,
+            );
+        }
+
+        if (! $user) {
+            return null;
+        }
 
         $user->forceFill([
             'password' => $defaultPassword,
@@ -126,7 +133,11 @@ class UserPortalAccountService
             'remember_token' => null,
         ])->save();
 
-        $user->tokens()->delete();
+        try {
+            $user->tokens()->delete();
+        } catch (\Throwable $exception) {
+            report($exception);
+        }
 
         return [
             'user' => $user,
