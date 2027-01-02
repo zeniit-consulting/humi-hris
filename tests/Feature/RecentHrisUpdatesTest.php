@@ -1116,7 +1116,7 @@ class RecentHrisUpdatesTest extends TestCase
         $this->assertSame('6281211112222', $secondUser->phone);
 
         $division = \App\Models\Division::factory()->create(['user_id' => $owner->id]);
-        $position = \App\Models\Position::factory()->create(['user_id' => $owner->id, 'division_id' => $division->id]);
+        $position = \App\Models\Position::factory()->create(['user_id' => $owner->id, 'division_id' => $division->id, 'level' => 5]);
 
         // Duplicate employees.email & phone within the same company is allowed
         $payload = [
@@ -1223,5 +1223,133 @@ class RecentHrisUpdatesTest extends TestCase
             '2026-12-28 23:50',
             \Carbon\Carbon::parse($attendance->check_in_at, config('app.timezone'))->setTimezone('Asia/Makassar')->format('Y-m-d H:i'),
         );
+    }
+
+    public function test_pre_midnight_self_service_clock_in_attaches_to_tomorrow_midnight_shift(): void
+    {
+        $owner = User::factory()->create(['role' => 'admin', 'email_verified_at' => now()]);
+        CompanySetting::query()->create([
+            'user_id' => $owner->id,
+            'name' => 'PT Security Malam',
+            'late_penalty_enabled' => true,
+            'late_tolerance_minutes' => 15,
+        ]);
+
+        $shift1 = \App\Models\WorkShift::query()->create([
+            'user_id' => $owner->id,
+            'code' => 'SH1_1801',
+            'name' => 'Shift 1',
+            'start_time' => '18:00:00',
+            'end_time' => '01:00:00',
+            'is_day_off' => false,
+            'is_wfa' => true,
+            'late_tolerance_minutes' => 15,
+        ]);
+        $shift2 = \App\Models\WorkShift::query()->create([
+            'user_id' => $owner->id,
+            'code' => 'SH2_0007',
+            'name' => 'Shift 2',
+            'start_time' => '00:00:00',
+            'end_time' => '07:00:00',
+            'is_day_off' => false,
+            'is_wfa' => true,
+            'late_tolerance_minutes' => 15,
+        ]);
+        $shiftMorning = \App\Models\WorkShift::query()->create([
+            'user_id' => $owner->id,
+            'code' => 'SH_PAGI',
+            'name' => 'Shift Pagi',
+            'start_time' => '09:00:00',
+            'end_time' => '17:00:00',
+            'is_day_off' => false,
+            'is_wfa' => true,
+            'late_tolerance_minutes' => 15,
+        ]);
+
+        $employee = Employee::factory()->create([
+            'user_id' => $owner->id,
+            'timezone' => 'Asia/Makassar',
+            'is_active' => true,
+            'employment_status' => 'active',
+        ]);
+        $portalUser = User::factory()->create([
+            'role' => 'user',
+            'parent_user_id' => $owner->id,
+            'employee_id' => $employee->id,
+            'email_verified_at' => now(),
+        ]);
+
+        // Completed attendance on 2026-12-28
+        \App\Models\EmployeeAttendance::query()->create([
+            'user_id' => $owner->id,
+            'employee_id' => $employee->id,
+            'shift_id' => $shift1->id,
+            'attendance_date' => '2026-12-28',
+            'status' => 'present',
+            'timezone' => 'Asia/Makassar',
+            'check_in_at' => '2026-12-28 09:55:00',
+            'check_out_at' => '2026-12-28 15:00:00',
+        ]);
+        \App\Models\EmployeeSchedule::query()->create([
+            'user_id' => $owner->id,
+            'employee_id' => $employee->id,
+            'work_date' => '2026-12-29',
+            'shift_code' => 'SH2_0007',
+            'start_time' => '00:00:00',
+            'end_time' => '07:00:00',
+            'is_day_off' => false,
+        ]);
+
+        $this->travelTo(\Illuminate\Support\Carbon::parse('2026-12-28 23:50:00', 'Asia/Makassar'));
+
+        // Portal summary exposes tomorrow's Shift 2 and target_attendance_date
+        $this->actingAs($portalUser)
+            ->withHeader('X-Timezone', 'Asia/Makassar')
+            ->getJson('/portal/api/summary')
+            ->assertOk()
+            ->assertJsonPath('data.quick_action.can_clock_in', true)
+            ->assertJsonPath('data.quick_action.target_attendance_date', '2026-12-29')
+            ->assertJsonPath('data.quick_action.shift.code', 'SH2_0007');
+
+        // Even an old client sending attendance_date = 2026-12-28 is safely redirected to 2026-12-29
+        $this->actingAs($portalUser)
+            ->withHeader('X-Timezone', 'Asia/Makassar')
+            ->postJson('/portal/api/attendances', [
+                'employee_id' => $employee->id,
+                'attendance_date' => '2026-12-28',
+                'status' => 'present',
+                'check_in_at' => '2026-12-28T23:50:00+08:00',
+            ])
+            ->assertCreated();
+
+        $saved = \App\Models\EmployeeAttendance::query()
+            ->where('employee_id', $employee->id)
+            ->whereDate('attendance_date', '2026-12-29')
+            ->firstOrFail();
+
+        $this->assertSame($shift2->id, $saved->shift_id);
+        $this->assertSame('present', $saved->status);
+        $this->assertNull($saved->late_minutes);
+        $this->assertSame(0.0, (float) $saved->late_penalty);
+
+        // Non-midnight shift (09:00 tomorrow) must NOT trigger early shift at 23:50
+        \App\Models\EmployeeSchedule::query()->whereDate('work_date', '2026-12-29')->delete();
+        $saved->delete();
+        \App\Models\EmployeeSchedule::query()->create([
+            'user_id' => $owner->id,
+            'employee_id' => $employee->id,
+            'work_date' => '2026-12-29',
+            'shift_code' => $shiftMorning->code,
+            'start_time' => '09:00:00',
+            'end_time' => '17:00:00',
+            'is_day_off' => false,
+        ]);
+
+        $this->actingAs($portalUser)
+            ->withHeader('X-Timezone', 'Asia/Makassar')
+            ->getJson('/portal/api/summary')
+            ->assertOk()
+            ->assertJsonPath('data.quick_action.can_clock_in', false)
+            ->assertJsonPath('data.quick_action.target_attendance_date', '2026-12-28');
     }
 }

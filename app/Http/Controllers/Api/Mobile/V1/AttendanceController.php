@@ -311,6 +311,20 @@ class AttendanceController extends Controller
             return $this->error('Masih ada absensi yang belum clock out.');
         }
 
+        if ($this->isSelfServiceUser($user)) {
+            $upcomingMidnight = $statusService->resolveUpcomingMidnightShift(
+                $employee,
+                $this->attendanceReferenceTime($validated, $timezone),
+                $user->accountOwnerId(),
+                $timezone,
+            );
+
+            if ($upcomingMidnight !== null) {
+                $validated['attendance_date'] = $upcomingMidnight['attendance_date'];
+                $validated['shift_id'] = $upcomingMidnight['shift']?->id ?? ($validated['shift_id'] ?? null);
+            }
+        }
+
         $lockKey = "att_store_{$validated['employee_id']}_{$validated['attendance_date']}";
 
         return Cache::lock($lockKey, 10)->block(5, function () use ($validated, $user, $employee, $timezone, $statusService): JsonResponse {
@@ -681,11 +695,13 @@ class AttendanceController extends Controller
             ->value('shift_code');
 
         if ($scheduledShiftCode) {
+            $normalizedShiftCode = mb_strtolower(trim((string) $scheduledShiftCode));
+
             return WorkShift::query()
                 ->where('user_id', $ownerId)
-                ->where(function ($query) use ($scheduledShiftCode): void {
-                    $query->where('code', $scheduledShiftCode)
-                        ->orWhere('name', $scheduledShiftCode);
+                ->where(function ($query) use ($normalizedShiftCode): void {
+                    $query->whereRaw('LOWER(TRIM(code)) = ?', [$normalizedShiftCode])
+                        ->orWhereRaw('LOWER(TRIM(name)) = ?', [$normalizedShiftCode]);
                 })
                 ->value('id');
         }

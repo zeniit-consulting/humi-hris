@@ -20,7 +20,7 @@ import shiftChangeRequests from './shift-change-requests'
 import attendanceLocation from './attendance-location'
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\PortalController::summary
-* @see app/Http/Controllers/Api/Mobile/V1/PortalController.php:32
+* @see app/Http/Controllers/Api/Mobile/V1/PortalController.php:33
 * @route '/api/mobile/v1/portal/summary'
 */
 export const summary = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -35,7 +35,7 @@ summary.definition = {
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\PortalController::summary
-* @see app/Http/Controllers/Api/Mobile/V1/PortalController.php:32
+* @see app/Http/Controllers/Api/Mobile/V1/PortalController.php:33
 * @route '/api/mobile/v1/portal/summary'
 */
 summary.url = (options?: RouteQueryOptions) => {
@@ -44,7 +44,7 @@ summary.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\PortalController::summary
-* @see app/Http/Controllers/Api/Mobile/V1/PortalController.php:32
+* @see app/Http/Controllers/Api/Mobile/V1/PortalController.php:33
 * @route '/api/mobile/v1/portal/summary'
 */
 summary.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -54,7 +54,7 @@ summary.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\PortalController::summary
-* @see app/Http/Controllers/Api/Mobile/V1/PortalController.php:32
+* @see app/Http/Controllers/Api/Mobile/V1/PortalController.php:33
 * @route '/api/mobile/v1/portal/summary'
 */
 summary.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -64,7 +64,7 @@ summary.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\PortalController::summary
-* @see app/Http/Controllers/Api/Mobile/V1/PortalController.php:32
+* @see app/Http/Controllers/Api/Mobile/V1/PortalController.php:33
 * @route '/api/mobile/v1/portal/summary'
 */
 const summaryForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -74,7 +74,7 @@ const summaryForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> =>
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\PortalController::summary
-* @see app/Http/Controllers/Api/Mobile/V1/PortalController.php:32
+* @see app/Http/Controllers/Api/Mobile/V1/PortalController.php:33
 * @route '/api/mobile/v1/portal/summary'
 */
 summaryForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -84,7 +84,7 @@ summaryForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => (
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\PortalController::summary
-* @see app/Http/Controllers/Api/Mobile/V1/PortalController.php:32
+* @see app/Http/Controllers/Api/Mobile/V1/PortalController.php:33
 * @route '/api/mobile/v1/portal/summary'
 */
 summaryForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({

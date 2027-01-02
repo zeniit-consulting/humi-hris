@@ -16,6 +16,58 @@ class StoreAttendanceRequest extends FormRequest
         return true;
     }
 
+    protected function prepareForValidation(): void
+    {
+        $user = $this->user();
+        if (! $user || $user->role !== 'user' || ! $user->employee_id || empty($this->input('check_in_at'))) {
+            return;
+        }
+
+        $employee = \App\Models\Employee::query()->find($user->employee_id);
+        if (! $employee) {
+            return;
+        }
+
+        $timezone = (string) $this->input('timezone', $this->header('X-Timezone', $employee->timezone ?: config('app.timezone')));
+        if (! in_array($timezone, timezone_identifiers_list(), true)) {
+            $timezone = $employee->timezone ?: config('app.timezone');
+        }
+
+        $rawCheckIn = (string) $this->input('check_in_at');
+        $hasOffset = preg_match('/(?:Z|[+-]\d{2}:?\d{2})$/i', $rawCheckIn) === 1;
+        try {
+            $referenceTime = $hasOffset
+                ? \Illuminate\Support\Carbon::parse($rawCheckIn)->setTimezone($timezone)
+                : \Illuminate\Support\Carbon::parse($rawCheckIn, $timezone);
+        } catch (\Throwable) {
+            return;
+        }
+
+        $openAttendanceExists = \App\Models\EmployeeAttendance::query()
+            ->where('employee_id', $employee->id)
+            ->whereNull('check_out_at')
+            ->whereDate('attendance_date', '>=', $referenceTime->copy()->subDay()->toDateString())
+            ->exists();
+
+        if ($openAttendanceExists) {
+            return;
+        }
+
+        $upcomingMidnight = app(\App\Services\AttendanceStatusService::class)->resolveUpcomingMidnightShift(
+            $employee,
+            $referenceTime,
+            $user->accountOwnerId(),
+            $timezone,
+        );
+
+        if ($upcomingMidnight !== null) {
+            $this->merge([
+                'attendance_date' => $upcomingMidnight['attendance_date'],
+                'shift_id' => $this->input('shift_id') ?? $upcomingMidnight['shift']?->id,
+            ]);
+        }
+    }
+
     /**
      * Get the validation rules that apply to the request.
      *

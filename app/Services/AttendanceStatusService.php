@@ -916,6 +916,111 @@ class AttendanceStatusService
         ], $ownerId);
     }
 
+    /**
+     * Detect whether a pre-midnight check-in should attach to tomorrow's early/midnight shift.
+     *
+     * @return array{attendance_date: string, schedule: EmployeeSchedule, shift: WorkShift|null}|null
+     */
+    public function resolveUpcomingMidnightShift(
+        \App\Models\Employee $employee,
+        Carbon $referenceTime,
+        int $ownerId,
+        string $timezone,
+        int $earlyWindowMinutes = 180,
+    ): ?array {
+        $referenceLocal = $referenceTime->copy()->setTimezone($timezone);
+        $todayStr = $referenceLocal->toDateString();
+        $tomorrowStr = $referenceLocal->copy()->addDay()->toDateString();
+
+        $tomorrowSchedule = EmployeeSchedule::query()
+            ->where('user_id', $ownerId)
+            ->where('employee_id', $employee->id)
+            ->where('is_day_off', false)
+            ->whereDate('work_date', $tomorrowStr)
+            ->first();
+
+        if (! $tomorrowSchedule) {
+            return null;
+        }
+
+        $tomorrowShift = $this->findWorkShiftByCode($ownerId, $tomorrowSchedule->shift_code);
+        $tomorrowStartTime = $tomorrowShift?->start_time ?? $tomorrowSchedule->start_time;
+
+        if (! $tomorrowStartTime) {
+            return null;
+        }
+
+        $tomorrowShiftStart = Carbon::parse($tomorrowStr.' '.$tomorrowStartTime, $timezone);
+        $minutesUntilStart = $referenceLocal->diffInMinutes($tomorrowShiftStart, false);
+
+        if ($minutesUntilStart < 0 || $minutesUntilStart > $earlyWindowMinutes) {
+            return null;
+        }
+
+        $tomorrowHasAttendance = EmployeeAttendance::query()
+            ->where('employee_id', $employee->id)
+            ->whereDate('attendance_date', $tomorrowStr)
+            ->where('is_backup', false)
+            ->exists();
+
+        if ($tomorrowHasAttendance) {
+            return null;
+        }
+
+        $todaySchedule = EmployeeSchedule::query()
+            ->where('user_id', $ownerId)
+            ->where('employee_id', $employee->id)
+            ->whereDate('work_date', $todayStr)
+            ->first();
+
+        $todayAttendance = EmployeeAttendance::query()
+            ->where('employee_id', $employee->id)
+            ->whereDate('attendance_date', $todayStr)
+            ->where('is_backup', false)
+            ->first();
+
+        $todayCompleted = $todayAttendance !== null && $todayAttendance->check_out_at !== null;
+        $todayNoWork = ! $todaySchedule || (bool) $todaySchedule->is_day_off;
+
+        if (! $todayCompleted && ! $todayNoWork) {
+            if ($todayAttendance !== null) {
+                return null;
+            }
+
+            $todayShift = $this->findWorkShiftByCode($ownerId, $todaySchedule->shift_code);
+            $todayStartTime = $todayShift?->start_time ?? $todaySchedule->start_time;
+            if ($todayStartTime) {
+                $todayShiftStart = Carbon::parse($todayStr.' '.$todayStartTime, $timezone);
+                $minutesFromTodayStart = abs($referenceLocal->diffInMinutes($todayShiftStart, false));
+                if ($minutesFromTodayStart <= $minutesUntilStart) {
+                    return null;
+                }
+            }
+        }
+
+        return [
+            'attendance_date' => $tomorrowStr,
+            'schedule' => $tomorrowSchedule,
+            'shift' => $tomorrowShift,
+        ];
+    }
+
+    private function findWorkShiftByCode(int $ownerId, ?string $shiftCode): ?WorkShift
+    {
+        $normalized = mb_strtolower(trim((string) $shiftCode));
+        if ($normalized === '') {
+            return null;
+        }
+
+        return WorkShift::query()
+            ->where('user_id', $ownerId)
+            ->where(function ($query) use ($normalized): void {
+                $query->whereRaw('LOWER(TRIM(code)) = ?', [$normalized])
+                    ->orWhereRaw('LOWER(TRIM(name)) = ?', [$normalized]);
+            })
+            ->first();
+    }
+
     public function resolveShift(array $data, int $ownerId, ?string $timezone = null): ?WorkShift
     {
         $schedule = null;
@@ -929,20 +1034,9 @@ class AttendanceStatusService
 
         if ($schedule) {
             if (! empty($schedule->shift_code)) {
-                $shift = WorkShift::query()
-                    ->where('user_id', $ownerId)
-                    ->where('code', $schedule->shift_code)
-                    ->first();
+                $shift = $this->findWorkShiftByCode($ownerId, $schedule->shift_code);
                 if ($shift) {
                     return $shift;
-                }
-
-                $shiftByName = WorkShift::query()
-                    ->where('user_id', $ownerId)
-                    ->where('name', $schedule->shift_code)
-                    ->first();
-                if ($shiftByName) {
-                    return $shiftByName;
                 }
             }
 

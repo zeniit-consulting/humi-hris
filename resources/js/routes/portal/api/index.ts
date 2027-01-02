@@ -23,7 +23,7 @@ import clientVisits from './client-visits'
 import pushSubscriptions from './push-subscriptions'
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\PortalController::summary
-* @see app/Http/Controllers/Api/Mobile/V1/PortalController.php:32
+* @see app/Http/Controllers/Api/Mobile/V1/PortalController.php:33
 * @route '/portal/api/summary'
 */
 export const summary = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -38,7 +38,7 @@ summary.definition = {
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\PortalController::summary
-* @see app/Http/Controllers/Api/Mobile/V1/PortalController.php:32
+* @see app/Http/Controllers/Api/Mobile/V1/PortalController.php:33
 * @route '/portal/api/summary'
 */
 summary.url = (options?: RouteQueryOptions) => {
@@ -47,7 +47,7 @@ summary.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\PortalController::summary
-* @see app/Http/Controllers/Api/Mobile/V1/PortalController.php:32
+* @see app/Http/Controllers/Api/Mobile/V1/PortalController.php:33
 * @route '/portal/api/summary'
 */
 summary.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -57,7 +57,7 @@ summary.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\PortalController::summary
-* @see app/Http/Controllers/Api/Mobile/V1/PortalController.php:32
+* @see app/Http/Controllers/Api/Mobile/V1/PortalController.php:33
 * @route '/portal/api/summary'
 */
 summary.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -67,7 +67,7 @@ summary.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\PortalController::summary
-* @see app/Http/Controllers/Api/Mobile/V1/PortalController.php:32
+* @see app/Http/Controllers/Api/Mobile/V1/PortalController.php:33
 * @route '/portal/api/summary'
 */
 const summaryForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -77,7 +77,7 @@ const summaryForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> =>
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\PortalController::summary
-* @see app/Http/Controllers/Api/Mobile/V1/PortalController.php:32
+* @see app/Http/Controllers/Api/Mobile/V1/PortalController.php:33
 * @route '/portal/api/summary'
 */
 summaryForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -87,7 +87,7 @@ summaryForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => (
 
 /**
 * @see \App\Http\Controllers\Api\Mobile\V1\PortalController::summary
-* @see app/Http/Controllers/Api/Mobile/V1/PortalController.php:32
+* @see app/Http/Controllers/Api/Mobile/V1/PortalController.php:33
 * @route '/portal/api/summary'
 */
 summaryForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({

@@ -45,6 +45,7 @@ type PortalSummary = {
         is_day_off: boolean;
     }>;
     quick_action: {
+        target_attendance_date?: string | null;
         shift: {
             id: number;
             code: string;
@@ -683,7 +684,9 @@ export function PortalAttendanceLocationPage({
                 await requestApi('/portal/api/attendances', 'POST', {
                     employee_id: portal.employee.id,
                     shift_id: attendanceShift?.id ?? null,
-                    attendance_date: localDateString(),
+                    attendance_date:
+                        portal.quick_action.target_attendance_date ??
+                        localDateString(),
                     status: 'present',
                     check_in_at: new Date().toISOString(),
                     check_in_latitude: coordinates.latitude,

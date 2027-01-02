@@ -19,6 +19,7 @@ use App\Models\PayrollRun;
 use App\Models\SubCompanyAttendanceLocation;
 use App\Models\User;
 use App\Models\WorkShift;
+use App\Services\AttendanceStatusService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -92,8 +93,22 @@ class PortalController extends Controller
                     ->first();
 
                 $todayShiftOption = $todayShift?->shift_code
-                    ? $availableShifts->firstWhere('code', $todayShift->shift_code)
+                    ? $availableShifts->first(fn (WorkShift $shift): bool => mb_strtolower(trim((string) $shift->code)) === mb_strtolower(trim((string) $todayShift->shift_code))
+                        || mb_strtolower(trim((string) $shift->name)) === mb_strtolower(trim((string) $todayShift->shift_code)))
                     : null;
+
+                $upcomingMidnight = $openAttendance === null
+                    ? app(AttendanceStatusService::class)->resolveUpcomingMidnightShift(
+                        $employee,
+                        Carbon::now($timezone),
+                        $user->accountOwnerId(),
+                        $timezone,
+                    )
+                    : null;
+
+                $activeQuickShift = $upcomingMidnight ? $upcomingMidnight['schedule'] : $todayShift;
+                $activeQuickShiftOption = $upcomingMidnight ? $upcomingMidnight['shift'] : $todayShiftOption;
+                $targetAttendanceDate = $upcomingMidnight ? $upcomingMidnight['attendance_date'] : $today->toDateString();
 
             }
             if ($includeHome) {
@@ -312,13 +327,14 @@ class PortalController extends Controller
             ],
             'employee' => $this->employeePayload($employee, $includePolicy),
             'quick_action' => [
-                'shift' => $todayShift ? [
-                    'id' => $todayShiftOption?->id ?? $todayShift->id,
-                    'code' => $todayShiftOption?->code ?? $todayShift->shift_code,
-                    'name' => $todayShiftOption?->name ?? $todayShift->shift_code,
-                    'start_time' => $todayShiftOption?->start_time ?? $todayShift->start_time,
-                    'end_time' => $todayShiftOption?->end_time ?? $todayShift->end_time,
-                    'is_day_off' => $todayShiftOption?->is_day_off ?? $todayShift->is_day_off,
+                'target_attendance_date' => $targetAttendanceDate ?? $today->toDateString(),
+                'shift' => ($activeQuickShift ?? $todayShift) ? [
+                    'id' => ($activeQuickShiftOption ?? $todayShiftOption)?->id ?? ($activeQuickShift ?? $todayShift)->id,
+                    'code' => ($activeQuickShiftOption ?? $todayShiftOption)?->code ?? ($activeQuickShift ?? $todayShift)->shift_code,
+                    'name' => ($activeQuickShiftOption ?? $todayShiftOption)?->name ?? ($activeQuickShift ?? $todayShift)->shift_code,
+                    'start_time' => ($activeQuickShiftOption ?? $todayShiftOption)?->start_time ?? ($activeQuickShift ?? $todayShift)->start_time,
+                    'end_time' => ($activeQuickShiftOption ?? $todayShiftOption)?->end_time ?? ($activeQuickShift ?? $todayShift)->end_time,
+                    'is_day_off' => ($activeQuickShiftOption ?? $todayShiftOption)?->is_day_off ?? ($activeQuickShift ?? $todayShift)->is_day_off,
                 ] : null,
                 'attendance' => $todayAttendance ? [
                     'id' => $todayAttendance->id,
@@ -363,7 +379,7 @@ class PortalController extends Controller
                     'notes' => $openAttendance->notes,
                 ] : null,
                 'break_tracking_enabled' => (bool) ($companySetting?->break_tracking_enabled ?? false),
-                'can_clock_in' => $employee !== null && $openAttendance === null && $todayAttendance === null,
+                'can_clock_in' => $employee !== null && $openAttendance === null && ($todayAttendance === null || ($upcomingMidnight ?? null) !== null),
                 'can_clock_out' => $openAttendance !== null,
                 'can_start_break' => (bool) ($companySetting?->break_tracking_enabled ?? false)
                     && $openAttendance !== null
