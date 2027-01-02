@@ -3,16 +3,17 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Mail\PortalPasswordResetMail;
 use App\Models\Employee;
 use App\Models\User;
 use App\Services\UserPortalAccountService;
 use App\Support\RoleRedirect;
-use App\Support\WhatsAppPhone;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Password;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -29,7 +30,111 @@ class PortalOtpLoginController extends Controller
             return redirect()->to(RoleRedirect::for($request->user()));
         }
 
-        return Inertia::render('auth/portal-login');
+        return Inertia::render('auth/portal-login', [
+            'status' => $request->session()->get('status'),
+        ]);
+    }
+
+    public function showForgotPassword(Request $request): Response|RedirectResponse
+    {
+        if ($request->user()) {
+            return redirect()->to(RoleRedirect::for($request->user()));
+        }
+
+        return Inertia::render('auth/portal-forgot-password', [
+            'status' => $request->session()->get('status'),
+        ]);
+    }
+
+    public function sendPasswordResetLink(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'identifier' => ['required', 'string', 'max:255'],
+        ], [
+            'identifier.required' => 'Masukkan ID karyawan atau email terdaftar.',
+        ]);
+
+        $rawIdentifier = trim((string) $validated['identifier']);
+        $isEmail = filter_var($rawIdentifier, FILTER_VALIDATE_EMAIL) !== false;
+        $genericSuccess = 'Jika akun dengan email aktif terdaftar, tautan reset kata sandi telah dikirim ke email Anda. Silakan periksa kotak masuk atau folder spam.';
+
+        $employee = Employee::query()
+            ->when(
+                $isEmail,
+                fn ($query) => $query->whereRaw('LOWER(email) = ?', [strtolower($rawIdentifier)]),
+                fn ($query) => $query->where('employee_code', strtoupper($rawIdentifier)),
+            )
+            ->first();
+
+        $user = null;
+
+        if ($employee instanceof Employee) {
+            if (! $employee->is_active || $employee->employment_status === 'resigned' || ($employee->offboarded_at !== null && $employee->offboarded_at->lte(today()))) {
+                return back()->with('status', $genericSuccess);
+            }
+
+            if (blank($employee->email)) {
+                throw ValidationException::withMessages([
+                    'identifier' => 'Email karyawan belum terdaftar. Silakan hubungi admin/HRD untuk menambahkan alamat email.',
+                ]);
+            }
+
+            try {
+                $user = $this->portalAccounts->createOrSyncFromEmployee($employee);
+            } catch (QueryException $e) {
+                report($e);
+
+                throw ValidationException::withMessages([
+                    'identifier' => 'Akun belum dapat diproses. Silakan hubungi admin/HRD.',
+                ]);
+            }
+        } elseif ($isEmail) {
+            $user = User::query()
+                ->whereRaw('LOWER(email) = ?', [strtolower($rawIdentifier)])
+                ->orderByRaw("CASE WHEN role = 'user' THEN 0 ELSE 1 END")
+                ->first();
+
+            if ($user && $user->employee_id) {
+                $employee = Employee::query()->find($user->employee_id);
+                if (! $employee || ! $employee->is_active || $employee->employment_status === 'resigned' || ($employee->offboarded_at !== null && $employee->offboarded_at->lte(today()))) {
+                    return back()->with('status', $genericSuccess);
+                }
+            }
+        }
+
+        if (! $user || $user->isSuspended()) {
+            return back()->with('status', $genericSuccess);
+        }
+
+        if (str_ends_with(strtolower((string) $user->email), '@local.portal') || ! filter_var($user->email, FILTER_VALIDATE_EMAIL)) {
+            throw ValidationException::withMessages([
+                'identifier' => 'Email karyawan belum terdaftar. Silakan hubungi admin/HRD untuk menambahkan alamat email.',
+            ]);
+        }
+
+        $token = Password::broker()->createToken($user);
+        $resetUrl = url(route('password.reset', [
+            'token' => $token,
+            'email' => $user->email,
+        ], false));
+        $expiresInMinutes = (int) config('auth.passwords.'.config('auth.defaults.passwords', 'users').'.expire', 60);
+
+        try {
+            Mail::to($user->email)->send(new PortalPasswordResetMail(
+                recipientName: $employee?->full_name ?: $user->name,
+                resetUrl: $resetUrl,
+                employeeCode: $employee?->employee_code,
+                expiresInMinutes: $expiresInMinutes,
+            ));
+        } catch (\Throwable $e) {
+            report($e);
+
+            throw ValidationException::withMessages([
+                'identifier' => 'Gagal mengirim email reset kata sandi. Silakan coba lagi atau hubungi admin/HRD.',
+            ]);
+        }
+
+        return back()->with('status', $genericSuccess);
     }
 
     public function loginWithWhatsApp(Request $request): RedirectResponse
@@ -39,7 +144,7 @@ class PortalOtpLoginController extends Controller
         $validated = $request->validate([
             'employee_code' => ['required', 'string', 'max:30'],
             'password' => ['required_without:phone', 'nullable', 'string', 'max:255'],
-            'phone' => ['required_without:password', 'nullable', 'string', 'max:30'],
+            'phone' => ['required_without:password', 'nullable', 'string', 'max:255'],
         ], [
             'employee_code.required' => 'ID karyawan wajib diisi.',
             'password.required_without' => 'Kata sandi wajib diisi.',
@@ -50,11 +155,13 @@ class PortalOtpLoginController extends Controller
         $rawSecret = (string) ($request->has('password')
             ? ($validated['password'] ?? '')
             : ($validated['phone'] ?? ''));
-        $normalizedInputPhone = WhatsAppPhone::normalize($rawSecret);
 
         $employee = Employee::query()
             ->where('employee_code', $employeeCode)
-            ->first();
+            ->first()
+            ?? Employee::query()
+                ->whereRaw('LOWER(employee_code) = ?', [strtolower($employeeCode)])
+                ->first();
 
         if (! $employee instanceof Employee || ! $employee->is_active || $employee->employment_status === 'resigned' || ($employee->offboarded_at !== null && $employee->offboarded_at->lte(today()))) {
             throw ValidationException::withMessages([
@@ -62,52 +169,7 @@ class PortalOtpLoginController extends Controller
             ]);
         }
 
-        $ownerId = (int) $employee->user_id;
-        $employeePhone = WhatsAppPhone::normalize((string) $employee->phone);
-
-        $existingUser = User::query()
-            ->where('parent_user_id', $ownerId)
-            ->where('employee_id', $employee->id)
-            ->first();
-
-        if ($existingUser === null && ($employee->email || $employeePhone !== '')) {
-            $existingUser = User::query()
-                ->where('parent_user_id', $ownerId)
-                ->where(function ($query) use ($employee, $employeePhone): void {
-                    if ($employee->email) {
-                        $query->where('email', $employee->email);
-                    }
-
-                    if ($employeePhone !== '') {
-                        $employee->email
-                            ? $query->orWhere('phone', $employeePhone)
-                            : $query->where('phone', $employeePhone);
-                    }
-                })
-                ->first();
-        }
-
-        $matchesPassword = false;
-        if ($existingUser !== null && $rawSecret !== '') {
-            $storedPhone = (string) ($existingUser->phone ?? '');
-            $isStaleDefaultPhone = $existingUser->password_changed_at === null
-                && $storedPhone !== ''
-                && $employeePhone !== ''
-                && $storedPhone !== $employeePhone
-                && $normalizedInputPhone !== ''
-                && hash_equals($storedPhone, $normalizedInputPhone);
-
-            if (! $isStaleDefaultPhone) {
-                $matchesPassword = Hash::check($rawSecret, (string) $existingUser->password);
-            }
-        }
-
-        $matchesPhone = ($existingUser === null || $existingUser->password_changed_at === null)
-            && $normalizedInputPhone !== ''
-            && $employeePhone !== ''
-            && hash_equals($employeePhone, $normalizedInputPhone);
-
-        if (! $matchesPassword && ! $matchesPhone) {
+        if (! $this->portalAccounts->verifyPortalCredentials($employee, $rawSecret)) {
             throw ValidationException::withMessages([
                 $errorField => 'ID karyawan atau kata sandi tidak cocok.',
             ]);

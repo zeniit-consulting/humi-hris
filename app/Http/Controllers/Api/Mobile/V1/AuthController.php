@@ -8,7 +8,6 @@ use App\Http\Requests\Api\Mobile\LoginRequest;
 use App\Models\Employee;
 use App\Models\User;
 use App\Services\UserPortalAccountService;
-use App\Support\WhatsAppPhone;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -61,19 +60,27 @@ class AuthController extends Controller
 
     public function portalLogin(Request $request, UserPortalAccountService $portalAccounts): JsonResponse
     {
+        $errorField = $request->has('password') ? 'password' : 'phone';
+
         $validated = $request->validate([
             'employee_code' => ['required', 'string', 'max:30'],
-            'phone' => ['required', 'string', 'max:30'],
+            'password' => ['required_without:phone', 'nullable', 'string', 'max:255'],
+            'phone' => ['required_without:password', 'nullable', 'string', 'max:255'],
             'device_name' => ['nullable', 'string', 'max:255'],
             'revoke_other_tokens' => ['nullable', 'boolean'],
         ]);
 
         $employeeCode = strtoupper(trim((string) $validated['employee_code']));
-        $phone = WhatsAppPhone::normalize((string) $validated['phone']);
+        $rawSecret = (string) ($request->has('password')
+            ? ($validated['password'] ?? '')
+            : ($validated['phone'] ?? ''));
 
         $employee = Employee::query()
             ->where('employee_code', $employeeCode)
-            ->first();
+            ->first()
+            ?? Employee::query()
+                ->whereRaw('LOWER(employee_code) = ?', [strtolower($employeeCode)])
+                ->first();
 
         if (! $employee instanceof Employee || ! $employee->is_active || $employee->employment_status === 'resigned' || ($employee->offboarded_at !== null && $employee->offboarded_at->lte(today()))) {
             return $this->validationError('Akun HSS (Humi Self-service) tidak aktif.', [
@@ -81,11 +88,13 @@ class AuthController extends Controller
             ]);
         }
 
-        $employeePhone = WhatsAppPhone::normalize((string) $employee->phone);
+        if (! $portalAccounts->verifyPortalCredentials($employee, $rawSecret)) {
+            $message = $errorField === 'password'
+                ? 'ID karyawan atau kata sandi tidak cocok.'
+                : 'ID karyawan atau nomor WhatsApp tidak cocok.';
 
-        if ($phone === '' || $employeePhone === '' || ! hash_equals($employeePhone, $phone)) {
-            return $this->validationError('ID karyawan atau nomor WhatsApp tidak cocok.', [
-                'phone' => ['ID karyawan atau nomor WhatsApp tidak cocok.'],
+            return $this->validationError($message, [
+                $errorField => [$message],
             ]);
         }
 
@@ -93,7 +102,7 @@ class AuthController extends Controller
 
         if (! $user) {
             return $this->validationError('Akun HSS (Humi Self-service) belum dapat digunakan.', [
-                'phone' => ['Akun HSS (Humi Self-service) belum dapat digunakan.'],
+                $errorField => ['Akun HSS (Humi Self-service) belum dapat digunakan.'],
             ]);
         }
 

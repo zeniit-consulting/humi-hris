@@ -832,4 +832,169 @@ class RecentHrisUpdatesTest extends TestCase
         $endMonday = \Carbon\Carbon::parse('2026-12-28');
         $this->assertSame('2026-12-31', $pdfService->resolveReturnDate($endMonday, $employee)?->toDateString());
     }
+
+    public function test_portal_employee_can_request_direct_email_password_reset_and_complete_reset(): void
+    {
+        \Illuminate\Support\Facades\Mail::fake();
+
+        $owner = User::factory()->create(['role' => 'admin', 'email_verified_at' => now()]);
+        $employee = Employee::factory()->create([
+            'user_id' => $owner->id,
+            'employee_code' => 'EMP-RST-1',
+            'email' => 'karyawan.reset@example.test',
+            'phone' => '081234567890',
+            'is_active' => true,
+            'employment_status' => 'active',
+        ]);
+        $noEmailEmployee = Employee::factory()->create([
+            'user_id' => $owner->id,
+            'employee_code' => 'EMP-NOEMAIL',
+            'email' => null,
+            'phone' => '081200000001',
+            'is_active' => true,
+            'employment_status' => 'active',
+        ]);
+        $resignedEmployee = Employee::factory()->create([
+            'user_id' => $owner->id,
+            'employee_code' => 'EMP-RESIGN',
+            'email' => 'resigned@example.test',
+            'is_active' => false,
+            'employment_status' => 'resigned',
+        ]);
+
+        // Screen renders
+        $this->get('/portal/forgot-password')->assertOk();
+
+        // Active employee without email gets clear validation error
+        $this->from('/portal/forgot-password')->post('/portal/forgot-password', [
+            'identifier' => 'EMP-NOEMAIL',
+        ])->assertRedirect('/portal/forgot-password')->assertSessionHasErrors('identifier');
+
+        // Resigned employee does not receive email
+        $this->from('/portal/forgot-password')->post('/portal/forgot-password', [
+            'identifier' => $resignedEmployee->employee_code,
+        ])->assertSessionHas('status');
+        \Illuminate\Support\Facades\Mail::assertNotSent(\App\Mail\PortalPasswordResetMail::class);
+
+        // Unknown identifier does not send email
+        $this->from('/portal/forgot-password')->post('/portal/forgot-password', [
+            'identifier' => 'EMP-TIDAK-ADA',
+        ])->assertSessionHas('status');
+        \Illuminate\Support\Facades\Mail::assertNotSent(\App\Mail\PortalPasswordResetMail::class);
+
+        // Active employee using employee_code receives email directly (not queued)
+        $this->from('/portal/forgot-password')->post('/portal/forgot-password', [
+            'identifier' => 'emp-rst-1',
+        ])->assertSessionHas('status');
+
+        $capturedToken = null;
+        \Illuminate\Support\Facades\Mail::assertSent(
+            \App\Mail\PortalPasswordResetMail::class,
+            function (\App\Mail\PortalPasswordResetMail $mail) use ($employee, &$capturedToken): bool {
+                $this->assertTrue($mail->hasTo($employee->email));
+                $this->assertSame('EMP-RST-1', $mail->employeeCode);
+                $this->assertNotInstanceOf(\Illuminate\Contracts\Queue\ShouldQueue::class, $mail);
+
+                if (preg_match('#/reset-password/([^?]+)#', $mail->resetUrl, $matches)) {
+                    $capturedToken = $matches[1];
+                }
+
+                return $capturedToken !== null;
+            },
+        );
+
+        // Complete reset via standard Fortify reset-password endpoint
+        $this->post(route('password.update'), [
+            'token' => $capturedToken,
+            'email' => $employee->email,
+            'password' => 'ResetBaru123!',
+            'password_confirmation' => 'ResetBaru123!',
+        ])->assertSessionHasNoErrors()->assertRedirect(route('login'));
+
+        $portalUser = User::query()->where('email', $employee->email)->firstOrFail();
+        $this->assertNotNull($portalUser->password_changed_at);
+        $this->assertFalse($portalUser->requires_password_change);
+
+        // Old WA number rejected on HSS login; new password succeeds
+        $this->from(route('portal.login'))->post(route('portal.login.authenticate'), [
+            'employee_code' => 'EMP-RST-1',
+            'password' => '081234567890',
+        ])->assertSessionHasErrors('password');
+
+        $this->post(route('portal.login.authenticate'), [
+            'employee_code' => 'EMP-RST-1',
+            'password' => 'ResetBaru123!',
+        ])->assertRedirect(route('portal.index'));
+        $this->assertAuthenticatedAs($portalUser);
+    }
+
+    public function test_employee_can_change_default_wa_password_with_08_format_and_login_on_web_and_mobile(): void
+    {
+        $owner = User::factory()->create(['role' => 'admin', 'email_verified_at' => now()]);
+        $employee = Employee::factory()->create([
+            'user_id' => $owner->id,
+            'employee_code' => 'EMP-WA-FIX',
+            'email' => 'wafix@example.test',
+            'phone' => '081234567890',
+            'is_active' => true,
+            'employment_status' => 'active',
+        ]);
+
+        // Initial login creates portal user with hashed default password '6281234567890'
+        $this->post(route('portal.login.authenticate'), [
+            'employee_code' => 'EMP-WA-FIX',
+            'password' => '081234567890',
+        ])->assertRedirect(route('portal.index'));
+
+        $portalUser = auth()->user();
+
+        // Change password using '08...' format (not '628...') as current_password
+        $this->actingAs($portalUser)->putJson('/portal/api/profile/password', [
+            'current_password' => '081234567890',
+            'password' => 'PassBaru#2027',
+            'password_confirmation' => 'PassBaru#2027',
+        ])->assertOk();
+
+        // Also test legacy scenario where password_changed_at is still null
+        $portalUser->forceFill(['password_changed_at' => null])->save();
+
+        $this->post(route('logout'));
+
+        // Old WA number rejected on web & mobile API even when password_changed_at is null
+        $this->from(route('portal.login'))->post(route('portal.login.authenticate'), [
+            'employee_code' => 'EMP-WA-FIX',
+            'password' => '081234567890',
+        ])->assertSessionHasErrors('password');
+
+        $this->postJson('/api/mobile/v1/auth/portal-login', [
+            'employee_code' => 'EMP-WA-FIX',
+            'password' => '081234567890',
+        ])->assertUnprocessable()->assertJsonValidationErrors('password');
+
+        // New password works on BOTH web & mobile API
+        $this->postJson('/api/mobile/v1/auth/portal-login', [
+            'employee_code' => 'EMP-WA-FIX',
+            'password' => 'PassBaru#2027',
+        ])->assertOk()->assertJsonPath('success', true);
+
+        $this->post(route('portal.login.authenticate'), [
+            'employee_code' => 'EMP-WA-FIX',
+            'password' => 'PassBaru#2027',
+        ])->assertRedirect(route('portal.index'));
+        $this->assertAuthenticatedAs($portalUser);
+
+        // Password containing phone digits plus letters must not match default WA phone
+        $freshEmployee = Employee::factory()->create([
+            'user_id' => $owner->id,
+            'employee_code' => 'EMP-WA-STRICT',
+            'phone' => '081299988877',
+            'is_active' => true,
+            'employment_status' => 'active',
+        ]);
+        $this->post(route('logout'));
+        $this->from(route('portal.login'))->post(route('portal.login.authenticate'), [
+            'employee_code' => $freshEmployee->employee_code,
+            'password' => 'abc081299988877xyz',
+        ])->assertSessionHasErrors('password');
+    }
 }

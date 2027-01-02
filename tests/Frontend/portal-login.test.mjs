@@ -7,8 +7,9 @@ const source = await readFile(
     'utf8',
 );
 
-test('portal login only exposes employee id and WhatsApp number', () => {
+test('portal login exposes employee id and password with forgot-password link', () => {
     assert.match(source, /employee_code/);
-    assert.match(source, /phone/);
+    assert.match(source, /password/);
+    assert.match(source, /\/portal\/forgot-password/);
     assert.doesNotMatch(source, /InputOTP|OTP Email|send-otp|verify-otp/);
 });

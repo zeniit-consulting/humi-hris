@@ -285,21 +285,30 @@ class ProfileController extends Controller
     /**
      * Perbarui kata sandi akun karyawan secara mandiri dari HSS / aplikasi mobile.
      */
-    public function updatePassword(Request $request): JsonResponse
+    public function updatePassword(Request $request, \App\Services\UserPortalAccountService $portalAccounts): JsonResponse
     {
         /** @var User $user */
         $user = $request->user();
 
         $validated = $request->validate([
-            'current_password' => ['required', 'current_password'],
+            'current_password' => ['required', 'string'],
             'password' => ['required', Password::defaults(), 'confirmed'],
         ], [
             'current_password.required' => 'Kata sandi saat ini wajib diisi.',
-            'current_password.current_password' => 'Kata sandi saat ini tidak sesuai.',
             'password.required' => 'Kata sandi baru wajib diisi.',
             'password.confirmed' => 'Konfirmasi kata sandi baru tidak cocok.',
             'password.min' => 'Kata sandi baru minimal :min karakter.',
         ]);
+
+        if (! $portalAccounts->matchesCurrentPassword($user, (string) $validated['current_password'])) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Kata sandi saat ini tidak sesuai.',
+                'errors' => [
+                    'current_password' => ['Kata sandi saat ini tidak sesuai.'],
+                ],
+            ], 422);
+        }
 
         $user->forceFill([
             'password' => Hash::make($validated['password']),

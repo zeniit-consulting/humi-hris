@@ -1,5 +1,6 @@
 import { queryParams, type RouteQueryOptions, type RouteDefinition, type RouteFormDefinition } from './../../wayfinder'
 import loginDf2c2a from './login'
+import password from './password'
 import api from './api'
 import exitChecklist1f7efb from './exit-checklist'
 import businessTripsD960e8 from './business-trips'
@@ -7,7 +8,7 @@ import payrollCe309f from './payroll'
 import activity260dc3 from './activity'
 /**
 * @see \App\Http\Controllers\Auth\PortalOtpLoginController::login
-* @see app/Http/Controllers/Auth/PortalOtpLoginController.php:26
+* @see app/Http/Controllers/Auth/PortalOtpLoginController.php:29
 * @route '/portal/login'
 */
 export const login = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -22,7 +23,7 @@ login.definition = {
 
 /**
 * @see \App\Http\Controllers\Auth\PortalOtpLoginController::login
-* @see app/Http/Controllers/Auth/PortalOtpLoginController.php:26
+* @see app/Http/Controllers/Auth/PortalOtpLoginController.php:29
 * @route '/portal/login'
 */
 login.url = (options?: RouteQueryOptions) => {
@@ -31,7 +32,7 @@ login.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\Auth\PortalOtpLoginController::login
-* @see app/Http/Controllers/Auth/PortalOtpLoginController.php:26
+* @see app/Http/Controllers/Auth/PortalOtpLoginController.php:29
 * @route '/portal/login'
 */
 login.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -41,7 +42,7 @@ login.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
 
 /**
 * @see \App\Http\Controllers\Auth\PortalOtpLoginController::login
-* @see app/Http/Controllers/Auth/PortalOtpLoginController.php:26
+* @see app/Http/Controllers/Auth/PortalOtpLoginController.php:29
 * @route '/portal/login'
 */
 login.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -51,7 +52,7 @@ login.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
 
 /**
 * @see \App\Http\Controllers\Auth\PortalOtpLoginController::login
-* @see app/Http/Controllers/Auth/PortalOtpLoginController.php:26
+* @see app/Http/Controllers/Auth/PortalOtpLoginController.php:29
 * @route '/portal/login'
 */
 const loginForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -61,7 +62,7 @@ const loginForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => (
 
 /**
 * @see \App\Http\Controllers\Auth\PortalOtpLoginController::login
-* @see app/Http/Controllers/Auth/PortalOtpLoginController.php:26
+* @see app/Http/Controllers/Auth/PortalOtpLoginController.php:29
 * @route '/portal/login'
 */
 loginForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -71,7 +72,7 @@ loginForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
 
 /**
 * @see \App\Http\Controllers\Auth\PortalOtpLoginController::login
-* @see app/Http/Controllers/Auth/PortalOtpLoginController.php:26
+* @see app/Http/Controllers/Auth/PortalOtpLoginController.php:29
 * @route '/portal/login'
 */
 loginForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -1951,6 +1952,7 @@ approvals.form = approvalsForm
 
 const portal = {
     login: Object.assign(login, loginDf2c2a),
+    password: Object.assign(password, password),
     index: Object.assign(index, index),
     api: Object.assign(api, api),
     exitChecklist: Object.assign(exitChecklist, exitChecklist1f7efb),

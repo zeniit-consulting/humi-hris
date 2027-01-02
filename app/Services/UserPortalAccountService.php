@@ -6,6 +6,7 @@ use App\Models\Employee;
 use App\Models\User;
 use App\Support\UserPassword;
 use App\Support\WhatsAppPhone;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 
 class UserPortalAccountService
@@ -200,6 +201,114 @@ class UserPortalAccountService
         }
 
         return $user;
+    }
+
+    public function findPortalUserForEmployee(Employee $employee): ?User
+    {
+        $ownerId = (int) $employee->user_id;
+        $employeePhone = WhatsAppPhone::normalize((string) $employee->phone);
+
+        $existingUser = User::query()
+            ->where('parent_user_id', $ownerId)
+            ->where('employee_id', $employee->id)
+            ->first();
+
+        if ($existingUser === null && ($employee->email || $employeePhone !== '')) {
+            $existingUser = User::query()
+                ->where('parent_user_id', $ownerId)
+                ->where(function ($query) use ($employee, $employeePhone): void {
+                    if ($employee->email) {
+                        $query->where('email', $employee->email);
+                    }
+
+                    if ($employeePhone !== '') {
+                        $employee->email
+                            ? $query->orWhere('phone', $employeePhone)
+                            : $query->where('phone', $employeePhone);
+                    }
+                })
+                ->first();
+        }
+
+        return $existingUser;
+    }
+
+    public function verifyPortalCredentials(Employee $employee, string $rawSecret): bool
+    {
+        if ($rawSecret === '') {
+            return false;
+        }
+
+        $existingUser = $this->findPortalUserForEmployee($employee);
+        $employeePhone = WhatsAppPhone::normalize((string) $employee->phone);
+        $isPhoneLike = preg_match('/^[\d\s+\-().]+$/', $rawSecret) === 1;
+        $normalizedInputPhone = $isPhoneLike ? WhatsAppPhone::normalize($rawSecret) : '';
+
+        if ($existingUser !== null) {
+            $storedPhone = WhatsAppPhone::normalize((string) ($existingUser->phone ?? ''));
+            $isStaleDefaultPhone = $existingUser->password_changed_at === null
+                && $storedPhone !== ''
+                && $employeePhone !== ''
+                && $storedPhone !== $employeePhone
+                && $normalizedInputPhone !== ''
+                && hash_equals($storedPhone, $normalizedInputPhone);
+
+            if (! $isStaleDefaultPhone && Hash::check($rawSecret, (string) $existingUser->password)) {
+                return true;
+            }
+
+            if ($existingUser->password_changed_at !== null) {
+                return false;
+            }
+
+            if ($storedPhone !== '' && ! Hash::check($storedPhone, (string) $existingUser->password)) {
+                return false;
+            }
+        }
+
+        return $isPhoneLike
+            && $normalizedInputPhone !== ''
+            && $employeePhone !== ''
+            && hash_equals($employeePhone, $normalizedInputPhone);
+    }
+
+    public function matchesCurrentPassword(User $user, string $rawCurrentPassword): bool
+    {
+        if ($rawCurrentPassword === '') {
+            return false;
+        }
+
+        if (Hash::check($rawCurrentPassword, (string) $user->password)) {
+            return true;
+        }
+
+        if ($user->password_changed_at !== null) {
+            return false;
+        }
+
+        if (preg_match('/^[\d\s+\-().]+$/', $rawCurrentPassword) !== 1) {
+            return false;
+        }
+
+        $normalizedInput = WhatsAppPhone::normalize($rawCurrentPassword);
+        if ($normalizedInput === '') {
+            return false;
+        }
+
+        $employeePhone = '';
+        if ($user->employee_id) {
+            $employeePhone = WhatsAppPhone::normalize((string) Employee::query()->whereKey($user->employee_id)->value('phone'));
+        }
+
+        $userPhone = WhatsAppPhone::normalize((string) ($user->phone ?? ''));
+        $defaultPhone = $userPhone !== '' ? $userPhone : $employeePhone;
+
+        if ($defaultPhone === '' || ! Hash::check($defaultPhone, (string) $user->password)) {
+            return false;
+        }
+
+        return ($userPhone !== '' && hash_equals($userPhone, $normalizedInput))
+            || ($employeePhone !== '' && hash_equals($employeePhone, $normalizedInput));
     }
 
     public function markPortalIdentityVerified(User $user): void

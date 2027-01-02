@@ -351,6 +351,11 @@ Route::middleware('guest')->group(function () {
     Route::post('portal/login/authenticate', [PortalOtpLoginController::class, 'loginWithWhatsApp'])
         ->middleware('throttle:10,1')
         ->name('portal.login.authenticate');
+    Route::get('portal/forgot-password', [PortalOtpLoginController::class, 'showForgotPassword'])
+        ->name('portal.password.request');
+    Route::post('portal/forgot-password', [PortalOtpLoginController::class, 'sendPasswordResetLink'])
+        ->middleware('throttle:5,1')
+        ->name('portal.password.email');
 });
 
 Route::middleware(['auth', 'account.activated', 'account.not_suspended', 'admin.access', 'billing.owner'])->group(function () {

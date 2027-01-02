@@ -22,7 +22,7 @@ const isPwaStandalone = () =>
         (window.navigator as Navigator & { standalone?: boolean })
             .standalone === true);
 
-export default function PortalLogin() {
+export default function PortalLogin({ status }: { status?: string }) {
     const form = useForm({
         employee_code: '',
         password: '',
@@ -187,6 +187,15 @@ export default function PortalLogin() {
                             </p>
                         </header>
 
+                        {status ? (
+                            <div
+                                role="status"
+                                className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-3 text-sm text-emerald-900"
+                            >
+                                {status}
+                            </div>
+                        ) : null}
+
                         <form
                             onSubmit={submit}
                             className="portal-auth__form"
@@ -245,7 +254,15 @@ export default function PortalLogin() {
                             </div>
 
                             <div className="portal-auth__field">
-                                <Label htmlFor="password">Kata Sandi</Label>
+                                <div className="flex items-center justify-between gap-2">
+                                    <Label htmlFor="password">Kata Sandi</Label>
+                                    <Link
+                                        href="/portal/forgot-password"
+                                        className="portal-focus-ring text-xs font-medium text-[#006069] underline-offset-4 hover:underline"
+                                    >
+                                        Lupa kata sandi?
+                                    </Link>
+                                </div>
                                 <div className="portal-auth__input-wrap relative">
                                     <KeyRound
                                         aria-hidden="true"
