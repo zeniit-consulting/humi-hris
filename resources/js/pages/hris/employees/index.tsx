@@ -9,6 +9,7 @@ import {
     Download,
     Eye,
     Filter,
+    KeyRound,
     Landmark,
     MoreHorizontal,
     Pencil,
@@ -1271,6 +1272,9 @@ export default function EmployeesIndex() {
     const [resetFaceEmployee, setResetFaceEmployee] =
         useState<Employee | null>(null);
     const [isResettingFace, setIsResettingFace] = useState(false);
+    const [resetPasswordEmployee, setResetPasswordEmployee] =
+        useState<Employee | null>(null);
+    const [isResettingPassword, setIsResettingPassword] = useState(false);
     const [contractEndMode, setContractEndMode] = useState<
         'duration' | 'manual'
     >('duration');
@@ -2035,6 +2039,31 @@ export default function EmployeesIndex() {
                 setIsResettingFace(false);
             },
         });
+    };
+
+    const handleResetPassword = () => {
+        if (!resetPasswordEmployee) return;
+
+        setIsResettingPassword(true);
+        router.post(
+            `/hris/employees/${resetPasswordEmployee.id}/reset-password`,
+            {},
+            {
+                preserveScroll: true,
+                onSuccess: () => {
+                    setResetPasswordEmployee(null);
+                },
+                onError: () => {
+                    showToast(
+                        'Gagal mereset kata sandi karyawan.',
+                        'error',
+                    );
+                },
+                onFinish: () => {
+                    setIsResettingPassword(false);
+                },
+            },
+        );
     };
 
     const submitEmployeeForm = (event: FormEvent<HTMLFormElement>) => {
@@ -3288,6 +3317,20 @@ export default function EmployeesIndex() {
                                                                             Teks
                                                                             Undangan
                                                                             Login
+                                                                        </DropdownMenuItem>
+                                                                        <DropdownMenuItem
+                                                                            onClick={() =>
+                                                                                setResetPasswordEmployee(
+                                                                                    employee,
+                                                                                )
+                                                                            }
+                                                                        >
+                                                                            <KeyRound className="size-4 text-amber-600" />
+                                                                            Reset
+                                                                            Kata
+                                                                            Sandi
+                                                                            ke
+                                                                            WA
                                                                         </DropdownMenuItem>
                                                                         <DropdownMenuItem
                                                                             onClick={() => {
@@ -4568,6 +4611,78 @@ export default function EmployeesIndex() {
                                     disabled={isResettingFace}
                                 >
                                     {isResettingFace ? 'Menghapus...' : 'Hapus Verifikasi Wajah'}
+                                </Button>
+                            </DialogFooter>
+                        </>
+                    )}
+                </DialogContent>
+            </Dialog>
+
+            {/* Dialog Konfirmasi Reset Kata Sandi Karyawan ke Nomor WhatsApp Default */}
+            <Dialog
+                open={resetPasswordEmployee !== null}
+                onOpenChange={(open) => {
+                    if (!open) setResetPasswordEmployee(null);
+                }}
+            >
+                <DialogContent className="sm:max-w-md">
+                    {resetPasswordEmployee && (
+                        <>
+                            <DialogHeader>
+                                <div className="mx-auto mb-2 flex size-12 items-center justify-center rounded-full bg-amber-100 text-amber-600">
+                                    <KeyRound className="size-6" />
+                                </div>
+                                <DialogTitle className="text-center">
+                                    Reset Kata Sandi ke Nomor WhatsApp?
+                                </DialogTitle>
+                                <DialogDescription className="pt-1 text-center text-xs leading-relaxed text-muted-foreground">
+                                    {resetPasswordEmployee.phone ? (
+                                        <>
+                                            Kata sandi akun HSS untuk{' '}
+                                            <span className="font-semibold text-foreground">
+                                                {resetPasswordEmployee.full_name}{' '}
+                                                ({resetPasswordEmployee.employee_code})
+                                            </span>{' '}
+                                            akan direset ke nomor WhatsApp terdaftar (
+                                            <span className="font-semibold text-foreground">
+                                                {resetPasswordEmployee.phone}
+                                            </span>
+                                            ). Sesi login aktif karyawan juga akan dihentikan.
+                                        </>
+                                    ) : (
+                                        <>
+                                            Nomor WhatsApp untuk{' '}
+                                            <span className="font-semibold text-foreground">
+                                                {resetPasswordEmployee.full_name}{' '}
+                                                ({resetPasswordEmployee.employee_code})
+                                            </span>{' '}
+                                            belum diisi. Lengkapi nomor WhatsApp terlebih dahulu sebelum melakukan reset.
+                                        </>
+                                    )}
+                                </DialogDescription>
+                            </DialogHeader>
+                            <DialogFooter className="mt-4 flex gap-2 sm:justify-end">
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    onClick={() =>
+                                        setResetPasswordEmployee(null)
+                                    }
+                                    disabled={isResettingPassword}
+                                >
+                                    Batal
+                                </Button>
+                                <Button
+                                    type="button"
+                                    onClick={handleResetPassword}
+                                    disabled={
+                                        isResettingPassword ||
+                                        !resetPasswordEmployee.phone
+                                    }
+                                >
+                                    {isResettingPassword
+                                        ? 'Mereset...'
+                                        : 'Reset Kata Sandi'}
                                 </Button>
                             </DialogFooter>
                         </>

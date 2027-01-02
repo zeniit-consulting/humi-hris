@@ -94,6 +94,46 @@ class UserPortalAccountService
         return $this->upsertFromEmployee($employee, resetPasswordToDefault: true, sendCredentialMessage: false);
     }
 
+    /**
+     * Reset an employee's portal account password back to their normalized WhatsApp number.
+     *
+     * @return array{user: User, default_password: string}|null
+     */
+    public function resetPasswordToDefaultWhatsApp(Employee $employee): ?array
+    {
+        $normalizedPhone = WhatsAppPhone::normalize((string) $employee->phone);
+
+        if ($normalizedPhone === '') {
+            return null;
+        }
+
+        $user = $this->upsertFromEmployee(
+            $employee,
+            resetPasswordToDefault: false,
+            sendCredentialMessage: false,
+        );
+
+        if (! $user) {
+            return null;
+        }
+
+        $defaultPassword = UserPassword::defaultFromPhone($normalizedPhone);
+
+        $user->forceFill([
+            'password' => $defaultPassword,
+            'password_changed_at' => null,
+            'requires_password_change' => false,
+            'remember_token' => null,
+        ])->save();
+
+        $user->tokens()->delete();
+
+        return [
+            'user' => $user,
+            'default_password' => $defaultPassword,
+        ];
+    }
+
     private function upsertFromEmployee(
         Employee $employee,
         bool $resetPasswordToDefault,

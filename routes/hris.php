@@ -86,6 +86,7 @@ Route::middleware(['auth', 'account.activated', 'account.not_suspended', 'admin.
         Route::get('employees/{employee}/contract', [EmployeeController::class, 'contract'])->name('employees.contract');
         Route::post('employees/{employee}/activate-user', [EmployeeController::class, 'activatePortalUser'])->name('employees.activate-user');
         Route::post('employees/{employee}/invite-user', [EmployeeController::class, 'invitePortalUser'])->name('employees.invite-user');
+        Route::post('employees/{employee}/reset-password', [EmployeeController::class, 'resetPortalPassword'])->name('employees.reset-password');
         Route::post('employees/{employee}/activate-pkwtt', [EmployeeController::class, 'activatePkwtt'])->name('employees.activate-pkwtt');
         Route::post('employees/{employee}/offboard', [EmployeeController::class, 'offboard'])->name('employees.offboard');
         Route::delete('employees/{employee}/offboard', [EmployeeController::class, 'cancelOffboard'])->name('employees.cancel-offboard');

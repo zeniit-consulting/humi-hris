@@ -1934,6 +1934,30 @@ class EmployeeController extends Controller
         return back()->with('success', 'Undangan login HSS (Humi Self-service) dijadwalkan melalui automation.');
     }
 
+    public function resetPortalPassword(
+        Employee $employee,
+        UserPortalAccountService $portalAccountService,
+    ): RedirectResponse {
+        if (! $employee->is_active || $employee->employment_status === 'resigned' || ($employee->offboarded_at !== null && $employee->offboarded_at->lte(today()))) {
+            return back()->with('error', 'Reset gagal: karyawan sudah tidak aktif.');
+        }
+
+        if (WhatsAppPhone::normalize((string) $employee->phone) === '') {
+            return back()->with('error', 'Reset gagal: nomor WhatsApp karyawan belum diisi.');
+        }
+
+        $result = $portalAccountService->resetPasswordToDefaultWhatsApp($employee);
+
+        if (! $result) {
+            return back()->with('error', 'Reset kata sandi gagal. Pastikan data karyawan valid dan aktif.');
+        }
+
+        return back()->with(
+            'success',
+            "Kata sandi {$employee->full_name} berhasil direset ke nomor WhatsApp default ({$result['default_password']}).",
+        );
+    }
+
     public function offboard(
         Request $request,
         Employee $employee,

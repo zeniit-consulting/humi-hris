@@ -997,4 +997,72 @@ class RecentHrisUpdatesTest extends TestCase
             'password' => 'abc081299988877xyz',
         ])->assertSessionHasErrors('password');
     }
+
+    public function test_admin_can_reset_employee_portal_password_to_default_whatsapp_number(): void
+    {
+        $owner = User::factory()->create(['role' => 'admin', 'email_verified_at' => now()]);
+        $otherOwner = User::factory()->create(['role' => 'admin', 'email_verified_at' => now()]);
+
+        $employee = Employee::factory()->create([
+            'user_id' => $owner->id,
+            'employee_code' => 'EMP-ADM-RST',
+            'email' => 'admreset@example.test',
+            'phone' => '0812-3333-4444',
+            'is_active' => true,
+            'employment_status' => 'active',
+        ]);
+        $portalUser = User::factory()->create([
+            'role' => 'user',
+            'parent_user_id' => $owner->id,
+            'employee_id' => $employee->id,
+            'email' => $employee->email,
+            'phone' => '6281233334444',
+            'password' => \Illuminate\Support\Facades\Hash::make('CustomSecret99!'),
+            'password_changed_at' => now(),
+            'email_verified_at' => now(),
+        ]);
+        $portalUser->createToken('mobile-test', ['mobile']);
+
+        // Other company admin cannot reset this employee
+        $this->actingAs($otherOwner)
+            ->post("/hris/employees/{$employee->id}/reset-password")
+            ->assertNotFound();
+
+        // Owner resets password back to default WhatsApp number
+        $this->actingAs($owner)
+            ->post("/hris/employees/{$employee->id}/reset-password")
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $portalUser->refresh();
+        $this->assertNull($portalUser->password_changed_at);
+        $this->assertTrue(\Illuminate\Support\Facades\Hash::check('6281233334444', $portalUser->password));
+        $this->assertSame(0, $portalUser->tokens()->count());
+
+        // Old custom password rejected; default WA number succeeds
+        $this->post(route('logout'));
+        $this->from(route('portal.login'))->post(route('portal.login.authenticate'), [
+            'employee_code' => 'EMP-ADM-RST',
+            'password' => 'CustomSecret99!',
+        ])->assertSessionHasErrors('password');
+
+        $this->post(route('portal.login.authenticate'), [
+            'employee_code' => 'EMP-ADM-RST',
+            'password' => '081233334444',
+        ])->assertRedirect(route('portal.index'));
+        $this->assertAuthenticatedAs($portalUser);
+
+        // Employee without phone returns error flash
+        $noPhoneEmployee = Employee::factory()->create([
+            'user_id' => $owner->id,
+            'employee_code' => 'EMP-NOPHONE',
+            'phone' => null,
+            'is_active' => true,
+            'employment_status' => 'active',
+        ]);
+        $this->actingAs($owner)
+            ->post("/hris/employees/{$noPhoneEmployee->id}/reset-password")
+            ->assertRedirect()
+            ->assertSessionHas('error');
+    }
 }

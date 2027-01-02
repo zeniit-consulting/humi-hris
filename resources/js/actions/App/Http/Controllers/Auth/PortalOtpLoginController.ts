@@ -1,7 +1,7 @@
 import { queryParams, type RouteQueryOptions, type RouteDefinition, type RouteFormDefinition } from './../../../../../wayfinder'
 /**
 * @see \App\Http\Controllers\Auth\PortalOtpLoginController::create
-* @see app/Http/Controllers/Auth/PortalOtpLoginController.php:29
+* @see app/Http/Controllers/Auth/PortalOtpLoginController.php:27
 * @route '/portal/login'
 */
 export const create = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -16,7 +16,7 @@ create.definition = {
 
 /**
 * @see \App\Http\Controllers\Auth\PortalOtpLoginController::create
-* @see app/Http/Controllers/Auth/PortalOtpLoginController.php:29
+* @see app/Http/Controllers/Auth/PortalOtpLoginController.php:27
 * @route '/portal/login'
 */
 create.url = (options?: RouteQueryOptions) => {
@@ -25,7 +25,7 @@ create.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\Auth\PortalOtpLoginController::create
-* @see app/Http/Controllers/Auth/PortalOtpLoginController.php:29
+* @see app/Http/Controllers/Auth/PortalOtpLoginController.php:27
 * @route '/portal/login'
 */
 create.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -35,7 +35,7 @@ create.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
 
 /**
 * @see \App\Http\Controllers\Auth\PortalOtpLoginController::create
-* @see app/Http/Controllers/Auth/PortalOtpLoginController.php:29
+* @see app/Http/Controllers/Auth/PortalOtpLoginController.php:27
 * @route '/portal/login'
 */
 create.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -45,7 +45,7 @@ create.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
 
 /**
 * @see \App\Http\Controllers\Auth\PortalOtpLoginController::create
-* @see app/Http/Controllers/Auth/PortalOtpLoginController.php:29
+* @see app/Http/Controllers/Auth/PortalOtpLoginController.php:27
 * @route '/portal/login'
 */
 const createForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -55,7 +55,7 @@ const createForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => 
 
 /**
 * @see \App\Http\Controllers\Auth\PortalOtpLoginController::create
-* @see app/Http/Controllers/Auth/PortalOtpLoginController.php:29
+* @see app/Http/Controllers/Auth/PortalOtpLoginController.php:27
 * @route '/portal/login'
 */
 createForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -65,7 +65,7 @@ createForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
 
 /**
 * @see \App\Http\Controllers\Auth\PortalOtpLoginController::create
-* @see app/Http/Controllers/Auth/PortalOtpLoginController.php:29
+* @see app/Http/Controllers/Auth/PortalOtpLoginController.php:27
 * @route '/portal/login'
 */
 createForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -82,7 +82,7 @@ create.form = createForm
 
 /**
 * @see \App\Http\Controllers\Auth\PortalOtpLoginController::loginWithWhatsApp
-* @see app/Http/Controllers/Auth/PortalOtpLoginController.php:142
+* @see app/Http/Controllers/Auth/PortalOtpLoginController.php:140
 * @route '/portal/login/authenticate'
 */
 export const loginWithWhatsApp = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -97,7 +97,7 @@ loginWithWhatsApp.definition = {
 
 /**
 * @see \App\Http\Controllers\Auth\PortalOtpLoginController::loginWithWhatsApp
-* @see app/Http/Controllers/Auth/PortalOtpLoginController.php:142
+* @see app/Http/Controllers/Auth/PortalOtpLoginController.php:140
 * @route '/portal/login/authenticate'
 */
 loginWithWhatsApp.url = (options?: RouteQueryOptions) => {
@@ -106,7 +106,7 @@ loginWithWhatsApp.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\Auth\PortalOtpLoginController::loginWithWhatsApp
-* @see app/Http/Controllers/Auth/PortalOtpLoginController.php:142
+* @see app/Http/Controllers/Auth/PortalOtpLoginController.php:140
 * @route '/portal/login/authenticate'
 */
 loginWithWhatsApp.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -116,7 +116,7 @@ loginWithWhatsApp.post = (options?: RouteQueryOptions): RouteDefinition<'post'> 
 
 /**
 * @see \App\Http\Controllers\Auth\PortalOtpLoginController::loginWithWhatsApp
-* @see app/Http/Controllers/Auth/PortalOtpLoginController.php:142
+* @see app/Http/Controllers/Auth/PortalOtpLoginController.php:140
 * @route '/portal/login/authenticate'
 */
 const loginWithWhatsAppForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -126,7 +126,7 @@ const loginWithWhatsAppForm = (options?: RouteQueryOptions): RouteFormDefinition
 
 /**
 * @see \App\Http\Controllers\Auth\PortalOtpLoginController::loginWithWhatsApp
-* @see app/Http/Controllers/Auth/PortalOtpLoginController.php:142
+* @see app/Http/Controllers/Auth/PortalOtpLoginController.php:140
 * @route '/portal/login/authenticate'
 */
 loginWithWhatsAppForm.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -138,7 +138,7 @@ loginWithWhatsApp.form = loginWithWhatsAppForm
 
 /**
 * @see \App\Http\Controllers\Auth\PortalOtpLoginController::showForgotPassword
-* @see app/Http/Controllers/Auth/PortalOtpLoginController.php:40
+* @see app/Http/Controllers/Auth/PortalOtpLoginController.php:38
 * @route '/portal/forgot-password'
 */
 export const showForgotPassword = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -153,7 +153,7 @@ showForgotPassword.definition = {
 
 /**
 * @see \App\Http\Controllers\Auth\PortalOtpLoginController::showForgotPassword
-* @see app/Http/Controllers/Auth/PortalOtpLoginController.php:40
+* @see app/Http/Controllers/Auth/PortalOtpLoginController.php:38
 * @route '/portal/forgot-password'
 */
 showForgotPassword.url = (options?: RouteQueryOptions) => {
@@ -162,7 +162,7 @@ showForgotPassword.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\Auth\PortalOtpLoginController::showForgotPassword
-* @see app/Http/Controllers/Auth/PortalOtpLoginController.php:40
+* @see app/Http/Controllers/Auth/PortalOtpLoginController.php:38
 * @route '/portal/forgot-password'
 */
 showForgotPassword.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -172,7 +172,7 @@ showForgotPassword.get = (options?: RouteQueryOptions): RouteDefinition<'get'> =
 
 /**
 * @see \App\Http\Controllers\Auth\PortalOtpLoginController::showForgotPassword
-* @see app/Http/Controllers/Auth/PortalOtpLoginController.php:40
+* @see app/Http/Controllers/Auth/PortalOtpLoginController.php:38
 * @route '/portal/forgot-password'
 */
 showForgotPassword.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -182,7 +182,7 @@ showForgotPassword.head = (options?: RouteQueryOptions): RouteDefinition<'head'>
 
 /**
 * @see \App\Http\Controllers\Auth\PortalOtpLoginController::showForgotPassword
-* @see app/Http/Controllers/Auth/PortalOtpLoginController.php:40
+* @see app/Http/Controllers/Auth/PortalOtpLoginController.php:38
 * @route '/portal/forgot-password'
 */
 const showForgotPasswordForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -192,7 +192,7 @@ const showForgotPasswordForm = (options?: RouteQueryOptions): RouteFormDefinitio
 
 /**
 * @see \App\Http\Controllers\Auth\PortalOtpLoginController::showForgotPassword
-* @see app/Http/Controllers/Auth/PortalOtpLoginController.php:40
+* @see app/Http/Controllers/Auth/PortalOtpLoginController.php:38
 * @route '/portal/forgot-password'
 */
 showForgotPasswordForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -202,7 +202,7 @@ showForgotPasswordForm.get = (options?: RouteQueryOptions): RouteFormDefinition<
 
 /**
 * @see \App\Http\Controllers\Auth\PortalOtpLoginController::showForgotPassword
-* @see app/Http/Controllers/Auth/PortalOtpLoginController.php:40
+* @see app/Http/Controllers/Auth/PortalOtpLoginController.php:38
 * @route '/portal/forgot-password'
 */
 showForgotPasswordForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -219,7 +219,7 @@ showForgotPassword.form = showForgotPasswordForm
 
 /**
 * @see \App\Http\Controllers\Auth\PortalOtpLoginController::sendPasswordResetLink
-* @see app/Http/Controllers/Auth/PortalOtpLoginController.php:51
+* @see app/Http/Controllers/Auth/PortalOtpLoginController.php:49
 * @route '/portal/forgot-password'
 */
 export const sendPasswordResetLink = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -234,7 +234,7 @@ sendPasswordResetLink.definition = {
 
 /**
 * @see \App\Http\Controllers\Auth\PortalOtpLoginController::sendPasswordResetLink
-* @see app/Http/Controllers/Auth/PortalOtpLoginController.php:51
+* @see app/Http/Controllers/Auth/PortalOtpLoginController.php:49
 * @route '/portal/forgot-password'
 */
 sendPasswordResetLink.url = (options?: RouteQueryOptions) => {
@@ -243,7 +243,7 @@ sendPasswordResetLink.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\Auth\PortalOtpLoginController::sendPasswordResetLink
-* @see app/Http/Controllers/Auth/PortalOtpLoginController.php:51
+* @see app/Http/Controllers/Auth/PortalOtpLoginController.php:49
 * @route '/portal/forgot-password'
 */
 sendPasswordResetLink.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -253,7 +253,7 @@ sendPasswordResetLink.post = (options?: RouteQueryOptions): RouteDefinition<'pos
 
 /**
 * @see \App\Http\Controllers\Auth\PortalOtpLoginController::sendPasswordResetLink
-* @see app/Http/Controllers/Auth/PortalOtpLoginController.php:51
+* @see app/Http/Controllers/Auth/PortalOtpLoginController.php:49
 * @route '/portal/forgot-password'
 */
 const sendPasswordResetLinkForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -263,7 +263,7 @@ const sendPasswordResetLinkForm = (options?: RouteQueryOptions): RouteFormDefini
 
 /**
 * @see \App\Http\Controllers\Auth\PortalOtpLoginController::sendPasswordResetLink
-* @see app/Http/Controllers/Auth/PortalOtpLoginController.php:51
+* @see app/Http/Controllers/Auth/PortalOtpLoginController.php:49
 * @route '/portal/forgot-password'
 */
 sendPasswordResetLinkForm.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
