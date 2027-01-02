@@ -339,8 +339,8 @@ export default function MonthlyAttendancePage() {
                                         <th className="px-3 py-2">Tanggal</th>
                                         <th className="px-3 py-2">Shift</th>
                                         <th className="px-3 py-2">Status</th>
-                                        <th className="px-3 py-2">Check-in</th>
-                                        <th className="px-3 py-2">Check-out</th>
+                                        <th className="px-3 py-2">Clock in</th>
+                                        <th className="px-3 py-2">Clock out</th>
                                         <th className="px-3 py-2">Catatan</th>
                                         <th className="px-3 py-2 text-right">Foto / Aksi</th>
                                     </tr>
@@ -445,7 +445,7 @@ export default function MonthlyAttendancePage() {
                                                                 )
                                                             }
                                                             className="inline-flex items-center gap-1 rounded bg-primary/10 px-1.5 py-0.5 text-[11px] font-medium text-primary hover:bg-primary/20 transition-colors"
-                                                            title="Tampilkan foto check-in"
+                                                            title="Tampilkan foto clock in"
                                                         >
                                                             <Camera className="size-3" />
                                                             Foto Masuk
@@ -517,7 +517,7 @@ export default function MonthlyAttendancePage() {
                                                                 )
                                                             }
                                                             className="inline-flex items-center gap-1 rounded bg-primary/10 px-1.5 py-0.5 text-[11px] font-medium text-primary hover:bg-primary/20 transition-colors"
-                                                            title="Tampilkan foto check-out"
+                                                            title="Tampilkan foto clock out"
                                                         >
                                                             <Camera className="size-3" />
                                                             Foto Pulang
@@ -609,7 +609,7 @@ export default function MonthlyAttendancePage() {
                                     <div className="flex flex-col rounded-lg border bg-card p-3 shadow-xs">
                                         <div className="mb-2 flex items-center justify-between">
                                             <span className="text-xs font-semibold uppercase text-muted-foreground">
-                                                Foto Masuk (Check-In)
+                                                Foto Masuk (Clock In)
                                             </span>
                                             <span className="text-xs font-medium text-foreground">
                                                 {formatAttendanceTime(
@@ -650,7 +650,7 @@ export default function MonthlyAttendancePage() {
                                         ) : (
                                             <div className="flex aspect-4/3 w-full flex-col items-center justify-center rounded-md border border-dashed text-xs text-muted-foreground">
                                                 <Camera className="mb-1 size-8 opacity-40" />
-                                                Tidak ada foto check-in
+                                                Tidak ada foto clock in
                                             </div>
                                         )}
 
@@ -680,7 +680,7 @@ export default function MonthlyAttendancePage() {
                                     <div className="flex flex-col rounded-lg border bg-card p-3 shadow-xs">
                                         <div className="mb-2 flex items-center justify-between">
                                             <span className="text-xs font-semibold uppercase text-muted-foreground">
-                                                Foto Pulang (Check-Out)
+                                                Foto Pulang (Clock Out)
                                             </span>
                                             <span className="text-xs font-medium text-foreground">
                                                 {formatAttendanceTime(
@@ -721,7 +721,7 @@ export default function MonthlyAttendancePage() {
                                         ) : (
                                             <div className="flex aspect-4/3 w-full flex-col items-center justify-center rounded-md border border-dashed text-xs text-muted-foreground">
                                                 <Camera className="mb-1 size-8 opacity-40" />
-                                                Tidak ada foto check-out
+                                                Tidak ada foto clock out
                                             </div>
                                         )}
 

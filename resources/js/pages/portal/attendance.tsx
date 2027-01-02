@@ -551,7 +551,7 @@ export default function PortalAttendancePage({ pageTitle }: Props) {
                                 colorClass: string;
                             }> = [
                                 {
-                                    label: 'check-in',
+                                    label: 'clock in',
                                     value: formatClock(item.check_in_at),
                                     colorClass: 'text-emerald-600 font-semibold',
                                 },
@@ -571,7 +571,7 @@ export default function PortalAttendancePage({ pageTitle }: Props) {
                                 );
                             }
                             clockSegments.push({
-                                label: 'check-out',
+                                label: 'clock out',
                                 value: formatClock(item.check_out_at),
                                 colorClass: 'text-rose-600 font-semibold',
                             });

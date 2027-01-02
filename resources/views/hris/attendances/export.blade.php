@@ -256,8 +256,8 @@
                 @if ($workHourQuotaEnabled ?? true)
                     <th style="width: 13%;">Kuota Jam Kerja</th>
                 @endif
-                <th style="width: 8%;">Check-In</th>
-                <th style="width: 8%;">Check-Out</th>
+                <th style="width: 8%;">Clock In</th>
+                <th style="width: 8%;">Clock Out</th>
                 <th style="width: 7%;">Zona Waktu</th>
                 <th style="width: 14%;">Catatan</th>
             </tr>

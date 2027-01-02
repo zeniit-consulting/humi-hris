@@ -1108,7 +1108,7 @@ export default function ClientVisitsIndex() {
                                                     className="size-4 object-contain"
                                                 />
                                                 <span className="font-semibold text-foreground">Titik Kunjungan Klien</span>
-                                                <span className="text-[11px] text-muted-foreground">(Check-in & Check-out)</span>
+                                                <span className="text-[11px] text-muted-foreground">(Clock in & Clock out)</span>
                                             </div>
                                         </div>
                                         <div className="text-[11px] text-muted-foreground">
@@ -1295,7 +1295,7 @@ export default function ClientVisitsIndex() {
                                 <div className="rounded-lg border p-3">
                                     <div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground mb-1">
                                         <Clock className="size-3.5" />
-                                        <span>Waktu Check-In & Check-Out</span>
+                                        <span>Waktu Clock In & Clock Out</span>
                                     </div>
                                     <p className="text-xs text-foreground font-mono">
                                         In: {formatDeviceDateTime(selectedVisit.clock_in_at)}

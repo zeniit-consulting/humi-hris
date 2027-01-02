@@ -205,7 +205,7 @@ const industries: Record<
             },
             {
                 title: 'Jalankan operasional',
-                text: 'Karyawan check-in, ajukan cuti/lembur, cek jadwal, dan update data dari portal.',
+                text: 'Karyawan clock in, ajukan cuti/lembur, cek jadwal, dan update data dari portal.',
             },
             {
                 title: 'Rekap payroll',

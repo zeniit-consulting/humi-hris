@@ -527,11 +527,11 @@ export default function AttendanceSettings({
                             <MinutePenaltyRuleSection
                                 title="Aturan Toleransi & Denda Keterlambatan"
                                 toleranceLabel="Batas Toleransi Keterlambatan (Menit)"
-                                toleranceHelp="Karyawan yang check-in sebelum melewati batas toleransi ini tetap dianggap hadir tepat waktu (misal jam masuk 09.00 dengan toleransi 15 menit, hingga 09.15 tidak dianggap terlambat)."
+                                toleranceHelp="Karyawan yang clock in sebelum melewati batas toleransi ini tetap dianggap hadir tepat waktu (misal jam masuk 09.00 dengan toleransi 15 menit, hingga 09.15 tidak dianggap terlambat)."
                                 schemeLabel="Skema / Metode Denda Keterlambatan"
                                 schemeHelp="Pilih apakah denda dihitung berdasarkan rentang waktu bertingkat atau tambahan per kelipatan menit."
                                 enabledLabel="Aktifkan Denda Keterlambatan"
-                                enabledHelp="Saat diaktifkan, keterlambatan check-in akan otomatis menghitung nominal denda pada data absensi dan diakumulasikan ke potongan denda saat generate payroll."
+                                enabledHelp="Saat diaktifkan, keterlambatan clock in akan otomatis menghitung nominal denda pada data absensi dan diakumulasikan ke potongan denda saat generate payroll."
                                 tierTableDescription="Tentukan rentang menit keterlambatan (dihitung dari jam shift masuk) dan besaran dendanya."
                                 tierPlaceholder="Contoh: Terlambat 16-30 menit"
                                 tierLabelPrefix="Terlambat"
@@ -560,11 +560,11 @@ export default function AttendanceSettings({
                             <MinutePenaltyRuleSection
                                 title="Aturan Toleransi & Denda Pulang Mendahului"
                                 toleranceLabel="Batas Toleransi Pulang Mendahului (Menit)"
-                                toleranceHelp="Karyawan yang check-out dalam batas toleransi sebelum jam pulang shift berakhir tidak dikenakan denda (misal jam pulang 17.00 dengan toleransi 15 menit, pulang pukul 16.45 belum dikenakan denda)."
+                                toleranceHelp="Karyawan yang clock out dalam batas toleransi sebelum jam pulang shift berakhir tidak dikenakan denda (misal jam pulang 17.00 dengan toleransi 15 menit, pulang pukul 16.45 belum dikenakan denda)."
                                 schemeLabel="Skema / Metode Denda Pulang Mendahului"
                                 schemeHelp="Pilih perhitungan denda bertingkat berdasarkan durasi menit pulang lebih awal atau progresif per kelipatan menit/jam."
                                 enabledLabel="Aktifkan Denda Pulang Mendahului"
-                                enabledHelp="Saat diaktifkan, check-out sebelum jam berakhir shift (melewati toleransi) akan menghitung nominal denda otomatis dan masuk potongan denda saat generate payroll."
+                                enabledHelp="Saat diaktifkan, clock out sebelum jam berakhir shift (melewati toleransi) akan menghitung nominal denda otomatis dan masuk potongan denda saat generate payroll."
                                 tierTableDescription="Tentukan rentang menit pulang mendahului (dihitung dari selisih terhadap jam pulang shift) dan besaran dendanya. Contoh 2 jam lebih awal = 120 menit."
                                 tierPlaceholder="Contoh: Pulang awal 61-120 menit"
                                 tierLabelPrefix="Pulang awal"
@@ -862,7 +862,7 @@ export default function AttendanceSettings({
                                 Informasi Aturan:
                             </p>
                             <p>
-                                • Presensi yang check-in sebelum melewati batas toleransi akan otomatis diperbarui menjadi <strong>Hadir</strong> (denda &amp; menit keterlambatan direset).
+                                • Presensi yang clock in sebelum melewati batas toleransi akan otomatis diperbarui menjadi <strong>Hadir</strong> (denda &amp; menit keterlambatan direset).
                             </p>
                             <p>
                                 • Presensi yang melebihi batas toleransi akan diperbarui menjadi <strong>Terlambat</strong> dan dendanya dihitung ulang sesuai skema denda aktif.

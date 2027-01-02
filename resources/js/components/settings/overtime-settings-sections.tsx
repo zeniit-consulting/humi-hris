@@ -1004,7 +1004,7 @@ export function OvertimeSettingsSections<T extends OvertimeSettingsFormFields>({
                         Otomatisasi Catat Lembur dari Kehadiran
                     </h3>
                     <p className="text-xs text-muted-foreground">
-                        Buat pengajuan lembur otomatis ketika karyawan check-out
+                        Buat pengajuan lembur otomatis ketika karyawan clock out
                         melebihi jam selesai shift.
                     </p>
                 </div>

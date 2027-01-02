@@ -260,7 +260,7 @@ export default function SoftwareHrisLandingPage({
             description:
                 'Pantau aktivitas tim sales, teknisi, dan surveyor yang bekerja di luar kantor. Karyawan mencatat kunjungan dengan foto bukti, catatan meeting, dan penanda lokasi kantor vs klien.',
             bullets: [
-                'Validasi check-in lokasi klien disertai peta digital interaktif',
+                'Validasi clock in lokasi klien disertai peta digital interaktif',
                 'Penanda khusus lokasi kantor vs lokasi kunjungan klien',
                 'Unggah foto bukti pertemuan dan ringkasan hasil kunjungan kerja',
                 'Laporan rekap kunjungan real-time untuk evaluasi kinerja',
@@ -559,7 +559,7 @@ export default function SoftwareHrisLandingPage({
                                                         <span className="text-muted-foreground text-[11px]">(Sales Area)</span>
                                                     </div>
                                                     <span className="text-[11px] font-medium text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded">
-                                                        Check-in Kunjungan Klien PT Maju
+                                                        Clock in Kunjungan Klien PT Maju
                                                     </span>
                                                 </div>
                                             </div>

@@ -927,7 +927,7 @@ export default function AttendancePage() {
                                                     toggleSort('check_in_at')
                                                 }
                                             >
-                                                Check-in
+                                                Clock in
                                                 <ArrowDownWideNarrow className="size-3.5" />
                                             </Button>
                                         </th>
@@ -941,7 +941,7 @@ export default function AttendancePage() {
                                                     toggleSort('check_out_at')
                                                 }
                                             >
-                                                Check-out
+                                                Clock out
                                                 <ArrowDownWideNarrow className="size-3.5" />
                                             </Button>
                                         </th>
@@ -1047,7 +1047,7 @@ export default function AttendancePage() {
                                                                 )
                                                             }
                                                             className="inline-flex items-center gap-1 rounded bg-primary/10 px-1.5 py-0.5 text-[11px] font-medium text-primary hover:bg-primary/20 transition-colors"
-                                                            title="Tampilkan foto check-in"
+                                                            title="Tampilkan foto clock in"
                                                         >
                                                             <Camera className="size-3" />
                                                             Foto Masuk
@@ -1126,7 +1126,7 @@ export default function AttendancePage() {
                                                                 )
                                                             }
                                                             className="inline-flex items-center gap-1 rounded bg-primary/10 px-1.5 py-0.5 text-[11px] font-medium text-primary hover:bg-primary/20 transition-colors"
-                                                            title="Tampilkan foto check-out"
+                                                            title="Tampilkan foto clock out"
                                                         >
                                                             <Camera className="size-3" />
                                                             Foto Pulang
@@ -1299,7 +1299,7 @@ export default function AttendancePage() {
                                 </p>
                             ) : null}
                             <p>
-                                Check-in:{' '}
+                                Clock in:{' '}
                                 {formatAttendanceTime(
                                     detailRecord.check_in_at,
                                     detailRecord.timezone,
@@ -1322,7 +1322,7 @@ export default function AttendancePage() {
                                 </p>
                             )}
                             <p>
-                                Check-out:{' '}
+                                Clock out:{' '}
                                 {formatAttendanceTime(
                                     detailRecord.check_out_at,
                                     detailRecord.timezone,
@@ -1543,7 +1543,7 @@ export default function AttendancePage() {
                                     <div className="flex flex-col rounded-lg border bg-card p-3 shadow-xs">
                                         <div className="mb-2 flex items-center justify-between">
                                             <span className="text-xs font-semibold uppercase text-muted-foreground">
-                                                Foto Masuk (Check-In)
+                                                Foto Masuk (Clock In)
                                             </span>
                                             <span className="text-xs font-medium text-foreground">
                                                 {formatAttendanceTime(
@@ -1584,7 +1584,7 @@ export default function AttendancePage() {
                                         ) : (
                                             <div className="flex aspect-4/3 w-full flex-col items-center justify-center rounded-md border border-dashed text-xs text-muted-foreground">
                                                 <Camera className="mb-1 size-8 opacity-40" />
-                                                Tidak ada foto check-in
+                                                Tidak ada foto clock in
                                             </div>
                                         )}
 
@@ -1632,7 +1632,7 @@ export default function AttendancePage() {
                                     <div className="flex flex-col rounded-lg border bg-card p-3 shadow-xs">
                                         <div className="mb-2 flex items-center justify-between">
                                             <span className="text-xs font-semibold uppercase text-muted-foreground">
-                                                Foto Pulang (Check-Out)
+                                                Foto Pulang (Clock Out)
                                             </span>
                                             <span className="text-xs font-medium text-foreground">
                                                 {formatAttendanceTime(
@@ -1673,7 +1673,7 @@ export default function AttendancePage() {
                                         ) : (
                                             <div className="flex aspect-4/3 w-full flex-col items-center justify-center rounded-md border border-dashed text-xs text-muted-foreground">
                                                 <Camera className="mb-1 size-8 opacity-40" />
-                                                Tidak ada foto check-out
+                                                Tidak ada foto clock out
                                             </div>
                                         )}
 
@@ -1819,10 +1819,10 @@ export default function AttendancePage() {
                     </DialogHeader>
 
                     <form
-                        className="grid gap-3 sm:grid-cols-6"
+                        className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2"
                         onSubmit={submitAttendance}
                     >
-                        <div className="grid gap-2 sm:col-span-3">
+                        <div className="flex flex-col gap-1.5">
                             <Label htmlFor="employee_id">Nama</Label>
                             <SearchableSelect
                                 id="employee_id"
@@ -1846,14 +1846,14 @@ export default function AttendancePage() {
                                         label: employee.label,
                                     })),
                                 ]}
-                                className="w-full"
+                                className="h-9 w-full"
                             />
                             <InputError
                                 message={attendanceForm.errors.employee_id}
                             />
                         </div>
 
-                        <div className="grid gap-2 sm:col-span-3">
+                        <div className="flex flex-col gap-1.5">
                             <Label htmlFor="attendance_status">Status</Label>
                             <Select
                                 value={attendanceForm.data.status}
@@ -1863,7 +1863,7 @@ export default function AttendancePage() {
                             >
                                 <SelectTrigger
                                     id="attendance_status"
-                                    className="w-full"
+                                    className="h-9 w-full"
                                 >
                                     <SelectValue placeholder="Pilih status" />
                                 </SelectTrigger>
@@ -1880,11 +1880,12 @@ export default function AttendancePage() {
                             />
                         </div>
 
-                        <div className="grid gap-2 sm:col-span-6">
+                        <div className="flex flex-col gap-1.5 sm:col-span-2">
                             <Label htmlFor="attendance_date">Tanggal</Label>
                             <Input
                                 id="attendance_date"
                                 type="date"
+                                className="h-9 w-full"
                                 value={attendanceForm.data.attendance_date}
                                 onChange={(event) =>
                                     attendanceForm.setData(
@@ -1899,11 +1900,12 @@ export default function AttendancePage() {
                             />
                         </div>
 
-                        <div className="grid gap-2 sm:col-span-3">
-                            <Label htmlFor="check_in_at">Check-in</Label>
+                        <div className="flex flex-col gap-1.5">
+                            <Label htmlFor="check_in_at">Clock in</Label>
                             <Input
                                 id="check_in_at"
                                 type="datetime-local"
+                                className="h-9 w-full"
                                 value={attendanceForm.data.check_in_at}
                                 onChange={(event) =>
                                     attendanceForm.setData(
@@ -1912,19 +1914,17 @@ export default function AttendancePage() {
                                     )
                                 }
                             />
-                            <p className="text-[11px] text-muted-foreground">
-                                Untuk shift pindah hari, isi tanggal sebelum pergantian hari agar tidak terdeteksi terlambat.
-                            </p>
                             <InputError
                                 message={attendanceForm.errors.check_in_at}
                             />
                         </div>
 
-                        <div className="grid gap-2 sm:col-span-3">
-                            <Label htmlFor="check_out_at">Check-out</Label>
+                        <div className="flex flex-col gap-1.5">
+                            <Label htmlFor="check_out_at">Clock out</Label>
                             <Input
                                 id="check_out_at"
                                 type="datetime-local"
+                                className="h-9 w-full"
                                 value={attendanceForm.data.check_out_at}
                                 onChange={(event) =>
                                     attendanceForm.setData(
@@ -1938,16 +1938,21 @@ export default function AttendancePage() {
                             />
                         </div>
 
+                        <p className="-mt-2 text-xs text-muted-foreground sm:col-span-2">
+                            Untuk shift pindah hari, isi tanggal Clock in sebelum pergantian hari agar tidak terdeteksi terlambat.
+                        </p>
+
                         {(breakTrackingEnabled ||
                             Boolean(editingRecord?.break_start_at)) && (
                             <>
-                                <div className="grid gap-2 sm:col-span-3">
+                                <div className="flex flex-col gap-1.5">
                                     <Label htmlFor="break_start_at">
                                         Mulai Istirahat
                                     </Label>
                                     <Input
                                         id="break_start_at"
                                         type="datetime-local"
+                                        className="h-9 w-full"
                                         value={
                                             attendanceForm.data.break_start_at
                                         }
@@ -1965,13 +1970,14 @@ export default function AttendancePage() {
                                     />
                                 </div>
 
-                                <div className="grid gap-2 sm:col-span-3">
+                                <div className="flex flex-col gap-1.5">
                                     <Label htmlFor="break_end_at">
                                         Selesai Istirahat
                                     </Label>
                                     <Input
                                         id="break_end_at"
                                         type="datetime-local"
+                                        className="h-9 w-full"
                                         value={attendanceForm.data.break_end_at}
                                         onChange={(event) =>
                                             attendanceForm.setData(
@@ -1995,7 +2001,7 @@ export default function AttendancePage() {
                             value={attendanceForm.data.timezone}
                         />
 
-                        <div className="grid gap-2 sm:col-span-6">
+                        <div className="flex flex-col gap-1.5 sm:col-span-2">
                             <Label htmlFor="notes">Catatan</Label>
                             <Textarea
                                 id="notes"
@@ -2012,7 +2018,7 @@ export default function AttendancePage() {
                             <InputError message={attendanceForm.errors.notes} />
                         </div>
 
-                        <div className="flex justify-end gap-2 sm:col-span-6">
+                        <div className="flex justify-end gap-2 pt-2 sm:col-span-2">
                             <Button
                                 type="button"
                                 variant="outline"

@@ -118,7 +118,7 @@ class HumiNews
                     [
                         'heading' => 'Fitur wajib aplikasi absensi karyawan',
                         'body' => [
-                            'Fitur yang wajib ada meliputi jadwal shift, check-in dan check-out, lokasi kerja, koreksi absensi, pengajuan cuti, lembur, dan laporan bulanan. Fitur ini sebaiknya tidak berdiri sendiri, tetapi terhubung ke data karyawan dan payroll.',
+                            'Fitur yang wajib ada meliputi jadwal shift, clock in dan clock out, lokasi kerja, koreksi absensi, pengajuan cuti, lembur, dan laporan bulanan. Fitur ini sebaiknya tidak berdiri sendiri, tetapi terhubung ke data karyawan dan payroll.',
                             'Humi mendukung alur absensi, jadwal, cuti, lembur, approval, dan payroll agar HR tidak perlu memindahkan data dari aplikasi absensi ke spreadsheet payroll secara manual.',
                         ],
                     ],
@@ -133,7 +133,7 @@ class HumiNews
                 'faqs' => [
                     [
                         'question' => 'Apa fitur utama aplikasi absensi karyawan?',
-                        'answer' => 'Fitur utama aplikasi absensi karyawan adalah check-in, check-out, jadwal shift, lokasi kerja, koreksi absensi, cuti, lembur, approval, dan laporan kehadiran.',
+                        'answer' => 'Fitur utama aplikasi absensi karyawan adalah clock in, clock out, jadwal shift, lokasi kerja, koreksi absensi, cuti, lembur, approval, dan laporan kehadiran.',
                     ],
                     [
                         'question' => 'Apakah absensi harus terhubung ke payroll?',

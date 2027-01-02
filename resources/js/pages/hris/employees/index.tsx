@@ -621,7 +621,7 @@ const PENALTY_OVERRIDE_META: Record<
         ruleTitle: 'Aturan Khusus Denda Keterlambatan',
         toleranceLabel: 'Batas Toleransi Keterlambatan (Menit)',
         toleranceHelp:
-            'Karyawan dianggap tepat waktu selama check-in masih di dalam toleransi ini.',
+            'Karyawan dianggap tepat waktu selama clock in masih di dalam toleransi ini.',
         schemeLabel: 'Skema / Metode Denda Keterlambatan',
         schemeHelp:
             'Pilih perhitungan denda bertahap per jenjang waktu atau progresif per kelipatan menit.',
@@ -641,7 +641,7 @@ const PENALTY_OVERRIDE_META: Record<
         ruleTitle: 'Aturan Khusus Denda Pulang Mendahului',
         toleranceLabel: 'Batas Toleransi Pulang Mendahului (Menit)',
         toleranceHelp:
-            'Karyawan belum dikenakan denda jika check-out dalam batas toleransi sebelum jam pulang.',
+            'Karyawan belum dikenakan denda jika clock out dalam batas toleransi sebelum jam pulang.',
         schemeLabel: 'Skema / Metode Denda Pulang Mendahului',
         schemeHelp:
             'Pilih perhitungan denda bertahap berdasarkan durasi pulang lebih awal atau progresif per kelipatan menit.',
