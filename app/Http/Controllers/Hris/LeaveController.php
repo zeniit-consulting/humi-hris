@@ -35,6 +35,7 @@ class LeaveController extends Controller
             'date' => ['nullable', 'date'],
             'start_date' => ['nullable', 'date'],
             'end_date' => ['nullable', 'date', 'after_or_equal:start_date'],
+            'sort_dir' => ['nullable', 'in:asc,desc'],
             'per_page' => ['nullable', 'in:10,25,50'],
         ]);
 
@@ -51,6 +52,7 @@ class LeaveController extends Controller
             'date' => $startDate ?? '',
             'start_date' => $startDate ?? '',
             'end_date' => $endDate ?? '',
+            'sort_dir' => $validated['sort_dir'] ?? 'desc',
             'per_page' => $perPage,
         ];
 
@@ -62,7 +64,8 @@ class LeaveController extends Controller
                 $query->whereDate('start_date', '<=', $filters['end_date'])
                     ->whereDate('end_date', '>=', $filters['start_date']);
             })
-            ->orderByDesc('start_date')
+            ->orderBy('start_date', $filters['sort_dir'])
+            ->orderBy('id', $filters['sort_dir'])
             ->paginate($perPage)
             ->withQueryString()
             ->through(fn (LeaveRequest $leave) => [
@@ -452,7 +455,8 @@ class LeaveController extends Controller
                 $query->whereDate('start_date', '<=', $filters['end_date'])
                     ->whereDate('end_date', '>=', $filters['start_date']);
             })
-            ->orderByDesc('start_date')
+            ->orderBy('start_date', $request->input('sort_dir') === 'asc' ? 'asc' : 'desc')
+            ->orderBy('id', $request->input('sort_dir') === 'asc' ? 'asc' : 'desc')
             ->get();
 
         $fileName = 'leaves_'.now()->format('Ymd_His').'.xls';

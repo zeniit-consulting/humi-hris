@@ -66,8 +66,8 @@ class AttendanceController extends Controller
             'end_date' => $endDate,
             'status' => $validated['status'] ?? '',
             'employee_id' => isset($validated['employee_id']) ? (string) $validated['employee_id'] : '',
-            'sort_by' => $validated['sort_by'] ?? 'check_in_at',
-            'sort_dir' => $validated['sort_dir'] ?? 'asc',
+            'sort_by' => $validated['sort_by'] ?? 'attendance_date',
+            'sort_dir' => $validated['sort_dir'] ?? 'desc',
             'per_page' => $perPage,
             'horizontal_range' => $validated['horizontal_range'] ?? 'this_week',
         ];
@@ -85,7 +85,9 @@ class AttendanceController extends Controller
         if ($filters['sort_by'] === 'attendance_date') {
             $attendancesQuery
                 ->orderBy('attendance_date', $filters['sort_dir'])
-                ->orderBy('employee_id', 'asc');
+                ->orderByRaw('check_in_at IS NULL')
+                ->orderBy('check_in_at', $filters['sort_dir'])
+                ->orderBy('id', $filters['sort_dir']);
         } elseif ($filters['sort_by'] === 'check_in_at') {
             $attendancesQuery
                 ->orderByRaw('check_in_at IS NULL')
@@ -1001,8 +1003,8 @@ class AttendanceController extends Controller
             'end_date' => $endDate,
             'status' => $validated['status'] ?? '',
             'employee_id' => isset($validated['employee_id']) ? (string) $validated['employee_id'] : '',
-            'sort_by' => $validated['sort_by'] ?? 'check_in_at',
-            'sort_dir' => $validated['sort_dir'] ?? 'asc',
+            'sort_by' => $validated['sort_by'] ?? 'attendance_date',
+            'sort_dir' => $validated['sort_dir'] ?? 'desc',
             'format' => $format,
         ];
 
@@ -1017,7 +1019,11 @@ class AttendanceController extends Controller
             ->when($filters['employee_id'] !== '', fn ($builder) => $builder->where('employee_id', $filters['employee_id']));
 
         if ($filters['sort_by'] === 'attendance_date') {
-            $query->orderBy('attendance_date', $filters['sort_dir'])->orderBy('employee_id', 'asc');
+            $query
+                ->orderBy('attendance_date', $filters['sort_dir'])
+                ->orderByRaw('check_in_at IS NULL')
+                ->orderBy('check_in_at', $filters['sort_dir'])
+                ->orderBy('id', $filters['sort_dir']);
         } elseif ($filters['sort_by'] === 'check_in_at') {
             $query->orderByRaw('check_in_at IS NULL')->orderBy('check_in_at', $filters['sort_dir']);
         } elseif ($filters['sort_by'] === 'check_out_at') {

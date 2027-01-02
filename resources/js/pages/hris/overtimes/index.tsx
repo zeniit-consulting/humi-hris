@@ -109,6 +109,7 @@ type Filters = {
     date?: string;
     start_date?: string;
     end_date?: string;
+    sort_dir: 'asc' | 'desc';
 };
 
 type PageProps = {
@@ -341,7 +342,7 @@ export default function OvertimePage() {
                     <CardContent>
                         <form
                             onSubmit={applyFilter}
-                            className="grid gap-3 md:grid-cols-[240px_220px_160px_auto]"
+                            className="grid gap-3 md:grid-cols-[220px_200px_150px_140px_auto]"
                         >
                             <div className="grid gap-2">
                                 <Label htmlFor="filter_date">Rentang Tanggal</Label>
@@ -432,6 +433,33 @@ export default function OvertimePage() {
                                     </SelectContent>
                                 </Select>
                             </div>
+                            <div className="grid gap-2">
+                                <Label htmlFor="filter_sort_dir">Urutkan</Label>
+                                <Select
+                                    value={filterState.sort_dir || 'desc'}
+                                    onValueChange={(value) =>
+                                        setFilterState((prev) => ({
+                                            ...prev,
+                                            sort_dir: value as 'asc' | 'desc',
+                                        }))
+                                    }
+                                >
+                                    <SelectTrigger
+                                        id="filter_sort_dir"
+                                        className="w-full"
+                                    >
+                                        <SelectValue placeholder="Terbaru" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="desc">
+                                            Terbaru
+                                        </SelectItem>
+                                        <SelectItem value="asc">
+                                            Terlama
+                                        </SelectItem>
+                                    </SelectContent>
+                                </Select>
+                            </div>
                             <div className="flex items-end gap-2">
                                 <Button type="submit">
                                     <Filter className="size-4" />
@@ -447,6 +475,7 @@ export default function OvertimePage() {
                                             end_date: '',
                                             employee_id: '',
                                             status: '',
+                                            sort_dir: 'desc',
                                         };
                                         setFilterState(reset);
                                         router.get(

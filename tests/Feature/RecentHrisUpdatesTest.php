@@ -1352,4 +1352,74 @@ class RecentHrisUpdatesTest extends TestCase
             ->assertJsonPath('data.quick_action.can_clock_in', false)
             ->assertJsonPath('data.quick_action.target_attendance_date', '2026-12-28');
     }
+
+    public function test_leaves_overtimes_and_attendances_default_sort_newest_and_support_oldest(): void
+    {
+        $owner = User::factory()->create(['role' => 'admin', 'email_verified_at' => now()]);
+        $emp = Employee::factory()->create(['user_id' => $owner->id]);
+
+        // Leaves
+        $leaveOld = LeaveRequest::query()->create([
+            'user_id' => $owner->id, 'employee_id' => $emp->id, 'leave_type' => 'annual',
+            'start_date' => '2026-12-01', 'end_date' => '2026-12-01', 'total_days' => 1, 'status' => 'pending',
+        ]);
+        $leaveNew = LeaveRequest::query()->create([
+            'user_id' => $owner->id, 'employee_id' => $emp->id, 'leave_type' => 'annual',
+            'start_date' => '2026-12-20', 'end_date' => '2026-12-20', 'total_days' => 1, 'status' => 'pending',
+        ]);
+
+        $this->actingAs($owner)->get('/hris/leaves')
+            ->assertInertia(fn ($page) => $page
+                ->where('filters.sort_dir', 'desc')
+                ->where('leaves.data.0.id', $leaveNew->id)
+                ->where('leaves.data.1.id', $leaveOld->id));
+        $this->actingAs($owner)->get('/hris/leaves?sort_dir=asc')
+            ->assertInertia(fn ($page) => $page
+                ->where('filters.sort_dir', 'asc')
+                ->where('leaves.data.0.id', $leaveOld->id)
+                ->where('leaves.data.1.id', $leaveNew->id));
+
+        // Overtimes
+        $otOld = \App\Models\OvertimeRequest::query()->create([
+            'user_id' => $owner->id, 'employee_id' => $emp->id, 'work_date' => '2026-12-02',
+            'start_time' => '18:00', 'end_time' => '20:00', 'break_minutes' => 0, 'total_hours' => 2, 'status' => 'pending',
+        ]);
+        $otNew = \App\Models\OvertimeRequest::query()->create([
+            'user_id' => $owner->id, 'employee_id' => $emp->id, 'work_date' => '2026-12-22',
+            'start_time' => '18:00', 'end_time' => '20:00', 'break_minutes' => 0, 'total_hours' => 2, 'status' => 'pending',
+        ]);
+
+        $this->actingAs($owner)->get('/hris/overtimes')
+            ->assertInertia(fn ($page) => $page
+                ->where('filters.sort_dir', 'desc')
+                ->where('overtimes.data.0.id', $otNew->id)
+                ->where('overtimes.data.1.id', $otOld->id));
+        $this->actingAs($owner)->get('/hris/overtimes?sort_dir=asc')
+            ->assertInertia(fn ($page) => $page
+                ->where('filters.sort_dir', 'asc')
+                ->where('overtimes.data.0.id', $otOld->id)
+                ->where('overtimes.data.1.id', $otNew->id));
+
+        // Attendances
+        $attOld = \App\Models\EmployeeAttendance::query()->create([
+            'user_id' => $owner->id, 'employee_id' => $emp->id, 'attendance_date' => '2026-12-03',
+            'status' => 'present', 'check_in_at' => '2026-12-03 01:00:00',
+        ]);
+        $attNew = \App\Models\EmployeeAttendance::query()->create([
+            'user_id' => $owner->id, 'employee_id' => $emp->id, 'attendance_date' => '2026-12-23',
+            'status' => 'present', 'check_in_at' => '2026-12-23 01:00:00',
+        ]);
+
+        $this->actingAs($owner)->get('/hris/attendances?start_date=2026-12-01&end_date=2026-12-31')
+            ->assertInertia(fn ($page) => $page
+                ->where('filters.sort_by', 'attendance_date')
+                ->where('filters.sort_dir', 'desc')
+                ->where('attendances.data.0.id', $attNew->id)
+                ->where('attendances.data.1.id', $attOld->id));
+        $this->actingAs($owner)->get('/hris/attendances?start_date=2026-12-01&end_date=2026-12-31&sort_dir=asc')
+            ->assertInertia(fn ($page) => $page
+                ->where('filters.sort_dir', 'asc')
+                ->where('attendances.data.0.id', $attOld->id)
+                ->where('attendances.data.1.id', $attNew->id));
+    }
 }

@@ -36,6 +36,7 @@ class OvertimeController extends Controller
             'date' => ['nullable', 'date'],
             'start_date' => ['nullable', 'date'],
             'end_date' => ['nullable', 'date', 'after_or_equal:start_date'],
+            'sort_dir' => ['nullable', 'in:asc,desc'],
             'per_page' => ['nullable', 'in:10,25,50'],
         ]);
 
@@ -52,6 +53,7 @@ class OvertimeController extends Controller
             'date' => $startDate ?? '',
             'start_date' => $startDate ?? '',
             'end_date' => $endDate ?? '',
+            'sort_dir' => $validated['sort_dir'] ?? 'desc',
             'per_page' => $perPage,
         ];
 
@@ -62,7 +64,8 @@ class OvertimeController extends Controller
             ->when($filters['start_date'] !== '' && $filters['end_date'] !== '', function ($query) use ($filters) {
                 $query->whereBetween('work_date', [$filters['start_date'], $filters['end_date']]);
             })
-            ->orderByDesc('work_date')
+            ->orderBy('work_date', $filters['sort_dir'])
+            ->orderBy('id', $filters['sort_dir'])
             ->paginate($perPage)
             ->withQueryString();
 
@@ -461,7 +464,8 @@ class OvertimeController extends Controller
             ->when($filters['start_date'] !== '' && $filters['end_date'] !== '', function ($query) use ($filters) {
                 $query->whereBetween('work_date', [$filters['start_date'], $filters['end_date']]);
             })
-            ->orderByDesc('work_date')
+            ->orderBy('work_date', $request->input('sort_dir') === 'asc' ? 'asc' : 'desc')
+            ->orderBy('id', $request->input('sort_dir') === 'asc' ? 'asc' : 'desc')
             ->get();
 
         $shiftMeta = $this->resolveShiftMetadataForOvertimes($ownerId, $rows);
