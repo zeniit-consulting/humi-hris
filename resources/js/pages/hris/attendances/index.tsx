@@ -419,24 +419,31 @@ export default function AttendancePage() {
     const submitAttendance = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
 
+        const toDateTimeValue = (value: string, date: string) => {
+            if (!value) {
+                return value;
+            }
+
+            return value.includes('T') || value.includes(' ')
+                ? value
+                : `${date}T${value}`;
+        };
+
         attendanceForm.transform((data) => ({
             ...data,
-            check_in_at:
-                editingRecord || !data.check_in_at
-                    ? data.check_in_at
-                    : `${data.attendance_date}T${data.check_in_at}`,
-            break_start_at:
-                editingRecord || !data.break_start_at
-                    ? data.break_start_at
-                    : `${data.attendance_date}T${data.break_start_at}`,
-            break_end_at:
-                editingRecord || !data.break_end_at
-                    ? data.break_end_at
-                    : `${data.attendance_date}T${data.break_end_at}`,
-            check_out_at:
-                editingRecord || !data.check_out_at
-                    ? data.check_out_at
-                    : `${data.attendance_date}T${data.check_out_at}`,
+            check_in_at: toDateTimeValue(data.check_in_at, data.attendance_date),
+            break_start_at: toDateTimeValue(
+                data.break_start_at,
+                data.attendance_date,
+            ),
+            break_end_at: toDateTimeValue(
+                data.break_end_at,
+                data.attendance_date,
+            ),
+            check_out_at: toDateTimeValue(
+                data.check_out_at,
+                data.attendance_date,
+            ),
         }));
 
         if (editingRecord) {
@@ -1873,7 +1880,7 @@ export default function AttendancePage() {
                             />
                         </div>
 
-                        <div className="grid gap-2 sm:col-span-2">
+                        <div className="grid gap-2 sm:col-span-6">
                             <Label htmlFor="attendance_date">Tanggal</Label>
                             <Input
                                 id="attendance_date"
@@ -1892,11 +1899,11 @@ export default function AttendancePage() {
                             />
                         </div>
 
-                        <div className="grid gap-2 sm:col-span-2">
+                        <div className="grid gap-2 sm:col-span-3">
                             <Label htmlFor="check_in_at">Check-in</Label>
                             <Input
                                 id="check_in_at"
-                                type={editingRecord ? 'datetime-local' : 'time'}
+                                type="datetime-local"
                                 value={attendanceForm.data.check_in_at}
                                 onChange={(event) =>
                                     attendanceForm.setData(
@@ -1905,16 +1912,19 @@ export default function AttendancePage() {
                                     )
                                 }
                             />
+                            <p className="text-[11px] text-muted-foreground">
+                                Untuk shift pindah hari, isi tanggal sebelum pergantian hari agar tidak terdeteksi terlambat.
+                            </p>
                             <InputError
                                 message={attendanceForm.errors.check_in_at}
                             />
                         </div>
 
-                        <div className="grid gap-2 sm:col-span-2">
+                        <div className="grid gap-2 sm:col-span-3">
                             <Label htmlFor="check_out_at">Check-out</Label>
                             <Input
                                 id="check_out_at"
-                                type={editingRecord ? 'datetime-local' : 'time'}
+                                type="datetime-local"
                                 value={attendanceForm.data.check_out_at}
                                 onChange={(event) =>
                                     attendanceForm.setData(
@@ -1937,11 +1947,7 @@ export default function AttendancePage() {
                                     </Label>
                                     <Input
                                         id="break_start_at"
-                                        type={
-                                            editingRecord
-                                                ? 'datetime-local'
-                                                : 'time'
-                                        }
+                                        type="datetime-local"
                                         value={
                                             attendanceForm.data.break_start_at
                                         }
@@ -1965,11 +1971,7 @@ export default function AttendancePage() {
                                     </Label>
                                     <Input
                                         id="break_end_at"
-                                        type={
-                                            editingRecord
-                                                ? 'datetime-local'
-                                                : 'time'
-                                        }
+                                        type="datetime-local"
                                         value={attendanceForm.data.break_end_at}
                                         onChange={(event) =>
                                             attendanceForm.setData(

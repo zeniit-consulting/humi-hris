@@ -1150,4 +1150,78 @@ class RecentHrisUpdatesTest extends TestCase
             'email' => 'owner-unique@example.test',
         ]);
     }
+
+    public function test_midnight_shift_check_in_before_date_change_is_not_marked_late(): void
+    {
+        $owner = User::factory()->create(['role' => 'admin', 'email_verified_at' => now()]);
+        CompanySetting::query()->create([
+            'user_id' => $owner->id,
+            'name' => 'PT Shift Malam',
+            'late_penalty_enabled' => true,
+            'late_tolerance_minutes' => 15,
+        ]);
+
+        $shift = \App\Models\WorkShift::query()->create([
+            'user_id' => $owner->id,
+            'code' => 'SH2_0007',
+            'name' => 'Shift 2',
+            'start_time' => '00:00:00',
+            'end_time' => '07:00:00',
+            'is_day_off' => false,
+            'is_wfa' => false,
+            'late_tolerance_minutes' => 15,
+        ]);
+
+        $employee = Employee::factory()->create([
+            'user_id' => $owner->id,
+            'timezone' => 'Asia/Makassar',
+        ]);
+
+        \App\Models\EmployeeSchedule::query()->create([
+            'user_id' => $owner->id,
+            'employee_id' => $employee->id,
+            'work_date' => '2026-12-29',
+            'shift_code' => 'SH2_0007',
+            'start_time' => '00:00:00',
+            'end_time' => '07:00:00',
+            'is_day_off' => false,
+        ]);
+
+        $attendance = \App\Models\EmployeeAttendance::query()->create([
+            'user_id' => $owner->id,
+            'employee_id' => $employee->id,
+            'shift_id' => $shift->id,
+            'attendance_date' => '2026-12-29',
+            'status' => 'late',
+            'timezone' => 'Asia/Makassar',
+            'check_in_at' => '2026-12-29 15:50:00',
+            'check_out_at' => '2026-12-28 23:00:00',
+            'late_minutes' => 1430,
+            'late_penalty' => 50000,
+        ]);
+
+        // Edit attendance with full datetime BEFORE midnight (2026-12-28 23:50 WITA for 2026-12-29 00:00 shift)
+        $this->actingAs($owner)
+            ->put("/hris/attendances/{$attendance->id}", [
+                'employee_id' => $employee->id,
+                'shift_id' => $shift->id,
+                'attendance_date' => '2026-12-29',
+                'status' => 'late',
+                'timezone' => 'Asia/Makassar',
+                'check_in_at' => '2026-12-28T23:50',
+                'check_out_at' => '2026-12-29T07:00',
+            ])
+            ->assertSessionHasNoErrors()
+            ->assertRedirect();
+
+        $attendance->refresh();
+        $this->assertSame('present', $attendance->status);
+        $this->assertNull($attendance->late_minutes);
+        $this->assertSame(0.0, (float) $attendance->late_penalty);
+        $this->assertNull($attendance->early_leave_minutes);
+        $this->assertSame(
+            '2026-12-28 23:50',
+            \Carbon\Carbon::parse($attendance->check_in_at, config('app.timezone'))->setTimezone('Asia/Makassar')->format('Y-m-d H:i'),
+        );
+    }
 }

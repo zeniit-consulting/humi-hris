@@ -119,7 +119,7 @@ class AttendanceStatusService
             return $result;
         }
 
-        $shift = $this->resolveShift($data, $ownerId);
+        $shift = $this->resolveShift($data, $ownerId, $timezone);
 
         if (! $shift || $shift->is_day_off || (bool) ($shift->is_wfa ?? false)) {
             return $result;
@@ -140,7 +140,9 @@ class AttendanceStatusService
         $tolerance = (int) ($effectiveSetting?->late_tolerance_minutes ?? $shift->late_tolerance_minutes ?? 15);
         $shiftStart = Carbon::parse($attendanceDate.' '.$shift->start_time, $timezone);
         $latestAllowed = $shiftStart->copy()->addMinutes($tolerance)->endOfMinute();
-        $checkIn = Carbon::parse($data['check_in_at'], config('app.timezone'))->setTimezone($timezone);
+        $checkIn = $data['check_in_at'] instanceof \DateTimeInterface
+            ? Carbon::instance($data['check_in_at'])->setTimezone($timezone)
+            : Carbon::parse($data['check_in_at'], config('app.timezone'))->setTimezone($timezone);
 
         if (! $checkIn->gt($latestAllowed)) {
             $result['status'] = 'present';
@@ -997,7 +999,9 @@ class AttendanceStatusService
         // Fallback: match by check_in_at if available against active non-day-off shifts
         if (! empty($data['check_in_at'])) {
             $timezone ??= config('app.timezone');
-            $checkIn = Carbon::parse($data['check_in_at'], config('app.timezone'))->setTimezone($timezone);
+            $checkIn = $data['check_in_at'] instanceof \DateTimeInterface
+            ? Carbon::instance($data['check_in_at'])->setTimezone($timezone)
+            : Carbon::parse($data['check_in_at'], config('app.timezone'))->setTimezone($timezone);
             $checkInMinute = ((int) $checkIn->format('H')) * 60 + (int) $checkIn->format('i');
 
             $shifts = WorkShift::query()
